@@ -1387,6 +1387,29 @@ button.fan-slot{width:66px}.fan-slot b{max-width:64px;background:#f4f7f2;color:#
 button.fan-rbtn{width:100%;background:none;border:0;border-bottom:1px solid var(--fli);color:#fff;font:inherit;text-align:left;border-radius:0}
 .fan-opp{font-style:normal;font:800 .95rem "Barlow Condensed",sans-serif;color:#d7deee}
 @media (prefers-reduced-motion:reduce){.fan-slot.can{animation:none}}
+.fan-chips{display:flex;gap:6px;overflow-x:auto;margin:4px -16px 10px;padding:2px 16px 4px;scrollbar-width:none}.fan-chips::-webkit-scrollbar{display:none}
+.fan-chips button{flex:none;width:auto;margin:0;padding:7px 13px;border-radius:999px;background:rgba(24,44,122,.55);border:1px solid var(--fli);color:var(--fsi);font:700 .92rem Barlow,sans-serif;white-space:nowrap}
+.fan-chips button.on{background:var(--fcy);border-color:var(--fcy);color:#08113a}
+.fan-tbl{background:rgba(24,44,122,.4);border:1px solid var(--fli);border-radius:14px;overflow:hidden}
+.fan-tr{display:grid;grid-template-columns:24px 22px minmax(0,1fr) 22px 20px 20px 20px 30px 30px;align-items:center;gap:4px;padding:7px 8px 7px 6px;border-left:4px solid transparent;border-bottom:1px solid var(--fli);font-variant-numeric:tabular-nums}
+.fan-tr:last-child{border-bottom:0}
+.fan-tr>span,.fan-tr>b{text-align:center;font-size:.92rem}.fan-tr>.fan-tn{text-align:left;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fan-tr>b{font:800 1.05rem "Barlow Condensed",sans-serif;color:#fff}
+.fan-tr .fan-tpos{color:var(--fsi);font-weight:700}
+.fan-th{background:rgba(5,10,36,.45);color:var(--fsi);padding-top:6px;padding-bottom:6px}.fan-th>span,.fan-th>b{font:700 .78rem Barlow,sans-serif;color:var(--fsi)}
+.fan-tr.z-a{border-left-color:#2fd47a}.fan-tr.z-b{border-left-color:var(--fcy)}.fan-tr.z-c{border-left-color:#ffb547}.fan-tr.z-d{border-left-color:#ffd23f}.fan-tr.z-e{border-left-color:#ff5c5c}
+.fan-tr.me{background:rgba(54,215,255,.12)}
+.fan-tn .fan-dot{display:inline-block;width:8px;height:8px;margin-left:6px;vertical-align:1px}
+.fan-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 2px 2px;color:var(--fsi);font-size:.85rem}.fan-key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.fan-key .z-a{background:#2fd47a}.fan-key .z-b{background:var(--fcy)}.fan-key .z-c{background:#ffb547}.fan-key .z-d{background:#ffd23f}.fan-key .z-e{background:#ff5c5c}
+.fan-upd{color:var(--fsi);font-size:.82rem;margin:8px 2px 0}
+.fan-tie{background:rgba(24,44,122,.45);border:1px solid var(--fli);border-radius:14px;padding:8px 12px;margin:8px 0}
+.fan-tt{display:flex;align-items:center;gap:8px;padding:4px 0;font-weight:700}.fan-tt span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fan-tt b{font:800 1.2rem "Barlow Condensed",sans-serif;min-width:22px;text-align:right}
+.fan-tt.l{color:rgba(238,242,251,.55)}.fan-tt.w span::after{content:attr(data-thru);margin-left:8px;font:700 .72rem Barlow,sans-serif;color:#08113a;background:#2fd47a;border-radius:999px;padding:1px 7px;vertical-align:2px}
+.fan-legs{display:flex;flex-wrap:wrap;gap:2px 14px;border-top:1px solid var(--fli);margin-top:4px;padding-top:5px}.fan-legs small{color:var(--fsi);font-size:.82rem}
+.fan-links.x4{grid-template-columns:repeat(2,1fr)}
+@media (max-width:360px){.fan-tr{grid-template-columns:22px 20px minmax(0,1fr) 20px 0 0 0 28px 28px;gap:3px}.fan-tr>.fan-wdl{visibility:hidden}}
 
 </style>
 </head>
@@ -1407,7 +1430,7 @@ button.fan-rbtn{width:100%;background:none;border:0;border-bottom:1px solid var(
     <div class="today" id="today"></div>
     <div class="mcard" id="mcard"></div>
     <div class="hsec"><h3 class="hsech" data-i="sec_daily"></h3><div class="trow2">
-      <button id="car" class="tile"></button><button id="triv" class="tile"></button><button id="wordtile" class="tile"></button><button id="gridtile" class="tile"></button><button id="predtile" class="tile"></button><button id="wheelbtn" class="tile"></button>
+      <button id="car" class="tile"></button><button id="triv" class="tile"></button><button id="wordtile" class="tile"></button><button id="gridtile" class="tile"></button><button id="predtile" class="tile"></button><button id="tbltile" class="tile"></button><button id="wheelbtn" class="tile"></button>
     </div></div>
     <div class="hsec"><h3 class="hsech" data-i="sec_play"></h3><div class="trow2" id="playrow">
       <button id="pen3dtile" class="tile"></button><button id="fk3dtile" class="tile"></button><button id="gk3dtile" class="tile"></button><button id="keepytile" class="tile"></button><button id="gktile" class="tile"></button><button id="pentile" class="tile"></button><button id="drafttile" class="tile"></button><button id="imptile" class="tile"></button><button id="unl" class="tile"></button>
@@ -1902,7 +1925,7 @@ const I18N = {
 Object.assign(I18N.en, { tab_fan: 'Fantasy', fn_sub: 'European nights', fn_soon: 'Opening soon', fn_soonp: 'Golazo Fantasy follows the real Champions League. It opens as soon as this season’s players and fixtures are in.',
   fn_welcome: 'Build your squad', fn_welcomep: '15 real Champions League players, {b} to spend. Your 11 starters score points from their real matches.', fn_build: 'Pick your squad',
   fn_locks: 'Locks in', fn_livenow: 'Live now. Transfers open after the last game.', fn_over: 'The season is over. See you next season!', fn_total: 'Total points', fn_rank: 'Overall rank', fn_of: 'of {n}',
-  fn_deadline: 'Deadline', fn_at: '{d} at {t}', fn_h1: 'H', fn_a1: 'A', fn_average: 'Average', fn_highest: 'Highest', fn_points: 'Points', fn_pickteam: 'Pick Team', fn_transfers: 'Transfers', fn_fixtures: 'Fixtures', fn_leagues: 'Leagues',
+  fn_deadline: 'Deadline', fn_at: '{d} at {t}', fn_h1: 'H', fn_a1: 'A', fn_average: 'Average', fn_highest: 'Highest', fn_points: 'Points', fn_pickteam: 'Pick Team', fn_transfers: 'Transfers', fn_fixtures: 'Fixtures', fn_tables: 'Tables', fn_tbtile: 'UCL and top 5 leagues', fn_ucl: 'Champions League', fn_ko: 'Knockouts', fn_tclub: 'Club', fn_tp: 'P', fn_tw: 'W', fn_td: 'D', fn_tl: 'L', fn_tgd: 'GD', fn_tpts: 'Pts', fn_z_r16: '1–8: round of 16', fn_z_po: '9–24: knockout play-offs', fn_z_out: '25–36: out', fn_z_cl: 'Champions League', fn_z_eu: 'Europa / Conference League', fn_z_rpo: 'Relegation play-off', fn_z_rel: 'Relegation', fn_z_note: 'European places can shift with the cup winners.', fn_tbl_none: 'The table appears after the first matches.', fn_tbl_wait: 'The table is on its way. Try again in a minute.', fn_tbl_soon: 'League tables are coming soon.', fn_updated: 'Updated {t}', fn_tleft: 'League phase matches left: {n}', fn_k_po: 'Knockout play-offs', fn_k_r16: 'Round of 16', fn_k_qf: 'Quarter-finals', fn_k_sf: 'Semi-finals', fn_k_f: 'Final', fn_k_draw: 'The pairs appear after the draw.', fn_k_po0: 'Clubs 9th to 24th play here after matchday 8. The pairs appear after the draw.', fn_leg1: '1st leg', fn_leg2: '2nd leg', fn_aet: 'a.e.t.', fn_pens: 'pens', fn_live1: 'live', fn_thru: 'through', fn_leagues: 'Leagues',
   fn_money: 'Money left', fn_free: 'Free transfers', fn_cost: 'Cost', fn_unl: 'Unlimited', fn_pts: 'pts', fn_toomany: 'Max {n} players from one club: {c}',
   fn_save: 'Save squad', fn_saved: 'Squad saved', fn_savepick: 'Save your team', fn_savedpick: 'Team saved', fn_need: 'Pick {n} more', fn_maketr: 'Make transfers',
   fn_confirmcost: 'Confirm (−{n} pts)', fn_costask: 'You’re over your free transfers. This costs {n} points from your total. Go ahead?', fn_reset: 'Undo changes',
@@ -1939,7 +1962,7 @@ Object.assign(I18N.en, { tab_fan: 'Fantasy', fn_sub: 'European nights', fn_soon:
 Object.assign(I18N.ru, { tab_fan: 'Фэнтези', fn_sub: 'Европейские вечера', fn_soon: 'Скоро откроется', fn_soonp: 'Golazo Fantasy следит за настоящей Лигой чемпионов. Откроется, как только появятся игроки и матчи этого сезона.',
   fn_welcome: 'Собери состав', fn_welcomep: '15 настоящих игроков Лиги чемпионов, бюджет {b}. Твои 11 в старте приносят очки за свои реальные матчи.', fn_build: 'Собрать состав',
   fn_locks: 'Закрытие через', fn_livenow: 'Тур идёт. Замены откроются после последнего матча.', fn_over: 'Сезон окончен. До встречи в следующем!', fn_total: 'Всего очков', fn_rank: 'Общее место', fn_of: 'из {n}',
-  fn_deadline: 'Дедлайн', fn_at: '{d} в {t}', fn_h1: 'Д', fn_a1: 'Г', fn_average: 'Среднее', fn_highest: 'Лучший', fn_points: 'Очки', fn_pickteam: 'Состав', fn_transfers: 'Трансферы', fn_fixtures: 'Матчи', fn_leagues: 'Лиги',
+  fn_deadline: 'Дедлайн', fn_at: '{d} в {t}', fn_h1: 'Д', fn_a1: 'Г', fn_average: 'Среднее', fn_highest: 'Лучший', fn_points: 'Очки', fn_pickteam: 'Состав', fn_transfers: 'Трансферы', fn_fixtures: 'Матчи', fn_tables: 'Таблицы', fn_tbtile: 'ЛЧ и топ-5 лиг', fn_ucl: 'Лига чемпионов', fn_ko: 'Плей-офф', fn_tclub: 'Клуб', fn_tp: 'И', fn_tw: 'В', fn_td: 'Н', fn_tl: 'П', fn_tgd: 'РМ', fn_tpts: 'О', fn_z_r16: '1–8: 1/8 финала', fn_z_po: '9–24: стыковые матчи', fn_z_out: '25–36: выбывают', fn_z_cl: 'Лига чемпионов', fn_z_eu: 'Лига Европы / Лига конференций', fn_z_rpo: 'Стыки за место в лиге', fn_z_rel: 'Вылет', fn_z_note: 'Еврокубковые места могут сдвинуться из-за победителей кубков.', fn_tbl_none: 'Таблица появится после первых матчей.', fn_tbl_wait: 'Таблица загружается. Попробуйте через минуту.', fn_tbl_soon: 'Таблицы лиг скоро появятся.', fn_updated: 'Обновлено в {t}', fn_tleft: 'Осталось матчей общего этапа: {n}', fn_k_po: 'Стыковые матчи', fn_k_r16: '1/8 финала', fn_k_qf: '1/4 финала', fn_k_sf: '1/2 финала', fn_k_f: 'Финал', fn_k_draw: 'Пары появятся после жеребьёвки.', fn_k_po0: 'Здесь сыграют клубы с 9-го по 24-е место после 8-го тура. Пары появятся после жеребьёвки.', fn_leg1: '1-й матч', fn_leg2: '2-й матч', fn_aet: 'д. в.', fn_pens: 'пен.', fn_live1: 'идёт', fn_thru: 'прошёл', fn_leagues: 'Лиги',
   fn_money: 'Осталось денег', fn_free: 'Бесплатные замены', fn_cost: 'Цена', fn_unl: 'Без лимита', fn_pts: 'очк.', fn_toomany: 'Не больше {n} игроков из одного клуба: {c}',
   fn_save: 'Сохранить состав', fn_saved: 'Состав сохранён', fn_savepick: 'Сохранить команду', fn_savedpick: 'Команда сохранена', fn_need: 'Выбери ещё {n}', fn_maketr: 'Сделать трансферы',
   fn_confirmcost: 'Подтвердить (−{n} очк.)', fn_costask: 'Бесплатные замены закончились. Это будет стоить {n} очков из общего счёта. Продолжить?', fn_reset: 'Отменить изменения',
@@ -1976,7 +1999,7 @@ Object.assign(I18N.ru, { tab_fan: 'Фэнтези', fn_sub: 'Европейск�
 Object.assign(I18N.uz, { tab_fan: 'Fentezi', fn_sub: 'Yevropa kechalari', fn_soon: 'Tez orada ochiladi', fn_soonp: 'Golazo Fantasy haqiqiy Chempionlar ligasi bo‘yicha o‘ynaladi. Bu mavsum futbolchilari va o‘yinlari kelishi bilan ochiladi.',
   fn_welcome: 'Tarkibingizni tuzing', fn_welcomep: 'Chempionlar ligasining 15 ta haqiqiy futbolchisi, byudjet {b}. Asosiy 11 talik real o‘yinlaridan ochko to‘playdi.', fn_build: 'Tarkib tuzish',
   fn_locks: 'Yopilishiga', fn_livenow: 'Tur davom etmoqda. Transferlar oxirgi o‘yindan keyin ochiladi.', fn_over: 'Mavsum tugadi. Keyingi mavsumda ko‘rishguncha!', fn_total: 'Jami ochko', fn_rank: 'Umumiy o‘rin', fn_of: '{n} tadan',
-  fn_deadline: 'Muddat', fn_at: '{d}, {t}', fn_h1: 'U', fn_a1: 'M', fn_average: 'O‘rtacha', fn_highest: 'Eng yuqori', fn_points: 'Ochko', fn_pickteam: 'Tarkib', fn_transfers: 'Transferlar', fn_fixtures: 'O‘yinlar', fn_leagues: 'Ligalar',
+  fn_deadline: 'Muddat', fn_at: '{d}, {t}', fn_h1: 'U', fn_a1: 'M', fn_average: 'O‘rtacha', fn_highest: 'Eng yuqori', fn_points: 'Ochko', fn_pickteam: 'Tarkib', fn_transfers: 'Transferlar', fn_fixtures: 'O‘yinlar', fn_tables: 'Jadvallar', fn_tbtile: 'ChL va top-5 liga', fn_ucl: 'Chempionlar ligasi', fn_ko: 'Pley-off', fn_tclub: 'Klub', fn_tp: 'O', fn_tw: 'G', fn_td: 'D', fn_tl: 'M', fn_tgd: 'TF', fn_tpts: 'Och', fn_z_r16: '1–8: 1/8 final', fn_z_po: '9–24: saralash pley-offi', fn_z_out: '25–36: chiqib ketadi', fn_z_cl: 'Chempionlar ligasi', fn_z_eu: 'Yevropa / Konferensiya ligasi', fn_z_rpo: 'Ligada qolish uchun pley-off', fn_z_rel: 'Quyi ligaga tushish', fn_z_note: 'Kubok g‘oliblari sababli Yevropa o‘rinlari o‘zgarishi mumkin.', fn_tbl_none: 'Jadval birinchi o‘yinlardan keyin chiqadi.', fn_tbl_wait: 'Jadval yuklanmoqda. Bir daqiqadan keyin urinib ko‘ring.', fn_tbl_soon: 'Liga jadvallari tez orada.', fn_updated: 'Yangilandi: {t}', fn_tleft: 'Umumiy bosqichda qolgan o‘yinlar: {n}', fn_k_po: 'Saralash pley-offi', fn_k_r16: '1/8 final', fn_k_qf: '1/4 final', fn_k_sf: 'Yarim final', fn_k_f: 'Final', fn_k_draw: 'Juftliklar qur’adan keyin chiqadi.', fn_k_po0: '9–24-o‘rindagi klublar 8-turdan keyin shu yerda o‘ynaydi. Juftliklar qur’adan keyin chiqadi.', fn_leg1: '1-o‘yin', fn_leg2: '2-o‘yin', fn_aet: 'q. v.', fn_pens: 'pen.', fn_live1: 'jonli', fn_thru: 'o‘tdi', fn_leagues: 'Ligalar',
   fn_money: 'Qolgan pul', fn_free: 'Bepul transferlar', fn_cost: 'Narx', fn_unl: 'Cheksiz', fn_pts: 'ochko', fn_toomany: 'Bir klubdan ko‘pi bilan {n} futbolchi: {c}',
   fn_save: 'Tarkibni saqlash', fn_saved: 'Tarkib saqlandi', fn_savepick: 'Jamoani saqlash', fn_savedpick: 'Jamoa saqlandi', fn_need: 'Yana {n} ta tanlang', fn_maketr: 'Transferlarni tasdiqlash',
   fn_confirmcost: 'Tasdiqlash (−{n} ochko)', fn_costask: 'Bepul transferlar tugadi. Bu umumiy hisobingizdan {n} ochko oladi. Davom etasizmi?', fn_reset: 'O‘zgarishlarni bekor qilish',
@@ -2065,7 +2088,7 @@ const BACK = {
   wheel: () => (W.from === 'shop' ? showShop(false) : goHome()),
   leagues: () => (LG.code ? openLeagues('mine') : null),
   imp: () => impLeave(),
-  fan: () => { const to = FN.view === 'market' ? 'transfers' : FN.view === 'league' ? 'board' : 'home'; FN.slot = null; FN.sel = null; fanGo(to); },
+  fan: () => { if (FN.view === 'tables' && FN.from === 'home') { FN.from = null; return goHome(); } const to = FN.view === 'market' ? 'transfers' : FN.view === 'league' ? 'board' : 'home'; FN.slot = null; FN.sel = null; fanGo(to); },
 };
 const OVERLAYS = ['fsheet', 'shsheet', 'stpick', 'guide', 'notice', 'gsheet', 'calsheet', 'settings', 'rsheet', 'psheet', 'sheet'];
 function canBack() {
@@ -2274,6 +2297,7 @@ const miniShield = (cx, cy, s, fill) => `<path d="M${cx} ${cy - s}l${s * .9} ${s
 const ART = {
   pen: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><rect x="5" y="10" width="46" height="3.5" fill="#f4f7f2"/><rect x="5" y="10" width="3.5" height="30" fill="#f4f7f2"/><rect x="47.5" y="10" width="3.5" height="30" fill="#f4f7f2"/><path d="M8.5 13.5 L47.5 13.5 M8.5 21 L47.5 21 M8.5 29 L47.5 29 M17 13.5 L17 40 M26 13.5 L26 40 M35 13.5 L35 40" stroke="rgba(244,247,242,.25)" stroke-width="1"/><circle cx="38" cy="19" r="5.5" fill="#f4f7f2" stroke="#06170d" stroke-width="1.6"/><path d="M14 50 Q26 42 34 24" fill="none" stroke="#ffd23f" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round"/><ellipse cx="14" cy="50" rx="4" ry="1.5" fill="#f4f7f2"/></svg>`,
   grid: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true">${[0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${7 + c * 15}" y="${7 + r * 15}" width="13" height="13" rx="2.5" fill="${(r * 3 + c) % 4 === 0 ? '#3ddc84' : (r + c) % 3 === 1 ? '#ffd23f' : 'rgba(244,247,242,.18)'}" stroke="#06170d" stroke-width="1.4"/>`).join('')).join('')}</svg>`,
+  tables: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><rect x="7" y="8" width="42" height="40" rx="6" fill="#0b1446" stroke="#d7deee" stroke-width="2"/><rect x="7" y="8" width="42" height="9" rx="6" fill="#1b2f7a"/><path d="M7 26h42M7 35h42M18 17v31" stroke="#d7deee" stroke-opacity=".35" stroke-width="1.5"/><rect x="9" y="19" width="3" height="7" fill="#2fd47a"/><rect x="9" y="28" width="3" height="7" fill="#36d7ff"/><rect x="9" y="37" width="3" height="9" fill="#ff5c5c"/><path d="M22 22.5h14M22 31.5h11M22 41h13" stroke="#f4f7f2" stroke-width="2.4" stroke-linecap="round"/><text x="44" y="24.5" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="8" fill="#ffd23f">21</text><text x="44" y="33.5" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="8" fill="#f4f7f2">18</text><text x="44" y="43" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="8" fill="#f4f7f2">9</text></svg>`,
   pred: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="12" width="48" height="30" rx="5" fill="#06170d" stroke="#f4f7f2" stroke-width="2"/><rect x="9" y="17" width="16" height="20" rx="2" fill="#0f3f25"/><rect x="31" y="17" width="16" height="20" rx="2" fill="#0f3f25"/><text x="17" y="33" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="17" fill="#ffd23f">2</text><text x="39" y="33" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="17" fill="#ffd23f">1</text><circle cx="28" cy="24" r="1.6" fill="#f4f7f2"/><circle cx="28" cy="30" r="1.6" fill="#f4f7f2"/><path d="M14 42 L12 50 M42 42 L44 50" stroke="#7d8a91" stroke-width="2.5"/></svg>`,
   keepy: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><ellipse cx="28" cy="50" rx="12" ry="2.5" fill="rgba(0,0,0,.3)"/><path d="M18 38 Q14 31 20 30 L30 31 Q40 32 41 38 L41 41 L18 41 Z" fill="#2f7de1" stroke="#06170d" stroke-width="1.8"/><rect x="18" y="41" width="23" height="3" fill="#06170d"/><circle cx="29" cy="15" r="9" fill="#f4f7f2" stroke="#06170d" stroke-width="2"/><path d="M29 10.5 L33 13.5 L31.5 18 L26.5 18 L25 13.5 Z" fill="#10261a"/><path d="M14 20 Q12 14 16 10 M44 20 Q46 14 42 10" fill="none" stroke="#ffd23f" stroke-width="2" stroke-linecap="round"/></svg>`,
   duel: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true">${miniShield(15, 20, 11, '#2f7de1')}${miniShield(41, 20, 11, '#e8453c')}<text x="28" y="25" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="12" fill="#f4f7f2">VS</text><rect x="9" y="36" width="38" height="3" fill="#f4f7f2"/><rect x="9" y="36" width="3" height="14" fill="#f4f7f2"/><rect x="44" y="36" width="3" height="14" fill="#f4f7f2"/><circle cx="28" cy="46" r="4.5" fill="#f4f7f2" stroke="#06170d" stroke-width="1.5"/></svg>`,
@@ -3537,6 +3561,7 @@ function renderHome() {
   $('gk3dtile').innerHTML = `${art3d('gk3d')}<span><b>${esc(t('gk3'))}<i class="newb">3D</i></b><br><small>${tm ? `${g.gk3d ?? 3} ${esc(t('left'))} · ${esc(t('gk3tile'))}` : esc(t('nocl'))}</small></span>`;
   $('pentile').innerHTML = `${ART.pen()}<span><b>${esc(t('pen'))}</b><br><small>${tm ? `${g.pen ?? 3} ${esc(t('left'))} · ${esc(t('pentile'))}` : esc(t('nocl'))}</small></span>`;
   $('predtile').innerHTML = `${ART.pred()}<b>${esc(t('pred'))}</b><small>${esc(t('prtile'))}</small>`;
+  $('tbltile').innerHTML = `${ART.tables()}<b>${esc(t('fn_tables'))}</b><small>${esc(t('fn_tbtile'))}</small>`;
   $('drafttile').innerHTML = `${ART.draft()}<b>${esc(t('draft'))}</b><small>${esc(t('drtile'))}</small>`;
   const wdl = H.wordle || {};
   $('wordtile').innerHTML = `${ART.wordle()}<b>${esc(t('wordle'))}</b><small>${wdl.done ? (wdl.won ? `✓ ${wdl.tries}/6 · ${esc(t('wback'))}` : esc(t('wback'))) : `<span class="live">${esc(t('wnew'))}</span>`}</small>`;
@@ -4850,7 +4875,7 @@ $('albumtile').onclick = () => openAlbum();
 const art3d = name => `<img class="t3d t3-${name}" src="/art/${name}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
 ['bat', 'pen3dtile', 'fk3dtile', 'gk3dtile', 'dueltile'].forEach(id => $(id).classList.add('has3d'));
 // ---------- Golazo Fantasy: European nights (the server side is fantasy.js) ----------
-const FN = { v: null, P: new Map(), pv: 0, view: 'home', draft: null, slot: null, sel: null, q: '', club: '', sort: 'pr', more: 60, board: null, lg: null, rd: null, fxr: null, timer: null, skew: 0, ask: null,
+const FN = { v: null, P: new Map(), pv: 0, view: 'home', draft: null, slot: null, sel: null, q: '', club: '', sort: 'pr', more: 60, board: null, lg: null, rd: null, fxr: null, timer: null, skew: 0, ask: null, tc: 'UCL', cl: null, tb: {}, from: null,
   pending: new URLSearchParams(location.search).get('fl'), open: !!new URLSearchParams(location.search).get('fantasy') };
 const FPOS = ['GK', 'DEF', 'MID', 'FWD'], FSQ = { GK: 2, DEF: 5, MID: 5, FWD: 3 }, FXI = { GK: [1, 1], DEF: [3, 5], MID: [2, 5], FWD: [1, 3] };
 const fPrice = p => (p / 10).toFixed(1);
@@ -4892,8 +4917,8 @@ function fanFixLineup(d) {   // keep the starting 11 valid after transfers: same
 }
 const fanEditable = () => !!FN.v?.next && !(FN.v.live && FN.v.me?.base);
 const fanHasTeam = () => (FN.v?.me?.sq || []).length === 15;
-async function openFantasy(view = 'home', arg) {
-  clearInterval(FN.timer);
+async function openFantasy(view = 'home', arg, from) {
+  clearInterval(FN.timer); FN.from = from || null;
   const [v] = await Promise.all([api('/api/fan'), fanPlayers()]);
   if (v.error) return toast(t('noserver'));
   FN.v = v; FN.skew = v.now - Date.now(); FN.draft = fanDraft(v); FN.sel = null;
@@ -4906,11 +4931,12 @@ async function fanGo(view, arg, quiet) {
   if (view === 'league' && !(await fanLeagueLoad(arg))) { view = 'board'; await fanBoardLoad(); }
   if (view === 'points' && !(await fanRoundLoad(arg))) view = 'home';
   if (view === 'fixtures') FN.fxr = arg || FN.v.next?.id || FN.v.fixtures.at(-1)?.id;
+  if (view === 'tables') await fanTablesLoad(arg);
   if (view === 'transfers' || view === 'pick') FN.sel = null;
   FN.view = view; renderFan(); if (!quiet) window.scrollTo(0, 0);
 }
 function renderFan() {
-  const v = FN.v, html = { home: fanHomeHTML, pick: fanPickHTML, transfers: fanTransHTML, market: fanMarketHTML, points: fanPointsHTML, fixtures: fanFixturesHTML, board: fanBoardHTML, league: fanLeagueHTML, rules: fanRulesHTML }[FN.view] || fanHomeHTML;
+  const v = FN.v, html = { home: fanHomeHTML, pick: fanPickHTML, transfers: fanTransHTML, market: fanMarketHTML, points: fanPointsHTML, fixtures: fanFixturesHTML, board: fanBoardHTML, league: fanLeagueHTML, rules: fanRulesHTML, tables: fanTablesHTML }[FN.view] || fanHomeHTML;
   $('fbody').innerHTML = html();
   $('fbody').classList.remove('fan-in'); void $('fbody').offsetWidth; $('fbody').classList.add('fan-in');
   $('fsrc').textContent = v?.src === 'fake' ? 'Test data' : v?.src === 'hl' ? t('fn_data_hl') : t('fn_data');
@@ -4922,7 +4948,7 @@ const fanDeadline = () => FN.v.next ? `${esc(FN.v.next.name)} · ${esc(t('fn_dea
 // ----- overview (like the card on the fantasy home page) -----
 function fanHomeHTML() {
   const v = FN.v, me = v.me, nx = v.next, lv = v.live, last = v.last;
-  if (!v.ready) return `<div class="fan-card fan-soon"><h3>${esc(t('fn_soon'))}</h3><p>${esc(t('fn_soonp'))}</p></div>${fanRulesList()}`;
+  if (!v.ready) return `<div class="fan-card fan-soon"><h3>${esc(t('fn_soon'))}</h3><p>${esc(t('fn_soonp'))}</p></div><div class="fan-links x4"><button class="alt" data-fgo="tables">${esc(t('fn_tables'))}</button><button class="alt" data-fgo="fixtures"${v.fixtures?.length ? '' : ' disabled'}>${esc(t('fn_fixtures'))}</button></div>${fanRulesList()}`;
   let h = lv ? `<div class="fan-banner live"><span class="fan-dot"></span><span><b>${esc(lv.name)}</b><small>${esc(t('fn_livenow'))}</small></span></div>` : '';
   if (!fanHasTeam()) {
     h += `<div class="fan-hero"><div class="fan-hero-top">${fanStars()}<span><b>${esc(t('fn_welcome'))}</b><small>${esc(t('fn_welcomep').replace('{b}', fPrice(nx?.budget || 1000)))}</small></span></div>
@@ -4937,7 +4963,7 @@ function fanHomeHTML() {
     h += `<div class="fan-acts2"><button data-fgo="pick">${ic('shirt', 20)} ${esc(t('fn_pickteam'))}</button><button data-fgo="transfers"><span class="fan-swap">⇄</span> ${esc(t('fn_transfers'))}</button></div></div>`;
     h += `<div class="fan-stats"><button data-fgo="board"><small>${esc(t('fn_total'))}</small><b>${fmtN(me.tot)}</b></button><button data-fgo="board"><small>${esc(t('fn_rank'))}</small><b>${me.rank ? '#' + fmtN(me.rank) : '–'}${up ? `<i class="${up > 0 ? 'up' : 'dn'}">${up > 0 ? '▲' : '▼'}</i>` : ''}</b><small>${esc(t('fn_of').replace('{n}', fmtN(v.n)))}</small></button></div>`;
   }
-  h += `<div class="fan-links"><button class="alt" data-fgo="fixtures">${esc(t('fn_fixtures'))}</button><button class="alt" data-fgo="board">${ic('trophy', 18)} ${esc(t('fn_leagues'))}</button><button class="alt" data-fgo="rules">${esc(t('fn_rules'))}</button></div>`;
+  h += `<div class="fan-links x4"><button class="alt" data-fgo="fixtures">${esc(t('fn_fixtures'))}</button><button class="alt" data-fgo="tables">${esc(t('fn_tables'))}</button><button class="alt" data-fgo="board">${ic('trophy', 18)} ${esc(t('fn_leagues'))}</button><button class="alt" data-fgo="rules">${esc(t('fn_rules'))}</button></div>`;
   if (v.lineups === false) h += `<p class="fan-note">${esc(t('fn_basic'))}</p>`;
   return h;
 }
@@ -5069,6 +5095,65 @@ function fanFixturesHTML() {
   }
   return h;
 }
+// ----- tables: Champions League table and knockout ties (from fantasy.js), the top five leagues (tables.js) -----
+const FTC = ['UCL', 'KO', 'PL', 'PD', 'SA', 'BL1', 'FL1'], FTN = { PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', BL1: 'Bundesliga', FL1: 'Ligue 1' };
+async function fanTablesLoad(c) {
+  if (c && FTC.includes(c)) FN.tc = c;
+  if (FN.tc === 'UCL' || FN.tc === 'KO') { const r = await api('/api/fan/cl'); if (!r.error) { FN.cl = r; FN.v.clubs = { ...(FN.v.clubs || {}), ...r.clubs }; } }
+  else { const r = await api('/api/tables', { c: FN.tc }); if (!r.error) FN.tb[FN.tc] = r; }
+}
+function fShirtK(k, w) { const s = shirtDef(k || { a: '#2f7de1', b: '#f4f7f2', p: 0 }); return `<svg class="fan-shirt" viewBox="0 0 24 24" width="${w}" height="${w}" aria-hidden="true"><defs>${s.def}</defs><use href="#${s.id}"/></svg>`; }
+const fanTblHead = () => `<div class="fan-tr fan-th"><span>#</span><span></span><span class="fan-tn">${esc(t('fn_tclub'))}</span><span>${esc(t('fn_tp'))}</span><span class="fan-wdl">${esc(t('fn_tw'))}</span><span class="fan-wdl">${esc(t('fn_td'))}</span><span class="fan-wdl">${esc(t('fn_tl'))}</span><span>${esc(t('fn_tgd'))}</span><b>${esc(t('fn_tpts'))}</b></div>`;
+const fanTblRow = (pos, zone, shirt, name, p, w, d, l, gd, pts, live) => `<div class="fan-tr ${zone}"><span class="fan-tpos">${pos}</span><span>${shirt}</span><span class="fan-tn">${esc(name)}${live ? '<i class="fan-dot"></i>' : ''}</span><span>${p}</span><span class="fan-wdl">${w}</span><span class="fan-wdl">${d}</span><span class="fan-wdl">${l}</span><span>${gd > 0 ? '+' + gd : gd}</span><b>${pts}</b></div>`;
+function fanTablesHTML() {
+  let h = fanTop(t('fn_tables'));
+  h += `<div class="fan-chips" role="tablist">${FTC.map(c => `<button role="tab" aria-selected="${c === FN.tc}" class="${c === FN.tc ? 'on' : ''}" data-ftc="${c}">${esc(c === 'UCL' ? t('fn_ucl') : c === 'KO' ? t('fn_ko') : FTN[c])}</button>`).join('')}</div>`;
+  if (FN.tc === 'KO') return h + fanKoHTML();
+  if (FN.tc === 'UCL') return h + fanUclHTML();
+  return h + fanLeagueTblHTML(FN.tb[FN.tc]);
+}
+function fanUclHTML() {
+  const tb = FN.cl?.table, rows = tb?.rows || [];
+  if (!rows.length || !rows.some(r => r[1])) return `<p class="fan-note">${esc(t('fn_tbl_none'))}</p>`;
+  const live = new Set(tb.live || []);
+  let h = `<div class="fan-tbl">${fanTblHead()}`;
+  rows.forEach(([c, p, w, d, l, gf, ga, pts], i) => { h += fanTblRow(i + 1, i < 8 ? 'z-a' : i < 24 ? 'z-b' : '', fShirt(c, 20), fClub(c).s, p, w, d, l, gf - ga, pts, live.has(c)); });
+  h += `</div><div class="fan-key"><span><i class="z-a"></i>${esc(t('fn_z_r16'))}</span><span><i class="z-b"></i>${esc(t('fn_z_po'))}</span><span><i style="background:rgba(215,222,238,.25)"></i>${esc(t('fn_z_out'))}</span></div>`;
+  if (tb.left) h += `<p class="fan-upd">${esc(t('fn_tleft').replace('{n}', tb.left))}</p>`;
+  return h;
+}
+function fanLeagueTblHTML(r) {
+  if (!r) return `<p class="fan-note">${esc(t('fn_tbl_wait'))}</p>`;
+  if (!r.enabled) return `<p class="fan-note">${esc(t('fn_tbl_soon'))}</p>`;
+  if (!r.rows?.length) return `<p class="fan-note">${esc(t('fn_tbl_wait'))}</p>`;
+  const z = r.zones, n = r.rows.length;
+  const zone = i => i < z.cl ? 'z-b' : i < z.cl + z.eu ? 'z-c' : i >= n - z.rel ? 'z-e' : i >= n - z.rel - z.po ? 'z-d' : '';
+  let h = `<div class="fan-tbl">${fanTblHead()}`;
+  r.rows.forEach(([pos, name, tla, p, w, d, l, gf, ga, pts, form, k], i) => { h += fanTblRow(pos, zone(i), fShirtK(k, 20), name, p, w, d, l, gf - ga, pts, false); });
+  h += `</div><div class="fan-key"><span><i class="z-b"></i>${esc(t('fn_z_cl'))}</span><span><i class="z-c"></i>${esc(t('fn_z_eu'))}</span>${z.po ? `<span><i class="z-d"></i>${esc(t('fn_z_rpo'))}</span>` : ''}<span><i class="z-e"></i>${esc(t('fn_z_rel'))}</span></div>`;
+  h += `<p class="fan-upd">${esc(t('fn_z_note'))}${r.at ? ' · ' + esc(t('fn_updated').replace('{t}', fTime(r.at))) : ''}</p>`;
+  return h;
+}
+const FKST = { PO: 'fn_k_po', R16: 'fn_k_r16', QF: 'fn_k_qf', SF: 'fn_k_sf', F: 'fn_k_f' };
+function fanKoHTML() {
+  const ko = FN.cl?.ko; if (!ko) return `<p class="fan-note">${esc(t('fn_tbl_wait'))}</p>`;
+  let h = '';
+  for (const s of ko) {
+    h += `<h4 class="fan-h">${esc(t(FKST[s.st]))}</h4>`;
+    if (!s.ties.length) { h += `<p class="fan-note">${esc(t(s.st === 'PO' ? 'fn_k_po0' : 'fn_k_draw'))}</p>`; continue; }
+    for (const tie of s.ties) h += fanTieHTML(tie, s.st);
+  }
+  return h;
+}
+function fanTieHTML(x, st) {
+  const team = (c, g) => `<div class="fan-tt${x.w ? (x.w === c ? ' w' : ' l') : ''}">${c ? fShirt(c, 22) : ''}<span data-thru="${esc(t('fn_thru'))}">${esc(c ? fClub(c).s : t('fn_tbd'))}</span>${x.agg ? `<b>${g}</b>` : ''}</div>`;
+  const legs = x.legs.map(([h, a, ko, s, sh, sa, pen, et], i) => {
+    const played = sh != null && ['FINISHED', 'AWARDED', 'IN_PLAY'].includes(s), lbl = st === 'F' ? '' : t(i ? 'fn_leg2' : 'fn_leg1') + ': ';
+    const res = played ? `${fClub(h).t} ${sh}–${sa} ${fClub(a).t}${et ? ' ' + t('fn_aet') : ''}${pen ? ` (${pen[0]}–${pen[1]} ${t('fn_pens')})` : ''}${s === 'IN_PLAY' ? ' · ' + t('fn_live1') : ''}` : fWhen(ko);
+    return `<small>${esc(lbl + res)}</small>`;
+  }).join('');
+  return `<div class="fan-tie">${team(x.a, x.agg?.[0])}${team(x.b, x.agg?.[1])}<div class="fan-legs">${legs}</div></div>`;
+}
 // ----- the player sheet -----
 async function fanSheet(pid, ctx) {
   const p = fP(pid), v = FN.v, c = fClub(p.c), d = FN.draft;
@@ -5166,6 +5251,7 @@ $('fan').addEventListener('click', async e => {
   }
   if (ds.frd) { if (await fanRoundLoad(ds.frd)) renderFan(); return; }
   if (ds.ffx) { FN.fxr = ds.ffx; return renderFan(); }
+  if (ds.ftc) { await fanTablesLoad(ds.ftc); renderFan(); $('fbody').querySelector(`[data-ftc="${ds.ftc}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); return; }
   if (ds.fpick) { if (el.getAttribute('aria-disabled') === 'true') { toast(el.querySelector('em')?.textContent || ''); return; } return fanChoose(+ds.fpick); }
   if ('fmore' in ds) { FN.more += 60; return fanList(); }
   if (ds.flg) { if (await fanLeagueLoad(ds.flg)) fanGo('league', ds.flg); return; }
@@ -5495,6 +5581,7 @@ $('pred').addEventListener('click', async e => {
   }
 });
 $('predtile').onclick = openPred;
+$('tbltile').onclick = () => openFantasy('tables', null, 'home');
 
 // ---------- Keepie-uppie ----------
 let KP = null;

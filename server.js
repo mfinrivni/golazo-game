@@ -2809,6 +2809,8 @@ app.get('/s/:name', async (req, res) => {
 });
 // ---------- Golazo Fantasy (European nights): see fantasy.js ----------
 const FAN = require('./fantasy')({ app, bot, db, store, save, auth, profile, nameOf, who, isAdminId, InlineKeyboard, WEBAPP_URL, BOT_USERNAME, DEV: DEV_MODE === 'true', PLAYERS });
+// league tables of the top five leagues (football-data.org, the predictor's key)
+const TABLES = require('./tables')({ app, auth, db, save, kitOf: FAN.kitOf });
 // Inline mode (needed by Telegram for sharing to chats): typing @bot in any chat offers an invite to the game
 bot.on('inline_query', ctx => {
   const p = db.profile[ctx.from.id], lang = ['en', 'ru', 'uz'].includes(p?.lang) ? p.lang : 'en', S = share.L[lang], link = `https://t.me/${BOT_USERNAME}?start=ref_${ctx.from.id}`;

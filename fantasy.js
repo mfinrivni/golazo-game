@@ -59,6 +59,21 @@ module.exports = function fantasy(ctx) {
   const shortName = n => { const w = String(n || '').trim().split(/\s+/); if (w.length < 2) return w[0] || '?'; const last = w[w.length - 1]; return /^(jr\.?|junior|ii|iii)$/i.test(last) && w.length > 2 ? `${w[w.length - 2]} ${last}` : last; };
   // Club colours (shirts only, never crests) and three-letter names, matched on words of the club's name
   const KITS = [
+    ['paris fc', '#13306b', '#f4f7f2', 0, 'PFC'], ['union berlin', '#eb1923', '#f4f7f2', 0, 'FCU'], ['st pauli', '#5b3a29', '#f4f7f2', 0, 'STP'], ['hamburg', '#f4f7f2', '#0a3f86', 0, 'HSV'],
+    ['brighton', '#0057b8', '#f4f7f2', 1, 'BHA'], ['brentford', '#e30613', '#f4f7f2', 1, 'BRE'], ['bournemouth', '#da291c', '#15181c', 1, 'BOU'], ['crystal palace', '#1b458f', '#c4122e', 1, 'CRY'],
+    ['everton', '#003399', '#f4f7f2', 0, 'EVE'], ['fulham', '#f4f7f2', '#15181c', 0, 'FUL'], ['west ham', '#7a263a', '#1bb1e7', 5, 'WHU'], ['wolverhampton', '#fdb913', '#15181c', 0, 'WOL'], ['wolves', '#fdb913', '#15181c', 0, 'WOL'],
+    ['nottingham', '#dd0000', '#f4f7f2', 0, 'NFO'], ['leeds', '#f4f7f2', '#1d428a', 0, 'LEE'], ['burnley', '#6c1d45', '#99d6ea', 5, 'BUR'], ['sunderland', '#eb172b', '#f4f7f2', 1, 'SUN'], ['leicester', '#003090', '#fdbe11', 0, 'LEI'],
+    ['ipswich', '#3a64a3', '#f4f7f2', 0, 'IPS'], ['southampton', '#d71920', '#f4f7f2', 1, 'SOU'], ['watford', '#fbee23', '#ed2127', 0, 'WAT'], ['norwich', '#fff200', '#00a650', 0, 'NOR'], ['sheffield', '#ee2737', '#f4f7f2', 1, 'SHU'], ['coventry', '#87ceeb', '#f4f7f2', 0, 'COV'],
+    ['valencia', '#f4f7f2', '#15181c', 0, 'VAL'], ['osasuna', '#d91a21', '#0a346f', 0, 'OSA'], ['celta', '#8ac3ee', '#f4f7f2', 0, 'CEV'], ['getafe', '#005999', '#f4f7f2', 0, 'GET'], ['mallorca', '#e20613', '#15181c', 0, 'MLL'],
+    ['rayo', '#f4f7f2', '#e53027', 4, 'RAY'], ['alaves', '#0761af', '#f4f7f2', 1, 'ALA'], ['espanyol', '#007fc8', '#f4f7f2', 1, 'ESP'], ['las palmas', '#ffe400', '#0066b3', 0, 'LPA'], ['leganes', '#f4f7f2', '#0f4c99', 1, 'LEG'],
+    ['valladolid', '#5b2b82', '#f4f7f2', 1, 'VLL'], ['levante', '#004b9b', '#a3192e', 1, 'LEV'], ['elche', '#f4f7f2', '#05642c', 4, 'ELC'], ['oviedo', '#0047ab', '#f4f7f2', 0, 'OVI'], ['cadiz', '#ffe500', '#0045a5', 0, 'CAD'], ['granada', '#e30613', '#f4f7f2', 3, 'GRA'],
+    ['fiorentina', '#5b2b82', '#f4f7f2', 0, 'FIO'], ['torino', '#8a1e03', '#f4f7f2', 0, 'TOR'], ['udinese', '#15181c', '#f4f7f2', 1, 'UDI'], ['genoa', '#ad1919', '#002350', 5, 'GEN'], ['cagliari', '#a6192e', '#002350', 5, 'CAG'],
+    ['lecce', '#ffe600', '#e30613', 1, 'LEC'], ['verona', '#002f6c', '#ffd200', 0, 'VER'], ['parma', '#ffe500', '#002f6c', 0, 'PAR'], ['como', '#003e7e', '#f4f7f2', 0, 'COM'], ['empoli', '#005bab', '#f4f7f2', 0, 'EMP'],
+    ['monza', '#e30613', '#f4f7f2', 4, 'MON'], ['venezia', '#15181c', '#f46a25', 0, 'VEN'], ['sassuolo', '#00a752', '#15181c', 1, 'SAS'], ['pisa', '#15181c', '#005baa', 1, 'PIS'], ['cremonese', '#a6192e', '#9ea2a2', 1, 'CRE'], ['salernitana', '#8b0000', '#f4f7f2', 0, 'SLR'], ['frosinone', '#ffe600', '#005ca9', 0, 'FRO'],
+    ['monchengladbach', '#f4f7f2', '#15181c', 0, 'BMG'], ['gladbach', '#f4f7f2', '#15181c', 0, 'BMG'], ['mainz', '#c3141e', '#f4f7f2', 0, 'M05'], ['augsburg', '#f4f7f2', '#ba3733', 0, 'FCA'], ['bremen', '#1d9053', '#f4f7f2', 0, 'SVW'],
+    ['heidenheim', '#e2001a', '#003b79', 0, 'HDH'], ['koln', '#f4f7f2', '#ed1c24', 0, 'KOE'], ['bochum', '#005ca9', '#f4f7f2', 0, 'BOC'], ['kiel', '#003a87', '#f4f7f2', 0, 'KSV'], ['darmstadt', '#004e9e', '#f4f7f2', 0, 'D98'], ['dusseldorf', '#e30613', '#f4f7f2', 0, 'F95'],
+    ['rennes', '#e13327', '#15181c', 0, 'REN'], ['rennais', '#e13327', '#15181c', 0, 'REN'], ['strasbourg', '#009fe3', '#f4f7f2', 0, 'RCS'], ['toulouse', '#5b2b82', '#f4f7f2', 0, 'TFC'], ['nantes', '#fce600', '#00845a', 0, 'NAN'], ['reims', '#e30613', '#f4f7f2', 0, 'REI'],
+    ['montpellier', '#00264d', '#f37021', 0, 'MHS'], ['auxerre', '#f4f7f2', '#00539f', 0, 'AUX'], ['le havre', '#7ac3ea', '#00255c', 0, 'HAC'], ['lorient', '#f58113', '#15181c', 0, 'FCL'], ['metz', '#7b0f2a', '#f4f7f2', 0, 'MET'], ['saint etienne', '#009639', '#f4f7f2', 0, 'ASSE'],
     ['real madrid', '#f4f7f2', '#13306b', 0, 'RMA'], ['barcelona', '#004d98', '#a50044', 1, 'BAR'], ['atletico', '#f4f7f2', '#cb3524', 1, 'ATM'], ['athletic', '#ee2523', '#f4f7f2', 1, 'ATH'],
     ['villarreal', '#ffe667', '#005187', 0, 'VIL'], ['real sociedad', '#f4f7f2', '#0067b1', 1, 'RSO'], ['betis', '#f4f7f2', '#00954c', 1, 'BET'], ['sevilla', '#f4f7f2', '#d4001f', 0, 'SEV'], ['girona', '#f4f7f2', '#cd2534', 1, 'GIR'],
     ['bayern', '#dc052d', '#f4f7f2', 0, 'BAY'], ['dortmund', '#fde100', '#15181c', 0, 'BVB'], ['leipzig', '#f4f7f2', '#dd0741', 0, 'RBL'], ['leverkusen', '#e32221', '#15181c', 5, 'B04'], ['stuttgart', '#f4f7f2', '#e32219', 2, 'VFB'],
@@ -74,7 +89,7 @@ module.exports = function fantasy(ctx) {
     ['young boys', '#fcde00', '#15181c', 0, 'YB'], ['slavia', '#f4f7f2', '#e30613', 3, 'SLA'], ['sparta', '#a1192f', '#f4f7f2', 0, 'SPA'], ['plzen', '#d0021b', '#0b2d6e', 3, 'PLZ'], ['kobenhavn', '#f4f7f2', '#0f2e6e', 0, 'FCK'], ['copenhagen', '#f4f7f2', '#0f2e6e', 0, 'FCK'], ['midtjylland', '#15181c', '#e2001a', 0, 'FCM'],
     ['bodo', '#ffdd00', '#15181c', 0, 'BOD'], ['glimt', '#ffdd00', '#15181c', 0, 'BOD'], ['viking', '#1d3f8a', '#f4f7f2', 0, 'VIK'], ['qarabag', '#15181c', '#f4f7f2', 1, 'QAR'], ['sabah', '#f28c00', '#15181c', 0, 'SAB'],
     ['olympiacos', '#e20613', '#f4f7f2', 1, 'OLY'], ['olympiakos', '#e20613', '#f4f7f2', 1, 'OLY'], ['aek', '#ffd700', '#15181c', 0, 'AEK'], ['panathinaikos', '#007a3d', '#f4f7f2', 0, 'PAO'], ['paok', '#15181c', '#f4f7f2', 1, 'PAOK'],
-    ['dinamo zagreb', '#0057a8', '#f4f7f2', 0, 'DZG'], ['slovan', '#6cace4', '#f4f7f2', 0, 'SLO'], ['ferencvaros', '#008f4c', '#f4f7f2', 1, 'FTC'], ['kairat', '#ffd200', '#15181c', 0, 'KAI'], ['pafos', '#0b2d6e', '#f4f7f2', 0, 'PAF'],
+    ['angers', '#15181c', '#f4f7f2', 1, 'ANG'], ['dinamo zagreb', '#0057a8', '#f4f7f2', 0, 'DZG'], ['slovan', '#6cace4', '#f4f7f2', 0, 'SLO'], ['ferencvaros', '#008f4c', '#f4f7f2', 1, 'FTC'], ['kairat', '#ffd200', '#15181c', 0, 'KAI'], ['pafos', '#0b2d6e', '#f4f7f2', 0, 'PAF'],
   ];
   const PAL = ['#e8453c', '#2f7de1', '#ffd23f', '#1f8a4f', '#9b5de5', '#ff8c42', '#00a6a6', '#7a1f2b', '#13306b', '#c9a227'];
   function kitOf(name, id) {
@@ -132,7 +147,7 @@ module.exports = function fantasy(ctx) {
   function fdSource(raw) {
     return {
       squads: async () => (await raw.teams()).map(t => ({ id: t.id, name: t.shortName || t.name, full: t.name, tla: t.tla, players: (t.squad || []).map(s => ({ id: s.id, name: s.name, pos: posOf(s.position), nat: s.nationality || '' })).filter(p => p.pos) })),
-      matches: async () => (await raw.matches()).map(m => ({ id: m.id, ko: Date.parse(m.utcDate), stage: m.stage, md: m.matchday ?? null, h: m.homeTeam?.id ? { id: m.homeTeam.id, name: m.homeTeam.shortName || m.homeTeam.name } : null, a: m.awayTeam?.id ? { id: m.awayTeam.id, name: m.awayTeam.shortName || m.awayTeam.name } : null, s: m.status, sh: m.score?.fullTime?.home ?? null, sa: m.score?.fullTime?.away ?? null })),
+      matches: async () => (await raw.matches()).map(m => ({ id: m.id, ko: Date.parse(m.utcDate), stage: m.stage, md: m.matchday ?? null, h: m.homeTeam?.id ? { id: m.homeTeam.id, name: m.homeTeam.shortName || m.homeTeam.name } : null, a: m.awayTeam?.id ? { id: m.awayTeam.id, name: m.awayTeam.shortName || m.awayTeam.name } : null, s: m.status, sh: m.score?.fullTime?.home ?? null, sa: m.score?.fullTime?.away ?? null, pen: m.score?.penalties?.home != null ? [m.score.penalties.home, m.score.penalties.away] : undefined })),
       stats: async (id, m) => matchStatsFD(m, await raw.match(id)),
     };
   }
@@ -165,7 +180,7 @@ module.exports = function fantasy(ctx) {
     });
     const STATE = s => /^finished|awarded/i.test(s || '') ? 'FINISHED' : /postponed/i.test(s) ? 'POSTPONED' : /cancel/i.test(s) ? 'CANCELLED' : /not started|to be announced|unknown/i.test(s || '') ? 'TIMED' : 'IN_PLAY';
     const score = s => { const m = String(s || '').match(/(\d+)\s*-\s*(\d+)/); return m ? [+m[1], +m[2]] : [null, null]; };
-    const mapMatch = m => { const [sh, sa] = score(m.state?.score?.current); return { id: m.id, ko: Date.parse(m.date), stage: m.round, md: +(String(m.round || '').match(/(\d+)\s*$/) || [])[1] || null, h: m.homeTeam ? { id: m.homeTeam.id, name: m.homeTeam.name } : null, a: m.awayTeam ? { id: m.awayTeam.id, name: m.awayTeam.name } : null, s: STATE(m.state?.description), et: /extra|penalt/i.test(m.state?.description || '') || undefined, sh, sa }; };
+    const mapMatch = m => { const [sh, sa] = score(m.state?.score?.current); return { id: m.id, ko: Date.parse(m.date), stage: m.round, md: +(String(m.round || '').match(/(\d+)\s*$/) || [])[1] || null, h: m.homeTeam ? { id: m.homeTeam.id, name: m.homeTeam.name } : null, a: m.awayTeam ? { id: m.awayTeam.id, name: m.awayTeam.name } : null, s: STATE(m.state?.description), et: /extra|penalt/i.test(m.state?.description || '') || undefined, pen: (([x, y]) => (x == null ? undefined : [x, y]))(score(m.state?.score?.penalties)), sh, sa }; };
     const flat = st => { if (!Array.isArray(st)) return st || {}; const o = {}; for (const x of st) { if (x && typeof x === 'object') { if ('type' in x && 'value' in x) o[x.type] = x.value; else if ('name' in x && 'value' in x) o[x.name] = x.value; else Object.assign(o, x); } } return o; };
     const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
     return {
@@ -238,7 +253,7 @@ module.exports = function fantasy(ctx) {
       if (!st || !(m.ko >= firstL)) continue;   // qualifying rounds are not part of the game
       addClub(m.h?.id, m.h?.name); addClub(m.a?.id, m.a?.name);
       const old = F.matches[m.id] || {};
-      F.matches[m.id] = { ...old, id: m.id, st, ko: m.ko, h: m.h?.id ?? null, a: m.a?.id ?? null, s: m.s, sh: m.sh, sa: m.sa, et: m.et };
+      F.matches[m.id] = { ...old, id: m.id, st, ko: m.ko, h: m.h?.id ?? null, a: m.a?.id ?? null, s: m.s, sh: m.sh, sa: m.sa, et: m.et, pen: m.pen };
       const g = st === 'L' ? `L${m.md && m.md <= 8 ? m.md : mdOf(m.ko)}` : st; (groups.get(g) || groups.set(g, []).get(g)).push(F.matches[m.id]);
     }
     const rounds = [];
@@ -485,6 +500,47 @@ module.exports = function fantasy(ctx) {
     PV = { v: Date.now(), list };
     return PV;
   }
+  function uclTable() {
+    const lm = Object.values(F.matches).filter(m => m.st === 'L' && m.h && m.a), rows = new Map();
+    const row = c => rows.get(c) || rows.set(c, { c, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, agf: 0, aw: 0, f: [] }).get(c);
+    for (const m of lm) { row(m.h); row(m.a); }
+    for (const m of lm.filter(m => DONE.has(m.s) && m.s !== 'CANCELLED' && m.sh != null).sort((a, b) => a.ko - b.ko)) {
+      const H = row(m.h), A = row(m.a); H.p++; A.p++; H.gf += m.sh; H.ga += m.sa; A.gf += m.sa; A.ga += m.sh; A.agf += m.sa;
+      if (m.sh > m.sa) { H.w++; H.pts += 3; A.l++; H.f.push('W'); A.f.push('L'); }
+      else if (m.sh < m.sa) { A.w++; A.aw++; A.pts += 3; H.l++; H.f.push('L'); A.f.push('W'); }
+      else { H.d++; A.d++; H.pts++; A.pts++; H.f.push('D'); A.f.push('D'); }
+    }
+    // UEFA's order: points, goal difference, goals, away goals, wins, away wins
+    const name = c => F.clubs[c]?.name || '';
+    const list = [...rows.values()].sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || y.agf - x.agf || y.w - x.w || y.aw - x.aw || name(x.c).localeCompare(name(y.c)));
+    const live = lm.filter(m => m.s === 'IN_PLAY').flatMap(m => [m.h, m.a]);
+    const left = lm.filter(m => !DONE.has(m.s)).length;
+    return { rows: list.map(r => [r.c, r.p, r.w, r.d, r.l, r.gf, r.ga, r.pts, r.f.slice(-5).join('')]), live, left };
+  }
+  function knockouts() {
+    return ['PO', 'R16', 'QF', 'SF', 'F'].map(st => {
+      const ties = new Map();
+      for (const m of Object.values(F.matches).filter(m => m.st === st).sort((a, b) => a.ko - b.ko)) {
+        const key = m.h && m.a ? [m.h, m.a].sort().join('-') : 'm' + m.id;
+        const t = ties.get(key) || ties.set(key, { a: m.h, b: m.a, legs: [] }).get(key);
+        t.legs.push(m);
+      }
+      return { st, ties: [...ties.values()].map(t => {
+        const need = st === 'F' ? 1 : 2, done = t.legs.filter(m => DONE.has(m.s) && m.sh != null);
+        let ga = 0, gb = 0; for (const m of done) { if (m.h === t.a) { ga += m.sh; gb += m.sa; } else { ga += m.sa; gb += m.sh; } }
+        let w = null;
+        if (done.length >= need && t.a && t.b) {
+          if (ga !== gb) w = ga > gb ? t.a : t.b;
+          else { const last = done.at(-1); if (last.pen) w = (last.pen[0] > last.pen[1]) === (last.h === t.a) ? t.a : t.b; }
+        }
+        return { a: t.a, b: t.b, agg: done.length ? [ga, gb] : null, w, legs: t.legs.map(m => [m.h, m.a, m.ko, m.s, m.sh, m.sa, m.pen || null, m.et ? 1 : 0]) };
+      }) };
+    });
+  }
+  app.post('/api/fan/cl', (req, res) => {   // Champions League table and knockout ties
+    const a = auth(req, res); if (!a) return;
+    res.json({ table: uclTable(), ko: knockouts(), clubs: clubsOut() });
+  });
   const clubsOut = () => Object.fromEntries(Object.values(F.clubs).map(c => [c.id, { s: c.name, t: c.tla, k: c.kit, o: clubOut(c.id) || undefined }]));
   function fixturesOf(r) {
     if (!r) return {};
@@ -674,5 +730,5 @@ module.exports = function fantasy(ctx) {
       F.meta.err ? `Note: ${F.meta.err}` : 'No errors.', '', '/fantasy sync · /fantasy reprice'].filter(Boolean).join('\n'));
   });
 
-  return { joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view };
+  return { joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf };
 };

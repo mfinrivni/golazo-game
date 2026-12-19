@@ -204,3 +204,15 @@ links (`t.me/<bot>?start=fl_CODE`).
 - **Optional settings:** `FANTASY_BUDGET` (100), `HIGHLIGHTLY_DAILY` (90), `HIGHLIGHTLY_LEAGUE`
   (UEFA Champions League), `FANTASY_SEASON` (the year the season started, worked out by itself).
 - New files: `fantasy.js` (the game) and `fantasy-fake.js` (a pretend season used only for testing on a laptop).
+
+## Tables (Champions League and the top 5 leagues)
+The **Tables** tile on Home (and the Tables button in Fantasy) opens league tables:
+- **Champions League** table (36 clubs, with the round of 16 / play-off / out places) and **Knockouts** (each tie with
+  both legs, the aggregate score, extra time, penalties and who goes through). Both are worked out from the matches
+  Golazo Fantasy already downloads from Highlightly, so they cost no extra requests. The knockout pairs appear as soon
+  as Highlightly lists them after each draw.
+- **Premier League, LaLiga, Serie A, Bundesliga, Ligue 1** from football-data.org, with the same `FOOTBALL_DATA_KEY`
+  as the score predictor. Its free plan has no daily limit, so the five tables are refreshed every 30 minutes
+  (5 requests). Without that key the league tables say "coming soon".
+- New file: `tables.js`. Clubs are shown with shirts in their colours, not their badges (badges are trademarks).
+
