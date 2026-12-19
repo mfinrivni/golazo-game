@@ -1,0 +1,733 @@
+[
+ {
+  "id": "zlatan",
+  "level": 1,
+  "clubs": [
+   "Malmö FF",
+   "Ajax",
+   "Juventus",
+   "Inter",
+   "Barcelona",
+   "AC Milan",
+   "Paris Saint-Germain",
+   "Manchester United",
+   "LA Galaxy",
+   "AC Milan"
+  ],
+  "names": [
+   "Zlatan Ibrahimović",
+   "Zlatan",
+   "Ibrahimovic",
+   "Ibra"
+  ],
+  "nat": "SWE",
+  "pos": "FWD"
+ },
+ {
+  "id": "henry",
+  "level": 1,
+  "clubs": [
+   "Monaco",
+   "Juventus",
+   "Arsenal",
+   "Barcelona",
+   "New York Red Bulls"
+  ],
+  "names": [
+   "Thierry Henry",
+   "Henry"
+  ],
+  "nat": "FRA",
+  "pos": "FWD"
+ },
+ {
+  "id": "beckham",
+  "level": 1,
+  "clubs": [
+   "Manchester United",
+   "Real Madrid",
+   "LA Galaxy",
+   "AC Milan",
+   "Paris Saint-Germain"
+  ],
+  "names": [
+   "David Beckham",
+   "Beckham"
+  ],
+  "nat": "ENG",
+  "pos": "MID"
+ },
+ {
+  "id": "ronaldinho",
+  "level": 1,
+  "clubs": [
+   "Grêmio",
+   "Paris Saint-Germain",
+   "Barcelona",
+   "AC Milan",
+   "Flamengo",
+   "Atlético Mineiro",
+   "Querétaro",
+   "Fluminense"
+  ],
+  "names": [
+   "Ronaldinho",
+   "Ronaldinho Gaucho",
+   "Ronaldinho Gaúcho"
+  ],
+  "nat": "BRA",
+  "pos": "MID"
+ },
+ {
+  "id": "zidane",
+  "level": 1,
+  "clubs": [
+   "Cannes",
+   "Bordeaux",
+   "Juventus",
+   "Real Madrid"
+  ],
+  "names": [
+   "Zinedine Zidane",
+   "Zidane",
+   "Zizou"
+  ],
+  "nat": "FRA",
+  "pos": "MID"
+ },
+ {
+  "id": "rooney",
+  "level": 1,
+  "clubs": [
+   "Everton",
+   "Manchester United",
+   "D.C. United",
+   "Everton",
+   "Derby County"
+  ],
+  "names": [
+   "Wayne Rooney",
+   "Rooney"
+  ],
+  "nat": "ENG",
+  "pos": "FWD"
+ },
+ {
+  "id": "hazard",
+  "level": 1,
+  "clubs": [
+   "Lille",
+   "Chelsea",
+   "Real Madrid"
+  ],
+  "names": [
+   "Eden Hazard",
+   "Hazard"
+  ],
+  "nat": "BEL",
+  "pos": "FWD"
+ },
+ {
+  "id": "figo",
+  "level": 2,
+  "clubs": [
+   "Sporting CP",
+   "Barcelona",
+   "Real Madrid",
+   "Inter"
+  ],
+  "names": [
+   "Luís Figo",
+   "Luis Figo",
+   "Figo"
+  ],
+  "nat": "POR",
+  "pos": "MID"
+ },
+ {
+  "id": "pirlo",
+  "level": 2,
+  "clubs": [
+   "Brescia",
+   "Inter",
+   "AC Milan",
+   "Juventus",
+   "New York City FC"
+  ],
+  "names": [
+   "Andrea Pirlo",
+   "Pirlo"
+  ],
+  "nat": "ITA",
+  "pos": "MID"
+ },
+ {
+  "id": "lampard",
+  "level": 2,
+  "clubs": [
+   "West Ham",
+   "Chelsea",
+   "Manchester City",
+   "New York City FC"
+  ],
+  "names": [
+   "Frank Lampard",
+   "Lampard"
+  ],
+  "nat": "ENG",
+  "pos": "MID"
+ },
+ {
+  "id": "torres",
+  "level": 2,
+  "clubs": [
+   "Atlético Madrid",
+   "Liverpool",
+   "Chelsea",
+   "AC Milan",
+   "Atlético Madrid",
+   "Sagan Tosu"
+  ],
+  "names": [
+   "Fernando Torres",
+   "Torres",
+   "El Niño"
+  ],
+  "nat": "ESP",
+  "pos": "FWD"
+ },
+ {
+  "id": "ozil",
+  "level": 2,
+  "clubs": [
+   "Schalke 04",
+   "Werder Bremen",
+   "Real Madrid",
+   "Arsenal",
+   "Fenerbahçe",
+   "İstanbul Başakşehir"
+  ],
+  "names": [
+   "Mesut Özil",
+   "Mesut Ozil",
+   "Ozil",
+   "Özil"
+  ],
+  "nat": "GER",
+  "pos": "MID"
+ },
+ {
+  "id": "bale",
+  "level": 2,
+  "clubs": [
+   "Southampton",
+   "Tottenham",
+   "Real Madrid",
+   "Tottenham",
+   "Los Angeles FC"
+  ],
+  "names": [
+   "Gareth Bale",
+   "Bale"
+  ],
+  "nat": "WAL",
+  "pos": "FWD"
+ },
+ {
+  "id": "alonso",
+  "level": 2,
+  "clubs": [
+   "Real Sociedad",
+   "Liverpool",
+   "Real Madrid",
+   "Bayern Munich"
+  ],
+  "names": [
+   "Xabi Alonso",
+   "Alonso"
+  ],
+  "nat": "ESP",
+  "pos": "MID"
+ },
+ {
+  "id": "robben",
+  "level": 2,
+  "clubs": [
+   "Groningen",
+   "PSV",
+   "Chelsea",
+   "Real Madrid",
+   "Bayern Munich",
+   "Groningen"
+  ],
+  "names": [
+   "Arjen Robben",
+   "Robben"
+  ],
+  "nat": "NED",
+  "pos": "FWD"
+ },
+ {
+  "id": "vanpersie",
+  "level": 2,
+  "clubs": [
+   "Feyenoord",
+   "Arsenal",
+   "Manchester United",
+   "Fenerbahçe",
+   "Feyenoord"
+  ],
+  "names": [
+   "Robin van Persie",
+   "Van Persie",
+   "Persie"
+  ],
+  "nat": "NED",
+  "pos": "FWD"
+ },
+ {
+  "id": "kaka",
+  "level": 2,
+  "clubs": [
+   "São Paulo",
+   "AC Milan",
+   "Real Madrid",
+   "AC Milan",
+   "São Paulo",
+   "Orlando City"
+  ],
+  "names": [
+   "Kaká",
+   "Kaka",
+   "Ricardo Kaka"
+  ],
+  "nat": "BRA",
+  "pos": "MID"
+ },
+ {
+  "id": "shevchenko",
+  "level": 2,
+  "clubs": [
+   "Dynamo Kyiv",
+   "AC Milan",
+   "Chelsea",
+   "Dynamo Kyiv"
+  ],
+  "names": [
+   "Andriy Shevchenko",
+   "Shevchenko",
+   "Sheva"
+  ],
+  "nat": "UKR",
+  "pos": "FWD"
+ },
+ {
+  "id": "vieira",
+  "level": 2,
+  "clubs": [
+   "Cannes",
+   "AC Milan",
+   "Arsenal",
+   "Juventus",
+   "Inter",
+   "Manchester City"
+  ],
+  "names": [
+   "Patrick Vieira",
+   "Vieira"
+  ],
+  "nat": "FRA",
+  "pos": "MID"
+ },
+ {
+  "id": "fabregas",
+  "level": 2,
+  "clubs": [
+   "Arsenal",
+   "Barcelona",
+   "Chelsea",
+   "Monaco",
+   "Como"
+  ],
+  "names": [
+   "Cesc Fàbregas",
+   "Cesc Fabregas",
+   "Fabregas",
+   "Cesc"
+  ],
+  "nat": "ESP",
+  "pos": "MID"
+ },
+ {
+  "id": "ronaldo9",
+  "level": 2,
+  "clubs": [
+   "Cruzeiro",
+   "PSV",
+   "Barcelona",
+   "Inter",
+   "Real Madrid",
+   "AC Milan",
+   "Corinthians"
+  ],
+  "names": [
+   "Ronaldo Nazário",
+   "Ronaldo Nazario",
+   "Ronaldo",
+   "R9",
+   "Il Fenomeno"
+  ],
+  "nat": "BRA",
+  "pos": "FWD"
+ },
+ {
+  "id": "aguero",
+  "level": 2,
+  "clubs": [
+   "Independiente",
+   "Atlético Madrid",
+   "Manchester City",
+   "Barcelona"
+  ],
+  "names": [
+   "Sergio Agüero",
+   "Sergio Aguero",
+   "Aguero",
+   "Kun Aguero"
+  ],
+  "nat": "ARG",
+  "pos": "FWD"
+ },
+ {
+  "id": "iniesta",
+  "level": 2,
+  "clubs": [
+   "Barcelona",
+   "Vissel Kobe",
+   "Emirates Club"
+  ],
+  "names": [
+   "Andrés Iniesta",
+   "Andres Iniesta",
+   "Iniesta"
+  ],
+  "nat": "ESP",
+  "pos": "MID"
+ },
+ {
+  "id": "villa",
+  "level": 2,
+  "clubs": [
+   "Sporting Gijón",
+   "Real Zaragoza",
+   "Valencia",
+   "Barcelona",
+   "Atlético Madrid",
+   "New York City FC",
+   "Vissel Kobe"
+  ],
+  "names": [
+   "David Villa",
+   "Villa"
+  ],
+  "nat": "ESP",
+  "pos": "FWD"
+ },
+ {
+  "id": "drogba",
+  "level": 3,
+  "clubs": [
+   "Le Mans",
+   "Guingamp",
+   "Marseille",
+   "Chelsea",
+   "Shanghai Shenhua",
+   "Galatasaray",
+   "Montreal Impact",
+   "Phoenix Rising"
+  ],
+  "names": [
+   "Didier Drogba",
+   "Drogba"
+  ],
+  "nat": "CIV",
+  "pos": "FWD"
+ },
+ {
+  "id": "raul",
+  "level": 3,
+  "clubs": [
+   "Real Madrid",
+   "Schalke 04",
+   "Al Sadd",
+   "New York Cosmos"
+  ],
+  "names": [
+   "Raúl",
+   "Raul",
+   "Raul Gonzalez",
+   "Raúl González"
+  ],
+  "nat": "ESP",
+  "pos": "FWD"
+ },
+ {
+  "id": "berbatov",
+  "level": 3,
+  "clubs": [
+   "CSKA Sofia",
+   "Bayer Leverkusen",
+   "Tottenham",
+   "Manchester United",
+   "Fulham",
+   "Monaco",
+   "PAOK",
+   "Kerala Blasters"
+  ],
+  "names": [
+   "Dimitar Berbatov",
+   "Berbatov"
+  ],
+  "nat": "BUL",
+  "pos": "FWD"
+ },
+ {
+  "id": "nistelrooy",
+  "level": 3,
+  "clubs": [
+   "Den Bosch",
+   "Heerenveen",
+   "PSV",
+   "Manchester United",
+   "Real Madrid",
+   "Hamburg",
+   "Málaga"
+  ],
+  "names": [
+   "Ruud van Nistelrooy",
+   "Van Nistelrooy",
+   "Nistelrooy",
+   "Ruud"
+  ],
+  "nat": "NED",
+  "pos": "FWD"
+ },
+ {
+  "id": "tevez",
+  "level": 3,
+  "clubs": [
+   "Boca Juniors",
+   "Corinthians",
+   "West Ham",
+   "Manchester United",
+   "Manchester City",
+   "Juventus",
+   "Boca Juniors"
+  ],
+  "names": [
+   "Carlos Tevez",
+   "Carlos Tévez",
+   "Tevez",
+   "Tévez"
+  ],
+  "nat": "ARG",
+  "pos": "FWD"
+ },
+ {
+  "id": "etoo",
+  "level": 3,
+  "clubs": [
+   "Real Madrid",
+   "Mallorca",
+   "Barcelona",
+   "Inter",
+   "Anzhi Makhachkala",
+   "Chelsea",
+   "Everton",
+   "Sampdoria",
+   "Antalyaspor"
+  ],
+  "names": [
+   "Samuel Eto'o",
+   "Samuel Etoo",
+   "Eto'o",
+   "Etoo"
+  ],
+  "nat": "CMR",
+  "pos": "FWD"
+ },
+ {
+  "id": "bergkamp",
+  "level": 3,
+  "clubs": [
+   "Ajax",
+   "Inter",
+   "Arsenal"
+  ],
+  "names": [
+   "Dennis Bergkamp",
+   "Bergkamp"
+  ],
+  "nat": "NED",
+  "pos": "FWD"
+ },
+ {
+  "id": "rcarlos",
+  "level": 3,
+  "clubs": [
+   "Palmeiras",
+   "Inter",
+   "Real Madrid",
+   "Fenerbahçe",
+   "Corinthians",
+   "Anzhi Makhachkala",
+   "Delhi Dynamos"
+  ],
+  "names": [
+   "Roberto Carlos",
+   "Carlos"
+  ],
+  "nat": "BRA",
+  "pos": "DEF"
+ },
+ {
+  "id": "lewandowski",
+  "level": 1,
+  "clubs": [
+   "Znicz Pruszków",
+   "Lech Poznań",
+   "Borussia Dortmund",
+   "Bayern Munich",
+   "Barcelona"
+  ],
+  "names": [
+   "Robert Lewandowski",
+   "Lewandowski",
+   "Lewy"
+  ],
+  "nat": "POL",
+  "pos": "FWD"
+ },
+ {
+  "id": "suarez",
+  "level": 1,
+  "clubs": [
+   "Nacional",
+   "Groningen",
+   "Ajax",
+   "Liverpool",
+   "Barcelona",
+   "Atlético Madrid",
+   "Gremio",
+   "Inter Miami"
+  ],
+  "names": [
+   "Luis Suárez",
+   "Suarez"
+  ],
+  "nat": "URU",
+  "pos": "FWD"
+ },
+ {
+  "id": "neymar",
+  "level": 1,
+  "clubs": [
+   "Santos",
+   "Barcelona",
+   "Paris Saint-Germain",
+   "Al-Hilal",
+   "Santos"
+  ],
+  "names": [
+   "Neymar",
+   "Neymar Jr"
+  ],
+  "nat": "BRA",
+  "pos": "FWD"
+ },
+ {
+  "id": "modric",
+  "level": 2,
+  "clubs": [
+   "Dinamo Zagreb",
+   "Tottenham",
+   "Real Madrid",
+   "AC Milan"
+  ],
+  "names": [
+   "Luka Modrić",
+   "Modric"
+  ],
+  "nat": "CRO",
+  "pos": "MID"
+ },
+ {
+  "id": "dybala",
+  "level": 3,
+  "clubs": [
+   "Instituto",
+   "Palermo",
+   "Juventus",
+   "Roma"
+  ],
+  "names": [
+   "Paulo Dybala",
+   "Dybala"
+  ],
+  "nat": "ARG",
+  "pos": "FWD"
+ },
+ {
+  "id": "mane",
+  "level": 2,
+  "clubs": [
+   "Metz",
+   "Red Bull Salzburg",
+   "Southampton",
+   "Liverpool",
+   "Bayern Munich",
+   "Al-Nassr"
+  ],
+  "names": [
+   "Sadio Mané",
+   "Mane"
+  ],
+  "nat": "SEN",
+  "pos": "FWD"
+ },
+ {
+  "id": "kante",
+  "level": 3,
+  "clubs": [
+   "Boulogne",
+   "Caen",
+   "Leicester City",
+   "Chelsea",
+   "Al-Ittihad"
+  ],
+  "names": [
+   "N'Golo Kanté",
+   "Kante"
+  ],
+  "nat": "FRA",
+  "pos": "MID"
+ },
+ {
+  "id": "demichelis",
+  "level": 3,
+  "clubs": [
+   "River Plate",
+   "Bayern Munich",
+   "Málaga",
+   "Atlético Madrid",
+   "Manchester City",
+   "Espanyol"
+  ],
+  "names": [
+   "Martín Demichelis",
+   "Demichelis"
+  ],
+  "nat": "ARG",
+  "pos": "DEF"
+ }
+]

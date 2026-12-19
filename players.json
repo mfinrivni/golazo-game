@@ -1,0 +1,4073 @@
+[
+{
+"id": "lionel-messi",
+"name": "Lionel Messi",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 95,
+"short": "Messi"
+},
+{
+"id": "cristiano-ronaldo",
+"name": "Cristiano Ronaldo",
+"pos": "FWD",
+"nat": "POR",
+"cap": 94,
+"short": "C. Ronaldo"
+},
+{
+"id": "pele",
+"name": "Pelé",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 95,
+"legend": true,
+"short": "Pelé"
+},
+{
+"id": "diego-maradona",
+"name": "Diego Maradona",
+"pos": "MID",
+"nat": "ARG",
+"cap": 95,
+"legend": true,
+"short": "Maradona"
+},
+{
+"id": "zinedine-zidane",
+"name": "Zinedine Zidane",
+"pos": "MID",
+"nat": "FRA",
+"cap": 94,
+"legend": true,
+"short": "Zidane"
+},
+{
+"id": "ronaldo-nazario",
+"name": "Ronaldo Nazário",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 94,
+"legend": true,
+"short": "Ronaldo R9"
+},
+{
+"id": "johan-cruyff",
+"name": "Johan Cruyff",
+"pos": "FWD",
+"nat": "NED",
+"cap": 94,
+"legend": true,
+"short": "Cruyff"
+},
+{
+"id": "franz-beckenbauer",
+"name": "Franz Beckenbauer",
+"pos": "DEF",
+"nat": "GER",
+"cap": 93,
+"legend": true,
+"short": "Beckenbauer"
+},
+{
+"id": "paolo-maldini",
+"name": "Paolo Maldini",
+"pos": "DEF",
+"nat": "ITA",
+"cap": 93,
+"legend": true,
+"short": "Maldini"
+},
+{
+"id": "ronaldinho",
+"name": "Ronaldinho",
+"pos": "MID",
+"nat": "BRA",
+"cap": 92,
+"legend": true,
+"short": "Ronaldinho"
+},
+{
+"id": "thierry-henry",
+"name": "Thierry Henry",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 92,
+"legend": true,
+"short": "Henry"
+},
+{
+"id": "andres-iniesta",
+"name": "Andrés Iniesta",
+"pos": "MID",
+"nat": "ESP",
+"cap": 92,
+"legend": true,
+"short": "Iniesta"
+},
+{
+"id": "xavi",
+"name": "Xavi",
+"pos": "MID",
+"nat": "ESP",
+"cap": 91,
+"legend": true,
+"short": "Xavi"
+},
+{
+"id": "kaka",
+"name": "Kaká",
+"pos": "MID",
+"nat": "BRA",
+"cap": 91,
+"legend": true,
+"short": "Kaká"
+},
+{
+"id": "gianluigi-buffon",
+"name": "Gianluigi Buffon",
+"pos": "GK",
+"nat": "ITA",
+"cap": 92,
+"legend": true,
+"short": "Buffon"
+},
+{
+"id": "iker-casillas",
+"name": "Iker Casillas",
+"pos": "GK",
+"nat": "ESP",
+"cap": 91,
+"legend": true,
+"short": "Casillas"
+},
+{
+"id": "roberto-carlos",
+"name": "Roberto Carlos",
+"pos": "DEF",
+"nat": "BRA",
+"cap": 91,
+"legend": true,
+"short": "Roberto Carlos"
+},
+{
+"id": "cafu",
+"name": "Cafu",
+"pos": "DEF",
+"nat": "BRA",
+"cap": 91,
+"legend": true,
+"short": "Cafu"
+},
+{
+"id": "fabio-cannavaro",
+"name": "Fabio Cannavaro",
+"pos": "DEF",
+"nat": "ITA",
+"cap": 91,
+"legend": true,
+"short": "Cannavaro"
+},
+{
+"id": "andrea-pirlo",
+"name": "Andrea Pirlo",
+"pos": "MID",
+"nat": "ITA",
+"cap": 90,
+"legend": true,
+"short": "Pirlo"
+},
+{
+"id": "toni-kroos",
+"name": "Toni Kroos",
+"pos": "MID",
+"nat": "GER",
+"cap": 90,
+"legend": true,
+"short": "Kroos"
+},
+{
+"id": "zlatan-ibrahimovic",
+"name": "Zlatan Ibrahimović",
+"pos": "FWD",
+"nat": "SWE",
+"cap": 91,
+"legend": true,
+"short": "Ibrahimović"
+},
+{
+"id": "kylian-mbappe",
+"name": "Kylian Mbappé",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 92,
+"short": "Mbappé"
+},
+{
+"id": "erling-haaland",
+"name": "Erling Haaland",
+"pos": "FWD",
+"nat": "NOR",
+"cap": 91,
+"short": "Haaland"
+},
+{
+"id": "kevin-de-bruyne",
+"name": "Kevin De Bruyne",
+"pos": "MID",
+"nat": "BEL",
+"cap": 90,
+"short": "De Bruyne"
+},
+{
+"id": "virgil-van-dijk",
+"name": "Virgil van Dijk",
+"pos": "DEF",
+"nat": "NED",
+"cap": 90,
+"short": "van Dijk"
+},
+{
+"id": "manuel-neuer",
+"name": "Manuel Neuer",
+"pos": "GK",
+"nat": "GER",
+"cap": 90,
+"short": "Neuer"
+},
+{
+"id": "luka-modric",
+"name": "Luka Modrić",
+"pos": "MID",
+"nat": "CRO",
+"cap": 90,
+"short": "Modrić"
+},
+{
+"id": "robert-lewandowski",
+"name": "Robert Lewandowski",
+"pos": "FWD",
+"nat": "POL",
+"cap": 90,
+"short": "Lewandowski"
+},
+{
+"id": "mohamed-salah",
+"name": "Mohamed Salah",
+"pos": "FWD",
+"nat": "EGY",
+"cap": 90,
+"short": "Salah"
+},
+{
+"id": "harry-kane",
+"name": "Harry Kane",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 90,
+"short": "Kane"
+},
+{
+"id": "sergio-ramos",
+"name": "Sergio Ramos",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 90,
+"short": "Ramos"
+},
+{
+"id": "vinicius-junior",
+"name": "Vinícius Júnior",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 89,
+"short": "Vinícius Jr"
+},
+{
+"id": "jude-bellingham",
+"name": "Jude Bellingham",
+"pos": "MID",
+"nat": "ENG",
+"cap": 89,
+"short": "Bellingham"
+},
+{
+"id": "rodri",
+"name": "Rodri",
+"pos": "MID",
+"nat": "ESP",
+"cap": 89,
+"short": "Rodri"
+},
+{
+"id": "lamine-yamal",
+"name": "Lamine Yamal",
+"pos": "FWD",
+"nat": "ESP",
+"cap": 89,
+"short": "Lamine Yamal"
+},
+{
+"id": "ousmane-dembele",
+"name": "Ousmane Dembélé",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 89,
+"short": "Dembélé"
+},
+{
+"id": "thibaut-courtois",
+"name": "Thibaut Courtois",
+"pos": "GK",
+"nat": "BEL",
+"cap": 89,
+"short": "Courtois"
+},
+{
+"id": "alisson",
+"name": "Alisson",
+"pos": "GK",
+"nat": "BRA",
+"cap": 88,
+"short": "Alisson"
+},
+{
+"id": "jamal-musiala",
+"name": "Jamal Musiala",
+"pos": "MID",
+"nat": "GER",
+"cap": 88,
+"short": "Musiala"
+},
+{
+"id": "florian-wirtz",
+"name": "Florian Wirtz",
+"pos": "MID",
+"nat": "GER",
+"cap": 88,
+"short": "Wirtz"
+},
+{
+"id": "pedri",
+"name": "Pedri",
+"pos": "MID",
+"nat": "ESP",
+"cap": 88,
+"short": "Pedri"
+},
+{
+"id": "bukayo-saka",
+"name": "Bukayo Saka",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 87,
+"short": "Saka"
+},
+{
+"id": "cole-palmer",
+"name": "Cole Palmer",
+"pos": "MID",
+"nat": "ENG",
+"cap": 86,
+"short": "Palmer"
+},
+{
+"id": "declan-rice",
+"name": "Declan Rice",
+"pos": "MID",
+"nat": "ENG",
+"cap": 87,
+"short": "Rice"
+},
+{
+"id": "federico-valverde",
+"name": "Federico Valverde",
+"pos": "MID",
+"nat": "URU",
+"cap": 87,
+"short": "Valverde"
+},
+{
+"id": "joshua-kimmich",
+"name": "Joshua Kimmich",
+"pos": "MID",
+"nat": "GER",
+"cap": 87,
+"short": "Kimmich"
+},
+{
+"id": "vitinha",
+"name": "Vitinha",
+"pos": "MID",
+"nat": "POR",
+"cap": 87,
+"short": "Vitinha"
+},
+{
+"id": "william-saliba",
+"name": "William Saliba",
+"pos": "DEF",
+"nat": "FRA",
+"cap": 87,
+"short": "Saliba"
+},
+{
+"id": "ruben-dias",
+"name": "Rúben Dias",
+"pos": "DEF",
+"nat": "POR",
+"cap": 87,
+"short": "Dias"
+},
+{
+"id": "achraf-hakimi",
+"name": "Achraf Hakimi",
+"pos": "DEF",
+"nat": "MAR",
+"cap": 87,
+"short": "Hakimi"
+},
+{
+"id": "lautaro-martinez",
+"name": "Lautaro Martínez",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 87,
+"short": "Lautaro"
+},
+{
+"id": "khvicha-kvaratskhelia",
+"name": "Khvicha Kvaratskhelia",
+"pos": "FWD",
+"nat": "GEO",
+"cap": 87,
+"short": "Kvaratskhelia"
+},
+{
+"id": "antoine-griezmann",
+"name": "Antoine Griezmann",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 86,
+"short": "Griezmann"
+},
+{
+"id": "gianluigi-donnarumma",
+"name": "Gianluigi Donnarumma",
+"pos": "GK",
+"nat": "ITA",
+"cap": 87,
+"short": "Donnarumma"
+},
+{
+"id": "jan-oblak",
+"name": "Jan Oblak",
+"pos": "GK",
+"nat": "SVN",
+"cap": 86,
+"short": "Oblak"
+},
+{
+"id": "marc-andre-ter-stegen",
+"name": "Marc-André ter Stegen",
+"pos": "GK",
+"nat": "GER",
+"cap": 86,
+"short": "ter Stegen"
+},
+{
+"id": "mike-maignan",
+"name": "Mike Maignan",
+"pos": "GK",
+"nat": "FRA",
+"cap": 86,
+"short": "Maignan"
+},
+{
+"id": "emiliano-martinez",
+"name": "Emiliano Martínez",
+"pos": "GK",
+"nat": "ARG",
+"cap": 86,
+"short": "E. Martínez"
+},
+{
+"id": "martin-degaard",
+"name": "Martin Ødegaard",
+"pos": "MID",
+"nat": "NOR",
+"cap": 86,
+"short": "Ødegaard"
+},
+{
+"id": "bruno-fernandes",
+"name": "Bruno Fernandes",
+"pos": "MID",
+"nat": "POR",
+"cap": 86,
+"short": "B. Fernandes"
+},
+{
+"id": "bernardo-silva",
+"name": "Bernardo Silva",
+"pos": "MID",
+"nat": "POR",
+"cap": 86,
+"short": "Bernardo"
+},
+{
+"id": "julian-alvarez",
+"name": "Julián Álvarez",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 86,
+"short": "J. Álvarez"
+},
+{
+"id": "alexander-isak",
+"name": "Alexander Isak",
+"pos": "FWD",
+"nat": "SWE",
+"cap": 86,
+"short": "Isak"
+},
+{
+"id": "phil-foden",
+"name": "Phil Foden",
+"pos": "MID",
+"nat": "ENG",
+"cap": 86,
+"short": "Foden"
+},
+{
+"id": "son-heung-min",
+"name": "Son Heung-min",
+"pos": "FWD",
+"nat": "KOR",
+"cap": 85,
+"short": "Son"
+},
+{
+"id": "antonio-rudiger",
+"name": "Antonio Rüdiger",
+"pos": "DEF",
+"nat": "GER",
+"cap": 85,
+"short": "Rüdiger"
+},
+{
+"id": "alessandro-bastoni",
+"name": "Alessandro Bastoni",
+"pos": "DEF",
+"nat": "ITA",
+"cap": 86,
+"short": "Bastoni"
+},
+{
+"id": "nicolo-barella",
+"name": "Nicolò Barella",
+"pos": "MID",
+"nat": "ITA",
+"cap": 86,
+"short": "Barella"
+},
+{
+"id": "frenkie-de-jong",
+"name": "Frenkie de Jong",
+"pos": "MID",
+"nat": "NED",
+"cap": 86,
+"short": "de Jong"
+},
+{
+"id": "raphinha",
+"name": "Raphinha",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 86,
+"short": "Raphinha"
+},
+{
+"id": "trent-alexander-arnold",
+"name": "Trent Alexander-Arnold",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 85,
+"short": "Alexander-Arnold"
+},
+{
+"id": "marquinhos",
+"name": "Marquinhos",
+"pos": "DEF",
+"nat": "BRA",
+"cap": 85,
+"short": "Marquinhos"
+},
+{
+"id": "viktor-gyokeres",
+"name": "Viktor Gyökeres",
+"pos": "FWD",
+"nat": "SWE",
+"cap": 85,
+"short": "Gyökeres"
+},
+{
+"id": "josko-gvardiol",
+"name": "Joško Gvardiol",
+"pos": "DEF",
+"nat": "CRO",
+"cap": 85,
+"short": "Gvardiol"
+},
+{
+"id": "victor-osimhen",
+"name": "Victor Osimhen",
+"pos": "FWD",
+"nat": "NGA",
+"cap": 85,
+"short": "Osimhen"
+},
+{
+"id": "nuno-mendes",
+"name": "Nuno Mendes",
+"pos": "DEF",
+"nat": "POR",
+"cap": 86,
+"short": "Mendes"
+},
+{
+"id": "gabriel-magalhaes",
+"name": "Gabriel Magalhães",
+"pos": "DEF",
+"nat": "BRA",
+"cap": 85,
+"short": "Gabriel"
+},
+{
+"id": "bruno-guimaraes",
+"name": "Bruno Guimarães",
+"pos": "MID",
+"nat": "BRA",
+"cap": 85,
+"short": "B. Guimarães"
+},
+{
+"id": "luis-diaz",
+"name": "Luis Díaz",
+"pos": "FWD",
+"nat": "COL",
+"cap": 85,
+"short": "L. Díaz"
+},
+{
+"id": "hakan-calhanoglu",
+"name": "Hakan Çalhanoğlu",
+"pos": "MID",
+"nat": "TUR",
+"cap": 85,
+"short": "Çalhanoğlu"
+},
+{
+"id": "jules-kounde",
+"name": "Jules Koundé",
+"pos": "DEF",
+"nat": "FRA",
+"cap": 85,
+"short": "Koundé"
+},
+{
+"id": "nico-williams",
+"name": "Nico Williams",
+"pos": "FWD",
+"nat": "ESP",
+"cap": 85,
+"short": "N. Williams"
+},
+{
+"id": "rafael-leao",
+"name": "Rafael Leão",
+"pos": "FWD",
+"nat": "POR",
+"cap": 85,
+"short": "Leão"
+},
+{
+"id": "dani-carvajal",
+"name": "Dani Carvajal",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 85,
+"short": "Carvajal"
+},
+{
+"id": "gregor-kobel",
+"name": "Gregor Kobel",
+"pos": "GK",
+"nat": "SUI",
+"cap": 85,
+"short": "Kobel"
+},
+{
+"id": "ederson",
+"name": "Ederson",
+"pos": "GK",
+"nat": "BRA",
+"cap": 85,
+"short": "Ederson"
+},
+{
+"id": "rodrygo",
+"name": "Rodrygo",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 84,
+"short": "Rodrygo"
+},
+{
+"id": "eder-militao",
+"name": "Éder Militão",
+"pos": "DEF",
+"nat": "BRA",
+"cap": 84,
+"short": "Militão"
+},
+{
+"id": "casemiro",
+"name": "Casemiro",
+"pos": "MID",
+"nat": "BRA",
+"cap": 81,
+"short": "Casemiro"
+},
+{
+"id": "gabriel-martinelli",
+"name": "Gabriel Martinelli",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 82,
+"short": "Martinelli"
+},
+{
+"id": "alexis-mac-allister",
+"name": "Alexis Mac Allister",
+"pos": "MID",
+"nat": "ARG",
+"cap": 84,
+"short": "Mac Allister"
+},
+{
+"id": "enzo-fernandez",
+"name": "Enzo Fernández",
+"pos": "MID",
+"nat": "ARG",
+"cap": 83,
+"short": "Fernández"
+},
+{
+"id": "rodrigo-de-paul",
+"name": "Rodrigo De Paul",
+"pos": "MID",
+"nat": "ARG",
+"cap": 82,
+"short": "De Paul"
+},
+{
+"id": "angel-di-maria",
+"name": "Ángel Di María",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 83,
+"short": "Di María"
+},
+{
+"id": "paulo-dybala",
+"name": "Paulo Dybala",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 83,
+"short": "Dybala"
+},
+{
+"id": "cristian-romero",
+"name": "Cristian Romero",
+"pos": "DEF",
+"nat": "ARG",
+"cap": 84,
+"short": "Romero"
+},
+{
+"id": "lisandro-martinez",
+"name": "Lisandro Martínez",
+"pos": "DEF",
+"nat": "ARG",
+"cap": 82,
+"short": "Li. Martínez"
+},
+{
+"id": "ilkay-gundogan",
+"name": "Ilkay Gündoğan",
+"pos": "MID",
+"nat": "GER",
+"cap": 83,
+"short": "Gündoğan"
+},
+{
+"id": "leroy-sane",
+"name": "Leroy Sané",
+"pos": "FWD",
+"nat": "GER",
+"cap": 83,
+"short": "Sané"
+},
+{
+"id": "kai-havertz",
+"name": "Kai Havertz",
+"pos": "FWD",
+"nat": "GER",
+"cap": 82,
+"short": "Havertz"
+},
+{
+"id": "thomas-muller",
+"name": "Thomas Müller",
+"pos": "FWD",
+"nat": "GER",
+"cap": 82,
+"short": "T. Müller"
+},
+{
+"id": "leon-goretzka",
+"name": "Leon Goretzka",
+"pos": "MID",
+"nat": "GER",
+"cap": 80,
+"short": "Goretzka"
+},
+{
+"id": "john-stones",
+"name": "John Stones",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 82,
+"short": "Stones"
+},
+{
+"id": "kyle-walker",
+"name": "Kyle Walker",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 81,
+"short": "Walker"
+},
+{
+"id": "jordan-pickford",
+"name": "Jordan Pickford",
+"pos": "GK",
+"nat": "ENG",
+"cap": 82,
+"short": "Pickford"
+},
+{
+"id": "ollie-watkins",
+"name": "Ollie Watkins",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 82,
+"short": "Watkins"
+},
+{
+"id": "jarrod-bowen",
+"name": "Jarrod Bowen",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 80,
+"short": "Bowen"
+},
+{
+"id": "marcus-rashford",
+"name": "Marcus Rashford",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 80,
+"short": "Rashford"
+},
+{
+"id": "jack-grealish",
+"name": "Jack Grealish",
+"pos": "MID",
+"nat": "ENG",
+"cap": 80,
+"short": "Grealish"
+},
+{
+"id": "dani-olmo",
+"name": "Dani Olmo",
+"pos": "MID",
+"nat": "ESP",
+"cap": 84,
+"short": "Olmo"
+},
+{
+"id": "fabian-ruiz",
+"name": "Fabián Ruiz",
+"pos": "MID",
+"nat": "ESP",
+"cap": 84,
+"short": "Ruiz"
+},
+{
+"id": "unai-simon",
+"name": "Unai Simón",
+"pos": "GK",
+"nat": "ESP",
+"cap": 84,
+"short": "Simón"
+},
+{
+"id": "mikel-oyarzabal",
+"name": "Mikel Oyarzabal",
+"pos": "FWD",
+"nat": "ESP",
+"cap": 82,
+"short": "Oyarzabal"
+},
+{
+"id": "alvaro-morata",
+"name": "Álvaro Morata",
+"pos": "FWD",
+"nat": "ESP",
+"cap": 80,
+"short": "Morata"
+},
+{
+"id": "aymeric-laporte",
+"name": "Aymeric Laporte",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 81,
+"short": "Laporte"
+},
+{
+"id": "joao-cancelo",
+"name": "João Cancelo",
+"pos": "DEF",
+"nat": "POR",
+"cap": 83,
+"short": "Cancelo"
+},
+{
+"id": "diogo-costa",
+"name": "Diogo Costa",
+"pos": "GK",
+"nat": "POR",
+"cap": 84,
+"short": "Costa"
+},
+{
+"id": "joao-felix",
+"name": "João Félix",
+"pos": "FWD",
+"nat": "POR",
+"cap": 79,
+"short": "Félix"
+},
+{
+"id": "aurelien-tchouameni",
+"name": "Aurélien Tchouaméni",
+"pos": "MID",
+"nat": "FRA",
+"cap": 84,
+"short": "Tchouaméni"
+},
+{
+"id": "eduardo-camavinga",
+"name": "Eduardo Camavinga",
+"pos": "MID",
+"nat": "FRA",
+"cap": 83,
+"short": "Camavinga"
+},
+{
+"id": "marcus-thuram",
+"name": "Marcus Thuram",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 84,
+"short": "Thuram"
+},
+{
+"id": "dayot-upamecano",
+"name": "Dayot Upamecano",
+"pos": "DEF",
+"nat": "FRA",
+"cap": 83,
+"short": "Upamecano"
+},
+{
+"id": "theo-hernandez",
+"name": "Theo Hernández",
+"pos": "DEF",
+"nat": "FRA",
+"cap": 84,
+"short": "Theo"
+},
+{
+"id": "bradley-barcola",
+"name": "Bradley Barcola",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 82,
+"short": "Barcola"
+},
+{
+"id": "kingsley-coman",
+"name": "Kingsley Coman",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 81,
+"short": "Coman"
+},
+{
+"id": "adrien-rabiot",
+"name": "Adrien Rabiot",
+"pos": "MID",
+"nat": "FRA",
+"cap": 81,
+"short": "Rabiot"
+},
+{
+"id": "sandro-tonali",
+"name": "Sandro Tonali",
+"pos": "MID",
+"nat": "ITA",
+"cap": 83,
+"short": "Tonali"
+},
+{
+"id": "giovanni-di-lorenzo",
+"name": "Giovanni Di Lorenzo",
+"pos": "DEF",
+"nat": "ITA",
+"cap": 82,
+"short": "Di Lorenzo"
+},
+{
+"id": "federico-chiesa",
+"name": "Federico Chiesa",
+"pos": "FWD",
+"nat": "ITA",
+"cap": 79,
+"short": "Chiesa"
+},
+{
+"id": "riccardo-calafiori",
+"name": "Riccardo Calafiori",
+"pos": "DEF",
+"nat": "ITA",
+"cap": 80,
+"short": "Calafiori"
+},
+{
+"id": "cody-gakpo",
+"name": "Cody Gakpo",
+"pos": "FWD",
+"nat": "NED",
+"cap": 83,
+"short": "Gakpo"
+},
+{
+"id": "xavi-simons",
+"name": "Xavi Simons",
+"pos": "MID",
+"nat": "NED",
+"cap": 82,
+"short": "Simons"
+},
+{
+"id": "denzel-dumfries",
+"name": "Denzel Dumfries",
+"pos": "DEF",
+"nat": "NED",
+"cap": 83,
+"short": "Dumfries"
+},
+{
+"id": "matthijs-de-ligt",
+"name": "Matthijs de Ligt",
+"pos": "DEF",
+"nat": "NED",
+"cap": 81,
+"short": "de Ligt"
+},
+{
+"id": "memphis-depay",
+"name": "Memphis Depay",
+"pos": "FWD",
+"nat": "NED",
+"cap": 80,
+"short": "Depay"
+},
+{
+"id": "romelu-lukaku",
+"name": "Romelu Lukaku",
+"pos": "FWD",
+"nat": "BEL",
+"cap": 82,
+"short": "Lukaku"
+},
+{
+"id": "jeremy-doku",
+"name": "Jérémy Doku",
+"pos": "FWD",
+"nat": "BEL",
+"cap": 81,
+"short": "Doku"
+},
+{
+"id": "leandro-trossard",
+"name": "Leandro Trossard",
+"pos": "FWD",
+"nat": "BEL",
+"cap": 81,
+"short": "Trossard"
+},
+{
+"id": "mateo-kovacic",
+"name": "Mateo Kovačić",
+"pos": "MID",
+"nat": "CRO",
+"cap": 82,
+"short": "Kovačić"
+},
+{
+"id": "dominik-livakovic",
+"name": "Dominik Livaković",
+"pos": "GK",
+"nat": "CRO",
+"cap": 80,
+"short": "Livaković"
+},
+{
+"id": "ronald-araujo",
+"name": "Ronald Araújo",
+"pos": "DEF",
+"nat": "URU",
+"cap": 82,
+"short": "Araújo"
+},
+{
+"id": "darwin-nunez",
+"name": "Darwin Núñez",
+"pos": "FWD",
+"nat": "URU",
+"cap": 80,
+"short": "Núñez"
+},
+{
+"id": "rodrigo-bentancur",
+"name": "Rodrigo Bentancur",
+"pos": "MID",
+"nat": "URU",
+"cap": 80,
+"short": "Bentancur"
+},
+{
+"id": "alexander-srloth",
+"name": "Alexander Sørloth",
+"pos": "FWD",
+"nat": "NOR",
+"cap": 82,
+"short": "Sørloth"
+},
+{
+"id": "wojciech-szczesny",
+"name": "Wojciech Szczęsny",
+"pos": "GK",
+"nat": "POL",
+"cap": 81,
+"short": "Szczęsny"
+},
+{
+"id": "piotr-zielinski",
+"name": "Piotr Zieliński",
+"pos": "MID",
+"nat": "POL",
+"cap": 81,
+"short": "Zieliński"
+},
+{
+"id": "omar-marmoush",
+"name": "Omar Marmoush",
+"pos": "FWD",
+"nat": "EGY",
+"cap": 83,
+"short": "Marmoush"
+},
+{
+"id": "sadio-mane",
+"name": "Sadio Mané",
+"pos": "FWD",
+"nat": "SEN",
+"cap": 82,
+"short": "Mané"
+},
+{
+"id": "kalidou-koulibaly",
+"name": "Kalidou Koulibaly",
+"pos": "DEF",
+"nat": "SEN",
+"cap": 80,
+"short": "Koulibaly"
+},
+{
+"id": "edouard-mendy",
+"name": "Édouard Mendy",
+"pos": "GK",
+"nat": "SEN",
+"cap": 80,
+"short": "Mendy"
+},
+{
+"id": "kim-min-jae",
+"name": "Kim Min-jae",
+"pos": "DEF",
+"nat": "KOR",
+"cap": 84,
+"short": "Kim Min-jae"
+},
+{
+"id": "lee-kang-in",
+"name": "Lee Kang-in",
+"pos": "MID",
+"nat": "KOR",
+"cap": 80,
+"short": "Lee Kang-in"
+},
+{
+"id": "takefusa-kubo",
+"name": "Takefusa Kubo",
+"pos": "FWD",
+"nat": "JPN",
+"cap": 81,
+"short": "Kubo"
+},
+{
+"id": "kaoru-mitoma",
+"name": "Kaoru Mitoma",
+"pos": "FWD",
+"nat": "JPN",
+"cap": 81,
+"short": "Mitoma"
+},
+{
+"id": "bryan-mbeumo",
+"name": "Bryan Mbeumo",
+"pos": "FWD",
+"nat": "CMR",
+"cap": 83,
+"short": "Mbeumo"
+},
+{
+"id": "andre-onana",
+"name": "André Onana",
+"pos": "GK",
+"nat": "CMR",
+"cap": 80,
+"short": "Onana"
+},
+{
+"id": "franck-kessie",
+"name": "Franck Kessié",
+"pos": "MID",
+"nat": "CIV",
+"cap": 80,
+"short": "Kessié"
+},
+{
+"id": "ademola-lookman",
+"name": "Ademola Lookman",
+"pos": "FWD",
+"nat": "NGA",
+"cap": 83,
+"short": "Lookman"
+},
+{
+"id": "yassine-bounou",
+"name": "Yassine Bounou",
+"pos": "GK",
+"nat": "MAR",
+"cap": 83,
+"short": "Bounou"
+},
+{
+"id": "noussair-mazraoui",
+"name": "Noussair Mazraoui",
+"pos": "DEF",
+"nat": "MAR",
+"cap": 80,
+"short": "Mazraoui"
+},
+{
+"id": "brahim-diaz",
+"name": "Brahim Díaz",
+"pos": "MID",
+"nat": "MAR",
+"cap": 81,
+"short": "Brahim"
+},
+{
+"id": "dejan-kulusevski",
+"name": "Dejan Kulusevski",
+"pos": "FWD",
+"nat": "SWE",
+"cap": 81,
+"short": "Kulusevski"
+},
+{
+"id": "pierre-emile-hjbjerg",
+"name": "Pierre-Emile Højbjerg",
+"pos": "MID",
+"nat": "DEN",
+"cap": 80,
+"short": "Højbjerg"
+},
+{
+"id": "andreas-christensen",
+"name": "Andreas Christensen",
+"pos": "DEF",
+"nat": "DEN",
+"cap": 80,
+"short": "Christensen"
+},
+{
+"id": "christian-pulisic",
+"name": "Christian Pulisic",
+"pos": "FWD",
+"nat": "USA",
+"cap": 84,
+"short": "Pulisic"
+},
+{
+"id": "arda-guler",
+"name": "Arda Güler",
+"pos": "MID",
+"nat": "TUR",
+"cap": 82,
+"short": "Güler"
+},
+{
+"id": "kenan-yldz",
+"name": "Kenan Yıldız",
+"pos": "FWD",
+"nat": "TUR",
+"cap": 82,
+"short": "Yıldız"
+},
+{
+"id": "dusan-vlahovic",
+"name": "Dušan Vlahović",
+"pos": "FWD",
+"nat": "SRB",
+"cap": 82,
+"short": "Vlahović"
+},
+{
+"id": "sergej-milinkovic-savic",
+"name": "Sergej Milinković-Savić",
+"pos": "MID",
+"nat": "SRB",
+"cap": 81,
+"short": "Milinković-Savić"
+},
+{
+"id": "andrew-robertson",
+"name": "Andrew Robertson",
+"pos": "DEF",
+"nat": "SCO",
+"cap": 82,
+"short": "Robertson"
+},
+{
+"id": "scott-mctominay",
+"name": "Scott McTominay",
+"pos": "MID",
+"nat": "SCO",
+"cap": 84,
+"short": "McTominay"
+},
+{
+"id": "john-mcginn",
+"name": "John McGinn",
+"pos": "MID",
+"nat": "SCO",
+"cap": 79,
+"short": "McGinn"
+},
+{
+"id": "riyad-mahrez",
+"name": "Riyad Mahrez",
+"pos": "FWD",
+"nat": "ALG",
+"cap": 80,
+"short": "Mahrez"
+},
+{
+"id": "ismael-bennacer",
+"name": "Ismaël Bennacer",
+"pos": "MID",
+"nat": "ALG",
+"cap": 79,
+"short": "Bennacer"
+},
+{
+"id": "mohammed-kudus",
+"name": "Mohammed Kudus",
+"pos": "FWD",
+"nat": "GHA",
+"cap": 81,
+"short": "Kudus"
+},
+{
+"id": "thomas-partey",
+"name": "Thomas Partey",
+"pos": "MID",
+"nat": "GHA",
+"cap": 79,
+"short": "Partey"
+},
+{
+"id": "david-alaba",
+"name": "David Alaba",
+"pos": "DEF",
+"nat": "AUT",
+"cap": 81,
+"short": "Alaba"
+},
+{
+"id": "konrad-laimer",
+"name": "Konrad Laimer",
+"pos": "MID",
+"nat": "AUT",
+"cap": 80,
+"short": "Laimer"
+},
+{
+"id": "granit-xhaka",
+"name": "Granit Xhaka",
+"pos": "MID",
+"nat": "SUI",
+"cap": 83,
+"short": "Xhaka"
+},
+{
+"id": "manuel-akanji",
+"name": "Manuel Akanji",
+"pos": "DEF",
+"nat": "SUI",
+"cap": 83,
+"short": "Akanji"
+},
+{
+"id": "yann-sommer",
+"name": "Yann Sommer",
+"pos": "GK",
+"nat": "SUI",
+"cap": 83,
+"short": "Sommer"
+},
+{
+"id": "artem-dovbyk",
+"name": "Artem Dovbyk",
+"pos": "FWD",
+"nat": "UKR",
+"cap": 81,
+"short": "Dovbyk"
+},
+{
+"id": "dominik-szoboszlai",
+"name": "Dominik Szoboszlai",
+"pos": "MID",
+"nat": "HUN",
+"cap": 83,
+"short": "Szoboszlai"
+},
+{
+"id": "edson-alvarez",
+"name": "Edson Álvarez",
+"pos": "MID",
+"nat": "MEX",
+"cap": 79,
+"short": "E. Álvarez"
+},
+{
+"id": "santiago-gimenez",
+"name": "Santiago Giménez",
+"pos": "FWD",
+"nat": "MEX",
+"cap": 79,
+"short": "S. Giménez"
+},
+{
+"id": "jhon-arias",
+"name": "Jhon Arias",
+"pos": "FWD",
+"nat": "COL",
+"cap": 78,
+"short": "Arias"
+},
+{
+"id": "james-rodriguez",
+"name": "James Rodríguez",
+"pos": "MID",
+"nat": "COL",
+"cap": 78,
+"short": "James"
+},
+{
+"id": "server-djeparov",
+"name": "Server Djeparov",
+"pos": "MID",
+"nat": "UZB",
+"cap": 80,
+"legend": true,
+"short": "Djeparov"
+},
+{
+"id": "maksim-shatskikh",
+"name": "Maksim Shatskikh",
+"pos": "FWD",
+"nat": "UZB",
+"cap": 79,
+"legend": true,
+"short": "Shatskikh"
+},
+{
+"id": "eldor-shomurodov",
+"name": "Eldor Shomurodov",
+"pos": "FWD",
+"nat": "UZB",
+"cap": 78,
+"short": "Shomurodov"
+},
+{
+"id": "abdukodir-khusanov",
+"name": "Abdukodir Khusanov",
+"pos": "DEF",
+"nat": "UZB",
+"cap": 78,
+"short": "Khusanov"
+},
+{
+"id": "abbosbek-fayzullaev",
+"name": "Abbosbek Fayzullaev",
+"pos": "MID",
+"nat": "UZB",
+"cap": 76,
+"short": "Fayzullaev"
+},
+{
+"id": "jaloliddin-masharipov",
+"name": "Jaloliddin Masharipov",
+"pos": "FWD",
+"nat": "UZB",
+"cap": 74,
+"short": "Masharipov"
+},
+{
+"id": "oston-urunov",
+"name": "Oston Urunov",
+"pos": "FWD",
+"nat": "UZB",
+"cap": 73,
+"short": "Urunov"
+},
+{
+"id": "otabek-shukurov",
+"name": "Otabek Shukurov",
+"pos": "MID",
+"nat": "UZB",
+"cap": 72,
+"short": "Shukurov"
+},
+{
+"id": "odiljon-hamrobekov",
+"name": "Odiljon Hamrobekov",
+"pos": "MID",
+"nat": "UZB",
+"cap": 72,
+"short": "Hamrobekov"
+},
+{
+"id": "khojimat-erkinov",
+"name": "Khojimat Erkinov",
+"pos": "FWD",
+"nat": "UZB",
+"cap": 72,
+"short": "Erkinov"
+},
+{
+"id": "utkir-yusupov",
+"name": "Utkir Yusupov",
+"pos": "GK",
+"nat": "UZB",
+"cap": 72,
+"short": "Yusupov"
+},
+{
+"id": "rustam-ashurmatov",
+"name": "Rustam Ashurmatov",
+"pos": "DEF",
+"nat": "UZB",
+"cap": 72,
+"short": "Ashurmatov"
+},
+{
+"id": "husniddin-aliqulov",
+"name": "Husniddin Aliqulov",
+"pos": "DEF",
+"nat": "UZB",
+"cap": 71,
+"short": "Aliqulov"
+},
+{
+"id": "farrukh-sayfiev",
+"name": "Farrukh Sayfiev",
+"pos": "DEF",
+"nat": "UZB",
+"cap": 71,
+"short": "Sayfiev"
+},
+{
+"id": "sherzod-nasrullaev",
+"name": "Sherzod Nasrullaev",
+"pos": "DEF",
+"nat": "UZB",
+"cap": 71,
+"short": "Nasrullaev"
+},
+{
+"id": "igor-sergeev",
+"name": "Igor Sergeev",
+"pos": "FWD",
+"nat": "UZB",
+"cap": 71,
+"short": "Sergeev"
+},
+{
+"id": "harry-maguire",
+"name": "Harry Maguire",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 77,
+"short": "Maguire"
+},
+{
+"id": "luke-shaw",
+"name": "Luke Shaw",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 77,
+"short": "Shaw"
+},
+{
+"id": "aaron-ramsdale",
+"name": "Aaron Ramsdale",
+"pos": "GK",
+"nat": "ENG",
+"cap": 77,
+"short": "Ramsdale"
+},
+{
+"id": "nick-pope",
+"name": "Nick Pope",
+"pos": "GK",
+"nat": "ENG",
+"cap": 77,
+"short": "Pope"
+},
+{
+"id": "jordan-henderson",
+"name": "Jordan Henderson",
+"pos": "MID",
+"nat": "ENG",
+"cap": 76,
+"short": "Henderson"
+},
+{
+"id": "danny-welbeck",
+"name": "Danny Welbeck",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 76,
+"short": "Welbeck"
+},
+{
+"id": "callum-wilson",
+"name": "Callum Wilson",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 75,
+"short": "Wilson"
+},
+{
+"id": "dominic-calvert-lewin",
+"name": "Dominic Calvert-Lewin",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 75,
+"short": "Calvert-Lewin"
+},
+{
+"id": "james-ward-prowse",
+"name": "James Ward-Prowse",
+"pos": "MID",
+"nat": "ENG",
+"cap": 75,
+"short": "Ward-Prowse"
+},
+{
+"id": "kieran-tierney",
+"name": "Kieran Tierney",
+"pos": "DEF",
+"nat": "SCO",
+"cap": 75,
+"short": "Tierney"
+},
+{
+"id": "che-adams",
+"name": "Che Adams",
+"pos": "FWD",
+"nat": "SCO",
+"cap": 74,
+"short": "C. Adams"
+},
+{
+"id": "iago-aspas",
+"name": "Iago Aspas",
+"pos": "FWD",
+"nat": "ESP",
+"cap": 77,
+"short": "Aspas"
+},
+{
+"id": "gerard-moreno",
+"name": "Gerard Moreno",
+"pos": "FWD",
+"nat": "ESP",
+"cap": 76,
+"short": "Moreno"
+},
+{
+"id": "marco-asensio",
+"name": "Marco Asensio",
+"pos": "MID",
+"nat": "ESP",
+"cap": 77,
+"short": "Asensio"
+},
+{
+"id": "isco",
+"name": "Isco",
+"pos": "MID",
+"nat": "ESP",
+"cap": 77,
+"short": "Isco"
+},
+{
+"id": "mario-gotze",
+"name": "Mario Götze",
+"pos": "MID",
+"nat": "GER",
+"cap": 76,
+"short": "Götze"
+},
+{
+"id": "bernd-leno",
+"name": "Bernd Leno",
+"pos": "GK",
+"nat": "GER",
+"cap": 77,
+"short": "Leno"
+},
+{
+"id": "kevin-trapp",
+"name": "Kevin Trapp",
+"pos": "GK",
+"nat": "GER",
+"cap": 77,
+"short": "Trapp"
+},
+{
+"id": "olivier-giroud",
+"name": "Olivier Giroud",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 76,
+"short": "Giroud"
+},
+{
+"id": "lucas-hernandez",
+"name": "Lucas Hernández",
+"pos": "DEF",
+"nat": "FRA",
+"cap": 77,
+"short": "L. Hernández"
+},
+{
+"id": "ciro-immobile",
+"name": "Ciro Immobile",
+"pos": "FWD",
+"nat": "ITA",
+"cap": 76,
+"short": "Immobile"
+},
+{
+"id": "lorenzo-insigne",
+"name": "Lorenzo Insigne",
+"pos": "FWD",
+"nat": "ITA",
+"cap": 73,
+"short": "Insigne"
+},
+{
+"id": "wout-weghorst",
+"name": "Wout Weghorst",
+"pos": "FWD",
+"nat": "NED",
+"cap": 74,
+"short": "Weghorst"
+},
+{
+"id": "arkadiusz-milik",
+"name": "Arkadiusz Milik",
+"pos": "FWD",
+"nat": "POL",
+"cap": 74,
+"short": "Milik"
+},
+{
+"id": "mohamed-elneny",
+"name": "Mohamed Elneny",
+"pos": "MID",
+"nat": "EGY",
+"cap": 72,
+"short": "Elneny"
+},
+{
+"id": "ahmed-hegazi",
+"name": "Ahmed Hegazi",
+"pos": "DEF",
+"nat": "EGY",
+"cap": 72,
+"short": "Hegazi"
+},
+{
+"id": "mohamed-el-shenawy",
+"name": "Mohamed El Shenawy",
+"pos": "GK",
+"nat": "EGY",
+"cap": 74,
+"short": "El Shenawy"
+},
+{
+"id": "trezeguet",
+"name": "Trézéguet",
+"pos": "FWD",
+"nat": "EGY",
+"cap": 73,
+"short": "Trézéguet"
+},
+{
+"id": "hakim-ziyech",
+"name": "Hakim Ziyech",
+"pos": "FWD",
+"nat": "MAR",
+"cap": 76,
+"short": "Ziyech"
+},
+{
+"id": "nayef-aguerd",
+"name": "Nayef Aguerd",
+"pos": "DEF",
+"nat": "MAR",
+"cap": 77,
+"short": "Aguerd"
+},
+{
+"id": "wilfried-zaha",
+"name": "Wilfried Zaha",
+"pos": "FWD",
+"nat": "CIV",
+"cap": 75,
+"short": "Zaha"
+},
+{
+"id": "serge-aurier",
+"name": "Serge Aurier",
+"pos": "DEF",
+"nat": "CIV",
+"cap": 72,
+"short": "Aurier"
+},
+{
+"id": "alex-iwobi",
+"name": "Alex Iwobi",
+"pos": "MID",
+"nat": "NGA",
+"cap": 77,
+"short": "Iwobi"
+},
+{
+"id": "wilfred-ndidi",
+"name": "Wilfred Ndidi",
+"pos": "MID",
+"nat": "NGA",
+"cap": 77,
+"short": "Ndidi"
+},
+{
+"id": "kelechi-iheanacho",
+"name": "Kelechi Iheanacho",
+"pos": "FWD",
+"nat": "NGA",
+"cap": 73,
+"short": "Iheanacho"
+},
+{
+"id": "hwang-hee-chan",
+"name": "Hwang Hee-chan",
+"pos": "FWD",
+"nat": "KOR",
+"cap": 76,
+"short": "Hwang"
+},
+{
+"id": "ritsu-doan",
+"name": "Ritsu Dōan",
+"pos": "FWD",
+"nat": "JPN",
+"cap": 77,
+"short": "Dōan"
+},
+{
+"id": "takumi-minamino",
+"name": "Takumi Minamino",
+"pos": "MID",
+"nat": "JPN",
+"cap": 77,
+"short": "Minamino"
+},
+{
+"id": "wataru-endo",
+"name": "Wataru Endo",
+"pos": "MID",
+"nat": "JPN",
+"cap": 77,
+"short": "Endo"
+},
+{
+"id": "jordan-ayew",
+"name": "Jordan Ayew",
+"pos": "FWD",
+"nat": "GHA",
+"cap": 74,
+"short": "Ayew"
+},
+{
+"id": "inaki-williams",
+"name": "Iñaki Williams",
+"pos": "FWD",
+"nat": "GHA",
+"cap": 77,
+"short": "I. Williams"
+},
+{
+"id": "vincent-aboubakar",
+"name": "Vincent Aboubakar",
+"pos": "FWD",
+"nat": "CMR",
+"cap": 74,
+"short": "Aboubakar"
+},
+{
+"id": "raul-jimenez",
+"name": "Raúl Jiménez",
+"pos": "FWD",
+"nat": "MEX",
+"cap": 76,
+"short": "R. Jiménez"
+},
+{
+"id": "guillermo-ochoa",
+"name": "Guillermo Ochoa",
+"pos": "GK",
+"nat": "MEX",
+"cap": 73,
+"short": "Ochoa"
+},
+{
+"id": "tyler-adams",
+"name": "Tyler Adams",
+"pos": "MID",
+"nat": "USA",
+"cap": 77,
+"short": "T. Adams"
+},
+{
+"id": "matt-turner",
+"name": "Matt Turner",
+"pos": "GK",
+"nat": "USA",
+"cap": 73,
+"short": "Turner"
+},
+{
+"id": "xherdan-shaqiri",
+"name": "Xherdan Shaqiri",
+"pos": "MID",
+"nat": "SUI",
+"cap": 75,
+"short": "Shaqiri"
+},
+{
+"id": "breel-embolo",
+"name": "Breel Embolo",
+"pos": "FWD",
+"nat": "SUI",
+"cap": 76,
+"short": "Embolo"
+},
+{
+"id": "marko-arnautovic",
+"name": "Marko Arnautović",
+"pos": "FWD",
+"nat": "AUT",
+"cap": 75,
+"short": "Arnautović"
+},
+{
+"id": "andrej-kramaric",
+"name": "Andrej Kramarić",
+"pos": "FWD",
+"nat": "CRO",
+"cap": 77,
+"short": "Kramarić"
+},
+{
+"id": "dusan-tadic",
+"name": "Dušan Tadić",
+"pos": "FWD",
+"nat": "SRB",
+"cap": 75,
+"short": "Tadić"
+},
+{
+"id": "ugurcan-cakr",
+"name": "Uğurcan Çakır",
+"pos": "GK",
+"nat": "TUR",
+"cap": 77,
+"short": "Çakır"
+},
+{
+"id": "ramy-bensebaini",
+"name": "Ramy Bensebaini",
+"pos": "DEF",
+"nat": "ALG",
+"cap": 77,
+"short": "Bensebaini"
+},
+{
+"id": "victor-lindelof",
+"name": "Victor Lindelöf",
+"pos": "DEF",
+"nat": "SWE",
+"cap": 76,
+"short": "Lindelöf"
+},
+{
+"id": "emil-forsberg",
+"name": "Emil Forsberg",
+"pos": "MID",
+"nat": "SWE",
+"cap": 74,
+"short": "Forsberg"
+},
+{
+"id": "christian-eriksen",
+"name": "Christian Eriksen",
+"pos": "MID",
+"nat": "DEN",
+"cap": 77,
+"short": "Eriksen"
+},
+{
+"id": "kasper-schmeichel",
+"name": "Kasper Schmeichel",
+"pos": "GK",
+"nat": "DEN",
+"cap": 76,
+"short": "Schmeichel"
+},
+{
+"id": "yussuf-poulsen",
+"name": "Yussuf Poulsen",
+"pos": "FWD",
+"nat": "DEN",
+"cap": 74,
+"short": "Poulsen"
+},
+{
+"id": "sander-berge",
+"name": "Sander Berge",
+"pos": "MID",
+"nat": "NOR",
+"cap": 76,
+"short": "Berge"
+},
+{
+"id": "davinson-sanchez",
+"name": "Davinson Sánchez",
+"pos": "DEF",
+"nat": "COL",
+"cap": 76,
+"short": "Sánchez"
+},
+{
+"id": "juan-cuadrado",
+"name": "Juan Cuadrado",
+"pos": "FWD",
+"nat": "COL",
+"cap": 74,
+"short": "Cuadrado"
+},
+{
+"id": "oleksandr-zinchenko",
+"name": "Oleksandr Zinchenko",
+"pos": "DEF",
+"nat": "UKR",
+"cap": 76,
+"short": "Zinchenko"
+},
+{
+"id": "andriy-yarmolenko",
+"name": "Andriy Yarmolenko",
+"pos": "FWD",
+"nat": "UKR",
+"cap": 71,
+"short": "Yarmolenko"
+},
+{
+"id": "kamil-glik",
+"name": "Kamil Glik",
+"pos": "DEF",
+"nat": "POL",
+"cap": 71,
+"short": "Glik"
+},
+{
+"id": "david-beckham",
+"name": "David Beckham",
+"pos": "MID",
+"nat": "ENG",
+"cap": 89,
+"short": "Beckham",
+"legend": true
+},
+{
+"id": "steven-gerrard",
+"name": "Steven Gerrard",
+"pos": "MID",
+"nat": "ENG",
+"cap": 90,
+"short": "Gerrard",
+"legend": true
+},
+{
+"id": "frank-lampard",
+"name": "Frank Lampard",
+"pos": "MID",
+"nat": "ENG",
+"cap": 89,
+"short": "Lampard",
+"legend": true
+},
+{
+"id": "paul-scholes",
+"name": "Paul Scholes",
+"pos": "MID",
+"nat": "ENG",
+"cap": 88,
+"short": "Scholes",
+"legend": true
+},
+{
+"id": "bobby-charlton",
+"name": "Bobby Charlton",
+"pos": "MID",
+"nat": "ENG",
+"cap": 92,
+"short": "Charlton",
+"legend": true
+},
+{
+"id": "bobby-moore",
+"name": "Bobby Moore",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 91,
+"short": "Moore",
+"legend": true
+},
+{
+"id": "gary-lineker",
+"name": "Gary Lineker",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 88,
+"short": "Lineker",
+"legend": true
+},
+{
+"id": "alan-shearer",
+"name": "Alan Shearer",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 90,
+"short": "Shearer",
+"legend": true
+},
+{
+"id": "michael-owen",
+"name": "Michael Owen",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 88,
+"short": "Owen",
+"legend": true
+},
+{
+"id": "wayne-rooney",
+"name": "Wayne Rooney",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 89,
+"short": "Rooney",
+"legend": true
+},
+{
+"id": "rio-ferdinand",
+"name": "Rio Ferdinand",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 88,
+"short": "Ferdinand",
+"legend": true
+},
+{
+"id": "john-terry",
+"name": "John Terry",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 89,
+"short": "Terry",
+"legend": true
+},
+{
+"id": "ashley-cole",
+"name": "Ashley Cole",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 87,
+"short": "Cole",
+"legend": true
+},
+{
+"id": "gordon-banks",
+"name": "Gordon Banks",
+"pos": "GK",
+"nat": "ENG",
+"cap": 90,
+"short": "Banks",
+"legend": true
+},
+{
+"id": "michel-platini",
+"name": "Michel Platini",
+"pos": "MID",
+"nat": "FRA",
+"cap": 94,
+"short": "Platini",
+"legend": true
+},
+{
+"id": "patrick-vieira",
+"name": "Patrick Vieira",
+"pos": "MID",
+"nat": "FRA",
+"cap": 89,
+"short": "Vieira",
+"legend": true
+},
+{
+"id": "claude-makelele",
+"name": "Claude Makélélé",
+"pos": "MID",
+"nat": "FRA",
+"cap": 87,
+"short": "Makélélé",
+"legend": true
+},
+{
+"id": "marcel-desailly",
+"name": "Marcel Desailly",
+"pos": "DEF",
+"nat": "FRA",
+"cap": 89,
+"short": "Desailly",
+"legend": true
+},
+{
+"id": "lilian-thuram",
+"name": "Lilian Thuram",
+"pos": "DEF",
+"nat": "FRA",
+"cap": 89,
+"short": "L. Thuram",
+"legend": true
+},
+{
+"id": "robert-pires",
+"name": "Robert Pirès",
+"pos": "MID",
+"nat": "FRA",
+"cap": 87,
+"short": "Pirès",
+"legend": true
+},
+{
+"id": "david-trezeguet",
+"name": "David Trezeguet",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 87,
+"short": "Trezeguet",
+"legend": true
+},
+{
+"id": "franck-ribery",
+"name": "Franck Ribéry",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 88,
+"short": "Ribéry",
+"legend": true
+},
+{
+"id": "eric-cantona",
+"name": "Eric Cantona",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 90,
+"short": "Cantona",
+"legend": true
+},
+{
+"id": "fabien-barthez",
+"name": "Fabien Barthez",
+"pos": "GK",
+"nat": "FRA",
+"cap": 86,
+"short": "Barthez",
+"legend": true
+},
+{
+"id": "gerd-muller",
+"name": "Gerd Müller",
+"pos": "FWD",
+"nat": "GER",
+"cap": 94,
+"short": "G. Müller",
+"legend": true
+},
+{
+"id": "lothar-matthaus",
+"name": "Lothar Matthäus",
+"pos": "MID",
+"nat": "GER",
+"cap": 93,
+"short": "Matthäus",
+"legend": true
+},
+{
+"id": "karl-heinz-rummenigge",
+"name": "Karl-Heinz Rummenigge",
+"pos": "FWD",
+"nat": "GER",
+"cap": 91,
+"short": "Rummenigge",
+"legend": true
+},
+{
+"id": "oliver-kahn",
+"name": "Oliver Kahn",
+"pos": "GK",
+"nat": "GER",
+"cap": 92,
+"short": "Kahn",
+"legend": true
+},
+{
+"id": "michael-ballack",
+"name": "Michael Ballack",
+"pos": "MID",
+"nat": "GER",
+"cap": 89,
+"short": "Ballack",
+"legend": true
+},
+{
+"id": "miroslav-klose",
+"name": "Miroslav Klose",
+"pos": "FWD",
+"nat": "GER",
+"cap": 89,
+"short": "Klose",
+"legend": true
+},
+{
+"id": "philipp-lahm",
+"name": "Philipp Lahm",
+"pos": "DEF",
+"nat": "GER",
+"cap": 91,
+"short": "Lahm",
+"legend": true
+},
+{
+"id": "bastian-schweinsteiger",
+"name": "Bastian Schweinsteiger",
+"pos": "MID",
+"nat": "GER",
+"cap": 89,
+"short": "Schweinsteiger",
+"legend": true
+},
+{
+"id": "jurgen-klinsmann",
+"name": "Jürgen Klinsmann",
+"pos": "FWD",
+"nat": "GER",
+"cap": 89,
+"short": "Klinsmann",
+"legend": true
+},
+{
+"id": "mats-hummels",
+"name": "Mats Hummels",
+"pos": "DEF",
+"nat": "GER",
+"cap": 87,
+"short": "Hummels",
+"legend": true
+},
+{
+"id": "roberto-baggio",
+"name": "Roberto Baggio",
+"pos": "FWD",
+"nat": "ITA",
+"cap": 93,
+"short": "Baggio",
+"legend": true
+},
+{
+"id": "francesco-totti",
+"name": "Francesco Totti",
+"pos": "FWD",
+"nat": "ITA",
+"cap": 91,
+"short": "Totti",
+"legend": true
+},
+{
+"id": "alessandro-del-piero",
+"name": "Alessandro Del Piero",
+"pos": "FWD",
+"nat": "ITA",
+"cap": 91,
+"short": "Del Piero",
+"legend": true
+},
+{
+"id": "alessandro-nesta",
+"name": "Alessandro Nesta",
+"pos": "DEF",
+"nat": "ITA",
+"cap": 91,
+"short": "Nesta",
+"legend": true
+},
+{
+"id": "franco-baresi",
+"name": "Franco Baresi",
+"pos": "DEF",
+"nat": "ITA",
+"cap": 93,
+"short": "Baresi",
+"legend": true
+},
+{
+"id": "gennaro-gattuso",
+"name": "Gennaro Gattuso",
+"pos": "MID",
+"nat": "ITA",
+"cap": 87,
+"short": "Gattuso",
+"legend": true
+},
+{
+"id": "dino-zoff",
+"name": "Dino Zoff",
+"pos": "GK",
+"nat": "ITA",
+"cap": 91,
+"short": "Zoff",
+"legend": true
+},
+{
+"id": "giorgio-chiellini",
+"name": "Giorgio Chiellini",
+"pos": "DEF",
+"nat": "ITA",
+"cap": 88,
+"short": "Chiellini",
+"legend": true
+},
+{
+"id": "filippo-inzaghi",
+"name": "Filippo Inzaghi",
+"pos": "FWD",
+"nat": "ITA",
+"cap": 87,
+"short": "Inzaghi",
+"legend": true
+},
+{
+"id": "christian-vieri",
+"name": "Christian Vieri",
+"pos": "FWD",
+"nat": "ITA",
+"cap": 88,
+"short": "Vieri",
+"legend": true
+},
+{
+"id": "daniele-de-rossi",
+"name": "Daniele De Rossi",
+"pos": "MID",
+"nat": "ITA",
+"cap": 86,
+"short": "De Rossi",
+"legend": true
+},
+{
+"id": "raul",
+"name": "Raúl",
+"pos": "FWD",
+"nat": "ESP",
+"cap": 90,
+"short": "Raúl",
+"legend": true
+},
+{
+"id": "carles-puyol",
+"name": "Carles Puyol",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 90,
+"short": "Puyol",
+"legend": true
+},
+{
+"id": "fernando-hierro",
+"name": "Fernando Hierro",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 88,
+"short": "Hierro",
+"legend": true
+},
+{
+"id": "david-villa",
+"name": "David Villa",
+"pos": "FWD",
+"nat": "ESP",
+"cap": 88,
+"short": "Villa",
+"legend": true
+},
+{
+"id": "fernando-torres",
+"name": "Fernando Torres",
+"pos": "FWD",
+"nat": "ESP",
+"cap": 88,
+"short": "Torres",
+"legend": true
+},
+{
+"id": "xabi-alonso",
+"name": "Xabi Alonso",
+"pos": "MID",
+"nat": "ESP",
+"cap": 89,
+"short": "Alonso",
+"legend": true
+},
+{
+"id": "sergio-busquets",
+"name": "Sergio Busquets",
+"pos": "MID",
+"nat": "ESP",
+"cap": 88,
+"short": "Busquets",
+"legend": true
+},
+{
+"id": "gerard-pique",
+"name": "Gerard Piqué",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 87,
+"short": "Piqué",
+"legend": true
+},
+{
+"id": "david-silva",
+"name": "David Silva",
+"pos": "MID",
+"nat": "ESP",
+"cap": 88,
+"short": "D. Silva",
+"legend": true
+},
+{
+"id": "cesc-fabregas",
+"name": "Cesc Fàbregas",
+"pos": "MID",
+"nat": "ESP",
+"cap": 87,
+"short": "Fàbregas",
+"legend": true
+},
+{
+"id": "marco-van-basten",
+"name": "Marco van Basten",
+"pos": "FWD",
+"nat": "NED",
+"cap": 94,
+"short": "Van Basten",
+"legend": true
+},
+{
+"id": "ruud-gullit",
+"name": "Ruud Gullit",
+"pos": "MID",
+"nat": "NED",
+"cap": 92,
+"short": "Gullit",
+"legend": true
+},
+{
+"id": "frank-rijkaard",
+"name": "Frank Rijkaard",
+"pos": "MID",
+"nat": "NED",
+"cap": 90,
+"short": "Rijkaard",
+"legend": true
+},
+{
+"id": "dennis-bergkamp",
+"name": "Dennis Bergkamp",
+"pos": "FWD",
+"nat": "NED",
+"cap": 91,
+"short": "Bergkamp",
+"legend": true
+},
+{
+"id": "clarence-seedorf",
+"name": "Clarence Seedorf",
+"pos": "MID",
+"nat": "NED",
+"cap": 89,
+"short": "Seedorf",
+"legend": true
+},
+{
+"id": "edgar-davids",
+"name": "Edgar Davids",
+"pos": "MID",
+"nat": "NED",
+"cap": 88,
+"short": "Davids",
+"legend": true
+},
+{
+"id": "ruud-van-nistelrooy",
+"name": "Ruud van Nistelrooy",
+"pos": "FWD",
+"nat": "NED",
+"cap": 89,
+"short": "Van Nistelrooy",
+"legend": true
+},
+{
+"id": "arjen-robben",
+"name": "Arjen Robben",
+"pos": "FWD",
+"nat": "NED",
+"cap": 89,
+"short": "Robben",
+"legend": true
+},
+{
+"id": "wesley-sneijder",
+"name": "Wesley Sneijder",
+"pos": "MID",
+"nat": "NED",
+"cap": 87,
+"short": "Sneijder",
+"legend": true
+},
+{
+"id": "edwin-van-der-sar",
+"name": "Edwin van der Sar",
+"pos": "GK",
+"nat": "NED",
+"cap": 89,
+"short": "Van der Sar",
+"legend": true
+},
+{
+"id": "robin-van-persie",
+"name": "Robin van Persie",
+"pos": "FWD",
+"nat": "NED",
+"cap": 88,
+"short": "Van Persie",
+"legend": true
+},
+{
+"id": "ronald-koeman",
+"name": "Ronald Koeman",
+"pos": "DEF",
+"nat": "NED",
+"cap": 89,
+"short": "Koeman",
+"legend": true
+},
+{
+"id": "eusebio",
+"name": "Eusébio",
+"pos": "FWD",
+"nat": "POR",
+"cap": 94,
+"short": "Eusébio",
+"legend": true
+},
+{
+"id": "luis-figo",
+"name": "Luís Figo",
+"pos": "MID",
+"nat": "POR",
+"cap": 91,
+"short": "Figo",
+"legend": true
+},
+{
+"id": "rui-costa",
+"name": "Rui Costa",
+"pos": "MID",
+"nat": "POR",
+"cap": 88,
+"short": "Rui Costa",
+"legend": true
+},
+{
+"id": "deco",
+"name": "Deco",
+"pos": "MID",
+"nat": "POR",
+"cap": 87,
+"short": "Deco",
+"legend": true
+},
+{
+"id": "garrincha",
+"name": "Garrincha",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 93,
+"short": "Garrincha",
+"legend": true
+},
+{
+"id": "zico",
+"name": "Zico",
+"pos": "MID",
+"nat": "BRA",
+"cap": 93,
+"short": "Zico",
+"legend": true
+},
+{
+"id": "socrates",
+"name": "Sócrates",
+"pos": "MID",
+"nat": "BRA",
+"cap": 90,
+"short": "Sócrates",
+"legend": true
+},
+{
+"id": "romario",
+"name": "Romário",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 92,
+"short": "Romário",
+"legend": true
+},
+{
+"id": "rivaldo",
+"name": "Rivaldo",
+"pos": "MID",
+"nat": "BRA",
+"cap": 91,
+"short": "Rivaldo",
+"legend": true
+},
+{
+"id": "bebeto",
+"name": "Bebeto",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 87,
+"short": "Bebeto",
+"legend": true
+},
+{
+"id": "dani-alves",
+"name": "Dani Alves",
+"pos": "DEF",
+"nat": "BRA",
+"cap": 89,
+"short": "Alves",
+"legend": true
+},
+{
+"id": "marcelo",
+"name": "Marcelo",
+"pos": "DEF",
+"nat": "BRA",
+"cap": 88,
+"short": "Marcelo",
+"legend": true
+},
+{
+"id": "thiago-silva",
+"name": "Thiago Silva",
+"pos": "DEF",
+"nat": "BRA",
+"cap": 89,
+"short": "T. Silva",
+"legend": true
+},
+{
+"id": "adriano",
+"name": "Adriano",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 86,
+"short": "Adriano",
+"legend": true
+},
+{
+"id": "julio-cesar",
+"name": "Júlio César",
+"pos": "GK",
+"nat": "BRA",
+"cap": 87,
+"short": "César",
+"legend": true
+},
+{
+"id": "lucio",
+"name": "Lúcio",
+"pos": "DEF",
+"nat": "BRA",
+"cap": 87,
+"short": "Lúcio",
+"legend": true
+},
+{
+"id": "gabriel-batistuta",
+"name": "Gabriel Batistuta",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 90,
+"short": "Batistuta",
+"legend": true
+},
+{
+"id": "juan-roman-riquelme",
+"name": "Juan Román Riquelme",
+"pos": "MID",
+"nat": "ARG",
+"cap": 89,
+"short": "Riquelme",
+"legend": true
+},
+{
+"id": "javier-zanetti",
+"name": "Javier Zanetti",
+"pos": "DEF",
+"nat": "ARG",
+"cap": 89,
+"short": "Zanetti",
+"legend": true
+},
+{
+"id": "hernan-crespo",
+"name": "Hernán Crespo",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 87,
+"short": "Crespo",
+"legend": true
+},
+{
+"id": "juan-sebastian-veron",
+"name": "Juan Sebastián Verón",
+"pos": "MID",
+"nat": "ARG",
+"cap": 87,
+"short": "Verón",
+"legend": true
+},
+{
+"id": "javier-mascherano",
+"name": "Javier Mascherano",
+"pos": "MID",
+"nat": "ARG",
+"cap": 87,
+"short": "Mascherano",
+"legend": true
+},
+{
+"id": "sergio-aguero",
+"name": "Sergio Agüero",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 89,
+"short": "Agüero",
+"legend": true
+},
+{
+"id": "carlos-tevez",
+"name": "Carlos Tevez",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 87,
+"short": "Tevez",
+"legend": true
+},
+{
+"id": "alfredo-di-stefano",
+"name": "Alfredo Di Stéfano",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 95,
+"short": "Di Stéfano",
+"legend": true
+},
+{
+"id": "mario-kempes",
+"name": "Mario Kempes",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 89,
+"short": "Kempes",
+"legend": true
+},
+{
+"id": "diego-forlan",
+"name": "Diego Forlán",
+"pos": "FWD",
+"nat": "URU",
+"cap": 87,
+"short": "Forlán",
+"legend": true
+},
+{
+"id": "enzo-francescoli",
+"name": "Enzo Francescoli",
+"pos": "MID",
+"nat": "URU",
+"cap": 88,
+"short": "Francescoli",
+"legend": true
+},
+{
+"id": "michael-laudrup",
+"name": "Michael Laudrup",
+"pos": "MID",
+"nat": "DEN",
+"cap": 91,
+"short": "Laudrup",
+"legend": true
+},
+{
+"id": "peter-schmeichel",
+"name": "Peter Schmeichel",
+"pos": "GK",
+"nat": "DEN",
+"cap": 91,
+"short": "P. Schmeichel",
+"legend": true
+},
+{
+"id": "andriy-shevchenko",
+"name": "Andriy Shevchenko",
+"pos": "FWD",
+"nat": "UKR",
+"cap": 91,
+"short": "Shevchenko",
+"legend": true
+},
+{
+"id": "pavel-nedved",
+"name": "Pavel Nedvěd",
+"pos": "MID",
+"nat": "CZE",
+"cap": 91,
+"short": "Nedvěd",
+"legend": true
+},
+{
+"id": "petr-cech",
+"name": "Petr Čech",
+"pos": "GK",
+"nat": "CZE",
+"cap": 89,
+"short": "Čech",
+"legend": true
+},
+{
+"id": "gheorghe-hagi",
+"name": "Gheorghe Hagi",
+"pos": "MID",
+"nat": "ROU",
+"cap": 90,
+"short": "Hagi",
+"legend": true
+},
+{
+"id": "hristo-stoichkov",
+"name": "Hristo Stoichkov",
+"pos": "FWD",
+"nat": "BUL",
+"cap": 90,
+"short": "Stoichkov",
+"legend": true
+},
+{
+"id": "dimitar-berbatov",
+"name": "Dimitar Berbatov",
+"pos": "FWD",
+"nat": "BUL",
+"cap": 87,
+"short": "Berbatov",
+"legend": true
+},
+{
+"id": "davor-suker",
+"name": "Davor Šuker",
+"pos": "FWD",
+"nat": "CRO",
+"cap": 88,
+"short": "Šuker",
+"legend": true
+},
+{
+"id": "henrik-larsson",
+"name": "Henrik Larsson",
+"pos": "FWD",
+"nat": "SWE",
+"cap": 88,
+"short": "Larsson",
+"legend": true
+},
+{
+"id": "ferenc-puskas",
+"name": "Ferenc Puskás",
+"pos": "FWD",
+"nat": "HUN",
+"cap": 95,
+"short": "Puskás",
+"legend": true
+},
+{
+"id": "lev-yashin",
+"name": "Lev Yashin",
+"pos": "GK",
+"nat": "URS",
+"cap": 94,
+"short": "Yashin",
+"legend": true
+},
+{
+"id": "george-weah",
+"name": "George Weah",
+"pos": "FWD",
+"nat": "LBR",
+"cap": 90,
+"short": "Weah",
+"legend": true
+},
+{
+"id": "didier-drogba",
+"name": "Didier Drogba",
+"pos": "FWD",
+"nat": "CIV",
+"cap": 89,
+"short": "Drogba",
+"legend": true
+},
+{
+"id": "yaya-toure",
+"name": "Yaya Touré",
+"pos": "MID",
+"nat": "CIV",
+"cap": 88,
+"short": "Touré",
+"legend": true
+},
+{
+"id": "samuel-eto-o",
+"name": "Samuel Eto'o",
+"pos": "FWD",
+"nat": "CMR",
+"cap": 89,
+"short": "Eto'o",
+"legend": true
+},
+{
+"id": "roger-milla",
+"name": "Roger Milla",
+"pos": "FWD",
+"nat": "CMR",
+"cap": 86,
+"short": "Milla",
+"legend": true
+},
+{
+"id": "jay-jay-okocha",
+"name": "Jay-Jay Okocha",
+"pos": "MID",
+"nat": "NGA",
+"cap": 86,
+"short": "Okocha",
+"legend": true
+},
+{
+"id": "nwankwo-kanu",
+"name": "Nwankwo Kanu",
+"pos": "FWD",
+"nat": "NGA",
+"cap": 84,
+"short": "Kanu",
+"legend": true
+},
+{
+"id": "michael-essien",
+"name": "Michael Essien",
+"pos": "MID",
+"nat": "GHA",
+"cap": 86,
+"short": "Essien",
+"legend": true
+},
+{
+"id": "abedi-pele",
+"name": "Abedi Pele",
+"pos": "MID",
+"nat": "GHA",
+"cap": 86,
+"short": "Abedi Pelé",
+"legend": true
+},
+{
+"id": "park-ji-sung",
+"name": "Park Ji-sung",
+"pos": "MID",
+"nat": "KOR",
+"cap": 85,
+"short": "Park",
+"legend": true
+},
+{
+"id": "hidetoshi-nakata",
+"name": "Hidetoshi Nakata",
+"pos": "MID",
+"nat": "JPN",
+"cap": 84,
+"short": "Nakata",
+"legend": true
+},
+{
+"id": "ali-daei",
+"name": "Ali Daei",
+"pos": "FWD",
+"nat": "IRN",
+"cap": 85,
+"short": "Daei",
+"legend": true
+},
+{
+"id": "mirjalol-qosimov",
+"name": "Mirjalol Qosimov",
+"pos": "MID",
+"nat": "UZB",
+"cap": 80,
+"short": "Qosimov",
+"legend": true
+},
+{
+"id": "kenny-dalglish",
+"name": "Kenny Dalglish",
+"pos": "FWD",
+"nat": "SCO",
+"cap": 90,
+"short": "Dalglish",
+"legend": true
+},
+{
+"id": "denis-law",
+"name": "Denis Law",
+"pos": "FWD",
+"nat": "SCO",
+"cap": 89,
+"short": "Law",
+"legend": true
+},
+{
+"id": "gareth-bale",
+"name": "Gareth Bale",
+"pos": "FWD",
+"nat": "WAL",
+"cap": 88,
+"short": "Bale",
+"legend": true
+},
+{
+"id": "ryan-giggs",
+"name": "Ryan Giggs",
+"pos": "MID",
+"nat": "WAL",
+"cap": 89,
+"short": "Giggs",
+"legend": true
+},
+{
+"id": "roy-keane",
+"name": "Roy Keane",
+"pos": "MID",
+"nat": "IRL",
+"cap": 88,
+"short": "Keane",
+"legend": true
+},
+{
+"id": "george-best",
+"name": "George Best",
+"pos": "FWD",
+"nat": "NIR",
+"cap": 92,
+"short": "Best",
+"legend": true
+},
+{
+"id": "ivan-zamorano",
+"name": "Iván Zamorano",
+"pos": "FWD",
+"nat": "CHI",
+"cap": 85,
+"short": "Zamorano",
+"legend": true
+},
+{
+"id": "eden-hazard",
+"name": "Eden Hazard",
+"pos": "FWD",
+"nat": "BEL",
+"cap": 89,
+"short": "Hazard",
+"legend": true
+},
+{
+"id": "vincent-kompany",
+"name": "Vincent Kompany",
+"pos": "DEF",
+"nat": "BEL",
+"cap": 88,
+"short": "Kompany",
+"legend": true
+},
+{
+"id": "karim-benzema",
+"name": "Karim Benzema",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 88,
+"short": "Benzema"
+},
+{
+"id": "n-golo-kante",
+"name": "N'Golo Kanté",
+"pos": "MID",
+"nat": "FRA",
+"cap": 84,
+"short": "Kanté"
+},
+{
+"id": "neymar",
+"name": "Neymar",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 86,
+"short": "Neymar"
+},
+{
+"id": "luis-suarez",
+"name": "Luis Suárez",
+"pos": "FWD",
+"nat": "URU",
+"cap": 84,
+"short": "Suárez"
+},
+{
+"id": "edinson-cavani",
+"name": "Edinson Cavani",
+"pos": "FWD",
+"nat": "URU",
+"cap": 82,
+"short": "Cavani"
+},
+{
+"id": "keylor-navas",
+"name": "Keylor Navas",
+"pos": "GK",
+"nat": "CRC",
+"cap": 83,
+"short": "Navas"
+},
+{
+"id": "alexis-sanchez",
+"name": "Alexis Sánchez",
+"pos": "FWD",
+"nat": "CHI",
+"cap": 80,
+"short": "Alexis"
+},
+{
+"id": "arturo-vidal",
+"name": "Arturo Vidal",
+"pos": "MID",
+"nat": "CHI",
+"cap": 79,
+"short": "Vidal"
+},
+{
+"id": "reece-james",
+"name": "Reece James",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 83,
+"short": "R. James"
+},
+{
+"id": "anthony-gordon",
+"name": "Anthony Gordon",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 82,
+"short": "Gordon"
+},
+{
+"id": "morgan-rogers",
+"name": "Morgan Rogers",
+"pos": "MID",
+"nat": "ENG",
+"cap": 82,
+"short": "Rogers"
+},
+{
+"id": "eberechi-eze",
+"name": "Eberechi Eze",
+"pos": "MID",
+"nat": "ENG",
+"cap": 83,
+"short": "Eze"
+},
+{
+"id": "kobbie-mainoo",
+"name": "Kobbie Mainoo",
+"pos": "MID",
+"nat": "ENG",
+"cap": 80,
+"short": "Mainoo"
+},
+{
+"id": "levi-colwill",
+"name": "Levi Colwill",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 81,
+"short": "Colwill"
+},
+{
+"id": "marc-guehi",
+"name": "Marc Guéhi",
+"pos": "DEF",
+"nat": "ENG",
+"cap": 83,
+"short": "Guéhi"
+},
+{
+"id": "conor-gallagher",
+"name": "Conor Gallagher",
+"pos": "MID",
+"nat": "ENG",
+"cap": 81,
+"short": "Gallagher"
+},
+{
+"id": "james-maddison",
+"name": "James Maddison",
+"pos": "MID",
+"nat": "ENG",
+"cap": 81,
+"short": "Maddison"
+},
+{
+"id": "ivan-toney",
+"name": "Ivan Toney",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 80,
+"short": "Toney"
+},
+{
+"id": "noni-madueke",
+"name": "Noni Madueke",
+"pos": "FWD",
+"nat": "ENG",
+"cap": 80,
+"short": "Madueke"
+},
+{
+"id": "david-raya",
+"name": "David Raya",
+"pos": "GK",
+"nat": "ESP",
+"cap": 86,
+"short": "Raya"
+},
+{
+"id": "martin-zubimendi",
+"name": "Martín Zubimendi",
+"pos": "MID",
+"nat": "ESP",
+"cap": 85,
+"short": "Zubimendi"
+},
+{
+"id": "gavi",
+"name": "Gavi",
+"pos": "MID",
+"nat": "ESP",
+"cap": 84,
+"short": "Gavi"
+},
+{
+"id": "pau-cubarsi",
+"name": "Pau Cubarsí",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 84,
+"short": "Cubarsí"
+},
+{
+"id": "alejandro-balde",
+"name": "Alejandro Balde",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 82,
+"short": "Balde"
+},
+{
+"id": "fermin-lopez",
+"name": "Fermín López",
+"pos": "MID",
+"nat": "ESP",
+"cap": 82,
+"short": "López"
+},
+{
+"id": "ferran-torres",
+"name": "Ferran Torres",
+"pos": "FWD",
+"nat": "ESP",
+"cap": 81,
+"short": "Ferran Torres"
+},
+{
+"id": "joan-garcia",
+"name": "Joan García",
+"pos": "GK",
+"nat": "ESP",
+"cap": 83,
+"short": "García"
+},
+{
+"id": "marc-cucurella",
+"name": "Marc Cucurella",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 83,
+"short": "Cucurella"
+},
+{
+"id": "pedro-porro",
+"name": "Pedro Porro",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 82,
+"short": "Porro"
+},
+{
+"id": "dean-huijsen",
+"name": "Dean Huijsen",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 82,
+"short": "Huijsen"
+},
+{
+"id": "alex-baena",
+"name": "Álex Baena",
+"pos": "MID",
+"nat": "ESP",
+"cap": 83,
+"short": "Baena"
+},
+{
+"id": "koke",
+"name": "Koke",
+"pos": "MID",
+"nat": "ESP",
+"cap": 82,
+"short": "Koke"
+},
+{
+"id": "marcos-llorente",
+"name": "Marcos Llorente",
+"pos": "MID",
+"nat": "ESP",
+"cap": 82,
+"short": "Llorente"
+},
+{
+"id": "robert-sanchez",
+"name": "Robert Sánchez",
+"pos": "GK",
+"nat": "ESP",
+"cap": 81,
+"short": "R. Sánchez"
+},
+{
+"id": "alvaro-carreras",
+"name": "Álvaro Carreras",
+"pos": "DEF",
+"nat": "ESP",
+"cap": 80,
+"short": "Carreras"
+},
+{
+"id": "pablo-barrios",
+"name": "Pablo Barrios",
+"pos": "MID",
+"nat": "ESP",
+"cap": 80,
+"short": "Barrios"
+},
+{
+"id": "michael-olise",
+"name": "Michael Olise",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 86,
+"short": "Olise"
+},
+{
+"id": "desire-doue",
+"name": "Désiré Doué",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 84,
+"short": "Doué"
+},
+{
+"id": "rayan-cherki",
+"name": "Rayan Cherki",
+"pos": "MID",
+"nat": "FRA",
+"cap": 83,
+"short": "Cherki"
+},
+{
+"id": "ibrahima-konate",
+"name": "Ibrahima Konaté",
+"pos": "DEF",
+"nat": "FRA",
+"cap": 84,
+"short": "Konaté"
+},
+{
+"id": "hugo-ekitike",
+"name": "Hugo Ekitiké",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 84,
+"short": "Ekitiké"
+},
+{
+"id": "lucas-chevalier",
+"name": "Lucas Chevalier",
+"pos": "GK",
+"nat": "FRA",
+"cap": 82,
+"short": "Chevalier"
+},
+{
+"id": "boubacar-kamara",
+"name": "Boubacar Kamara",
+"pos": "MID",
+"nat": "FRA",
+"cap": 82,
+"short": "Kamara"
+},
+{
+"id": "youssouf-fofana",
+"name": "Youssouf Fofana",
+"pos": "MID",
+"nat": "FRA",
+"cap": 81,
+"short": "Fofana"
+},
+{
+"id": "jean-philippe-mateta",
+"name": "Jean-Philippe Mateta",
+"pos": "FWD",
+"nat": "FRA",
+"cap": 80,
+"short": "Mateta"
+},
+{
+"id": "ryan-gravenberch",
+"name": "Ryan Gravenberch",
+"pos": "MID",
+"nat": "NED",
+"cap": 85,
+"short": "Gravenberch"
+},
+{
+"id": "micky-van-de-ven",
+"name": "Micky van de Ven",
+"pos": "DEF",
+"nat": "NED",
+"cap": 84,
+"short": "Van de Ven"
+},
+{
+"id": "jurrien-timber",
+"name": "Jurriën Timber",
+"pos": "DEF",
+"nat": "NED",
+"cap": 83,
+"short": "Timber"
+},
+{
+"id": "jeremie-frimpong",
+"name": "Jeremie Frimpong",
+"pos": "DEF",
+"nat": "NED",
+"cap": 83,
+"short": "Frimpong"
+},
+{
+"id": "tijjani-reijnders",
+"name": "Tijjani Reijnders",
+"pos": "MID",
+"nat": "NED",
+"cap": 84,
+"short": "Reijnders"
+},
+{
+"id": "teun-koopmeiners",
+"name": "Teun Koopmeiners",
+"pos": "MID",
+"nat": "NED",
+"cap": 81,
+"short": "Koopmeiners"
+},
+{
+"id": "jonathan-tah",
+"name": "Jonathan Tah",
+"pos": "DEF",
+"nat": "GER",
+"cap": 84,
+"short": "Tah"
+},
+{
+"id": "nico-schlotterbeck",
+"name": "Nico Schlotterbeck",
+"pos": "DEF",
+"nat": "GER",
+"cap": 83,
+"short": "Schlotterbeck"
+},
+{
+"id": "aleksandar-pavlovic",
+"name": "Aleksandar Pavlović",
+"pos": "MID",
+"nat": "GER",
+"cap": 82,
+"short": "Pavlović"
+},
+{
+"id": "serge-gnabry",
+"name": "Serge Gnabry",
+"pos": "FWD",
+"nat": "GER",
+"cap": 81,
+"short": "Gnabry"
+},
+{
+"id": "karim-adeyemi",
+"name": "Karim Adeyemi",
+"pos": "FWD",
+"nat": "GER",
+"cap": 80,
+"short": "Adeyemi"
+},
+{
+"id": "julian-brandt",
+"name": "Julian Brandt",
+"pos": "MID",
+"nat": "GER",
+"cap": 81,
+"short": "Brandt"
+},
+{
+"id": "nick-woltemade",
+"name": "Nick Woltemade",
+"pos": "FWD",
+"nat": "GER",
+"cap": 81,
+"short": "Woltemade"
+},
+{
+"id": "david-raum",
+"name": "David Raum",
+"pos": "DEF",
+"nat": "GER",
+"cap": 80,
+"short": "Raum"
+},
+{
+"id": "deniz-undav",
+"name": "Deniz Undav",
+"pos": "FWD",
+"nat": "GER",
+"cap": 80,
+"short": "Undav"
+},
+{
+"id": "federico-dimarco",
+"name": "Federico Dimarco",
+"pos": "DEF",
+"nat": "ITA",
+"cap": 85,
+"short": "Dimarco"
+},
+{
+"id": "guglielmo-vicario",
+"name": "Guglielmo Vicario",
+"pos": "GK",
+"nat": "ITA",
+"cap": 84,
+"short": "Vicario"
+},
+{
+"id": "alex-meret",
+"name": "Alex Meret",
+"pos": "GK",
+"nat": "ITA",
+"cap": 82,
+"short": "Meret"
+},
+{
+"id": "manuel-locatelli",
+"name": "Manuel Locatelli",
+"pos": "MID",
+"nat": "ITA",
+"cap": 81,
+"short": "Locatelli"
+},
+{
+"id": "lorenzo-pellegrini",
+"name": "Lorenzo Pellegrini",
+"pos": "MID",
+"nat": "ITA",
+"cap": 79,
+"short": "Pellegrini"
+},
+{
+"id": "mattia-zaccagni",
+"name": "Mattia Zaccagni",
+"pos": "FWD",
+"nat": "ITA",
+"cap": 79,
+"short": "Zaccagni"
+},
+{
+"id": "francesco-acerbi",
+"name": "Francesco Acerbi",
+"pos": "DEF",
+"nat": "ITA",
+"cap": 80,
+"short": "Acerbi"
+},
+{
+"id": "joao-neves",
+"name": "João Neves",
+"pos": "MID",
+"nat": "POR",
+"cap": 85,
+"short": "J. Neves"
+},
+{
+"id": "pedro-neto",
+"name": "Pedro Neto",
+"pos": "FWD",
+"nat": "POR",
+"cap": 82,
+"short": "Neto"
+},
+{
+"id": "goncalo-ramos",
+"name": "Gonçalo Ramos",
+"pos": "FWD",
+"nat": "POR",
+"cap": 80,
+"short": "G. Ramos"
+},
+{
+"id": "ruben-neves",
+"name": "Rúben Neves",
+"pos": "MID",
+"nat": "POR",
+"cap": 82,
+"short": "R. Neves"
+},
+{
+"id": "joao-pedro",
+"name": "João Pedro",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 82,
+"short": "João Pedro"
+},
+{
+"id": "matheus-cunha",
+"name": "Matheus Cunha",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 83,
+"short": "Cunha"
+},
+{
+"id": "estevao",
+"name": "Estêvão",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 80,
+"short": "Estêvão"
+},
+{
+"id": "gleison-bremer",
+"name": "Gleison Bremer",
+"pos": "DEF",
+"nat": "BRA",
+"cap": 84,
+"short": "Bremer"
+},
+{
+"id": "endrick",
+"name": "Endrick",
+"pos": "FWD",
+"nat": "BRA",
+"cap": 79,
+"short": "Endrick"
+},
+{
+"id": "franco-mastantuono",
+"name": "Franco Mastantuono",
+"pos": "MID",
+"nat": "ARG",
+"cap": 78,
+"short": "Mastantuono"
+},
+{
+"id": "exequiel-palacios",
+"name": "Exequiel Palacios",
+"pos": "MID",
+"nat": "ARG",
+"cap": 82,
+"short": "Palacios"
+},
+{
+"id": "giuliano-simeone",
+"name": "Giuliano Simeone",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 80,
+"short": "Simeone"
+},
+{
+"id": "nicolas-gonzalez",
+"name": "Nicolás González",
+"pos": "FWD",
+"nat": "ARG",
+"cap": 80,
+"short": "Nico González"
+},
+{
+"id": "moises-caicedo",
+"name": "Moisés Caicedo",
+"pos": "MID",
+"nat": "ECU",
+"cap": 86,
+"short": "Caicedo"
+},
+{
+"id": "willian-pacho",
+"name": "Willian Pacho",
+"pos": "DEF",
+"nat": "ECU",
+"cap": 83,
+"short": "Pacho"
+},
+{
+"id": "piero-hincapie",
+"name": "Piero Hincapié",
+"pos": "DEF",
+"nat": "ECU",
+"cap": 82,
+"short": "Hincapié"
+},
+{
+"id": "benjamin-sesko",
+"name": "Benjamin Šeško",
+"pos": "FWD",
+"nat": "SVN",
+"cap": 83,
+"short": "Šeško"
+},
+{
+"id": "amad-diallo",
+"name": "Amad Diallo",
+"pos": "FWD",
+"nat": "CIV",
+"cap": 81,
+"short": "Diallo"
+},
+{
+"id": "milos-kerkez",
+"name": "Milos Kerkez",
+"pos": "DEF",
+"nat": "HUN",
+"cap": 81,
+"short": "Kerkez"
+},
+{
+"id": "giorgi-mamardashvili",
+"name": "Giorgi Mamardashvili",
+"pos": "GK",
+"nat": "GEO",
+"cap": 82,
+"short": "Mamardashvili"
+},
+{
+"id": "charles-de-ketelaere",
+"name": "Charles De Ketelaere",
+"pos": "FWD",
+"nat": "BEL",
+"cap": 82,
+"short": "De Ketelaere"
+},
+{
+"id": "henrikh-mkhitaryan",
+"name": "Henrikh Mkhitaryan",
+"pos": "MID",
+"nat": "ARM",
+"cap": 81,
+"short": "Mkhitaryan"
+},
+{
+"id": "stanislav-lobotka",
+"name": "Stanislav Lobotka",
+"pos": "MID",
+"nat": "SVK",
+"cap": 83,
+"short": "Lobotka"
+},
+{
+"id": "patrik-schick",
+"name": "Patrik Schick",
+"pos": "FWD",
+"nat": "CZE",
+"cap": 81,
+"short": "Schick"
+},
+{
+"id": "alphonso-davies",
+"name": "Alphonso Davies",
+"pos": "DEF",
+"nat": "CAN",
+"cap": 84,
+"short": "Davies"
+},
+{
+"id": "jonathan-david",
+"name": "Jonathan David",
+"pos": "FWD",
+"nat": "CAN",
+"cap": 82,
+"short": "J. David"
+}
+]

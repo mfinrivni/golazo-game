@@ -1,0 +1,176 @@
+# Put Golazo Daily online (Render), laptop can be off
+
+What it costs: Render's Starter server, $7 a month, plus a 1 GB disk for the database, $0.25 a month.
+Render needs a payment card for this. Turso (the live backup) has a free plan.
+You need: a GitHub account, a Render account and a Turso account.
+
+## 0. Before you start (security)
+1. In Telegram, open @BotFather, send /revoke, pick your bot, and copy the NEW token. Keep it secret.
+2. Do not run the bot on your laptop with this new token any more (it would break the online bot).
+   For testing on your laptop, make a second bot with /newbot and use that token in your local .env.
+
+## 1. Live backup (Turso)
+The game keeps its database on the server's disk. Turso keeps a live copy: every change is copied within about 10 seconds,
+and a new server with an empty disk fills itself from it.
+1. Sign up at turso.tech (free plan).
+2. Create a database in a region close to the server (Frankfurt, if you use Frankfurt on Render).
+3. Copy two things: the database URL (starts with libsql://) and an auth token (create one in the database page).
+
+## 2. Put the code on GitHub
+1. Sign up at github.com and create a NEW repository, name it golazo-daily, set it to Private.
+2. Click "uploading an existing file" (or Add file > Upload files) and drag in these files and folders:
+   server.js, start.js, store.js, share.js, export-data.js, render.yaml, package.json, package-lock.json, prompts.json, players.json,
+   careers.json, trivia.json, clubs.json, .gitignore, README.md, DEPLOY.md, .env.example, the "fonts" folder, and the whole "public" folder
+   (index.html, terms.html, privacy.html, art.js, pen3d.js, stadium3d.js, and the "3d", "art", "stickers" and "vendor" folders inside it).
+3. DO NOT upload: .env, node_modules, data.json, the "data" folder, or any backup-....json file. They hold secrets or players' data.
+   (cloud.js is no longer used; you can leave it out.)
+4. Click "Commit changes".
+
+## 3. Host it (Render)
+Quickest way, using the render.yaml file:
+1. Sign up at render.com ("Sign in with GitHub") and add a payment card.
+2. New > Blueprint > pick your golazo-daily repository. Render reads render.yaml: a Starter server in Frankfurt with a 1 GB disk.
+3. It asks for the secret values. Fill in:
+   BOT_TOKEN         the NEW token from step 0
+   BOT_USERNAME      your bot username without @
+   ADMIN_ID          your Telegram number (from @userinfobot). Unlocks the Admin screen, /grant and /remindnow
+   TURSO_URL         from step 1
+   TURSO_TOKEN       from step 1
+   SUPPORT_CONTACT   your email or @username for /support and /paysupport
+   PROMO_CODES       WELCOME3:3   (or leave empty)
+   FOOTBALL_DATA_KEY and ANTHROPIC_API_KEY: optional, see the sections further down. Leave empty if you don't use them.
+4. Click Apply and wait until the service says Live. Copy its address (like https://golazo-daily.onrender.com).
+   You don't need to set WEBAPP_URL: on Render the game knows its own address.
+5. Open the service > Settings > Edge Caching and turn it on ("All file types" is safe: the game marks player data as never-cache).
+   Render then serves the app and the 3D files from servers near each player. It's included in paid plans.
+6. Open  your-address/health  in a browser. It should say: ok
+
+By hand instead of the Blueprint: New > Web Service > your repository. Build Command  npm install , Start Command  npm start ,
+Instance type Starter. Under Advanced: Health Check Path /health, and Add Disk with Mount Path /var/data, size 1 GB.
+Environment: the values above, plus  DATA_DIR = /var/data ,  DEV_MODE = false ,  NODE_VERSION = 22 , REMIND_HOUR_UTC = 9 .
+
+## 3b. Free plan first (for a test period)
+Same as step 3 but done by hand, so nothing costs money yet:
+New > Web Service > your repository. Region Frankfurt, Build Command  npm install , Start Command  npm start , Instance Type **Free**.
+Environment: the secret values from step 3, plus  DEV_MODE = false ,  NODE_VERSION = 22 ,  REMIND_HOUR_UTC = 9 . No disk and no DATA_DIR
+(the free plan has no disk: the server's files are wiped on every restart, and the game refills itself from Turso, so Turso is a must).
+Under Advanced: Health Check Path /health.
+The free server falls asleep after 15 minutes without visitors and takes about a minute to wake. To keep it awake, make a free job at
+cron-job.org that opens  your-address/health  every 10 minutes. One server running all month fits in Render's 750 free hours.
+To move to the paid plan later: Settings > Instance Type > Starter, then Disks > Add Disk (mount path /var/data, 1 GB) and add DATA_DIR = /var/data.
+
+## 4. Bring your current players (only if you already have real players)
+If players have used the game on your laptop, copy them over before step 3:
+1. On your laptop, add TURSO_URL and TURSO_TOKEN (from step 1) to your .env.
+2. Run  npm start  once. Wait until the terminal says "Copied ... rows to Turso", then stop it (Ctrl+C).
+3. Deploy on Render (step 3). On its first start the server finds an empty disk and fills it from Turso.
+If you had already put the old version online with Turso, nothing to do: the new version moves that data over by itself on first start.
+
+## 5. Test
+1. Open your bot in Telegram, send /start, tap Play.
+2. Play a few prompts, open the Club tab, create a club.
+3. In Render, use "Manual Deploy > Restart" and check your club is still there.
+4. Open Admin in the game: at the bottom it shows the database (players, memory, backup "waiting" should go back to 0).
+
+## Backups
+- Render takes a snapshot of the disk every day and keeps each one for at least 7 days (service > Disks).
+- Turso has a live copy, a few seconds behind.
+- To get the whole database as one JSON file: open the service > Shell on Render and run  node export-data.js /var/data/backup.json ,
+  or on your laptop run  node export-data.js  (it writes backup-YYYY-MM-DD.json). Keep such files private.
+
+## How much it can take
+Tested with 30,000 players: the server started in under a second, used about 250 MB of memory,
+and answered about 1,000 requests a second on a test computer. Only recently active players stay in memory.
+- Admin shows the server's memory. If it stays above about 400 MB, switch the instance to Standard (2 GB) in Render.
+- Turso's free plan allows 10 million row writes a month. Turso's dashboard shows your usage. If you get close,
+  add  BACKUP_EVERY_SEC = 60  (changes are sent once a minute, so a row that changes often is written once),
+  or move to Turso's paid plan.
+- Players can make up to 90 requests every 10 seconds (far more than playing needs); spammers get "Slow down".
+
+## If something breaks
+- Render > Logs shows errors. "Startup stopped" means TURSO_URL or TURSO_TOKEN is wrong. The game refuses to start with empty data on purpose.
+- "Backup to Turso failed (will retry)" in the logs: Turso can't be reached. The game keeps working and sends the backlog when it's back.
+- Bot doesn't answer /start: check BOT_TOKEN and that the logs say "Bot webhook set".
+- Game opens but says "Open this game from the Telegram bot": normal in a normal browser now that DEV_MODE is false. Use Telegram.
+- Never run npm start on your laptop with the live token: it switches the bot back to your laptop.
+
+## On your laptop
+npm start works as before. The database is the file data/golazo.db (the old data.json is moved into it the first time
+and then left alone as a backup). Node 22.13 or newer is best; with an older Node the game still runs.
+
+## Launch checklist (do these before you tell people)
+1. Fill in the yellow [brackets] in public/terms.html and public/privacy.html: your name, contact and the date.
+   Those pages are a starting point, not legal advice. Have someone qualified look at them, especially because the game sells gems and uses real player names.
+2. DEV_MODE is false on Render, and ADMIN_ID is your own Telegram number.
+3. In @BotFather send /setcommands, pick your bot, and paste:
+start - Play Golazo Daily
+remind - Turn daily reminders on
+stop - Turn daily reminders off
+terms - Terms of use
+privacy - Privacy policy
+paysupport - Help with a payment
+support - Help
+deleteme - Delete my data
+4. In @BotFather send /setinline, pick your bot, and type a short hint such as  Invite a friend . Telegram needs inline mode switched on before players can send their result pictures to chats.
+5. In @BotFather, /mybots > your bot > Bot Settings > Menu Button: set it to your Render address so the game opens from the chat.
+6. Buy the smallest gem pack yourself with Stars and check the gems arrive. Your Stars balance shows in @BotFather > your bot > Balance.
+7. Send /remindnow to your bot to test the daily reminder (only works for ADMIN_ID).
+8. Open the game, tap Admin at the bottom of the home screen: you should see the player count, payments and any reports.
+
+
+## Optional: AI writes the daily content
+Claude can write tomorrow's 7 daily prompts (plus 2 spare for Unlimited), 10 trivia questions and 3 Career path players every evening.
+1. Go to platform.claude.com, create an account, add a small amount of credit (the API is pay-as-you-go and needs a payment card), and create an API key.
+2. Add these variables (in .env on your laptop, or Environment on Render):
+   ANTHROPIC_API_KEY   your key (keep it secret, never put it in GitHub)
+   AI_MODEL            claude-sonnet-5-5 (more accurate, roughly $2 a month) or claude-haiku-5-5 (cheapest, well under $1 a month)
+   AI_MODE             approve  (recommended: the bot sends you each set with Publish / Rewrite / Skip buttons)
+   AI_HOUR_UTC         16  (21:00 in Tashkent, so you have time to check it before the new day starts at 05:00)
+3. Restart. Send /aitomorrow to your bot to try it straight away (admin only), or open Admin in the game.
+Notes:
+- The code checks every item (enough answers, 4 different options, no repeats) before it reaches you. AI can still get a fact wrong, which is why approve mode is the default. Players can also use "Report a problem".
+- If you don't approve a set, or it fails, the game simply uses the normal question pool for that day.
+- Published content is saved in the database and also added to Unlimited, Trivia and Career path.
+
+## Score predictor (real fixtures)
+
+1. Register for a free key at https://www.football-data.org (it arrives by email).
+2. Add it as FOOTBALL_DATA_KEY (in .env on your laptop, or Environment on Render) and restart.
+3. The server checks fixtures and results every 15 minutes for the Champions League, Premier League, LaLiga, Serie A, Bundesliga and Ligue 1.
+   Without a key the predictor simply shows "Coming soon".
+
+## Football Grid data
+
+clubs.json lists, for each well-known player, which of the 15 big clubs he played for.
+If someone tells you an answer is wrong, fix that player's line in clubs.json and restart.
+
+## Golazo Cup (weekly)
+
+Players sign up their club during the week. The draw is Monday 17:00 Tashkent time; matches are every evening at 20:00
+(Mon–Wed groups, Thu round of 16, Fri quarter-finals, Sat semi-finals, Sun final). Computer clubs fill empty places.
+To move the kick-off hour, set CUP_HOUR_UTC (default 15 = 20:00 in Tashkent). The server must be running at kick-off;
+if it was off, missed rounds are played as soon as it starts again.
+
+
+
+## Penalty 3D
+
+The 3D games (Penalty 3D, Free kick 3D, Goalkeeper 3D, penalty duels with friends and the 3D goal replays after a match) live in public/pen3d.js. Its two players are public/3d/shooter.glb and public/3d/keeper.glb (characters and animations from Adobe Mixamo, free to use in games). The 3D library is three.js, saved in public/vendor/three (MIT licence, see the LICENSE file there), so the game needs no outside website to load.
+If a phone can't show 3D, the game offers the classic 2D penalty instead.
+The 3D stadium (stands, crowd, roof, floodlights, LED boards) is drawn in code by public/stadium3d.js, with no image files. Penalty 3D uses the full stadium, and the Stadium screen uses it to show each player's own ground at its level (1-8). If a phone can't show 3D, the Stadium screen shows the flat drawing instead.
+All stadium sounds (crowd, chants, whistle, kick, net, post) and the tap sounds are made in code too. They follow the Sound effects slider in Settings, and the tap buzz follows the Vibration switch.
+
+## Golo sticker pack (one time)
+
+The game has its own Telegram sticker pack with Golo, the mascot. Once your bot is running (on your computer or on Render), send `/stickers` to your bot from your admin account. The bot creates the pack on your Telegram account and replies with the link to add it. After that, players get a Golo sticker when they win a duel or the cup, and friends can send each other stickers from the game. If the pack already exists, `/stickers` only adds what's missing.
+
+## Result pictures (sharing)
+
+Every result screen has a Share button. The server draws a picture of the result (from the score it saved, so nobody can fake one) and the player can:
+send it to any chat with a "Play Golazo Daily" button under it, post it to their Telegram story, or save it to their phone.
+- It needs the two packages in package.json: run `npm install` once after updating (Render does this by itself).
+  Until then the game still runs, and Share sends the old text message instead.
+- Sending to chats needs inline mode: @BotFather → /setinline (see the launch checklist). Without it, story and save still work,
+  and the server prints a reminder in the terminal.
+- Pictures are kept for 7 days in data/share and then deleted by themselves.
+- The Share button's link is the player's invite link, so new players who join through a shared picture count as their invites.

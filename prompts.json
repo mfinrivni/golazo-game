@@ -1,0 +1,1574 @@
+[
+ {
+  "id": "wc-winners",
+  "pack": "normal",
+  "q": "Name a country that won the World Cup (up to 2022)",
+  "q_ru": "Назовите страну, выигравшую чемпионат мира (до 2022)",
+  "q_uz": "Jahon chempionatida g‘olib bo‘lgan davlatni ayting (2022 gacha)",
+  "answers": [
+   [
+    "Brazil"
+   ],
+   [
+    "Argentina"
+   ],
+   [
+    "Germany",
+    "West Germany"
+   ],
+   [
+    "France"
+   ],
+   [
+    "Italy"
+   ],
+   [
+    "Spain"
+   ],
+   [
+    "England"
+   ],
+   [
+    "Uruguay"
+   ]
+  ]
+ },
+ {
+  "id": "ucl-winners",
+  "pack": "normal",
+  "q": "Name a club that won the European Cup / Champions League (up to 2025)",
+  "q_ru": "Назовите клуб, выигравший Лигу чемпионов / Кубок европейских чемпионов (до 2025)",
+  "q_uz": "Chempionlar ligasi / Yevropa chempionlar kubogini yutgan klubni ayting (2025 gacha)",
+  "answers": [
+   [
+    "Real Madrid"
+   ],
+   [
+    "Barcelona",
+    "Barca"
+   ],
+   [
+    "Liverpool"
+   ],
+   [
+    "Bayern Munich",
+    "Bayern"
+   ],
+   [
+    "Manchester United",
+    "Man United",
+    "Man Utd"
+   ],
+   [
+    "AC Milan",
+    "Milan"
+   ],
+   [
+    "Chelsea"
+   ],
+   [
+    "Manchester City",
+    "Man City"
+   ],
+   [
+    "Juventus",
+    "Juve"
+   ],
+   [
+    "Inter Milan",
+    "Inter"
+   ],
+   [
+    "Paris Saint-Germain",
+    "PSG"
+   ],
+   [
+    "Ajax"
+   ],
+   [
+    "Porto"
+   ],
+   [
+    "Borussia Dortmund",
+    "Dortmund"
+   ],
+   [
+    "Benfica"
+   ],
+   [
+    "Nottingham Forest"
+   ],
+   [
+    "Celtic"
+   ],
+   [
+    "Aston Villa"
+   ],
+   [
+    "Marseille"
+   ],
+   [
+    "Hamburg"
+   ],
+   [
+    "Feyenoord"
+   ],
+   [
+    "PSV Eindhoven",
+    "PSV"
+   ],
+   [
+    "Red Star Belgrade",
+    "Crvena Zvezda"
+   ],
+   [
+    "Steaua Bucharest",
+    "FCSB"
+   ]
+  ]
+ },
+ {
+  "id": "ballon-dor",
+  "pack": "normal",
+  "q": "Name a player who won the Ballon d'Or (2000–2025)",
+  "q_ru": "Назовите игрока, выигравшего «Золотой мяч» (2000–2025)",
+  "q_uz": "“Oltin to‘p” sovrindori futbolchini ayting (2000–2025)",
+  "answers": [
+   [
+    "Lionel Messi",
+    "Messi"
+   ],
+   [
+    "Cristiano Ronaldo",
+    "Ronaldo",
+    "Cristiano",
+    "CR7"
+   ],
+   [
+    "Luka Modric",
+    "Modric"
+   ],
+   [
+    "Karim Benzema",
+    "Benzema"
+   ],
+   [
+    "Kaka"
+   ],
+   [
+    "Ronaldinho"
+   ],
+   [
+    "Rodri"
+   ],
+   [
+    "Ousmane Dembele",
+    "Dembele"
+   ],
+   [
+    "Ronaldo Nazario",
+    "R9",
+    "Nazario"
+   ],
+   [
+    "Luis Figo",
+    "Figo"
+   ],
+   [
+    "Andriy Shevchenko",
+    "Shevchenko"
+   ],
+   [
+    "Fabio Cannavaro",
+    "Cannavaro"
+   ],
+   [
+    "Michael Owen",
+    "Owen"
+   ],
+   [
+    "Pavel Nedved",
+    "Nedved"
+   ]
+  ]
+ },
+ {
+  "id": "pl-champions",
+  "pack": "normal",
+  "q": "Name a club that won the Premier League (1992–2025)",
+  "q_ru": "Назовите клуб, выигравший Премьер-лигу (1992–2025)",
+  "q_uz": "Premyer-ligada chempion bo‘lgan klubni ayting (1992–2025)",
+  "answers": [
+   [
+    "Manchester United",
+    "Man United",
+    "Man Utd"
+   ],
+   [
+    "Manchester City",
+    "Man City"
+   ],
+   [
+    "Chelsea"
+   ],
+   [
+    "Arsenal"
+   ],
+   [
+    "Liverpool"
+   ],
+   [
+    "Leicester City",
+    "Leicester"
+   ],
+   [
+    "Blackburn Rovers",
+    "Blackburn"
+   ]
+  ]
+ },
+ {
+  "id": "barca-madrid",
+  "pack": "niche",
+  "q": "Name a player who played for both Barcelona and Real Madrid",
+  "q_ru": "Назовите игрока, игравшего и за «Барселону», и за «Реал Мадрид»",
+  "q_uz": "Ham “Barselona”, ham “Real Madrid”da o‘ynagan futbolchini ayting",
+  "answers": [
+   [
+    "Luis Figo",
+    "Figo"
+   ],
+   [
+    "Ronaldo Nazario",
+    "Ronaldo",
+    "R9"
+   ],
+   [
+    "Michael Laudrup",
+    "Laudrup"
+   ],
+   [
+    "Luis Enrique"
+   ],
+   [
+    "Samuel Eto'o",
+    "Etoo"
+   ],
+   [
+    "Javier Saviola",
+    "Saviola"
+   ],
+   [
+    "Bernd Schuster",
+    "Schuster"
+   ],
+   [
+    "Gheorghe Hagi",
+    "Hagi"
+   ],
+   [
+    "Robert Prosinecki",
+    "Prosinecki"
+   ],
+   [
+    "Julen Lopetegui",
+    "Lopetegui"
+   ]
+  ]
+ },
+ {
+  "id": "wc-hosts",
+  "pack": "niche",
+  "q": "Name a country that has hosted (or co-hosted) a World Cup, up to 2026",
+  "q_ru": "Назовите страну, принимавшую (или со-принимавшую) чемпионат мира, до 2026",
+  "q_uz": "Jahon chempionatini o‘tkazgan (yoki hamkorlikda o‘tkazgan) davlatni ayting, 2026 gacha",
+  "answers": [
+   [
+    "Brazil"
+   ],
+   [
+    "Qatar"
+   ],
+   [
+    "Russia"
+   ],
+   [
+    "Germany",
+    "West Germany"
+   ],
+   [
+    "United States",
+    "USA",
+    "America"
+   ],
+   [
+    "France"
+   ],
+   [
+    "Mexico"
+   ],
+   [
+    "Italy"
+   ],
+   [
+    "England"
+   ],
+   [
+    "Spain"
+   ],
+   [
+    "Argentina"
+   ],
+   [
+    "South Africa"
+   ],
+   [
+    "Japan"
+   ],
+   [
+    "South Korea",
+    "Korea"
+   ],
+   [
+    "Canada"
+   ],
+   [
+    "Uruguay"
+   ],
+   [
+    "Chile"
+   ],
+   [
+    "Sweden"
+   ],
+   [
+    "Switzerland"
+   ]
+  ]
+ },
+ {
+  "id": "wc-keepers",
+  "pack": "niche",
+  "q": "Name a goalkeeper who started a World Cup final and won it",
+  "q_ru": "Назовите вратаря, который начал финал ЧМ в основе и выиграл его",
+  "q_uz": "Jahon chempionati finalini asosiy tarkibda boshlab, yutgan darvozabonni ayting",
+  "answers": [
+   [
+    "Emiliano Martinez",
+    "Dibu Martinez",
+    "Emi Martinez"
+   ],
+   [
+    "Iker Casillas",
+    "Casillas"
+   ],
+   [
+    "Manuel Neuer",
+    "Neuer"
+   ],
+   [
+    "Hugo Lloris",
+    "Lloris"
+   ],
+   [
+    "Gianluigi Buffon",
+    "Buffon"
+   ],
+   [
+    "Fabien Barthez",
+    "Barthez"
+   ],
+   [
+    "Marcos"
+   ],
+   [
+    "Claudio Taffarel",
+    "Taffarel"
+   ],
+   [
+    "Dino Zoff",
+    "Zoff"
+   ],
+   [
+    "Gordon Banks",
+    "Banks"
+   ],
+   [
+    "Sepp Maier",
+    "Maier"
+   ],
+   [
+    "Bodo Illgner",
+    "Illgner"
+   ],
+   [
+    "Nery Pumpido",
+    "Pumpido"
+   ],
+   [
+    "Ubaldo Fillol",
+    "Fillol"
+   ]
+  ]
+ },
+ {
+  "id": "cr7-clubs",
+  "pack": "normal",
+  "q": "Name a club Cristiano Ronaldo has played for",
+  "q_ru": "Назовите клуб, за который играл Криштиану Роналду",
+  "q_uz": "Kristianu Ronaldu o‘ynagan klubni ayting",
+  "answers": [
+   [
+    "Real Madrid"
+   ],
+   [
+    "Manchester United",
+    "Man United",
+    "Man Utd"
+   ],
+   [
+    "Juventus",
+    "Juve"
+   ],
+   [
+    "Al Nassr"
+   ],
+   [
+    "Sporting CP",
+    "Sporting Lisbon",
+    "Sporting"
+   ]
+  ]
+ },
+ {
+  "id": "messi-clubs",
+  "pack": "normal",
+  "q": "Name a club Lionel Messi has played for",
+  "q_ru": "Назовите клуб, за который играл Лионель Месси",
+  "q_uz": "Lionel Messi o‘ynagan klubni ayting",
+  "answers": [
+   [
+    "Barcelona",
+    "Barca"
+   ],
+   [
+    "Paris Saint-Germain",
+    "PSG"
+   ],
+   [
+    "Inter Miami"
+   ]
+  ]
+ },
+ {
+  "id": "euro-winners",
+  "pack": "normal",
+  "q": "Name a country that won the European Championship (up to 2024)",
+  "q_ru": "Назовите страну, выигравшую чемпионат Европы (до 2024)",
+  "q_uz": "Yevropa chempionatida g‘olib bo‘lgan davlatni ayting (2024 gacha)",
+  "answers": [
+   [
+    "Spain"
+   ],
+   [
+    "Germany",
+    "West Germany"
+   ],
+   [
+    "France"
+   ],
+   [
+    "Italy"
+   ],
+   [
+    "Portugal"
+   ],
+   [
+    "Netherlands",
+    "Holland"
+   ],
+   [
+    "Greece"
+   ],
+   [
+    "Denmark"
+   ],
+   [
+    "Soviet Union",
+    "USSR"
+   ],
+   [
+    "Czechoslovakia"
+   ]
+  ]
+ },
+ {
+  "id": "seriea-2000",
+  "pack": "normal",
+  "q": "Name a club that won Serie A between 2000 and 2025",
+  "q_ru": "Назовите клуб, выигравший Серию A с 2000 по 2025 год",
+  "q_uz": "2000–2025 yillarda Serie A chempioni bo‘lgan klubni ayting",
+  "answers": [
+   [
+    "Juventus",
+    "Juve"
+   ],
+   [
+    "Inter Milan",
+    "Inter"
+   ],
+   [
+    "AC Milan",
+    "Milan"
+   ],
+   [
+    "Napoli"
+   ],
+   [
+    "Roma",
+    "AS Roma"
+   ],
+   [
+    "Lazio"
+   ]
+  ]
+ },
+ {
+  "id": "laliga-2000",
+  "pack": "normal",
+  "q": "Name a club that won La Liga between 2000 and 2025",
+  "q_ru": "Назовите клуб, выигравший Ла Лигу с 2000 по 2025 год",
+  "q_uz": "2000–2025 yillarda La Liga chempioni bo‘lgan klubni ayting",
+  "answers": [
+   [
+    "Barcelona",
+    "Barca"
+   ],
+   [
+    "Real Madrid"
+   ],
+   [
+    "Atletico Madrid",
+    "Atletico"
+   ],
+   [
+    "Valencia"
+   ],
+   [
+    "Deportivo La Coruna",
+    "Deportivo",
+    "Depor"
+   ]
+  ]
+ },
+ {
+  "id": "pl-golden-boot",
+  "pack": "normal",
+  "q": "Name a player who won the Premier League Golden Boot (2000–2025)",
+  "q_ru": "Назовите игрока, получившего «Золотую бутсу» Премьер-лиги (2000–2025)",
+  "q_uz": "Premyer-liga “Oltin butsa” sovrindorini ayting (2000–2025)",
+  "answers": [
+   [
+    "Mohamed Salah",
+    "Salah"
+   ],
+   [
+    "Harry Kane",
+    "Kane"
+   ],
+   [
+    "Thierry Henry",
+    "Henry"
+   ],
+   [
+    "Erling Haaland",
+    "Haaland"
+   ],
+   [
+    "Sergio Aguero",
+    "Aguero"
+   ],
+   [
+    "Jamie Vardy",
+    "Vardy"
+   ],
+   [
+    "Son Heung-min",
+    "Son"
+   ],
+   [
+    "Didier Drogba",
+    "Drogba"
+   ],
+   [
+    "Robin van Persie",
+    "Van Persie"
+   ],
+   [
+    "Luis Suarez",
+    "Suarez"
+   ],
+   [
+    "Cristiano Ronaldo",
+    "Ronaldo"
+   ],
+   [
+    "Sadio Mane",
+    "Mane"
+   ],
+   [
+    "Pierre-Emerick Aubameyang",
+    "Aubameyang"
+   ],
+   [
+    "Nicolas Anelka",
+    "Anelka"
+   ],
+   [
+    "Dimitar Berbatov",
+    "Berbatov"
+   ],
+   [
+    "Carlos Tevez",
+    "Tevez"
+   ],
+   [
+    "Ruud van Nistelrooy",
+    "Van Nistelrooy"
+   ],
+   [
+    "Jimmy Floyd Hasselbaink",
+    "Hasselbaink"
+   ],
+   [
+    "Kevin Phillips",
+    "Phillips"
+   ]
+  ]
+ },
+ {
+  "id": "copa-america",
+  "pack": "normal",
+  "q": "Name a country that has won the Copa América",
+  "q_ru": "Назовите страну, выигравшую Кубок Америки",
+  "q_uz": "Kopa Amerika g‘olibi bo‘lgan davlatni ayting",
+  "answers": [
+   [
+    "Argentina"
+   ],
+   [
+    "Brazil"
+   ],
+   [
+    "Uruguay"
+   ],
+   [
+    "Chile"
+   ],
+   [
+    "Colombia"
+   ],
+   [
+    "Paraguay"
+   ],
+   [
+    "Peru"
+   ],
+   [
+    "Bolivia"
+   ]
+  ]
+ },
+ {
+  "id": "europa-winners",
+  "pack": "normal",
+  "q": "Name a club that has won the UEFA Cup / Europa League (up to 2025)",
+  "q_ru": "Назовите клуб, выигравший Кубок УЕФА / Лигу Европы (до 2025)",
+  "q_uz": "UEFA kubogi / Yevropa ligasi g‘olibi bo‘lgan klubni ayting (2025 gacha)",
+  "answers": [
+   [
+    "Sevilla"
+   ],
+   [
+    "Atletico Madrid",
+    "Atletico"
+   ],
+   [
+    "Chelsea"
+   ],
+   [
+    "Liverpool"
+   ],
+   [
+    "Manchester United",
+    "Man United",
+    "Man Utd"
+   ],
+   [
+    "Tottenham",
+    "Tottenham Hotspur",
+    "Spurs"
+   ],
+   [
+    "Juventus"
+   ],
+   [
+    "Inter",
+    "Inter Milan"
+   ],
+   [
+    "Porto"
+   ],
+   [
+    "Valencia"
+   ],
+   [
+    "Villarreal"
+   ],
+   [
+    "Real Madrid"
+   ],
+   [
+    "Bayern Munich",
+    "Bayern"
+   ],
+   [
+    "Bayer Leverkusen",
+    "Leverkusen"
+   ],
+   [
+    "Ajax"
+   ],
+   [
+    "Feyenoord"
+   ],
+   [
+    "Galatasaray"
+   ],
+   [
+    "Atalanta"
+   ],
+   [
+    "Eintracht Frankfurt",
+    "Frankfurt"
+   ],
+   [
+    "Parma"
+   ],
+   [
+    "Napoli"
+   ],
+   [
+    "Zenit"
+   ],
+   [
+    "Shakhtar Donetsk",
+    "Shakhtar"
+   ],
+   [
+    "Borussia Monchengladbach",
+    "Monchengladbach"
+   ],
+   [
+    "Anderlecht"
+   ],
+   [
+    "IFK Goteborg",
+    "Gothenburg"
+   ]
+  ]
+ },
+ {
+  "id": "bundesliga-winners",
+  "pack": "normal",
+  "q": "Name a club that has won the Bundesliga",
+  "q_ru": "Назовите клуб, выигравший Бундеслигу",
+  "q_uz": "Bundesliga chempioni bo‘lgan klubni ayting",
+  "answers": [
+   [
+    "Bayern Munich",
+    "Bayern"
+   ],
+   [
+    "Borussia Dortmund",
+    "Dortmund"
+   ],
+   [
+    "Werder Bremen",
+    "Bremen"
+   ],
+   [
+    "Stuttgart"
+   ],
+   [
+    "Hamburg",
+    "Hamburger SV"
+   ],
+   [
+    "Borussia Monchengladbach",
+    "Monchengladbach"
+   ],
+   [
+    "Bayer Leverkusen",
+    "Leverkusen"
+   ],
+   [
+    "Wolfsburg"
+   ],
+   [
+    "Kaiserslautern"
+   ],
+   [
+    "Cologne",
+    "Koln",
+    "FC Koln"
+   ]
+  ]
+ },
+ {
+  "id": "ligue1-2000",
+  "pack": "normal",
+  "q": "Name a club that won Ligue 1 between 2000 and 2025",
+  "q_ru": "Назовите клуб, выигравший Лигу 1 с 2000 по 2025 год",
+  "q_uz": "2000–2025 yillarda Liga 1 chempioni bo‘lgan klubni ayting",
+  "answers": [
+   [
+    "Paris Saint-Germain",
+    "PSG",
+    "Paris"
+   ],
+   [
+    "Lyon",
+    "Olympique Lyonnais"
+   ],
+   [
+    "Monaco"
+   ],
+   [
+    "Marseille",
+    "Olympique Marseille"
+   ],
+   [
+    "Lille"
+   ],
+   [
+    "Bordeaux"
+   ],
+   [
+    "Montpellier"
+   ],
+   [
+    "Nantes"
+   ]
+  ]
+ },
+ {
+  "id": "zlatan-clubs",
+  "pack": "normal",
+  "q": "Name a club Zlatan Ibrahimović has played for",
+  "q_ru": "Назовите клуб, за который играл Златан Ибрагимович",
+  "q_uz": "Zlatan Ibrahimovich o‘ynagan klubni ayting",
+  "answers": [
+   [
+    "AC Milan",
+    "Milan"
+   ],
+   [
+    "Paris Saint-Germain",
+    "PSG"
+   ],
+   [
+    "Manchester United",
+    "Man United",
+    "Man Utd"
+   ],
+   [
+    "Juventus"
+   ],
+   [
+    "Inter",
+    "Inter Milan"
+   ],
+   [
+    "Barcelona",
+    "Barca"
+   ],
+   [
+    "Ajax"
+   ],
+   [
+    "LA Galaxy",
+    "Galaxy"
+   ],
+   [
+    "Malmo",
+    "Malmo FF"
+   ]
+  ]
+ },
+ {
+  "id": "beckham-clubs",
+  "pack": "normal",
+  "q": "Name a club David Beckham has played for",
+  "q_ru": "Назовите клуб, за который играл Дэвид Бекхэм",
+  "q_uz": "Devid Bekxem o‘ynagan klubni ayting",
+  "answers": [
+   [
+    "Manchester United",
+    "Man United",
+    "Man Utd"
+   ],
+   [
+    "Real Madrid"
+   ],
+   [
+    "LA Galaxy",
+    "Galaxy"
+   ],
+   [
+    "AC Milan",
+    "Milan"
+   ],
+   [
+    "Paris Saint-Germain",
+    "PSG"
+   ],
+   [
+    "Preston North End",
+    "Preston"
+   ]
+  ]
+ },
+ {
+  "id": "neymar-clubs",
+  "pack": "normal",
+  "q": "Name a club Neymar has played for",
+  "q_ru": "Назовите клуб, за который играл Неймар",
+  "q_uz": "Neymar o‘ynagan klubni ayting",
+  "answers": [
+   [
+    "Barcelona",
+    "Barca"
+   ],
+   [
+    "Paris Saint-Germain",
+    "PSG"
+   ],
+   [
+    "Santos"
+   ],
+   [
+    "Al-Hilal",
+    "Al Hilal"
+   ]
+  ]
+ },
+ {
+  "id": "pep-clubs",
+  "pack": "normal",
+  "q": "Name a club Pep Guardiola has managed",
+  "q_ru": "Назовите клуб, который тренировал Хосеп Гвардиола",
+  "q_uz": "Xosep Gvardiola boshqargan klubni ayting",
+  "answers": [
+   [
+    "Manchester City",
+    "Man City"
+   ],
+   [
+    "Barcelona",
+    "Barca"
+   ],
+   [
+    "Bayern Munich",
+    "Bayern"
+   ],
+   [
+    "Barcelona B",
+    "Barca B"
+   ]
+  ]
+ },
+ {
+  "id": "pl-managers",
+  "pack": "normal",
+  "q": "Name a manager who has won the Premier League",
+  "q_ru": "Назовите тренера, выигравшего Премьер-лигу",
+  "q_uz": "Premyer-ligada g‘olib bo‘lgan murabbiyni ayting",
+  "answers": [
+   [
+    "Alex Ferguson",
+    "Ferguson",
+    "Sir Alex Ferguson"
+   ],
+   [
+    "Pep Guardiola",
+    "Guardiola",
+    "Pep"
+   ],
+   [
+    "Arsene Wenger",
+    "Wenger"
+   ],
+   [
+    "Jose Mourinho",
+    "Mourinho"
+   ],
+   [
+    "Jurgen Klopp",
+    "Klopp"
+   ],
+   [
+    "Carlo Ancelotti",
+    "Ancelotti"
+   ],
+   [
+    "Antonio Conte",
+    "Conte"
+   ],
+   [
+    "Manuel Pellegrini",
+    "Pellegrini"
+   ],
+   [
+    "Roberto Mancini",
+    "Mancini"
+   ],
+   [
+    "Claudio Ranieri",
+    "Ranieri"
+   ],
+   [
+    "Arne Slot",
+    "Slot"
+   ],
+   [
+    "Kenny Dalglish",
+    "Dalglish"
+   ]
+  ]
+ },
+ {
+  "id": "wc-final-scorers",
+  "pack": "niche",
+  "q": "Name a player who scored in a World Cup final",
+  "q_ru": "Назовите игрока, забивавшего в финале чемпионата мира",
+  "q_uz": "Jahon chempionati finalida gol urgan futbolchini ayting",
+  "answers": [
+   [
+    "Kylian Mbappe",
+    "Mbappe"
+   ],
+   [
+    "Lionel Messi",
+    "Messi"
+   ],
+   [
+    "Zinedine Zidane",
+    "Zidane"
+   ],
+   [
+    "Pele"
+   ],
+   [
+    "Angel Di Maria",
+    "Di Maria"
+   ],
+   [
+    "Antoine Griezmann",
+    "Griezmann"
+   ],
+   [
+    "Paul Pogba",
+    "Pogba"
+   ],
+   [
+    "Mario Gotze",
+    "Gotze"
+   ],
+   [
+    "Mario Mandzukic",
+    "Mandzukic"
+   ],
+   [
+    "Geoff Hurst",
+    "Hurst"
+   ],
+   [
+    "Ronaldo Nazario",
+    "Ronaldo",
+    "R9"
+   ],
+   [
+    "Andres Iniesta",
+    "Iniesta"
+   ],
+   [
+    "Paolo Rossi",
+    "Rossi"
+   ],
+   [
+    "Marco Tardelli",
+    "Tardelli"
+   ],
+   [
+    "Alessandro Altobelli",
+    "Altobelli"
+   ],
+   [
+    "Paul Breitner",
+    "Breitner"
+   ],
+   [
+    "Gerd Muller",
+    "Muller"
+   ],
+   [
+    "Mario Kempes",
+    "Kempes"
+   ],
+   [
+    "Emmanuel Petit",
+    "Petit"
+   ],
+   [
+    "Vava"
+   ],
+   [
+    "Jorge Burruchaga",
+    "Burruchaga"
+   ],
+   [
+    "Jorge Valdano",
+    "Valdano"
+   ],
+   [
+    "Andreas Brehme",
+    "Brehme"
+   ]
+  ]
+ },
+ {
+  "id": "afcon-winners",
+  "pack": "niche",
+  "q": "Name a country that has won the Africa Cup of Nations (up to 2023)",
+  "q_ru": "Назовите страну, выигравшую Кубок африканских наций (до 2023)",
+  "q_uz": "Afrika millatlar kubogi g‘olibi bo‘lgan davlatni ayting (2023 gacha)",
+  "answers": [
+   [
+    "Egypt"
+   ],
+   [
+    "Cameroon"
+   ],
+   [
+    "Nigeria"
+   ],
+   [
+    "Ghana"
+   ],
+   [
+    "Ivory Coast",
+    "Cote d Ivoire"
+   ],
+   [
+    "Algeria"
+   ],
+   [
+    "Senegal"
+   ],
+   [
+    "Zambia"
+   ],
+   [
+    "Tunisia"
+   ],
+   [
+    "Morocco"
+   ],
+   [
+    "DR Congo",
+    "Congo DR",
+    "Zaire"
+   ],
+   [
+    "South Africa"
+   ],
+   [
+    "Sudan"
+   ],
+   [
+    "Ethiopia"
+   ],
+   [
+    "Congo"
+   ]
+  ]
+ },
+ {
+  "id": "yashin-trophy",
+  "pack": "niche",
+  "q": "Name a goalkeeper who has won the Yashin Trophy",
+  "q_ru": "Назовите вратаря, получавшего «Трофей Яшина»",
+  "q_uz": "“Yashin kubogi” sovrindori bo‘lgan darvozabonni ayting",
+  "answers": [
+   [
+    "Emiliano Martinez",
+    "Martinez",
+    "Dibu Martinez"
+   ],
+   [
+    "Gianluigi Donnarumma",
+    "Donnarumma"
+   ],
+   [
+    "Thibaut Courtois",
+    "Courtois"
+   ],
+   [
+    "Alisson",
+    "Alisson Becker"
+   ]
+  ]
+ },
+ {
+  "id": "laliga-40",
+  "pack": "niche",
+  "q": "Name a player who scored 40+ league goals in a La Liga season",
+  "q_ru": "Назовите игрока, забивавшего 40+ голов за сезон Ла Лиги",
+  "q_uz": "La Liga mavsumida 40 va undan ko‘p gol urgan futbolchini ayting",
+  "answers": [
+   [
+    "Lionel Messi",
+    "Messi"
+   ],
+   [
+    "Cristiano Ronaldo",
+    "Ronaldo"
+   ],
+   [
+    "Luis Suarez",
+    "Suarez"
+   ]
+  ]
+ },
+ {
+  "id": "lewy-clubs",
+  "pack": "niche",
+  "q": "Name a club Robert Lewandowski has played for",
+  "q_ru": "Назовите клуб, за который играл Роберт Левандовски",
+  "q_uz": "Robert Lewandovski o‘ynagan klubni ayting",
+  "answers": [
+   [
+    "Bayern Munich",
+    "Bayern"
+   ],
+   [
+    "Barcelona",
+    "Barca"
+   ],
+   [
+    "Borussia Dortmund",
+    "Dortmund"
+   ],
+   [
+    "Lech Poznan",
+    "Lech"
+   ],
+   [
+    "Znicz Pruszkow",
+    "Znicz"
+   ]
+  ]
+ },
+ {
+  "id": "asian-cup",
+  "pack": "niche",
+  "q": "Name a country that has won the AFC Asian Cup",
+  "q_ru": "Назовите страну, выигравшую Кубок Азии",
+  "q_uz": "Osiyo kubogi g‘olibi bo‘lgan davlatni ayting",
+  "answers": [
+   [
+    "Japan"
+   ],
+   [
+    "Saudi Arabia"
+   ],
+   [
+    "South Korea",
+    "Korea Republic"
+   ],
+   [
+    "Iran"
+   ],
+   [
+    "Qatar"
+   ],
+   [
+    "Australia"
+   ],
+   [
+    "Iraq"
+   ],
+   [
+    "Kuwait"
+   ],
+   [
+    "Israel"
+   ]
+  ]
+ },
+ {
+  "id": "derby-switch",
+  "pack": "niche",
+  "q": "Name a player who played for both Manchester United and Manchester City",
+  "q_ru": "Назовите игрока, выступавшего и за «Манчестер Юнайтед», и за «Манчестер Сити»",
+  "q_uz": "Ham “Manchester Yunayted”, ham “Manchester Siti”da o‘ynagan futbolchini ayting",
+  "answers": [
+   [
+    "Carlos Tevez",
+    "Tevez"
+   ],
+   [
+    "Denis Law",
+    "Law"
+   ],
+   [
+    "Peter Schmeichel",
+    "Schmeichel"
+   ],
+   [
+    "Owen Hargreaves",
+    "Hargreaves"
+   ],
+   [
+    "Brian Kidd",
+    "Kidd"
+   ],
+   [
+    "Terry Cooke",
+    "Cooke"
+   ]
+  ]
+ },
+ {
+  "id": "libertadores",
+  "pack": "niche",
+  "q": "Name a club that has won the Copa Libertadores",
+  "q_ru": "Назовите клуб, выигравший Кубок Либертадорес",
+  "q_uz": "Kopa Libertadores g‘olibi bo‘lgan klubni ayting",
+  "answers": [
+   [
+    "Boca Juniors",
+    "Boca"
+   ],
+   [
+    "River Plate",
+    "River"
+   ],
+   [
+    "Flamengo"
+   ],
+   [
+    "Palmeiras"
+   ],
+   [
+    "Santos"
+   ],
+   [
+    "Sao Paulo"
+   ],
+   [
+    "Independiente"
+   ],
+   [
+    "Penarol"
+   ],
+   [
+    "Nacional"
+   ],
+   [
+    "Estudiantes"
+   ],
+   [
+    "Internacional"
+   ],
+   [
+    "Corinthians"
+   ],
+   [
+    "Cruzeiro"
+   ],
+   [
+    "Gremio"
+   ],
+   [
+    "Atletico Mineiro"
+   ],
+   [
+    "Fluminense"
+   ],
+   [
+    "Botafogo"
+   ],
+   [
+    "Olimpia"
+   ],
+   [
+    "Colo-Colo"
+   ],
+   [
+    "Velez Sarsfield",
+    "Velez"
+   ],
+   [
+    "Racing Club",
+    "Racing"
+   ],
+   [
+    "Atletico Nacional"
+   ],
+   [
+    "LDU Quito",
+    "LDU"
+   ],
+   [
+    "Once Caldas"
+   ],
+   [
+    "Argentinos Juniors"
+   ]
+  ]
+ },
+ {
+  "id": "uzbek-players",
+  "pack": "niche",
+  "q": "Name an Uzbekistan international footballer",
+  "q_ru": "Назовите футболиста сборной Узбекистана",
+  "q_uz": "O‘zbekiston terma jamoasi futbolchisini ayting",
+  "answers": [
+   [
+    "Eldor Shomurodov",
+    "Shomurodov"
+   ],
+   [
+    "Server Djeparov",
+    "Djeparov",
+    "Jeparov"
+   ],
+   [
+    "Jaloliddin Masharipov",
+    "Masharipov"
+   ],
+   [
+    "Abdukodir Khusanov",
+    "Khusanov"
+   ],
+   [
+    "Abbosbek Fayzullaev",
+    "Fayzullaev"
+   ],
+   [
+    "Odil Ahmedov",
+    "Ahmedov"
+   ],
+   [
+    "Otabek Shukurov",
+    "Shukurov"
+   ],
+   [
+    "Maksim Shatskikh",
+    "Shatskikh"
+   ],
+   [
+    "Igor Sergeev",
+    "Sergeev"
+   ],
+   [
+    "Azizbek Turgunboev",
+    "Turgunboev"
+   ],
+   [
+    "Bakhodir Nasimov",
+    "Nasimov"
+   ],
+   [
+    "Mirjalol Qosimov",
+    "Qosimov",
+    "Kasimov"
+   ],
+   [
+    "Ulugbek Bakayev",
+    "Bakayev"
+   ],
+   [
+    "Marat Bikmaev",
+    "Bikmaev"
+   ]
+  ]
+ },
+ {
+  "id": "olympic-gold",
+  "pack": "niche",
+  "q": "Name a country that has won the men's Olympic football gold",
+  "q_ru": "Назовите страну, выигравшую олимпийское золото по футболу среди мужчин",
+  "q_uz": "Olimpiya futbol turnirida oltin medal olgan davlatni ayting (erkaklar)",
+  "answers": [
+   [
+    "Brazil"
+   ],
+   [
+    "Argentina"
+   ],
+   [
+    "Spain"
+   ],
+   [
+    "Uruguay"
+   ],
+   [
+    "Hungary"
+   ],
+   [
+    "Great Britain",
+    "Britain"
+   ],
+   [
+    "Italy"
+   ],
+   [
+    "Soviet Union",
+    "USSR"
+   ],
+   [
+    "Yugoslavia"
+   ],
+   [
+    "Poland"
+   ],
+   [
+    "East Germany"
+   ],
+   [
+    "Czechoslovakia"
+   ],
+   [
+    "France"
+   ],
+   [
+    "Nigeria"
+   ],
+   [
+    "Cameroon"
+   ],
+   [
+    "Mexico"
+   ],
+   [
+    "Belgium"
+   ],
+   [
+    "Sweden"
+   ]
+  ]
+ }
+]

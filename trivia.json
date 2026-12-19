@@ -1,0 +1,1042 @@
+[
+ {
+  "q": "Which country won the first FIFA World Cup in 1930?",
+  "o": [
+   "Brazil",
+   "Uruguay",
+   "Argentina",
+   "Italy"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Who scored the 'Hand of God' goal?",
+  "o": [
+   "Pelé",
+   "Diego Maradona",
+   "Zinedine Zidane",
+   "Romário"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club has won the most Champions League / European Cup titles?",
+  "o": [
+   "AC Milan",
+   "Bayern Munich",
+   "Real Madrid",
+   "Liverpool"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which country hosted the 2022 World Cup?",
+  "o": [
+   "Russia",
+   "Qatar",
+   "UAE",
+   "Brazil"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Who won the 2022 World Cup?",
+  "o": [
+   "France",
+   "Croatia",
+   "Argentina",
+   "Morocco"
+  ],
+  "a": 2
+ },
+ {
+  "q": "How many players are on the pitch for one team in a standard match?",
+  "o": [
+   "10",
+   "11",
+   "12",
+   "9"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which player is nicknamed 'The Egyptian King'?",
+  "o": [
+   "Mohamed Elneny",
+   "Mohamed Salah",
+   "Trezeguet",
+   "Ahmed Hegazi"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club plays home games at Anfield?",
+  "o": [
+   "Everton",
+   "Liverpool",
+   "Arsenal",
+   "Leeds"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club plays home games at the Camp Nou (Spotify Camp Nou)?",
+  "o": [
+   "Atlético Madrid",
+   "Sevilla",
+   "Barcelona",
+   "Valencia"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which country has won the most World Cups?",
+  "o": [
+   "Germany",
+   "Italy",
+   "Argentina",
+   "Brazil"
+  ],
+  "a": 3
+ },
+ {
+  "q": "Who is the all-time top scorer of the men's World Cup?",
+  "o": [
+   "Ronaldo Nazário",
+   "Miroslav Klose",
+   "Gerd Müller",
+   "Pelé"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club finished second behind champions Leicester City in the 2015–16 Premier League?",
+  "o": [
+   "Arsenal",
+   "Chelsea",
+   "Manchester City",
+   "Tottenham"
+  ],
+  "a": 0
+ },
+ {
+  "q": "In which city is the Allianz Arena?",
+  "o": [
+   "Dortmund",
+   "Munich",
+   "Berlin",
+   "Hamburg"
+  ],
+  "a": 1
+ },
+ {
+  "q": "What colour card means a player is sent off?",
+  "o": [
+   "Yellow",
+   "Red",
+   "Blue",
+   "Green"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country does Erling Haaland play for internationally?",
+  "o": [
+   "Sweden",
+   "Denmark",
+   "Norway",
+   "Finland"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which player is famous for the number 7 at Manchester United, Real Madrid and Juventus?",
+  "o": [
+   "David Beckham",
+   "Cristiano Ronaldo",
+   "Eric Cantona",
+   "Luís Figo"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country won Euro 2024?",
+  "o": [
+   "England",
+   "Spain",
+   "France",
+   "Germany"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club is nicknamed 'The Old Lady'?",
+  "o": [
+   "Juventus",
+   "Roma",
+   "Lazio",
+   "Napoli"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which club is nicknamed 'The Gunners'?",
+  "o": [
+   "Chelsea",
+   "Tottenham",
+   "Arsenal",
+   "West Ham"
+  ],
+  "a": 2
+ },
+ {
+  "q": "How long is a standard football match without extra time?",
+  "o": [
+   "80 minutes",
+   "90 minutes",
+   "100 minutes",
+   "120 minutes"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country won the 2010 World Cup?",
+  "o": [
+   "Netherlands",
+   "Spain",
+   "Germany",
+   "Uruguay"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Who scored a hat-trick in the 2022 World Cup final?",
+  "o": [
+   "Lionel Messi",
+   "Kylian Mbappé",
+   "Julián Álvarez",
+   "Olivier Giroud"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club does Vinícius Júnior play for?",
+  "o": [
+   "Barcelona",
+   "Real Madrid",
+   "Atlético Madrid",
+   "PSG"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which national team is nicknamed 'La Albiceleste'?",
+  "o": [
+   "Uruguay",
+   "Argentina",
+   "Chile",
+   "Paraguay"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country is Eldor Shomurodov from?",
+  "o": [
+   "Kazakhstan",
+   "Uzbekistan",
+   "Tajikistan",
+   "Kyrgyzstan"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country won the 2014 World Cup?",
+  "o": [
+   "Argentina",
+   "Germany",
+   "Netherlands",
+   "Brazil"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Who won the Golden Ball (best player) at the 2022 World Cup?",
+  "o": [
+   "Kylian Mbappé",
+   "Luka Modrić",
+   "Lionel Messi",
+   "Emiliano Martínez"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which club did Cristiano Ronaldo join in January 2023?",
+  "o": [
+   "Al-Hilal",
+   "Al-Nassr",
+   "Al-Ittihad",
+   "Inter Miami"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club has won the most Premier League titles?",
+  "o": [
+   "Liverpool",
+   "Manchester City",
+   "Chelsea",
+   "Manchester United"
+  ],
+  "a": 3
+ },
+ {
+  "q": "In which year did the first Premier League season start?",
+  "o": [
+   "1888",
+   "1966",
+   "1992",
+   "2000"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which country hosted Euro 2024?",
+  "o": [
+   "France",
+   "Germany",
+   "England",
+   "Italy"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country hosted the 2018 World Cup?",
+  "o": [
+   "Russia",
+   "Qatar",
+   "Brazil",
+   "Germany"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Who has won the most Ballon d'Or awards?",
+  "o": [
+   "Cristiano Ronaldo",
+   "Michel Platini",
+   "Lionel Messi",
+   "Johan Cruyff"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which goalkeeper won the Ballon d'Or in 1963?",
+  "o": [
+   "Gordon Banks",
+   "Lev Yashin",
+   "Dino Zoff",
+   "Sepp Maier"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club won the first European Cup in 1956?",
+  "o": [
+   "Real Madrid",
+   "Benfica",
+   "AC Milan",
+   "Reims"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which club won the 2005 Champions League after being 3–0 down at half-time?",
+  "o": [
+   "Chelsea",
+   "Manchester United",
+   "Liverpool",
+   "Arsenal"
+  ],
+  "a": 2
+ },
+ {
+  "q": "In which city was the 2005 Champions League final played?",
+  "o": [
+   "Istanbul",
+   "Athens",
+   "Moscow",
+   "Rome"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which club is nicknamed 'The Red Devils'?",
+  "o": [
+   "Liverpool",
+   "Manchester United",
+   "AC Milan",
+   "Benfica"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club is nicknamed 'Los Blancos'?",
+  "o": [
+   "Valencia",
+   "Real Madrid",
+   "Sevilla",
+   "Real Betis"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which German club plays at Signal Iduna Park?",
+  "o": [
+   "Bayern Munich",
+   "Borussia Dortmund",
+   "Schalke 04",
+   "Bayer Leverkusen"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club shares the San Siro with AC Milan?",
+  "o": [
+   "Juventus",
+   "Inter",
+   "Roma",
+   "Lazio"
+  ],
+  "a": 1
+ },
+ {
+  "q": "What is the name of Barcelona's famous youth academy?",
+  "o": [
+   "La Fábrica",
+   "La Masia",
+   "De Toekomst",
+   "Clairefontaine"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country does Luka Modrić play for?",
+  "o": [
+   "Serbia",
+   "Croatia",
+   "Slovenia",
+   "Bosnia and Herzegovina"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country won the 2023 Women's World Cup?",
+  "o": [
+   "USA",
+   "England",
+   "Spain",
+   "Sweden"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which country has won the most Copa América titles?",
+  "o": [
+   "Brazil",
+   "Uruguay",
+   "Argentina",
+   "Chile"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which country has won the most Africa Cup of Nations titles?",
+  "o": [
+   "Cameroon",
+   "Ghana",
+   "Egypt",
+   "Nigeria"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which country won the 2023 AFC Asian Cup (final played in 2024)?",
+  "o": [
+   "Japan",
+   "Jordan",
+   "Qatar",
+   "South Korea"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Uzbekistan qualified for its first ever World Cup for which tournament?",
+  "o": [
+   "2014",
+   "2018",
+   "2022",
+   "2026"
+  ],
+  "a": 3
+ },
+ {
+  "q": "In which city do Pakhtakor play?",
+  "o": [
+   "Samarkand",
+   "Tashkent",
+   "Bukhara",
+   "Namangan"
+  ],
+  "a": 1
+ },
+ {
+  "q": "How long is each half of a standard football match?",
+  "o": [
+   "40 minutes",
+   "45 minutes",
+   "50 minutes",
+   "30 minutes"
+  ],
+  "a": 1
+ },
+ {
+  "q": "What does VAR stand for?",
+  "o": [
+   "Video Assistant Referee",
+   "Visual Action Review",
+   "Video Analysis Replay",
+   "Virtual Assistant Referee"
+  ],
+  "a": 0
+ },
+ {
+  "q": "The chipped 'Panenka' penalty is named after a player from which country?",
+  "o": [
+   "Czechoslovakia",
+   "Italy",
+   "France",
+   "Spain"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which club did Erling Haaland play for before Manchester City?",
+  "o": [
+   "RB Salzburg",
+   "Borussia Dortmund",
+   "Molde",
+   "Bayern Munich"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club did Kylian Mbappé join in 2024?",
+  "o": [
+   "Liverpool",
+   "Real Madrid",
+   "Barcelona",
+   "Manchester City"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club did Lionel Messi join in 2023?",
+  "o": [
+   "Al-Hilal",
+   "Inter Miami",
+   "Barcelona",
+   "LA Galaxy"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club did Jude Bellingham leave to join Real Madrid?",
+  "o": [
+   "Birmingham City",
+   "Borussia Dortmund",
+   "Liverpool",
+   "Bayern Munich"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Who scored the winning goal in the 2010 World Cup final?",
+  "o": [
+   "David Villa",
+   "Andrés Iniesta",
+   "Fernando Torres",
+   "Xavi"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Who scored the winning goal in the 2014 World Cup final?",
+  "o": [
+   "Thomas Müller",
+   "Miroslav Klose",
+   "Mario Götze",
+   "André Schürrle"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Who scored the 'Goal of the Century' against England in 1986?",
+  "o": [
+   "Pelé",
+   "Diego Maradona",
+   "Gary Lineker",
+   "Michel Platini"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country won Euro 2016?",
+  "o": [
+   "France",
+   "Portugal",
+   "Germany",
+   "Wales"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country won Euro 2020 (played in 2021)?",
+  "o": [
+   "England",
+   "Italy",
+   "Spain",
+   "Denmark"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country surprised everyone by winning Euro 2004?",
+  "o": [
+   "Portugal",
+   "Greece",
+   "Czech Republic",
+   "Netherlands"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country won Euro 1992 after being called in late to replace Yugoslavia?",
+  "o": [
+   "Denmark",
+   "Germany",
+   "Netherlands",
+   "Sweden"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which country won the first European Championship in 1960?",
+  "o": [
+   "Spain",
+   "Soviet Union",
+   "Yugoslavia",
+   "France"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Who is the Premier League's all-time top scorer?",
+  "o": [
+   "Wayne Rooney",
+   "Alan Shearer",
+   "Harry Kane",
+   "Thierry Henry"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Who is Real Madrid's all-time top scorer?",
+  "o": [
+   "Raúl",
+   "Karim Benzema",
+   "Cristiano Ronaldo",
+   "Alfredo Di Stéfano"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Who is Barcelona's all-time top scorer?",
+  "o": [
+   "Lionel Messi",
+   "César Rodríguez",
+   "Luis Suárez",
+   "Samuel Eto'o"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Who has played the most games for Barcelona?",
+  "o": [
+   "Xavi",
+   "Lionel Messi",
+   "Andrés Iniesta",
+   "Sergio Busquets"
+  ],
+  "a": 1
+ },
+ {
+  "q": "In which season did Arsenal go the whole Premier League season unbeaten?",
+  "o": [
+   "1997–98",
+   "2001–02",
+   "2003–04",
+   "2005–06"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which manager led Leicester City to the 2015–16 Premier League title?",
+  "o": [
+   "Claudio Ranieri",
+   "Brendan Rodgers",
+   "Nigel Pearson",
+   "Craig Shakespeare"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which manager won the treble with Manchester United in 1999?",
+  "o": [
+   "Alex Ferguson",
+   "José Mourinho",
+   "Matt Busby",
+   "Ron Atkinson"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which manager won the treble with Manchester City in 2023?",
+  "o": [
+   "Pep Guardiola",
+   "Roberto Mancini",
+   "Manuel Pellegrini",
+   "Mikel Arteta"
+  ],
+  "a": 0
+ },
+ {
+  "q": "With which club did José Mourinho win the Champions League in 2004?",
+  "o": [
+   "Chelsea",
+   "Porto",
+   "Inter",
+   "Real Madrid"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club won the treble in 2010 under José Mourinho?",
+  "o": [
+   "Barcelona",
+   "Bayern Munich",
+   "Inter",
+   "Chelsea"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which club did Jürgen Klopp manage just before Liverpool?",
+  "o": [
+   "Bayern Munich",
+   "Borussia Dortmund",
+   "Mainz",
+   "Schalke 04"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club won the 2025 Champions League final 5–0?",
+  "o": [
+   "Inter",
+   "Paris Saint-Germain",
+   "Arsenal",
+   "Barcelona"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club won the 2024 Champions League?",
+  "o": [
+   "Borussia Dortmund",
+   "Real Madrid",
+   "Manchester City",
+   "Bayern Munich"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club won the 2023–24 Bundesliga without losing a league game?",
+  "o": [
+   "Borussia Dortmund",
+   "RB Leipzig",
+   "Bayer Leverkusen",
+   "VfB Stuttgart"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which club won the 2024–25 Premier League?",
+  "o": [
+   "Arsenal",
+   "Manchester City",
+   "Liverpool",
+   "Chelsea"
+  ],
+  "a": 2
+ },
+ {
+  "q": "What colour shirt does Brazil traditionally wear?",
+  "o": [
+   "Green",
+   "Blue",
+   "Yellow",
+   "White"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which national team is known as 'Les Bleus'?",
+  "o": [
+   "Italy",
+   "France",
+   "Belgium",
+   "Netherlands"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which national team is known as 'The Atlas Lions'?",
+  "o": [
+   "Algeria",
+   "Tunisia",
+   "Morocco",
+   "Egypt"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which country became the first African team to reach a World Cup semi-final, in 2022?",
+  "o": [
+   "Senegal",
+   "Cameroon",
+   "Morocco",
+   "Ghana"
+  ],
+  "a": 2
+ },
+ {
+  "q": "How many teams play at the 2026 World Cup?",
+  "o": [
+   "32",
+   "40",
+   "48",
+   "64"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which three countries host the 2026 World Cup?",
+  "o": [
+   "USA, Canada and Mexico",
+   "USA, Mexico and Costa Rica",
+   "Canada, USA and Cuba",
+   "USA, Brazil and Mexico"
+  ],
+  "a": 0
+ },
+ {
+  "q": "What is a hat-trick?",
+  "o": [
+   "Three goals by one player in a match",
+   "Three assists in a match",
+   "Three saves in a row",
+   "Three yellow cards"
+  ],
+  "a": 0
+ },
+ {
+  "q": "How far is the penalty spot from the goal line?",
+  "o": [
+   "9 metres",
+   "11 metres",
+   "12 metres",
+   "16.5 metres"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which Brazilian legend was nicknamed 'O Fenômeno'?",
+  "o": [
+   "Romário",
+   "Ronaldo Nazário",
+   "Ronaldinho",
+   "Rivaldo"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which Dutch legend has a famous turn named after him?",
+  "o": [
+   "Marco van Basten",
+   "Johan Cruyff",
+   "Ruud Gullit",
+   "Dennis Bergkamp"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which goalkeeper is nicknamed 'Dibu'?",
+  "o": [
+   "Emiliano Martínez",
+   "Alisson",
+   "Thibaut Courtois",
+   "Gianluigi Donnarumma"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which two clubs play El Clásico?",
+  "o": [
+   "Real Madrid and Barcelona",
+   "Atlético and Real Madrid",
+   "Sevilla and Real Betis",
+   "Valencia and Villarreal"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which two clubs play Argentina's Superclásico?",
+  "o": [
+   "Boca Juniors and River Plate",
+   "Racing and Independiente",
+   "San Lorenzo and Huracán",
+   "Boca Juniors and Racing"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which two clubs contest the Old Firm derby?",
+  "o": [
+   "Celtic and Rangers",
+   "Hearts and Hibernian",
+   "Liverpool and Everton",
+   "Arsenal and Tottenham"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which club won the 2025 Europa League final?",
+  "o": [
+   "Manchester United",
+   "Tottenham",
+   "Athletic Club",
+   "Roma"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which club has won the most UEFA Cup / Europa League titles?",
+  "o": [
+   "Sevilla",
+   "Inter",
+   "Liverpool",
+   "Juventus"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which African player won the Ballon d'Or in 1995?",
+  "o": [
+   "Samuel Eto'o",
+   "George Weah",
+   "Didier Drogba",
+   "Abedi Pele"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country did Didier Drogba play for?",
+  "o": [
+   "Ivory Coast",
+   "Cameroon",
+   "Ghana",
+   "Senegal"
+  ],
+  "a": 0
+ },
+ {
+  "q": "Which Asian player has scored the most Premier League goals?",
+  "o": [
+   "Park Ji-sung",
+   "Son Heung-min",
+   "Shinji Kagawa",
+   "Takumi Minamino"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Which country won the 2024 Copa América?",
+  "o": [
+   "Colombia",
+   "Argentina",
+   "Uruguay",
+   "Brazil"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Who won the 2024 Ballon d'Or?",
+  "o": [
+   "Vinícius Júnior",
+   "Rodri",
+   "Jude Bellingham",
+   "Lautaro Martínez"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Who won the 2023 Ballon d'Or?",
+  "o": [
+   "Erling Haaland",
+   "Lionel Messi",
+   "Kylian Mbappé",
+   "Kevin De Bruyne"
+  ],
+  "a": 1
+ },
+ {
+  "q": "Who won the 2025 Ballon d'Or?",
+  "o": [
+   "Lamine Yamal",
+   "Ousmane Dembélé",
+   "Mohamed Salah",
+   "Vitinha"
+  ],
+  "a": 1
+ },
+ {
+  "q": "How many substitutes can a team usually use in a league match today?",
+  "o": [
+   "3",
+   "4",
+   "5",
+   "6"
+  ],
+  "a": 2
+ },
+ {
+  "q": "Which part of the body can outfield players not use to play the ball?",
+  "o": [
+   "Head",
+   "Chest",
+   "Hands and arms",
+   "Thigh"
+  ],
+  "a": 2
+ }
+]
