@@ -1338,6 +1338,56 @@ button.fan-lg,div.fan-lg{display:flex;justify-content:space-between;align-items:
 .fan-iscap{text-align:center;color:#ffd23f;font-weight:800;padding:8px}
 .fan-asktxt{font-size:1.08rem;line-height:1.45;margin:4px 0 8px}
 @media (prefers-reduced-motion:reduce){.fan-in{animation:none}.fan-dot{animation:none}}
+/* Golazo Fantasy, FPL-style screens */
+.fan-top span{min-width:0;display:flex;flex-direction:column}.fan-top small{color:var(--fsi);font-size:.85rem}
+.fan-hero{position:relative;overflow:hidden;border-radius:20px;padding:16px;margin:8px 0;background:linear-gradient(140deg,#1d3a9e 0%,#122a78 38%,#0b1446 72%,#2a1c74 100%);border:1px solid rgba(54,215,255,.3);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.fan-hero::before{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(54,215,255,.25),transparent 70%)}
+.fan-hero-top{position:relative;display:flex;align-items:center;gap:12px}.fan-hero-top>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.fan-hero-top b{font:800 1.5rem/1.1 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fan-hero-top small{color:var(--fsi)}
+.fan-badge{flex:none}
+.fan-hr{height:1px;background:rgba(215,222,238,.22);margin:12px 18%}
+.fan-c{display:block;text-align:center}.fan-hero small.fan-c{color:var(--fsi);margin-bottom:2px}.fan-hero b.fan-c{font:700 1.05rem Barlow,sans-serif}
+.fan-3{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;text-align:center;margin:4px 0}
+.fan-3 span,.fan-3 button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#fff;padding:2px;font:inherit}
+.fan-3 b{font:800 1.9rem/1 "Barlow Condensed",sans-serif}.fan-3 .fan-big{font-size:3.6rem;line-height:.95;color:#fff}.fan-3 small{color:var(--fsi);font-size:.85rem}
+.fan-3.card{background:rgba(24,44,122,.55);border:1px solid var(--fli);border-radius:16px;padding:10px 4px;margin:6px 0 10px}
+.fan-acts2{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.fan-acts2 button{display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(215,222,238,.28);border-radius:999px;padding:12px;font:700 1.1rem Barlow,sans-serif}
+.fan-acts2 svg{width:20px;height:20px}.fan-swap{font-size:1.2rem;line-height:1}
+button.fan-wide{margin-top:14px;border-radius:999px}
+.fan-stats{grid-template-columns:repeat(2,1fr)}
+.fan-links{grid-template-columns:repeat(3,1fr)}.fan-links button{font-size:.98rem;padding:10px 4px}
+.fan-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px;color:var(--fcy);font-weight:700}
+.fan-pitch.tr .fan-row{gap:2px}
+button.fan-slot{width:66px}.fan-slot b{max-width:64px;background:#f4f7f2;color:#0b1446;border-radius:4px 4px 0 0;padding:1px 4px;font-size:.74rem}
+.fan-slot small{background:rgba(5,10,36,.92);color:#d7deee;border-radius:0 0 4px 4px;padding:1px 4px;min-width:52px;max-width:64px;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;font-size:.66rem}
+.fan-slot.empty b{background:rgba(215,222,238,.2);color:var(--fsi)}.fan-slot.empty small{background:rgba(5,10,36,.5)}
+.fan-tag{font-style:normal;font:800 .72rem/1.3 Barlow,sans-serif;background:#36d7ff;color:#04233a;border-radius:999px;padding:0 6px;margin-bottom:1px;min-height:.9rem}
+.fan-cap.v{background:#d7deee;color:#0b1446}
+.fan-slot.sel{background:rgba(54,215,255,.22);box-shadow:0 0 0 2px #36d7ff}
+.fan-slot.can{background:rgba(255,210,63,.16);box-shadow:0 0 0 2px rgba(255,210,63,.7);animation:fancan 1.2s ease-in-out infinite}@keyframes fancan{50%{box-shadow:0 0 0 2px rgba(255,210,63,.25)}}
+.fan-slot.dim{opacity:.4}
+.fan-slot.benched .fan-shirt{opacity:.65}
+.fan-pt.dim{background:#8a93ad;color:#0b1446}
+.fan-in-i{position:absolute;top:0;left:9px;z-index:2;width:17px;height:17px;border-radius:50%;background:#4be38a;color:#063a1d;font:800 .75rem/17px Barlow,sans-serif;text-align:center}
+.fan-slot small .fan-pt{display:inline-block}
+.fan-benchbox{display:flex;justify-content:space-around;gap:2px;background:rgba(215,222,238,.1);border:1px solid var(--fli);border-top:0;border-radius:0 0 16px 16px;margin:-6px 0 10px;padding:10px 2px 8px}
+.fan-bcol{display:flex;flex-direction:column;align-items:center;gap:2px}.fan-bcol>small{font:800 .72rem Barlow,sans-serif;color:var(--fsi)}
+.fan-trbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}
+.fan-trbar span{display:flex;flex-direction:column;align-items:center;background:rgba(24,44,122,.55);border:1px solid var(--fli);border-radius:12px;padding:8px 4px;text-align:center}
+.fan-trbar b{font:800 1.4rem/1.1 "Barlow Condensed",sans-serif}.fan-trbar small{font-size:.72rem;color:var(--fsi)}
+.fan-trbar .ok b{color:#4be38a}.fan-trbar .bad b{color:#ff6b6b}
+.fan-rnav{flex-direction:row!important;align-items:center;justify-content:space-between;flex:1;gap:8px}.fan-rnav h3{text-align:center;flex:1}
+.fan-rnav .fan-mini{padding:4px 12px;font-size:1.1rem}.fan-rnav .fan-mini:disabled{opacity:.3}
+.fan-dlline{color:var(--fsi);margin:0 0 4px}
+.fan-fx{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:9px 6px;border-bottom:1px solid var(--fli)}
+.fan-fxt{display:flex;align-items:center;gap:6px;font-weight:700;min-width:0}.fan-fxt.h{justify-content:flex-end;text-align:right}
+.fan-fx b{min-width:58px;text-align:center;background:rgba(24,44,122,.7);border-radius:8px;padding:4px 6px;font:800 1rem "Barlow Condensed",sans-serif;color:var(--fsi)}
+.fan-fx b.sc{background:#f4f7f2;color:#0b1446}.fan-fx b.live{background:#ff5c5c;color:#fff}
+button.fan-rbtn{width:100%;background:none;border:0;border-bottom:1px solid var(--fli);color:#fff;font:inherit;text-align:left;border-radius:0}
+.fan-opp{font-style:normal;font:800 .95rem "Barlow Condensed",sans-serif;color:#d7deee}
+@media (prefers-reduced-motion:reduce){.fan-slot.can{animation:none}}
+
 </style>
 </head>
 <body>
@@ -1849,87 +1899,117 @@ const I18N = {
   uz: { p3_over: "Darvoza ustidan!", p3_bar: "Darvoza to‘sini!", sh_btn: "Ulashish", sh_send: "Chatga yuborish", sh_story: "Hikoyaga", sh_save: "Saqlash", sh_making: "Rasm chizilmoqda…", sh_sent: "Yuborildi!", sh_saved: "Saqlandi", sh_err: "Rasm yuklanmadi. Baribir yuborish mumkin.", sh_none: "Avval o‘ynang, keyin natijani ulashing.", m_claim: "Olish!", al_title: "Stikerlar albomi", al_tile: "72 ta stikerning hammasini to‘plang", al_tilep: "{n} ta paket", al_count: "{n} / {m} stiker", al_open: "Paket ochish ({n})", al_free: "Bepul paket", al_buy: "Paket sotib olish", al_buylimit: "Bugun 5 ta paket sotib olindi.", al_nopack: "Hozir paket yo‘q. Har kuni bittasi bepul, bittasi kunlik vazifalar uchun va har bir tugallangan duel uchun bittadan.", al_new: "YANGI", al_spare: "ortiqcha", al_stick: "Yopishtirish", al_gotfree: "Bepul paket qo‘shildi!", al_pg_golo: "Golo", al_pg_flags: "Bayroqlar", al_pg_kits: "Formalar", al_pg_legends: "Afsonalar", al_pg_uzb: "O‘zbek yulduzlari", al_pg_gear: "Jihozlar", al_claim: "Sahifa to‘ldi! {c} tanga + {g} olmos oling", al_claimed: "Sahifa to‘ldi", al_doneall: "Albom to‘ldi! Siz afsonasiz.", al_prize: "Barcha sahifalarni to‘ldiring: {c} tanga + {g} olmos.", al_swap: "Do‘stlar bilan almashish", al_offers: "Almashish takliflari", al_offer: "{n} almashishni taklif qilmoqda", al_accept: "Almashish", al_decline: "Yo‘q", al_swapped: "Almashildi!", al_gone: "Bu stiker endi ortiqcha emas.", al_swapwho: "Kim bilan almashasiz?", al_pick2: "Xohlagan stikeringizni va beradigan ortiqchangizni tanlang.", al_theygive: "Uning ortiqchalari", al_yougive: "Sizning ortiqchalaringiz", al_nodupes: "Hali ortiqcha stiker yo‘q.", al_send: "Almashish taklifini yuborish", al_sent: "Taklif yuborildi!", al_kit: "Forma {n}", al_g_ball: "To‘p", al_g_boot: "Butsi", al_g_glove: "Qo‘lqop", al_g_whistle: "Hushtak", al_g_yellow: "Sariq kartochka", al_g_red: "Qizil kartochka", al_g_flag: "Burchak bayrog‘i", al_g_scarf: "Sharf", al_g_band: "Sardor", al_g_goal: "Darvoza", al_g_medal: "Yulduz", al_g_trophy: "Kubok", du_empty: "Hali duel yo‘q. Do‘stingizni chaqiring: 5 tadan penalti!", stk_send: "Stiker yuborish", stk_to: "{n} uchun stiker", stk_sent: "Stiker yuborildi: {n}!", stk_limit: "Bugun 30 ta stiker bo‘ldi.", stk_fail: "Yuborib bo‘lmadi. Stikerni faqat do‘stlarga yuborish mumkin.", stk_from: "{n} sizga stiker yubordi", stk_reply: "Stiker bilan javob berish", stk_clan: "Klanga stiker", stk_wall: "Klan stikerlar devori", stk_wall0: "Hali stiker yo‘q. Birinchi bo‘ling!", bm_skip: "Yakuniy hushtakka o‘tish ⏭", a2_aimhint: "Nishonga olish uchun darvoza ustida suring. Halqa aniqligingizni ko‘rsatadi. Tugmani bosib turing va yashil zonada qo‘yib yuboring.", a2_divehint: "Qayerga sakrashni tanlash uchun darvoza ustida suring. Oq doira qayergacha yetishingizni ko‘rsatadi, keyin «Sakrash»ni bosing.", a2_kick: "Zarba {n}/5", a2_rating: "klub reytingi {r}", a2_fkhelp: "Parashyut devordan oshadi, Burama ustunga buriladi, Kuchli zarbani qaytarish qiyin, lekin aniq emas.", a2_hold: "Zarba uchun bosib turing", a2_dive: "Sakrash", a2_curl: "Burama", a2_power: "Kuch", a2_dip: "Parashyut", p2_over: "Darvoza ustidan!", p2_theymiss: "Ular xato qildi!", p3_skip: "O‘tkazish ⏭", rp_watch: "Gollarni 3D’da ko‘rish", rp_title: "Gollar takrori", rp_end: "Yakuniy hisob: {s}", rp_again: "Yana ko‘rish", rp_back: "O‘yinga qaytish", rp_pen: "penalti", rp_fk: "jarima zarbasi", du_challenge: "Penalti dueli", du_title: "Penalti duellari", du_tile: "do‘stga qarshi 5 tadan penalti", du_tilen: "{n} ta sizni kutmoqda", du_how: "Do‘stingiz darvozaboniga 5 ta penalti tepang, keyin uning 5 tasini qaytaring. Do‘stingiz qulay paytda o‘ynaydi: har bir navbatga 48 soat. G‘alaba +60 tanga, durang +30, mag‘lubiyat +15.", du_new: "Do‘stni chaqirish", du_pick: "Kim bilan o‘ynaysiz?", du_nofriends: "Avval do‘st qo‘shing, keyin shu yerda chaqiring.", du_addfr: "Do‘st topish", du_turn: "Sizning navbatingiz", du_wait: "Do‘stingizni kutyapmiz", du_done: "Tugagan", du_play: "O‘ynash", du_continue: "Davom etish", du_decline: "Hozir emas", du_st0: "Chaqiruvni yuborish uchun 5 ta penaltini tugating", du_st1me: "Sizni chaqirdi: penaltilarini qaytaring, keyin o‘zingiz tepang", du_st1w: "Do‘stingiz penaltilaringizni qaytaradi", du_st2w: "Do‘stingiz o‘z penaltilarini tepadi", du_st3me: "Duelni tugatish uchun uning penaltilarini qaytaring", du_st3w: "Do‘stingiz penaltilaringizni qaytaradi", du_won: "G‘alaba {s}", du_lost: "Mag‘lubiyat {s}", du_drew: "Durang {s}", du_declined: "Rad etdi", du_expired: "Vaqt tugadi", du_left: "{t} qoldi", du_limit: "Bugun 5 ta yangi duel bo‘ldi. Ertaga qayting.", du_open: "Bu do‘st bilan duel allaqachon ketmoqda.", du_theirteam: "Do‘stingizga avval klub kerak.", du_friend: "Faqat do‘stlarni chaqirish mumkin.", du_ontarget: "Darvoza tomon!", du_shoot: "Penaltingiz {n} / 5: tepish uchun suring", du_keep: "Penaltilarni qaytaring: {name}", du_sent: "Penaltilaringiz tepildi! {n}da ularni qaytarish uchun 48 soat bor.", du_sent2: "Tayyor! Endi {n} penaltilaringizni qaytarishi kerak.", du_mine: "Duellarim", du_you: "Siz", du_record: "Duellaringiz (G–D–M)", du_today: "Bugun qolgan yangi duellar", du_endwin: "Duelda yutdingiz {s}!", du_endloss: "{n} duelda yutdi {s}", du_enddraw: "Durang: {s}", du_gone: "Bu duel tugagan yoki sizniki emas.", fk3: "Jarima zarbasi 3D", fk3tile: "to‘pni devor yonidan burang", fk3_hint: "To‘pdan yuqoriga suring. Devordan aylantirish uchun egri suring; tez silkitish kuchli zarba beradi.", fk3_next: "Jarima zarbasi {n} / 5: burash uchun egri suring", gk3: "Darvozabon 3D", gk3tile: "darvozadasiz · sakrash uchun bosing", gk3_hint: "To‘p uchayotgan joyga bosing, darvozabon o‘sha tomonga sakraydi. Zarbani kuting yoki oldindan taxmin qiling.", gk3_tap: "To‘p qayerga uchayotganiga bosing!", gk3_set: "Qabul qilindi. To‘pga zarba berilganda sakraydi. O‘zgartirish uchun yana bosing.", gk3_end: "{n} / 5 qaytarildi", p3_wall: "Devorga tegdi!", saved_you: "Ajoyib qaytarish!", goal_them: "Gol o‘tkazildi", gd_skip: "O‘tkazib yuborish", gd_next: "Keyingi", gd_go: "O‘ynaymiz!", gd_open: "Qanday o‘ynash", gd1_t: "Golazo Daily’ga xush kelibsiz", gd1_p: "Har kuni yangi o‘yin: futbol haqida 7 ta savol. Tez va to‘g‘ri javob berib, gol uring va jadvalda ko‘tariling.", gd2_t: "Klubingizni yarating", gd2_p: "Haqiqiy futbolchilar bilan paketlar oching, sxema tanlang va ularni mashq qildiring. O‘z formangiz va gerbingizni yarating.", gd3_t: "Tangalar va kristallar", gd3_p: "Tangalar o‘yin uchun beriladi, ular mashq va paketlarga ketadi. Kristallar kamyob: eng yaxshi paketlar va bonuslar uchun.", gd4_t: "O‘ynang va bellashing", gd4_p: "Mini-o‘yinlar, reyting o‘yinlari, haftalik kubok va do‘stlar bilan jadvallar. Ketma-ketlikni uzmaslik uchun har kuni qayting!", sec_daily: "Kundalik o‘yinlar", sec_play: "O‘ynash", sec_compete: "Musobaqalar", sec_club: "Mening klubim", td_title: "Bugun", td_sub: "Hammasini ({n}) bajaring: +{c} tanga va +{g} kristall", td_ready: "Hammasi bajarildi! Bonusni oling", td_claimed: "Bugungi hammasi tayyor. Ertaga ko‘rishguncha!", td_claim: "Olish", td_got: "+{c} tanga va +{g} kristall!", td_match: "Kun o‘yini", td_reward: "Kun mukofoti", td_spin: "G‘ildirak", td_wordle: "Wordle", td_trivia: "Viktorina", td_battle: "O‘yin", fr_tilen: "{n} do‘st · hafta jadvali", fr_tile0: "Do‘st qo‘shing, ochkolarni solishtiring", ds_tile: "Forma va gerb", fz_title: "Ketma-ketlikni muzlatish", fz_text: "Bir kun o‘tkazib yuborsangiz, muzlatish o‘zi ishlaydi va ketma-ketlik davom etadi. Bitta muzlatish — bitta o‘tkazilgan kun.", fz_have: "Sizda {m} tadan {n} ta", fz_full: "Bundan ortiq saqlab bo‘lmaydi.", fz_nogems: "Kristallar yetarli emas. Do‘kondan oling.", fz_buy: "Muzlatish sotib olish", fz_bought: "Muzlatish tayyor ❄️", fz_saved: "❄️ Muzlatish {n} kunlik ketma-ketligingizni saqlab qoldi!", wb_title: "Xush kelibsiz!", wb_text: "Siz {n} kun yo‘q edingiz. Qaytadan boshlash uchun sovg‘a.", wb_ok: "Rahmat!", rk_title: "Reyting mavsumi", rk_bronze: "Bronza", rk_silver: "Kumush", rk_gold: "Oltin", rk_diamond: "Olmos", rk_legend: "Afsona", rk_pts: "ochko", rk_next: "{d} gacha {n} ochko", rk_top: "Eng yuqori divizion", rk_left: "Bugun reyting o‘yinlari: {n} ta", rk_ends: "Mavsum {t} dan keyin tugaydi.", rk_table: "Mavsum jadvali va mukofotlar", rk_hide: "Jadvalni yopish", rk_up: "Ko‘tarildingiz: {d}!", rk_down: "Tushdingiz: {d}", rk_capped: "Bugungi reyting ochkolari tugadi: kuniga {n} ta o‘yin", rk_rank: "{n} tadan #{r}", rk_wl: "G–M", rk_note: "Tasodifiy o‘yinlar hisoblanadi. Kuchliroq klubni yutsangiz, ko‘proq ochko olasiz.", rk_empty: "Bu mavsumda hali o‘yinlar yo‘q", fr_tab: "Do‘stlar", fr_code: "Do‘stlik kodingiz", fr_copy: "Nusxa olish", fr_invite: "Taklif qilish", fr_addph: "Do‘st kodi", fr_add: "Qo‘shish", fr_req: "Do‘stlik so‘rovlari", fr_accept: "Qabul qilish", fr_decline: "Rad etish", fr_table: "Siz va do‘stlaringiz", fr_todayc: "bugun", fr_weekc: "hafta", fr_none: "Hali do‘stlar yo‘q", fr_none2: "Kodingiz yoki havolangizni ulashing. Do‘stingiz havolani ochsa, darhol do‘st bo‘lasiz.", fr_sent: "So‘rov yuborildi: {n}", fr_err_code: "Bunday kodli o‘yinchi yo‘q", fr_err_self: "Bu o‘zingizning kodingiz", fr_err_already: "Siz allaqachon do‘stsiz", fr_added: "Endi do‘stsiz", fr_copied: "Nusxa olindi", fr_remove: "Do‘stlikdan o‘chirish", fr_sure: "O‘chirish uchun yana bosing", fr_sharetxt: "Golazo Daily’da meni do‘st qilib qo‘shing ⚽", pf_private: "Bu profilni faqat do‘stlar ko‘radi", pf_days: "o‘ynagan kun", pf_streak: "ketma-ketlik", pf_best: "eng uzun", pf_battles: "o‘yinlar G–M", pf_cups: "kuboklar", pf_cards: "futbolchi", pf_friends: "do‘st", pf_week: "hafta ochkolari", pf_fav: "Sevimli klub", pf_country: "Davlat", pf_choose: "O‘zgartirish", pf_none: "Tanlanmagan", pf_since: "{d} dan beri o‘ynaydi", pf_ach: "Yutuqlar", pf_design: "Forma va gerbni o‘zgartirish", ds_title: "Klub dizayni", ds_btn: "Forma va gerbni yarating", ds_sub: "Ranglar, naqshlar, belgi va harflar", ds_badge: "Gerb", ds_kit: "Forma", ds_shape: "Shakl", ds_main: "Asosiy rang", ds_second: "Ikkinchi rang", ds_pattern: "Naqsh", ds_symbol: "Belgi", ds_letters: "Harflar (3 tagacha)", ds_shirt: "Futbolka", ds_shorts: "Shortik", ds_socks: "Getralar", ds_random: "Tasodifiy", ds_save: "Saqlash", ds_saved: "Dizayn saqlandi", ds_bad: "Bu harflarga ruxsat yo‘q. Boshqasini tanlang", ds_fail: "Saqlab bo‘lmadi. Qayta urinib ko‘ring", toofast: "Biroz sekinroq, keyin qayta urinib ko‘ring", invite_rule: "Do‘stingiz 3 kun o‘ynasa +50 tanga", p3: "Penalti 3D", p3tile: "haqiqiy 3D futbolchilar · zarba uchun suring", p3_hint: "To‘pdan zarba bermoqchi bo‘lgan joyga yuqoriga suring. Tez va silliq surish mukammal kuch beradi.", p3_loading: "Stadion yuklanmoqda…", p3_nogl: "Bu telefon bu yerda 3D ko‘rsata olmaydi. Klassik penaltini sinab ko‘ring.", p3_classic: "Klassik penaltilar", p3_post: "Ustun!", p3_miss: "Yonidan!", p3_soft: "Kuchsiz", p3_perfect: "Mukammal kuch!", p3_good: "Yaxshi zarba", p3_hard: "Juda kuchli", p3_end: "5 tadan {n} ta gol", p3_swipehint: "Darvoza tomon yuqoriga suring", p3_next: "5 tadan {n}-zarba: zarba uchun suring", cup: "Golazo kubogi", cup_sub: "Har hafta jahon chempionati: 32 klub, 8 guruh, har kuni kechqurun bir tur.", cup_vs: "qarshi", cup_out: "Klubingiz chiqib ketdi. Kubokni tomosha qiling!", cup_champ: "Chempionlar", cup_tacnote: "keyingi o‘yin uchun", cup_tacset: "Keyingi o‘yin taktikasi saqlandi", cup_next: "Keyingi kubok", cup_clubs: "klub yozildi", cup_how: "Klubingizni yozing. Qur’a 32 klubni 4 tadan 8 guruhga ajratadi (bo‘sh joylarni kompyuter klublari egallaydi). Asosiy tarkibingiz har kuni kechqurun o‘ynaydi: guruhda 3 tur, keyin har guruhdan 2 tasi finalgacha pley-offda o‘ynaydi. O‘yinlar o‘zi o‘tadi; taktikani tanlang va takrorlarni ko‘ring.", cup_joined: "Klubingiz yozildi! Qur’a: {t}.", cup_leave: "Kubokdan chiqish", cup_join: "Klubimni yozish", cup_in: "Siz kubokdasiz!", cup_prizes: "Sovg‘alar", cup_p_champ: "Chempion", cup_p_final: "Finalchi", cup_p_sf: "Yarim final", cup_p_qf: "Chorak final", cup_p_r16: "1/8 final", cup_p_group: "Guruh bosqichi", cup_mine: "Mening o‘yinlarim", cup_groups: "Guruhlar", cup_ko: "Pley-off", cup_nofx: "Hali o‘yin yo‘q.", cup_group: "Guruh", cup_p: "O", cup_gd: "TF", cup_pts: "Och", cup_qnote: "Har guruhdan eng yaxshi 2 tasi o‘tadi: guruh g‘olibi qo‘shni guruhning ikkinchisi bilan o‘ynaydi.", cup_tbd: "Oldingi raundda aniqlanadi.", cup_watch: "Ko‘rish", cup_admnote: "faqat siz ko‘rasiz: sinov uchun", cup_admdraw: "Qur’ani hozir o‘tkazish", cup_admnext: "Keyingi turni hozir o‘ynash", cup_admempty: "Hali hech kim yozilmagan.", cup_r0: "1-tur", cup_r1: "2-tur", cup_r2: "3-tur", cup_r3: "1/8 final", cup_r4: "Chorak final", cup_r5: "Yarim final", cup_r6: "Final", cup_draw: "Durang", cup_back: "Kubokka qaytish", cup_outtile: "Chiqib ketdingiz. Pley-offni ko‘ring", cup_tilein: "Yozildingiz · qur’a {t}", cup_tilejoin: "Haftalik kubokka yoziling · {n} klub", cup_wins: "Golazo kubogi g‘alabalari", cup_last: "Oxirgi kubok", cup_st_champion: "Chempionlar", cup_st_final: "Finalchilar", cup_st_sf: "Yarim final", cup_st_qf: "Chorak final", cup_st_r16: "1/8 final", cup_st_group: "Guruh bosqichi", cs_title: "Klub statistikasi", cs_private: "Bu raqamlarni faqat siz ko‘rasiz. Asosiy tarkibingizning har bir jangi hisoblanadi.", cs_apps: "O‘ynalgan o‘yinlar", cs_g: "Gollar", cs_a: "Golli uzatmalar", cs_y: "Sariq kartochkalar", cs_r: "Qizil kartochkalar", cs_cs: "Quruq o‘yinlar (darvozabon va himoyachilar)", cs_motm: "O‘yinning eng yaxshi futbolchisi", cs_pl: "O‘yinlar", cs_w: "G‘alaba", cs_d: "Durang", cs_l: "Mag‘lubiyat", cs_goals: "Gollar", cs_form: "Oxirgi 5", cs_W: "G", cs_L: "M", cs_D: "D", cs_best: "Eng katta g‘alaba", cs_vs: "qarshi", cs_topg: "To‘purar", cs_topa: "Ko‘p uzatma", cs_topm: "Ko‘p marta eng yaxshi", cs_legend: "👕 o‘yinlar · ⚽ gollar · 🅰️ uzatmalar · 🟨 sariq · 🟥 qizil · 🧤 quruq · ⭐ eng yaxshi. Saralash uchun belgini bosing. Yashil qatorlar asosiy tarkib; p — penaltida hal bo‘lgan durang.", cs_empty: "Hali o‘yin yo‘q", cs_empty2: "Jang o‘ynang: asosiy tarkib to‘liq o‘yin o‘ynaydi va har bir gol, uzatma va kartochka shu yerda saqlanadi.", ev_assist: "uzatma", cs_more: "O‘ynamagan yana {n} futbolchini ko‘rsatish", cs_less: "Faqat o‘ynaganlar", ev_red: "Qizil kartochka! {n} maydondan chetlatildi", cs_player: "Futbolchi", bhint2: "Asosiy tarkibingiz boshqa klubga qarshi to‘liq o‘yin o‘ynaydi. Klub reytingi, stadion va taktika hal qiladi, gollarni esa o‘z futbolchilaringiz uradi.", tactic: "Taktika", tac_defend: "Himoya", tac_defend2: "Ikkalasida kamroq gol", tac_balanced: "Muvozanat", tac_balanced2: "Tavakkalsiz", tac_attack: "Hujum", tac_attack2: "Ikkalasida ko‘proq gol", b_home: "uyda", b_ko: "Boshlandi! Taktika: {t}", b_ht: "Tanaffus", b_keeper: "darvozabon", ev_goal: "{n} gol uradi!", ev_save: "{n} zarba beradi, {g} qaytaradi!", ev_miss: "{n} zarbasi biroz yon tomonga", ev_card: "Sariq kartochka: {n}", b_win: "G‘alaba!", b_lose: "Mag‘lubiyat", b_winpens: "Penaltilarda g‘alaba!", b_losepens: "Penaltilarda mag‘lubiyat", b_poss: "To‘p nazorati", b_shots: "Zarbalar", b_left: "Bugun mukofotli janglar: {n}", b_again: "Yana o‘ynash", b_tactics: "Taktikani o‘zgartirish", b_self: "O‘z chaqiruvingizni o‘ynay olmaysiz.", b_badch: "Bu chaqiruv endi amal qilmaydi.", pentile: "nishon, kuch, gol", penlocked: "Bugungi penaltilar seriyasi tugadi. Ertaga keling.", grid: "Futbol to‘ri", grtile2: "Klublar × davlatlar", gr_next: "Yangi to‘r", grtile: "Har bir katak uchun futbolchi: klublar × davlatlar", gr_left: "Qolgan urinishlar: {n}", gr_ans: "javob", gr_eg: "masalan", gr_done: "To‘r tugadi: 9 tadan {n}", gr_how: "Katakni bosing va uning qatori va ustuniga mos futbolchini ayting. 9 katak uchun {g} urinish va kuniga {h} ta bepul maslahat bor. Har bir to‘g‘ri javob {c} tanga, 9 tasi uchun yana {b}. Foiz shu futbolchini qancha o‘yinchi tanlaganini ko‘rsatadi: kamroq — noyobroq.", gr_hint: "Maslahat", gr_hintget: "Maslahat ({n} ta qoldi)", gr_nohint: "Bugungi maslahatlar tugadi", gr_hintis: "Javoblardan biri: {i}, {n}, {p}", gr_noclub: "{p} {c} uchun o‘ynamagan", gr_nonat: "{p} {c}dan emas", gr_neither: "{p} ikkalasiga ham mos emas", gr_leftn: "{n} ta qoldi", gr_hints: "{n} ta maslahat", gr_typo: "O‘xshash ismlar", pos_GK: "darvozabon", pos_DEF: "himoyachi", pos_MID: "yarim himoyachi", pos_FWD: "hujumchi", gr_type: "Ismning kamida 2 harfini yozing", gr_nobody: "Bunday futbolchi ro‘yxatimizda yo‘q.", gr_used: "U bu to‘rda allaqachon bor.", gr_wrong: "Ikkala shartga ham mos emas. Urinish sarflandi.", pred: "Hisob bashorati", prtile: "Haqiqiy o‘yinlarni bashorat qiling", pr_soon: "Tez orada", pr_soon2: "Chempionlar ligasi, APL va La Liga o‘yinlari hisobini toping va tanga yuting. O‘yin tez orada yoqiladi.", pr_admin: "Admin: .env faylga FOOTBALL_DATA_KEY qo‘shing (football-data.org’dan bepul kalit) va serverni qayta ishga tushiring.", pr_live: "Jonli", pr_locked: "Yopildi: o‘yin boshlandi", pr_you: "Siz:", pr_nopick: "Bashorat yo‘q", pr_rules: "Aniq hisob 5 ochko · natija va gollar farqi 3 · natija 2. Har bir ochko {c} tanga. Bashoratlar o‘yin boshlanganda yopiladi.", pr_up: "Yaqin o‘yinlar", pr_res: "Natijalar", pr_none: "Keyingi 7 kunda o‘yin yo‘q.", pr_nores: "Hali natija yo‘q.", pr_week: "Haftaning eng yaxshi bashoratchilari", clans: "Klanlar", clan: "Klan", clprize: "Haftalik klan sovg‘alari", clprizenote: "Top-3 klanning har bir a’zosi shu kristallarni oladi. Klan ochkolari — barcha a’zolarning shu haftadagi kun o‘yini ochkolari.", clinvite: "Do‘stlarni klanga taklif qilish", clleave: "Klandan chiqish", clcreate: "Klan yaratish", clnameph: "Klan nomi", clopen: "Qo‘shilish mumkin bo‘lgan klanlar", cltable: "Haftalik klanlar jadvali", clnone: "Hali klanlar yo‘q. Birinchisini yarating!", clalready: "Siz allaqachon klandasiz. Avval undan chiqing.", clinvitetxt: "Golazo’dagi «{n}» klanimga qo‘shiling va haftalik klanlar jadvalida g‘alaba qozonishga yordam bering!", keepy: "Jonglyor", ktile: "Haftalik jadval uchun to‘p o‘ynating", khow: "To‘pni tushirmaslik uchun ustiga bosing. O‘rtasiga tegsangiz «Mukammal»: ketma-ket 3 ta bo‘lsa, har bir tegish ikki barobar hisoblanadi.", kweek: "Bu haftaning eng yaxshilari", kempty: "Bu hafta hali ochko yo‘q. Birinchi bo‘ling!", kbest: "Rekord", kcombo: "kombo", ktap: "Boshlash uchun to‘pni bosing", kperfect: "Mukammal!", kover: "To‘p tushdi!", knewbest: "Yangi shaxsiy rekord!", kpoints: "ochko", kcap: "Bugungi tanga limiti tugadi", kweekrank: "Bu hafta", kagain: "Yana o‘ynash", gk: "Darvozabon", gktile: "Yulduzlar penaltisini qaytaring", gkstepsup: "to‘p oldiga keldi…", gkhow: "To‘pni kuzating va u uchayotgan joyni bosing. Oldindan sakrash mumkin, lekin har zarbada bir marta. Klubingiz darvozaboni reytingi qanchalik uzoqqa yetishingizni belgilaydi.", gklocked: "Bugun darvozabonning 3 o‘yini o‘ynaldi. Ertaga keling.", gklate: "Kech qoldingiz!", gksaves: "{m} tadan {n} ta qaytarildi", draft: "Draft", drtile: "Jamoa tuzing, kubokni yuting", dr_how: "Har bir pozitsiya uchun 5 futbolchidan 1 tasini tanlang, keyin 3 raundli kubokda o‘ynang. Bir davlatdan bo‘lgan futbolchilar uyg‘unlik beradi.", dr_outqf: "Chorak finalda chiqish", dr_outsf: "Yarim finalda chiqish", dr_outf: "Finalda mag‘lubiyat", dr_champ: "Kubokni yutish", dr_startfree: "Bugungi bepul draft", dr_start: "Draftni boshlash", dr_again: "Yana draft", dr_freeused: "Bugungi bepul draft ishlatildi. Kristallar evaziga yana o‘ynang yoki ertaga keling.", dr_pick: "11 tadan {k}-tanlov", dr_chemhint: "Maslahat: bir davlatdan bo‘lgan futbolchilar uyg‘unlik beradi.", dr_qf: "Chorak final", dr_sf: "Yarim final", dr_final: "Final", dr_won: "Chempionlar! Kubok sizniki!", dr_out: "Chiqib ketdingiz: {s}", dr_you: "Siz", dr_pens: "Penaltilar", dr_play: "O‘ynash: {s}", dr_ready: "Jamoa tayyor: reyting {n}", dr_back: "Draftga qaytish", m_keepy20: "Jonglyorda 20 ochko to‘plang", m_gk3: "Darvozabon sifatida 3 penaltini qaytaring", caltitle: "Kunlik kirish mukofotlari", calday: "{n}-kun", calclaim: "Bugungi mukofotni olish", calback: "Ertagacha", calnote: "Har kuni qayting: mukofotlar o‘sib boradi, 7-kuni Klub paketi. Bir kun o‘tkazib yuborsangiz, 1-kundan boshlanadi.", sbc: "Tarkib sinovlari", sbc_intro: "Keraksiz futbolchilarni topshiring va paket oling. Har bir sinovni kuniga bir marta bajarish mumkin.", sbc_n: "{n} futbolchi", sbc_pos: "hammasi {p}", sbc_rar: "{r} yoki undan yuqori", sbc_nat: "hammasi bir davlatdan", rar_rare: "Noyob", rar_elite: "Elita", sbc_get: "Mukofot", sbc_weekly: "haftada bir marta", sbc_chosen: "tanlandi", sbc_warn: "Faqat zaxiradagi futbolchilarni topshirish mumkin. Ular klubni butunlay tark etadi va paketlar ularni qayta bermaydi.", sbc_none: "Zaxirada bu sinovga mos futbolchi hali yo‘q. Ularni topish uchun paket oching.", sbc_go: "Futbolchilarni topshirish", sbc_sure: "Topshirish uchun yana bosing", sbc_full: "Aniq {n} ta tanlang. Olib tashlash uchun tanlanganini bosing.", sbc_more: "Sinovlarga qaytish", sbc_err_done: "Bajarilgan. Yangilangandan keyin qaytadi.", sbc_err_fit: "Bu futbolchilar shartlarga mos emas.", sbc_bench3: "Zaxirani bo‘shating", sbc_nation3: "Davlat bog‘lanishi", sbc_def4: "Himoya chizig‘i", sbc_rare4: "Noyob almashuv", sbc_elite3: "Elita almashuvi", stadium: "Stadion", stlevel: "{n}-daraja", stseats: "o‘rin", stincome: "Chipta savdosi", stperh: "Soatiga {n} tanga", stcollect: "Olish", stfull: "To‘ldi: olmaguningizcha chipta pullari yig‘ilmaydi.", stfullin: "{t} dan keyin to‘ladi", sthome: "Uy ustunligi", sthomehint: "Siz boshlagan janglarda reyting +{n}. Har 2 darajada o‘sadi.", stnext: "Keyingisi", stupgrade: "Qurish", stneed: "Yana {n} tanga kerak.", stmax: "Stadioningiz eng yuqori darajada. Ajoyib arena!", stname: "Stadion nomi", stseatcol: "O‘rindiq rangi", stsave: "Saqlash", stsaved: "Saqlandi", stupgraded: "Yangi tribunalar qurildi! Ko‘proq muxlis, ko‘proq pul.", sttile: "{n} tanga kutmoqda", stopen: "Qurish uchun bosing", sthomebattle: "Uy ustunligi: reyting +{n}", wordle: "Futbol Wordle", wsub: "Kun futbolchisini familiyasidan toping: {n} harf, lotin alifbosi, 6 urinish.", wenter: "Kiritish", whint: "Ishora:", whintlater: "Ishora 3 urinishdan keyin chiqadi.", whintnow: "Ishora ochildi: davlat va pozitsiya", wshort: "Familiyada {n} harf bor.", wwon: "{n} urinishda topdingiz!", wlost: "Bu safar chiqmadi", wstreak: "G‘alabalar seriyasi", wshare: "Natijani ulashish", wnext: "Keyingi futbolchi", wnew: "Bugungi yangi futbolchi", wback: "Ertaga qayting", m_wordle1: "Kunlik futbol Wordle’ni yeching", settings: "Sozlamalar", music: "Musiqa", sfx: "Ovoz effektlari", vibration: "Tebranish", language: "Til", setdone: "Tayyor", nowplaying: "Hozir yangramoqda", prizetitle: "Top-3 uchun haftalik sovg‘alar", bestxi: "Eng yaxshi tarkib", bestxidone: "Eng yaxshi futbolchilar endi tarkibda", formation: "Sxema", myplayers: "Mening futbolchilarim", bigcards: "Katta kartalar", smallcards: "Kichik kartalar", allpos: "Hammasi", searchp: "Futbolchini qidirish", nomatch: "Hech kim topilmadi. Boshqa ism yoki pozitsiyani sinang.", s_rdesc: "Reyting: yuqori → past", s_rasc: "Reyting: past → yuqori", s_fwd: "Pozitsiya: FWD → GK", s_gk: "Pozitsiya: GK → FWD", s_new: "Avval yangilari", s_old: "Avval eskilari", s_name: "Ism A–Z", allowned: 'Sizda bu yerdagi barcha futbolchilar bor, shuning uchun o‘rniga tanga beriladi.', whoishe: "U kim?", itwas: "Bu edi", pts: "ochko", unknownclub: "Keyingi klub", allclubs: "Barcha klublar ochildi", nextclub: "Klubni ochish", h_nat: "Davlat", h_pos: "Pozitsiya", h_letter: "Birinchi harf", h_choices: "4 variant", tries: "urinish qoldi", try1: "urinish qoldi", nothim: "U emas", giveup: "Taslim bo‘laman", carlocked: "Bugun «Futbolchi yo‘li»ning 3 o‘yini o‘ynaldi. Ertaga keling.", quizshoot: "Penaltilar seriyasi", skipq: "O‘tkazish ›", combo: "Kombo", skipped: "O‘tkazildi", onfire: "Olovdasiz!", goal2: "Gol!", saved2: "Qaytarildi!", fulltime2: "O‘yin tugadi", perfect: "mukammal", beststreak: "Eng yaxshi seriya", triviatile: "7 zarba, kuniga 3 o‘yin", vote1: 'ovoz', imposter: "Josus", imptile: "3–6 do‘st", room: "Xona", host: "Boshlovchi", waiting: "Bo‘sh joy", imphow: "Qanday o‘ynaladi", imp1: "Bitta josusdan tashqari hammaga bir xil yashirin futbolchi yoki klub beriladi.", imp2: "3 raund: har kim ismni aytmasdan bitta qisqa ishora beradi.", imp3: "Keyin hamma josus kimligiga ovoz beradi.", imp4: "Josusni toping va yuting. Lekin topilgan josus sirni topsa, g‘alabani o‘g‘irlaydi.", impinvite: "Do‘stlarni taklif qilish", impstart: "O‘yinni boshlash", impwait: "Boshlovchi boshlashini kutyapmiz…", impleave: "Xonadan chiqish", impinvitetxt: "Golazo’dagi «Josus» o‘yinimga qo‘shiling! Xona", impfull: "Xona to‘la.", impstarted: "O‘yin allaqachon boshlangan.", impnoroom: "Xona yopilgan.", impneed: "Kamida 3 o‘yinchi kerak.", youare: "Siz", theimp: "Josussiz", impkindplayer: "Sir — futbolchi. O‘zingizni sezdirmang!", impkindclub: "Sir — klub. O‘zingizni sezdirmang!", secretplayer: "Yashirin futbolchi", secretclub: "Yashirin klub", crewtip: "Ismni aytmasdan ishora bering", round: "Raund", yourturn: "Sizning navbatingiz: ishora bering", clueph: "Qisqa ishora, ism emas", send: "Yuborish", waitfor: "Kutilmoqda:", noclues: "Hali ishoralar yo‘q.", noclue: "ishora yo‘q (vaqt tugadi)", impgive: "Bu ismni oshkor qiladi. Boshqa ishora bering.", impshort: "Kamida 2 harf yozing.", impbad: "Iltimos, odobli bo‘ling.", votetitle: "Josus kim?", voted: "ovoz berdi", waitothers: "boshqalarni kutyapmiz", seeclues: "Barcha ishoralar", caught: "Topildi! Josus —", lastchance: "So‘nggi imkoniyat: sirni toping va g‘alabani oling", guessplayer: "Qaysi futbolchi?", guessclub: "Qaysi klub?", guess: "Topish", impguessing: "Josus sirni topishga urinmoqda…", youwin: "Siz yutdingiz", youlose: "Siz yutqazdingiz", gameover: "O‘yin tugadi", impwins: "Josus yutdi", crewwins: "Jamoa yutdi", whystole: "Topildi, lekin sirni topib g‘alabani o‘g‘irladi.", whytie: "Ovozlar teng bo‘ldi, josus qochib qoldi.", whyescaped: "Jamoa noto‘g‘ri odamga ovoz berdi.", whycaught: "Jamoa josusni topdi.", whyleft: "O‘yinchilar juda kam qoldi.", theimpwas: "Josus edi", impguessed: "Josusning javobi", votes: "ovoz", playagain: "Yana o‘ynash", impwaitagain: "Boshlovchi yangi raundni boshlashini kutyapmiz…", report: "Muammo haqida xabar", reportp: "⚑ Muammo haqida xabar", r_rejected: "To‘g‘ri javobim qabul qilinmadi", r_accepted: "Noto‘g‘ri javob qabul qilindi", r_wrongq: "Savol yoki javobda xato bor", r_other: "Boshqa", rmore: "Batafsil (ixtiyoriy)", myanswer: "Mening javobim", rsend: "Yuborish", rthanks: "Rahmat! Tekshiramiz.", rlimit: "Bugun ko‘p xabar yuborildi. Ertaga urinib ko‘ring.", buyterms: "Kristall sotib olib, siz quyidagilarni qabul qilasiz:", reminders: 'Eslatmalar', remon: 'Bot kuniga bir marta eslatadi', remoff: 'Endi eslatma bo‘lmaydi', missions: "Kunlik vazifalar", achv: "Yutuqlar", mbonus: "3 ta vazifani bajaring", unlocked: "ochildi", m_goals5: "5 ta to‘g‘ri javob bering", m_top1: "To‘qqizlikka uring", m_battle1: "Jangda g‘alaba qozoning", m_trivia3: "Viktorinada 3 ta to‘g‘ri javob", m_career2: "«Futbolchi yo‘li»da 2 futbolchini toping", m_train2: "Futbolchilarni 2 marta mashq qildiring", m_pack1: "Futbolchi paketini oching", m_spin1: "Kunlik g‘ildirakni aylantiring", m_unl5: "Cheksiz rejimda 5 savolga javob bering", m_daily7: "Kun o‘yinining 7 savolini tugating", a_first: "Birinchi gol", ad_first: "Birinchi to‘g‘ri javob", a_goals100: "Yuzlik", ad_goals100: "100 ta to‘g‘ri javob", a_goals500: "Gol mashinasi", ad_goals500: "500 ta to‘g‘ri javob", a_tops25: "Mergan", ad_tops25: "25 ta «to‘qqizlik» javob", a_trivia50: "Bilimdon", ad_trivia50: "Viktorinada 50 ta to‘g‘ri javob", a_career25: "Skaut", ad_career25: "«Futbolchi yo‘li»da 25 futbolchini toping", a_wins10: "Jangchi", ad_wins10: "10 ta jangda g‘alaba", a_wins50: "Chempion", ad_wins50: "50 ta jangda g‘alaba", a_packs10: "Kolleksioner", ad_packs10: "10 ta paket oching", a_legend1: "Afsona ovchisi", ad_legend1: "Paketdan afsona chiqaring", a_streak7: "Olovda", ad_streak7: "7 kun ketma-ket o‘ynang", a_streak30: "Temir seriya", ad_streak30: "30 kun ketma-ket o‘ynang", a_league1: "Kapitan", ad_league1: "Ligaga qo‘shiling yoki yarating", a_invite3: "Yollovchi", ad_invite3: "3 do‘stni taklif qiling", chem: 'Uyg‘unlik', chemhint: 'Asosiy tarkibdagi bir davlat futbolchilari reytingni oshiradi: 2 ta +1, 3 ta +2, 4 va undan ko‘p +3. Ko‘pi bilan +5.', nochem: 'Hali bog‘lanish yo‘q. Bir davlatdan ikki futbolchini asosiyga qo‘ying.', createlg: 'Yaratish', weekends: 'Hafta tugashiga', myleagues: 'Mening ligalarim', global: 'Hamma', yourweek: 'Sizning haftangiz', rank: 'O‘rin', players2: 'O‘yinchilar', prizenote: 'Top-3 uchun haftalik sovg‘alar:', noweek: 'Bu hafta hali ochko yo‘q. Jadvalga tushish uchun kun o‘yinini o‘ynang.', members: 'a’zo', leader: 'Lider', noleagues: 'Hali ligalar yo‘q', noleagues2: 'Liga yarating va do‘stlaringizni taklif qiling. Kun o‘yini ochkolari barcha ligalaringizga hisoblanadi.', newleague: 'Liga yaratish', leaguename: 'Liga nomi', joinleague: 'Kod bilan qo‘shilish', join: 'Qo‘shilish', league: 'Liga', code: 'Kod', invitelg: 'Do‘stlarni ligaga taklif qilish', leave: 'Ligadan chiqish', you: 'siz', toomany: 'Ko‘pi bilan 10 ta ligada bo‘lish mumkin.', badname: 'Nom: 2–24 harf.', badcode: 'Bunday kodli liga yo‘q.', lgfull: 'Liga to‘lgan.', invitetxt: 'Mening Golazo ligamga qo‘shiling: «{n}». Har kuni futbol savollari, haftalik jadval!', sqboost: 'Tarkib bonusi', sqhint: 'Kun o‘yini yoki cheksiz rejimda shunday zarbalar bilan gol uring, asosiy tarkib bonus qo‘shadi.', fin_tap: 'Yaqindan', fin_vol: 'Havodan', fin_scr: 'Kuchli zarba', fin_top: 'To‘qqizlik', favfin: 'Sevimli zarba', nofin: 'Yangi o‘yinchilar bonus bermaydi. Paketlardagi haqiqiy futbolchilar beradi.', maxr: 'Maks.', position: 'Pozitsiya', nation: 'Davlat', training: 'Mashg‘ulot', starter: 'Asosiy tarkib', swapped: 'endi tarkibda', cancel: 'Bekor qilish', samepos: 'Faqat bir xil pozitsiyadagi futbolchilarni almashtirish mumkin.', pickswap2: '', packs: 'Futbolchi paketlari', pack_welcome: 'Xush kelibsiz paketi', pack_starter: 'Boshlang‘ich paket', pack_club: 'Klub paketi', pack_gold: 'Oltin paket', pack_legend: 'Afsonalar paketi', player: 'futbolchi', players: 'futbolchi', free: 'Bepul', packdesc: 'Golazo reytingli haqiqiy futbolchilar. Har bir karta uchun imkoniyatlar:', oddsnote: 'Agar futbolchi sizda bo‘lsa, nusxasi unga 2 ta bepul mashg‘ulotga aylanadi.', openfor: 'Ochish narxi', needclub: 'Avval klubingizni yarating (Klub bo‘limi).', nocoins: 'Tangalar yetarli emas. O‘ynab yig‘ing.', tapopen: 'Paketni bosing', openit: 'Ochish', nextcard: 'Keyingi karta', done: 'Hammasini ko‘rish', newplayer: 'Yangi futbolchi!', dupesold: 'Allaqachon maksimal: {n} tangaga sotildi', fullsold: 'Zaxira to‘la: {n} tangaga sotildi', dupetrain: 'Takror: 2 ta bepul mashg‘ulot (+{n} reyting)', openmore: 'Yana ochish', seeclub: 'Klubimga o‘tish', welcomepk: 'Bepul xush kelibsiz paketi', welcomesub: 'Klubingiz uchun 3 ta haqiqiy futbolchi', noreserves: 'Paketlardagi futbolchilar tarkibga o‘tkazilguncha shu yerda turadi.', savename: 'Ismni saqlash', maxed: 'Maksimal', train: 'Mashq', pickswap: 'Endi shu pozitsiyadagi yorug‘ futbolchini bosing', swap: 'Almashtirish', tosquad: 'Tarkibga o‘tkazish', sell: 'Sotish', tapcard: 'Kartani bosing: mashq, almashtirish yoki sotish.', reserves: 'Zaxira', getpacks: 'Futbolchi paketlarini olish', ratingup: 'Reyting +1!', wheelhint: 'G‘ildirakni yoki «Aylantirish» tugmasini bosing', wfair: 'Barcha 20 bo‘lakning imkoniyati bir xil, shuning uchun bu haqiqiy foizlar.', nextspin: 'Keyingi aylantirish', ready: 'Aylantirishga tayyor', collect: 'Olish', youwon: 'Sovg‘angiz', back: 'Orqaga', coinsW: 'tanga', gemsW: 'kristall', bestvalue: 'Eng foydali', extra: 'bonus', invite2: 'Do‘stlarni taklif qiling', invite3: 'Har bir do‘st uchun 50 tanga', unl2: 'Xohlagancha mashq qiling', bonus: 'Kunlik mukofot', ovr: 'Reyting', tapclub: 'Tarkibni ko‘rish uchun bosing', buygems: 'Stars bilan kristall sotib olish', starsnote: 'Kristallar o‘yindagi hamma narsa uchun ishlatiladi: cheksiz rejim, bustlar, paketlar.', spin: 'Bepul kunlik aylantirish', spinbtn: 'Aylantirish', spun: 'Yana aylantirish uchun ertaga keling', pickpack: 'Paketni tanlang', normal: 'Oddiy paket: mashhur futbol', niche: 'Nish paket: haqiqiy ishqibozlar uchun', mixed: 'Aralash', trivia: 'Viktorina', boost: 'Super bust ×2', unlock: 'Ochish', days: 'kun', nogems: 'Kristallar yetarli emas. Stars bilan sotib oling.', correct: 'To‘g‘ri! +5 tanga', wrong: 'Noto‘g‘ri', tooslow: 'Juda sekin', triviadone: 'Bugungi viktorina limiti tugadi. Ertaga keling.', odds: 'Imkoniyatlar', career: 'Futbolchi yo‘li', pen: 'Penalti', fk: 'Jarima zarbasi', battle: 'Jang', left: 'qoldi', friend: 'Do‘st bilan o‘ynash', rand: 'Tasodifiy raqib', bhint: 'Imkoniyatlaringiz klub reytingingizga bog‘liq: u qanchalik baland bo‘lsa, gol urish shunchalik oson.', backhome: 'Bosh sahifaga', tab_play: 'O‘yin', tab_club: 'Klub', tab_leagues: 'Ligalar', tab_shop: 'Do‘kon', kickoff: 'Kun o‘yinini boshlash', cont: 'Kun o‘yinini davom ettirish', played: 'O‘yin o‘ynalgan · jadval', newset: 'Yangi to‘plam', streak: 'Seriya', coins: 'Tangalar', gems: 'Kristallar', rating: 'Reyting', claim: 'Kunlik mukofotni olish', unlimited: 'Cheksiz mashq', table: 'Kun jadvali', invite: 'Do‘stlarni taklif qiling: 50 tangadan', sound: 'Ovoz', on: 'yoqilgan', off: 'o‘chirilgan', soon: 'Tez orada.', shoot: 'Zarba', skip: 'Bilmayman, o‘tkazish', stop: 'Mashqni tugatish', answer: 'Javobingizni yozing', score: 'Hisob', nocl: 'Klubingizni yarating', nocl2: 'Boshlash uchun bosing', makeclub: 'O‘z klubingizni yarating', nameclub: 'Klubingizga nom bering', clubhint: 'Siz yangi o‘yinchilar jamoasi bilan boshlaysiz. Ularning nomini o‘zgartiring, o‘z yulduzlaringizni yarating va tanga yig‘ib, ularni kuchaytiring.', create: 'Klub yaratish', clubph: 'Klub nomi', bench: 'Zaxira', fulltime: 'O‘yin tugadi. Bugungi hisobingiz', challenge: 'Do‘stlaringizga da’vo qiling', codehint: 'Kodingiz bormi? Bot chatiga /redeem KODINGIZ deb yuboring.', gemsoon: 'Kristallar va paketlar tez orada.', lockmsg: 'Bugungi bepul mashqlar tugadi. Davom etish uchun cheksiz rejimni oching.', shopmsg: 'Telegram Stars bilan kristall sotib oling va ularni cheksiz rejim, bustlar va boshqalarga sarflang.', loading: 'Yuklanmoqda…', open: 'O‘yinni Telegram bot orqali oching.', noserver: 'O‘yin serveriga ulanib bo‘lmadi. Server ishlayotganini tekshirib, qayta oching.', prompts: 'bugungi savol', claimed: 'Mukofot olindi' },
 };
 // Golazo Fantasy texts
-Object.assign(I18N.en, { tab_fan: 'Fantasy', fn_sub: 'European nights', fn_soon: 'Opening soon', fn_soonp: 'Golazo Fantasy follows the real Champions League. It opens as soon as the fixtures and squads are in.',
-  fn_locks: 'Locks in', fn_livenow: 'Live now. Transfers open after the last game.', fn_over: 'The season is over. See you next season!', fn_total: 'Total', fn_lastr: 'Last round', fn_rank: 'Overall rank', fn_of: 'of {n}',
-  fn_money: 'Money left', fn_transfers: 'Transfers', fn_unl: 'Unlimited', fn_pts: 'pts', fn_toomany: 'Max {n} players from one club: {c}', fn_save: 'Save team', fn_saved: 'Team saved', fn_need: 'Pick {n} more',
-  fn_confirmcost: 'Confirm (−{n} pts)', fn_costask: 'You’re over your free transfers. This costs {n} points from your total. Go ahead?', fn_reset: 'Undo changes', fn_form: 'Formation', fn_formlost: '{n} removed to fit the formation',
-  fn_wc: 'Wildcard', fn_wcp: 'Unlimited free transfers this round. Your new team stays.', fn_lim: 'Limitless', fn_limp: 'No budget and unlimited transfers for one round. Then your old team comes back.',
-  fn_used: 'Used', fn_active: 'On for this round', fn_chipask: '{c}: {p} You can use it once. Use it now?', fn_yes: 'Use it', fn_no: 'Not now',
+Object.assign(I18N.en, { tab_fan: 'Fantasy', fn_sub: 'European nights', fn_soon: 'Opening soon', fn_soonp: 'Golazo Fantasy follows the real Champions League. It opens as soon as this season’s players and fixtures are in.',
+  fn_welcome: 'Build your squad', fn_welcomep: '15 real Champions League players, {b} to spend. Your 11 starters score points from their real matches.', fn_build: 'Pick your squad',
+  fn_locks: 'Locks in', fn_livenow: 'Live now. Transfers open after the last game.', fn_over: 'The season is over. See you next season!', fn_total: 'Total points', fn_rank: 'Overall rank', fn_of: 'of {n}',
+  fn_deadline: 'Deadline', fn_at: '{d} at {t}', fn_h1: 'H', fn_a1: 'A', fn_average: 'Average', fn_highest: 'Highest', fn_points: 'Points', fn_pickteam: 'Pick Team', fn_transfers: 'Transfers', fn_fixtures: 'Fixtures', fn_leagues: 'Leagues',
+  fn_money: 'Money left', fn_free: 'Free transfers', fn_cost: 'Cost', fn_unl: 'Unlimited', fn_pts: 'pts', fn_toomany: 'Max {n} players from one club: {c}',
+  fn_save: 'Save squad', fn_saved: 'Squad saved', fn_savepick: 'Save your team', fn_savedpick: 'Team saved', fn_need: 'Pick {n} more', fn_maketr: 'Make transfers',
+  fn_confirmcost: 'Confirm (−{n} pts)', fn_costask: 'You’re over your free transfers. This costs {n} points from your total. Go ahead?', fn_reset: 'Undo changes',
+  fn_pickhow: 'Tap a player to make him captain or vice-captain, or to swap him with someone on the bench.', fn_subhint: 'Swap {p} with a highlighted player.', fn_cantswap: 'That swap breaks the formation', fn_substitute: 'Substitute',
+  fn_bench: 'Bench', fn_autosub: 'Came on from the bench', fn_tbd: 'To be decided', fn_upcoming: 'Next games', fn_played: 'Played',
+  fn_wc: 'Wildcard', fn_wcp: 'Unlimited free transfers this round. Your new squad stays.', fn_lim: 'Limitless', fn_limp: 'No budget and unlimited transfers for one round. Then your old squad comes back.',
+  fn_play: 'Play', fn_used: 'Used', fn_active: 'On this round', fn_chipask: '{c}: {p} You can use it once. Use it now?', fn_yes: 'Use it', fn_no: 'Not now',
   fn_board: 'Leagues and ranking', fn_rules: 'How it works', fn_back: 'Back', fn_rename: 'Rename', fn_teamname: 'Team name',
-  fn_pos_GK: 'GK', fn_pos_DEF: 'DEF', fn_pos_MID: 'MID', fn_pos_FWD: 'FWD', fn_pick_GK: 'Pick a goalkeeper', fn_pick_DEF: 'Pick a defender', fn_pick_MID: 'Pick a midfielder', fn_pick_FWD: 'Pick a forward',
+  fn_pos_GK: 'GK', fn_pos_DEF: 'DEF', fn_pos_MID: 'MID', fn_pos_FWD: 'FWD', fn_posl_GK: 'Goalkeeper', fn_posl_DEF: 'Defender', fn_posl_MID: 'Midfielder', fn_posl_FWD: 'Forward',
+  fn_pick_GK: 'Pick a goalkeeper', fn_pick_DEF: 'Pick a defender', fn_pick_MID: 'Pick a midfielder', fn_pick_FWD: 'Pick a forward',
   fn_search: 'Search players', fn_allclubs: 'All clubs', fn_sort_pr: 'Price', fn_sort_tp: 'Points', fn_sort_sel: 'Most picked',
-  fn_inteam: 'In your team', fn_toodear: 'Too expensive', fn_clubfull: '{n} from this club already', fn_outko: 'Knocked out', fn_more: 'Show more',
-  fn_price: 'Price', fn_points: 'Points', fn_selby: 'Picked by', fn_next: 'Next game', fn_home: 'home', fn_away: 'away',
-  fn_cap: 'Make captain', fn_iscap: 'Captain', fn_replace: 'Replace', fn_remove: 'Remove', fn_capswitch: 'Move the armband to {p}? You can do this once a round, and only to a player whose game hasn’t started.', fn_capdone: 'New captain set',
-  fn_s_m: '{n} min', fn_s_g: 'goal', fn_s_gs: '{n} goals', fn_s_a: 'assist', fn_s_as: '{n} assists', fn_s_cs: 'clean sheet', fn_s_gc: '{n} conceded', fn_s_og: 'own goal', fn_s_y: 'yellow card', fn_s_r: 'red card', fn_s_none: 'Didn’t play',
-  fn_overall: 'Overall', fn_myleagues: 'Your leagues', fn_clan: 'Clan', fn_rounds: 'Rounds', fn_avg: 'average', fn_best: 'best', fn_notyet: 'The table fills in after the first round.',
+  fn_inteam: 'In your squad', fn_toodear: 'Too expensive', fn_clubfull: '{n} from this club already', fn_outko: 'Knocked out', fn_more: 'Show more',
+  fn_price: 'Price', fn_selby: 'Picked by', fn_cap: 'Make captain', fn_vc: 'Make vice-captain', fn_replace: 'Replace', fn_remove: 'Remove',
+  fn_capswitch: 'Move the armband to {p}? You can do this once a round, and only to a starter whose game hasn’t started.', fn_capdone: 'New captain set',
+  fn_s_m: '{n} min', fn_s_g: 'goal', fn_s_gs: '{n} goals', fn_s_a: 'assist', fn_s_as: '{n} assists', fn_s_cs: 'clean sheet', fn_s_sv: '{n} saves', fn_s_gc: '{n} conceded', fn_s_og: 'own goal', fn_s_pm: 'missed penalty', fn_s_y: 'yellow card', fn_s_r: 'red card', fn_s_none: 'Didn’t play',
+  fn_overall: 'Overall', fn_myleagues: 'Your leagues', fn_clan: 'Clan', fn_rounds: 'Rounds', fn_notyet: 'The table fills in after the first round.',
   fn_newlg: 'New league name', fn_create: 'Create', fn_code: 'Invite code', fn_join: 'Join', fn_invite: 'Invite friends', fn_leave: 'Leave league', fn_leaveask: 'Leave this league?', fn_invitetxt: 'Join my Golazo Fantasy league “{n}”!',
-  fn_noteam: 'Pick your squad first, then you can make leagues.', fn_lastview: '{r} points', fn_backteam: 'My team',
-  fn_e_size: 'Pick all 11 players', fn_e_shape: 'Your team needs 1 keeper, 3–5 defenders, 2–5 midfielders and 1–3 forwards', fn_e_budget: 'Over budget', fn_e_club: 'Too many players from one club',
+  fn_noteam: 'Pick your squad of 15 first.', fn_noteamlg: 'Pick your squad first, then you can make leagues.',
+  fn_e_size: 'Pick all 15 players', fn_e_shape: 'Your squad needs 2 keepers, 5 defenders, 5 midfielders and 3 forwards', fn_e_xi: 'Your 11 need 1 keeper, 3–5 defenders, 2–5 midfielders and 1–3 forwards', fn_e_budget: 'Over budget', fn_e_club: 'Too many players from one club',
   fn_e_out: 'That club is out of the competition', fn_e_live: 'Transfers open after the last game of the round', fn_e_chipround: 'Chips can’t be used this round', fn_e_chipused: 'You’ve already used that chip',
   fn_e_over: 'The season is over', fn_e_started: 'His game has already started', fn_e_capused: 'You’ve already moved the armband this round', fn_e_league: 'No league with that code', fn_e_team: 'Pick your squad first', fn_e_many: 'You’re in 10 leagues already', fn_e_name: 'Give the league a name',
-  fn_data: 'Match data: football-data.org', fn_basic: 'Until match line-ups are available, points come from goals, assists and clean sheets only.',
+  fn_data: 'Match data: football-data.org', fn_data_hl: 'Match data: Highlightly', fn_basic: 'Until per-player match stats are in, points come from goals, assists and clean sheets only.',
   fn_tdh: '{d}d {h}h', fn_thm: '{h}h {m}m', fn_tm: '{m}m', fn_rhead: 'Rules', fn_phead: 'Points',
-  fn_r1: 'Pick 11 players: 1 keeper, 3–5 defenders, 2–5 midfielders and 1–3 forwards.', fn_r2: 'Budget {b} in the league phase, {k} from the knockouts.',
-  fn_r3: 'At most 3 players from one club, then more: play-offs and round of 16: 4, quarter-finals: 5, semi-finals: 6, final: 8.',
-  fn_r4: 'Your captain scores double. During a round you can move the armband once, to a player whose game hasn’t started.', fn_r5: 'Teams lock at the first kick-off of each round.',
-  fn_r6: 'League phase: 2 free transfers per matchday (one unused carries over). Unlimited before the knockout play-offs and the round of 16. Each extra transfer costs 4 points.',
-  fn_r7: 'Chips, once each: Wildcard (unlimited transfers, your new team stays) and Limitless (no budget for one round).',
-  fn_p1: 'Playing: 1, 60 minutes or more: +1', fn_p2: 'Goal: keeper and defender 6, midfielder 5, forward 4', fn_p3: 'Assist: 3', fn_p4: 'Clean sheet (60 minutes): keeper and defender 4, midfielder 1', fn_p5: 'Every 2 goals conceded: keeper and defender −1', fn_p6: 'Yellow card −1, red card −3, own goal −2' });
-Object.assign(I18N.ru, { tab_fan: 'Фэнтези', fn_sub: 'Европейские вечера', fn_soon: 'Скоро откроется', fn_soonp: 'Golazo Fantasy следит за настоящей Лигой чемпионов. Откроется, как только появятся матчи и составы.',
-  fn_locks: 'Закрытие через', fn_livenow: 'Тур идёт. Замены откроются после последнего матча.', fn_over: 'Сезон окончен. До встречи в следующем!', fn_total: 'Всего', fn_lastr: 'Прошлый тур', fn_rank: 'Общее место', fn_of: 'из {n}',
-  fn_money: 'Осталось денег', fn_transfers: 'Замены', fn_unl: 'Без лимита', fn_pts: 'очк.', fn_toomany: 'Не больше {n} игроков из одного клуба: {c}', fn_save: 'Сохранить команду', fn_saved: 'Команда сохранена', fn_need: 'Выбери ещё {n}',
-  fn_confirmcost: 'Подтвердить (−{n} очк.)', fn_costask: 'Бесплатные замены закончились. Это будет стоить {n} очков из общего счёта. Продолжить?', fn_reset: 'Отменить изменения', fn_form: 'Схема', fn_formlost: 'Убрано игроков под схему: {n}',
-  fn_wc: 'Вайлдкард', fn_wcp: 'Любые бесплатные замены в этом туре. Новая команда остаётся.', fn_lim: 'Безлимит', fn_limp: 'Без бюджета и с любыми заменами на один тур. Потом вернётся прежняя команда.',
-  fn_used: 'Использован', fn_active: 'Включён в этом туре', fn_chipask: '{c}: {p} Его можно использовать один раз. Включить сейчас?', fn_yes: 'Включить', fn_no: 'Не сейчас',
+  fn_r1: 'Pick a squad of 15: 2 goalkeepers, 5 defenders, 5 midfielders and 3 forwards. Budget {b} in the league phase, {k} from the knockouts.',
+  fn_r2: 'Each round choose 11 starters: 1 keeper, 3–5 defenders, 2–5 midfielders and 1–3 forwards. The other 4 sit on the bench in order.',
+  fn_r3: 'If a starter doesn’t play, the first bench player who did comes on automatically (keeper for keeper).',
+  fn_r4: 'Your captain scores double. If he doesn’t play, your vice-captain does.',
+  fn_r5: 'At most 3 players from one club, then more: play-offs and round of 16: 4, quarter-finals: 5, semi-finals: 6, final: 8.',
+  fn_r6: 'Teams lock at the first kick-off of each round.',
+  fn_r7: 'League phase: 2 free transfers per matchday (one unused carries over). Unlimited before the knockout play-offs and the round of 16. Each extra transfer costs 4 points.',
+  fn_r8: 'Chips, once each: Wildcard (unlimited transfers, your new squad stays) and Limitless (no budget for one round).',
+  fn_p1: 'Playing: 1, 60 minutes or more: +1', fn_p2: 'Goal: keeper and defender 6, midfielder 5, forward 4', fn_p3: 'Assist: 3',
+  fn_p4: 'Clean sheet (60 minutes): keeper and defender 4, midfielder 1', fn_p5: 'Every 3 saves: keeper +1', fn_p6: 'Every 2 goals conceded: keeper and defender −1', fn_p7: 'Yellow card −1, red card −3, own goal −2, missed penalty −2' });
+Object.assign(I18N.ru, { tab_fan: 'Фэнтези', fn_sub: 'Европейские вечера', fn_soon: 'Скоро откроется', fn_soonp: 'Golazo Fantasy следит за настоящей Лигой чемпионов. Откроется, как только появятся игроки и матчи этого сезона.',
+  fn_welcome: 'Собери состав', fn_welcomep: '15 настоящих игроков Лиги чемпионов, бюджет {b}. Твои 11 в старте приносят очки за свои реальные матчи.', fn_build: 'Собрать состав',
+  fn_locks: 'Закрытие через', fn_livenow: 'Тур идёт. Замены откроются после последнего матча.', fn_over: 'Сезон окончен. До встречи в следующем!', fn_total: 'Всего очков', fn_rank: 'Общее место', fn_of: 'из {n}',
+  fn_deadline: 'Дедлайн', fn_at: '{d} в {t}', fn_h1: 'Д', fn_a1: 'Г', fn_average: 'Среднее', fn_highest: 'Лучший', fn_points: 'Очки', fn_pickteam: 'Состав', fn_transfers: 'Трансферы', fn_fixtures: 'Матчи', fn_leagues: 'Лиги',
+  fn_money: 'Осталось денег', fn_free: 'Бесплатные замены', fn_cost: 'Цена', fn_unl: 'Без лимита', fn_pts: 'очк.', fn_toomany: 'Не больше {n} игроков из одного клуба: {c}',
+  fn_save: 'Сохранить состав', fn_saved: 'Состав сохранён', fn_savepick: 'Сохранить команду', fn_savedpick: 'Команда сохранена', fn_need: 'Выбери ещё {n}', fn_maketr: 'Сделать трансферы',
+  fn_confirmcost: 'Подтвердить (−{n} очк.)', fn_costask: 'Бесплатные замены закончились. Это будет стоить {n} очков из общего счёта. Продолжить?', fn_reset: 'Отменить изменения',
+  fn_pickhow: 'Нажми на игрока, чтобы сделать его капитаном или вице-капитаном или поменять с игроком со скамейки.', fn_subhint: 'Поменяй игрока {p} с подсвеченным игроком.', fn_cantswap: 'Так нарушится схема', fn_substitute: 'Заменить',
+  fn_bench: 'Скамейка', fn_autosub: 'Вышли со скамейки', fn_tbd: 'Определится', fn_upcoming: 'Следующие матчи', fn_played: 'Сыграно',
+  fn_wc: 'Вайлдкард', fn_wcp: 'Любые бесплатные трансферы в этом туре. Новый состав остаётся.', fn_lim: 'Безлимит', fn_limp: 'Без бюджета и с любыми трансферами на один тур. Потом вернётся прежний состав.',
+  fn_play: 'Включить', fn_used: 'Использован', fn_active: 'Включён в этом туре', fn_chipask: '{c}: {p} Его можно использовать один раз. Включить сейчас?', fn_yes: 'Включить', fn_no: 'Не сейчас',
   fn_board: 'Лиги и рейтинг', fn_rules: 'Как играть', fn_back: 'Назад', fn_rename: 'Переименовать', fn_teamname: 'Название команды',
-  fn_pos_GK: 'ВРТ', fn_pos_DEF: 'ЗАЩ', fn_pos_MID: 'ПЗ', fn_pos_FWD: 'НАП', fn_pick_GK: 'Выбери вратаря', fn_pick_DEF: 'Выбери защитника', fn_pick_MID: 'Выбери полузащитника', fn_pick_FWD: 'Выбери нападающего',
+  fn_pos_GK: 'ВРТ', fn_pos_DEF: 'ЗАЩ', fn_pos_MID: 'ПЗ', fn_pos_FWD: 'НАП', fn_posl_GK: 'Вратарь', fn_posl_DEF: 'Защитник', fn_posl_MID: 'Полузащитник', fn_posl_FWD: 'Нападающий',
+  fn_pick_GK: 'Выбери вратаря', fn_pick_DEF: 'Выбери защитника', fn_pick_MID: 'Выбери полузащитника', fn_pick_FWD: 'Выбери нападающего',
   fn_search: 'Поиск игрока', fn_allclubs: 'Все клубы', fn_sort_pr: 'Цена', fn_sort_tp: 'Очки', fn_sort_sel: 'Популярные',
-  fn_inteam: 'Уже в команде', fn_toodear: 'Слишком дорогой', fn_clubfull: 'Из этого клуба уже {n}', fn_outko: 'Выбыл', fn_more: 'Показать ещё',
-  fn_price: 'Цена', fn_points: 'Очки', fn_selby: 'Выбрали', fn_next: 'Следующий матч', fn_home: 'дома', fn_away: 'в гостях',
-  fn_cap: 'Сделать капитаном', fn_iscap: 'Капитан', fn_replace: 'Заменить', fn_remove: 'Убрать', fn_capswitch: 'Передать повязку игроку {p}? Это можно сделать раз за тур и только игроку, чей матч ещё не начался.', fn_capdone: 'Новый капитан назначен',
-  fn_s_m: '{n} мин', fn_s_g: 'гол', fn_s_gs: 'голов: {n}', fn_s_a: 'передача', fn_s_as: 'передач: {n}', fn_s_cs: 'сухой матч', fn_s_gc: 'пропущено: {n}', fn_s_og: 'автогол', fn_s_y: 'жёлтая', fn_s_r: 'красная', fn_s_none: 'Не играл',
-  fn_overall: 'Общий рейтинг', fn_myleagues: 'Твои лиги', fn_clan: 'Клан', fn_rounds: 'Туры', fn_avg: 'среднее', fn_best: 'лучший', fn_notyet: 'Таблица заполнится после первого тура.',
+  fn_inteam: 'Уже в составе', fn_toodear: 'Слишком дорогой', fn_clubfull: 'Из этого клуба уже {n}', fn_outko: 'Выбыл', fn_more: 'Показать ещё',
+  fn_price: 'Цена', fn_selby: 'Выбрали', fn_cap: 'Сделать капитаном', fn_vc: 'Сделать вице-капитаном', fn_replace: 'Заменить', fn_remove: 'Убрать',
+  fn_capswitch: 'Передать повязку игроку {p}? Это можно сделать раз за тур и только игроку стартового состава, чей матч ещё не начался.', fn_capdone: 'Новый капитан назначен',
+  fn_s_m: '{n} мин', fn_s_g: 'гол', fn_s_gs: 'голов: {n}', fn_s_a: 'передача', fn_s_as: 'передач: {n}', fn_s_cs: 'сухой матч', fn_s_sv: 'сейвов: {n}', fn_s_gc: 'пропущено: {n}', fn_s_og: 'автогол', fn_s_pm: 'незабитый пенальти', fn_s_y: 'жёлтая', fn_s_r: 'красная', fn_s_none: 'Не играл',
+  fn_overall: 'Общий рейтинг', fn_myleagues: 'Твои лиги', fn_clan: 'Клан', fn_rounds: 'Туры', fn_notyet: 'Таблица заполнится после первого тура.',
   fn_newlg: 'Название новой лиги', fn_create: 'Создать', fn_code: 'Код приглашения', fn_join: 'Вступить', fn_invite: 'Пригласить друзей', fn_leave: 'Выйти из лиги', fn_leaveask: 'Выйти из этой лиги?', fn_invitetxt: 'Вступай в мою лигу Golazo Fantasy «{n}»!',
-  fn_noteam: 'Сначала собери команду, потом можно создавать лиги.', fn_lastview: 'Очки: {r}', fn_backteam: 'Моя команда',
-  fn_e_size: 'Выбери всех 11 игроков', fn_e_shape: 'Нужны 1 вратарь, 3–5 защитников, 2–5 полузащитников и 1–3 нападающих', fn_e_budget: 'Не хватает денег', fn_e_club: 'Слишком много игроков из одного клуба',
-  fn_e_out: 'Этот клуб выбыл из турнира', fn_e_live: 'Замены откроются после последнего матча тура', fn_e_chipround: 'В этом туре бонусы недоступны', fn_e_chipused: 'Этот бонус уже использован',
-  fn_e_over: 'Сезон окончен', fn_e_started: 'Его матч уже начался', fn_e_capused: 'Ты уже передавал повязку в этом туре', fn_e_league: 'Лиги с таким кодом нет', fn_e_team: 'Сначала собери команду', fn_e_many: 'Ты уже в 10 лигах', fn_e_name: 'Дай лиге название',
-  fn_data: 'Данные матчей: football-data.org', fn_basic: 'Пока нет составов на матчи, очки только за голы, передачи и сухие матчи.',
+  fn_noteam: 'Сначала собери состав из 15 игроков.', fn_noteamlg: 'Сначала собери состав, потом можно создавать лиги.',
+  fn_e_size: 'Выбери всех 15 игроков', fn_e_shape: 'Нужны 2 вратаря, 5 защитников, 5 полузащитников и 3 нападающих', fn_e_xi: 'В старте нужны 1 вратарь, 3–5 защитников, 2–5 полузащитников и 1–3 нападающих', fn_e_budget: 'Не хватает денег', fn_e_club: 'Слишком много игроков из одного клуба',
+  fn_e_out: 'Этот клуб выбыл из турнира', fn_e_live: 'Трансферы откроются после последнего матча тура', fn_e_chipround: 'В этом туре бонусы недоступны', fn_e_chipused: 'Этот бонус уже использован',
+  fn_e_over: 'Сезон окончен', fn_e_started: 'Его матч уже начался', fn_e_capused: 'Ты уже передавал повязку в этом туре', fn_e_league: 'Лиги с таким кодом нет', fn_e_team: 'Сначала собери состав', fn_e_many: 'Ты уже в 10 лигах', fn_e_name: 'Дай лиге название',
+  fn_data: 'Данные матчей: football-data.org', fn_data_hl: 'Данные матчей: Highlightly', fn_basic: 'Пока нет статистики игроков, очки только за голы, передачи и сухие матчи.',
   fn_tdh: '{d} д {h} ч', fn_thm: '{h} ч {m} мин', fn_tm: '{m} мин', fn_rhead: 'Правила', fn_phead: 'Очки',
-  fn_r1: 'Собери 11 игроков: 1 вратарь, 3–5 защитников, 2–5 полузащитников и 1–3 нападающих.', fn_r2: 'Бюджет {b} в общем этапе и {k} с плей-офф.',
-  fn_r3: 'Не больше 3 игроков из одного клуба, потом больше: плей-офф и 1/8 финала — 4, 1/4 — 5, 1/2 — 6, финал — 8.',
-  fn_r4: 'Капитан приносит двойные очки. Во время тура повязку можно передать один раз — игроку, чей матч ещё не начался.', fn_r5: 'Составы закрываются в момент первого матча тура.',
-  fn_r6: 'Общий этап: 2 бесплатные замены за тур (одна неиспользованная переносится). Перед плей-офф и 1/8 финала — без лимита. Каждая лишняя замена — минус 4 очка.',
-  fn_r7: 'Бонусы, по одному разу: Вайлдкард (любые замены, новая команда остаётся) и Безлимит (без бюджета на один тур).',
-  fn_p1: 'Вышел на поле: 1, сыграл 60 минут и больше: +1', fn_p2: 'Гол: вратарь и защитник 6, полузащитник 5, нападающий 4', fn_p3: 'Голевая передача: 3', fn_p4: 'Сухой матч (60 минут): вратарь и защитник 4, полузащитник 1', fn_p5: 'Каждые 2 пропущенных: вратарь и защитник −1', fn_p6: 'Жёлтая −1, красная −3, автогол −2' });
-Object.assign(I18N.uz, { tab_fan: 'Fentezi', fn_sub: 'Yevropa kechalari', fn_soon: 'Tez orada ochiladi', fn_soonp: 'Golazo Fantasy haqiqiy Chempionlar ligasi bo‘yicha o‘ynaladi. O‘yinlar va tarkiblar paydo bo‘lishi bilan ochiladi.',
-  fn_locks: 'Yopilishiga', fn_livenow: 'Tur davom etmoqda. Almashtirishlar oxirgi o‘yindan keyin ochiladi.', fn_over: 'Mavsum tugadi. Keyingi mavsumda ko‘rishguncha!', fn_total: 'Jami', fn_lastr: 'Oldingi tur', fn_rank: 'Umumiy o‘rin', fn_of: '{n} tadan',
-  fn_money: 'Qolgan pul', fn_transfers: 'Almashtirishlar', fn_unl: 'Cheksiz', fn_pts: 'ochko', fn_toomany: 'Bir klubdan ko‘pi bilan {n} futbolchi: {c}', fn_save: 'Jamoani saqlash', fn_saved: 'Jamoa saqlandi', fn_need: 'Yana {n} ta tanlang',
-  fn_confirmcost: 'Tasdiqlash (−{n} ochko)', fn_costask: 'Bepul almashtirishlar tugadi. Bu umumiy hisobingizdan {n} ochko oladi. Davom etasizmi?', fn_reset: 'O‘zgarishlarni bekor qilish', fn_form: 'Sxema', fn_formlost: 'Sxemaga moslash uchun {n} ta olib tashlandi',
-  fn_wc: 'Wildcard', fn_wcp: 'Bu turda cheksiz bepul almashtirishlar. Yangi jamoangiz qoladi.', fn_lim: 'Limitless', fn_limp: 'Bir tur uchun byudjetsiz va cheksiz almashtirish. Keyin eski jamoangiz qaytadi.',
-  fn_used: 'Ishlatilgan', fn_active: 'Bu turda yoqilgan', fn_chipask: '{c}: {p} Uni faqat bir marta ishlatish mumkin. Hozir yoqilsinmi?', fn_yes: 'Yoqish', fn_no: 'Hozir emas',
+  fn_r1: 'Собери состав из 15: 2 вратаря, 5 защитников, 5 полузащитников и 3 нападающих. Бюджет {b} в общем этапе и {k} с плей-офф.',
+  fn_r2: 'Каждый тур выбирай 11 в старт: 1 вратарь, 3–5 защитников, 2–5 полузащитников и 1–3 нападающих. Остальные 4 сидят на скамейке по порядку.',
+  fn_r3: 'Если игрок старта не сыграл, его автоматически заменит первый сыгравший со скамейки (вратаря — вратарь).',
+  fn_r4: 'Капитан приносит двойные очки. Если он не сыграл — вице-капитан.',
+  fn_r5: 'Не больше 3 игроков из одного клуба, потом больше: плей-офф и 1/8 финала — 4, 1/4 — 5, 1/2 — 6, финал — 8.',
+  fn_r6: 'Составы закрываются в момент первого матча тура.',
+  fn_r7: 'Общий этап: 2 бесплатных трансфера за тур (один неиспользованный переносится). Перед плей-офф и 1/8 финала — без лимита. Каждый лишний трансфер — минус 4 очка.',
+  fn_r8: 'Бонусы, по одному разу: Вайлдкард (любые трансферы, новый состав остаётся) и Безлимит (без бюджета на один тур).',
+  fn_p1: 'Вышел на поле: 1, сыграл 60 минут и больше: +1', fn_p2: 'Гол: вратарь и защитник 6, полузащитник 5, нападающий 4', fn_p3: 'Голевая передача: 3',
+  fn_p4: 'Сухой матч (60 минут): вратарь и защитник 4, полузащитник 1', fn_p5: 'Каждые 3 сейва: вратарь +1', fn_p6: 'Каждые 2 пропущенных: вратарь и защитник −1', fn_p7: 'Жёлтая −1, красная −3, автогол −2, незабитый пенальти −2' });
+Object.assign(I18N.uz, { tab_fan: 'Fentezi', fn_sub: 'Yevropa kechalari', fn_soon: 'Tez orada ochiladi', fn_soonp: 'Golazo Fantasy haqiqiy Chempionlar ligasi bo‘yicha o‘ynaladi. Bu mavsum futbolchilari va o‘yinlari kelishi bilan ochiladi.',
+  fn_welcome: 'Tarkibingizni tuzing', fn_welcomep: 'Chempionlar ligasining 15 ta haqiqiy futbolchisi, byudjet {b}. Asosiy 11 talik real o‘yinlaridan ochko to‘playdi.', fn_build: 'Tarkib tuzish',
+  fn_locks: 'Yopilishiga', fn_livenow: 'Tur davom etmoqda. Transferlar oxirgi o‘yindan keyin ochiladi.', fn_over: 'Mavsum tugadi. Keyingi mavsumda ko‘rishguncha!', fn_total: 'Jami ochko', fn_rank: 'Umumiy o‘rin', fn_of: '{n} tadan',
+  fn_deadline: 'Muddat', fn_at: '{d}, {t}', fn_h1: 'U', fn_a1: 'M', fn_average: 'O‘rtacha', fn_highest: 'Eng yuqori', fn_points: 'Ochko', fn_pickteam: 'Tarkib', fn_transfers: 'Transferlar', fn_fixtures: 'O‘yinlar', fn_leagues: 'Ligalar',
+  fn_money: 'Qolgan pul', fn_free: 'Bepul transferlar', fn_cost: 'Narx', fn_unl: 'Cheksiz', fn_pts: 'ochko', fn_toomany: 'Bir klubdan ko‘pi bilan {n} futbolchi: {c}',
+  fn_save: 'Tarkibni saqlash', fn_saved: 'Tarkib saqlandi', fn_savepick: 'Jamoani saqlash', fn_savedpick: 'Jamoa saqlandi', fn_need: 'Yana {n} ta tanlang', fn_maketr: 'Transferlarni tasdiqlash',
+  fn_confirmcost: 'Tasdiqlash (−{n} ochko)', fn_costask: 'Bepul transferlar tugadi. Bu umumiy hisobingizdan {n} ochko oladi. Davom etasizmi?', fn_reset: 'O‘zgarishlarni bekor qilish',
+  fn_pickhow: 'Futbolchini bosib, uni sardor yoki sardor o‘rinbosari qiling yoki zaxiradagi bilan almashtiring.', fn_subhint: '{p}ni ajratilgan futbolchi bilan almashtiring.', fn_cantswap: 'Bunday almashtirish sxemani buzadi', fn_substitute: 'Almashtirish',
+  fn_bench: 'Zaxira', fn_autosub: 'Zaxiradan chiqdi', fn_tbd: 'Aniqlanadi', fn_upcoming: 'Keyingi o‘yinlar', fn_played: 'O‘ynalgan',
+  fn_wc: 'Wildcard', fn_wcp: 'Bu turda cheksiz bepul transferlar. Yangi tarkib qoladi.', fn_lim: 'Limitless', fn_limp: 'Bir tur uchun byudjetsiz va cheksiz transfer. Keyin eski tarkib qaytadi.',
+  fn_play: 'Yoqish', fn_used: 'Ishlatilgan', fn_active: 'Bu turda yoqilgan', fn_chipask: '{c}: {p} Uni faqat bir marta ishlatish mumkin. Hozir yoqilsinmi?', fn_yes: 'Yoqish', fn_no: 'Hozir emas',
   fn_board: 'Ligalar va reyting', fn_rules: 'Qanday o‘ynaladi', fn_back: 'Orqaga', fn_rename: 'Nomini o‘zgartirish', fn_teamname: 'Jamoa nomi',
-  fn_pos_GK: 'DRV', fn_pos_DEF: 'HIM', fn_pos_MID: 'YH', fn_pos_FWD: 'HUJ', fn_pick_GK: 'Darvozabon tanlang', fn_pick_DEF: 'Himoyachi tanlang', fn_pick_MID: 'Yarim himoyachi tanlang', fn_pick_FWD: 'Hujumchi tanlang',
+  fn_pos_GK: 'DRV', fn_pos_DEF: 'HIM', fn_pos_MID: 'YH', fn_pos_FWD: 'HUJ', fn_posl_GK: 'Darvozabon', fn_posl_DEF: 'Himoyachi', fn_posl_MID: 'Yarim himoyachi', fn_posl_FWD: 'Hujumchi',
+  fn_pick_GK: 'Darvozabon tanlang', fn_pick_DEF: 'Himoyachi tanlang', fn_pick_MID: 'Yarim himoyachi tanlang', fn_pick_FWD: 'Hujumchi tanlang',
   fn_search: 'Futbolchi qidirish', fn_allclubs: 'Barcha klublar', fn_sort_pr: 'Narx', fn_sort_tp: 'Ochko', fn_sort_sel: 'Ommabop',
-  fn_inteam: 'Jamoangizda', fn_toodear: 'Juda qimmat', fn_clubfull: 'Bu klubdan allaqachon {n} ta', fn_outko: 'Chiqib ketgan', fn_more: 'Yana ko‘rsatish',
-  fn_price: 'Narx', fn_points: 'Ochko', fn_selby: 'Tanlaganlar', fn_next: 'Keyingi o‘yin', fn_home: 'uyda', fn_away: 'mehmonda',
-  fn_cap: 'Sardor qilish', fn_iscap: 'Sardor', fn_replace: 'Almashtirish', fn_remove: 'Olib tashlash', fn_capswitch: 'Sardorlik bog‘ichini {p}ga berasizmi? Buni har turda bir marta va faqat o‘yini hali boshlanmagan futbolchiga qilish mumkin.', fn_capdone: 'Yangi sardor tayinlandi',
-  fn_s_m: '{n} daq', fn_s_g: 'gol', fn_s_gs: '{n} gol', fn_s_a: 'golli pas', fn_s_as: '{n} golli pas', fn_s_cs: 'quruq o‘yin', fn_s_gc: '{n} gol o‘tkazildi', fn_s_og: 'o‘z darvozasiga', fn_s_y: 'sariq kartochka', fn_s_r: 'qizil kartochka', fn_s_none: 'O‘ynamadi',
-  fn_overall: 'Umumiy reyting', fn_myleagues: 'Ligalaringiz', fn_clan: 'Klan', fn_rounds: 'Turlar', fn_avg: 'o‘rtacha', fn_best: 'eng yaxshi', fn_notyet: 'Jadval birinchi turdan keyin to‘ladi.',
+  fn_inteam: 'Tarkibingizda', fn_toodear: 'Juda qimmat', fn_clubfull: 'Bu klubdan allaqachon {n} ta', fn_outko: 'Chiqib ketgan', fn_more: 'Yana ko‘rsatish',
+  fn_price: 'Narx', fn_selby: 'Tanlaganlar', fn_cap: 'Sardor qilish', fn_vc: 'Sardor o‘rinbosari qilish', fn_replace: 'Almashtirish', fn_remove: 'Olib tashlash',
+  fn_capswitch: 'Sardorlik bog‘ichini {p}ga berasizmi? Buni har turda bir marta va faqat o‘yini hali boshlanmagan asosiy futbolchiga qilish mumkin.', fn_capdone: 'Yangi sardor tayinlandi',
+  fn_s_m: '{n} daq', fn_s_g: 'gol', fn_s_gs: '{n} gol', fn_s_a: 'golli pas', fn_s_as: '{n} golli pas', fn_s_cs: 'quruq o‘yin', fn_s_sv: '{n} seyv', fn_s_gc: '{n} gol o‘tkazildi', fn_s_og: 'o‘z darvozasiga', fn_s_pm: 'penaltini o‘tkazib yubordi', fn_s_y: 'sariq kartochka', fn_s_r: 'qizil kartochka', fn_s_none: 'O‘ynamadi',
+  fn_overall: 'Umumiy reyting', fn_myleagues: 'Ligalaringiz', fn_clan: 'Klan', fn_rounds: 'Turlar', fn_notyet: 'Jadval birinchi turdan keyin to‘ladi.',
   fn_newlg: 'Yangi liga nomi', fn_create: 'Yaratish', fn_code: 'Taklif kodi', fn_join: 'Qo‘shilish', fn_invite: 'Do‘stlarni taklif qilish', fn_leave: 'Ligadan chiqish', fn_leaveask: 'Bu ligadan chiqasizmi?', fn_invitetxt: 'Mening «{n}» Golazo Fantasy ligamga qo‘shiling!',
-  fn_noteam: 'Avval jamoangizni tuzing, keyin liga yaratish mumkin.', fn_lastview: '{r} ochkolari', fn_backteam: 'Jamoam',
-  fn_e_size: '11 futbolchining hammasini tanlang', fn_e_shape: 'Jamoada 1 darvozabon, 3–5 himoyachi, 2–5 yarim himoyachi va 1–3 hujumchi bo‘lishi kerak', fn_e_budget: 'Pul yetmaydi', fn_e_club: 'Bir klubdan futbolchi juda ko‘p',
-  fn_e_out: 'Bu klub turnirdan chiqib ketgan', fn_e_live: 'Almashtirishlar turning oxirgi o‘yinidan keyin ochiladi', fn_e_chipround: 'Bu turda bonuslarni ishlatib bo‘lmaydi', fn_e_chipused: 'Bu bonus allaqachon ishlatilgan',
-  fn_e_over: 'Mavsum tugadi', fn_e_started: 'Uning o‘yini allaqachon boshlangan', fn_e_capused: 'Bu turda sardorni allaqachon almashtirgansiz', fn_e_league: 'Bunday kodli liga yo‘q', fn_e_team: 'Avval jamoangizni tuzing', fn_e_many: 'Siz allaqachon 10 ta ligadasiz', fn_e_name: 'Ligaga nom bering',
-  fn_data: 'O‘yin ma’lumotlari: football-data.org', fn_basic: 'O‘yin tarkiblari kelguncha ochkolar faqat gol, golli pas va quruq o‘yinlar uchun beriladi.',
+  fn_noteam: 'Avval 15 kishilik tarkibni tuzing.', fn_noteamlg: 'Avval tarkibni tuzing, keyin liga yaratish mumkin.',
+  fn_e_size: '15 futbolchining hammasini tanlang', fn_e_shape: 'Tarkibda 2 darvozabon, 5 himoyachi, 5 yarim himoyachi va 3 hujumchi bo‘lishi kerak', fn_e_xi: 'Asosiy tarkibda 1 darvozabon, 3–5 himoyachi, 2–5 yarim himoyachi va 1–3 hujumchi bo‘lishi kerak', fn_e_budget: 'Pul yetmaydi', fn_e_club: 'Bir klubdan futbolchi juda ko‘p',
+  fn_e_out: 'Bu klub turnirdan chiqib ketgan', fn_e_live: 'Transferlar turning oxirgi o‘yinidan keyin ochiladi', fn_e_chipround: 'Bu turda bonuslarni ishlatib bo‘lmaydi', fn_e_chipused: 'Bu bonus allaqachon ishlatilgan',
+  fn_e_over: 'Mavsum tugadi', fn_e_started: 'Uning o‘yini allaqachon boshlangan', fn_e_capused: 'Bu turda sardorni allaqachon almashtirgansiz', fn_e_league: 'Bunday kodli liga yo‘q', fn_e_team: 'Avval tarkibingizni tuzing', fn_e_many: 'Siz allaqachon 10 ta ligadasiz', fn_e_name: 'Ligaga nom bering',
+  fn_data: 'O‘yin ma’lumotlari: football-data.org', fn_data_hl: 'O‘yin ma’lumotlari: Highlightly', fn_basic: 'Futbolchilar statistikasi kelguncha ochkolar faqat gol, golli pas va quruq o‘yinlar uchun beriladi.',
   fn_tdh: '{d} kun {h} soat', fn_thm: '{h} soat {m} daq', fn_tm: '{m} daq', fn_rhead: 'Qoidalar', fn_phead: 'Ochkolar',
-  fn_r1: '11 futbolchi tanlang: 1 darvozabon, 3–5 himoyachi, 2–5 yarim himoyachi va 1–3 hujumchi.', fn_r2: 'Byudjet: liga bosqichida {b}, pley-offdan boshlab {k}.',
-  fn_r3: 'Bir klubdan ko‘pi bilan 3 futbolchi, keyin ko‘proq: pley-off va 1/8 final — 4, 1/4 final — 5, yarim final — 6, final — 8.',
-  fn_r4: 'Sardor ikki baravar ochko oladi. Tur davomida bog‘ichni bir marta, o‘yini hali boshlanmagan futbolchiga berish mumkin.', fn_r5: 'Jamoalar turning birinchi o‘yini boshlanganda yopiladi.',
-  fn_r6: 'Liga bosqichi: har turda 2 ta bepul almashtirish (ishlatilmagan bittasi keyingisiga o‘tadi). Pley-off va 1/8 final oldidan cheksiz. Har bir ortiqcha almashtirish −4 ochko.',
-  fn_r7: 'Bonuslar, har biri bir marta: Wildcard (cheksiz almashtirish, yangi jamoa qoladi) va Limitless (bir tur uchun byudjetsiz).',
-  fn_p1: 'Maydonga tushdi: 1, 60 daqiqa va undan ko‘p: +1', fn_p2: 'Gol: darvozabon va himoyachi 6, yarim himoyachi 5, hujumchi 4', fn_p3: 'Golli pas: 3', fn_p4: 'Quruq o‘yin (60 daqiqa): darvozabon va himoyachi 4, yarim himoyachi 1', fn_p5: 'Har 2 ta o‘tkazilgan gol: darvozabon va himoyachi −1', fn_p6: 'Sariq −1, qizil −3, o‘z darvozasiga −2' });
+  fn_r1: '15 kishilik tarkib tuzing: 2 darvozabon, 5 himoyachi, 5 yarim himoyachi va 3 hujumchi. Byudjet: liga bosqichida {b}, pley-offdan boshlab {k}.',
+  fn_r2: 'Har turda 11 ta asosiy futbolchini tanlang: 1 darvozabon, 3–5 himoyachi, 2–5 yarim himoyachi va 1–3 hujumchi. Qolgan 4 tasi navbat bilan zaxirada.',
+  fn_r3: 'Asosiy futbolchi o‘ynamasa, uning o‘rniga zaxiradagi o‘ynagan birinchi futbolchi avtomatik chiqadi (darvozabon o‘rniga darvozabon).',
+  fn_r4: 'Sardor ikki baravar ochko oladi. U o‘ynamasa, sardor o‘rinbosari.',
+  fn_r5: 'Bir klubdan ko‘pi bilan 3 futbolchi, keyin ko‘proq: pley-off va 1/8 final — 4, 1/4 final — 5, yarim final — 6, final — 8.',
+  fn_r6: 'Jamoalar turning birinchi o‘yini boshlanganda yopiladi.',
+  fn_r7: 'Liga bosqichi: har turda 2 ta bepul transfer (ishlatilmagan bittasi keyingisiga o‘tadi). Pley-off va 1/8 final oldidan cheksiz. Har bir ortiqcha transfer −4 ochko.',
+  fn_r8: 'Bonuslar, har biri bir marta: Wildcard (cheksiz transfer, yangi tarkib qoladi) va Limitless (bir tur uchun byudjetsiz).',
+  fn_p1: 'Maydonga tushdi: 1, 60 daqiqa va undan ko‘p: +1', fn_p2: 'Gol: darvozabon va himoyachi 6, yarim himoyachi 5, hujumchi 4', fn_p3: 'Golli pas: 3',
+  fn_p4: 'Quruq o‘yin (60 daqiqa): darvozabon va himoyachi 4, yarim himoyachi 1', fn_p5: 'Har 3 ta seyv: darvozabon +1', fn_p6: 'Har 2 ta o‘tkazilgan gol: darvozabon va himoyachi −1', fn_p7: 'Sariq −1, qizil −3, o‘z darvozasiga −2, o‘tkazib yuborilgan penalti −2' });
 const t = k => I18N[LANG]?.[k] ?? I18N.en[k] ?? k;
 function applyLang() {
   document.documentElement.lang = LANG;
@@ -1985,14 +2065,14 @@ const BACK = {
   wheel: () => (W.from === 'shop' ? showShop(false) : goHome()),
   leagues: () => (LG.code ? openLeagues('mine') : null),
   imp: () => impLeave(),
-  fan: () => { FN.view = FN.view === 'league' ? 'board' : 'team'; FN.slot = null; if (FN.view === 'board') fanBoardLoad().then(renderFan); else renderFan(); },
+  fan: () => { const to = FN.view === 'market' ? 'transfers' : FN.view === 'league' ? 'board' : 'home'; FN.slot = null; FN.sel = null; fanGo(to); },
 };
 const OVERLAYS = ['fsheet', 'shsheet', 'stpick', 'guide', 'notice', 'gsheet', 'calsheet', 'settings', 'rsheet', 'psheet', 'sheet'];
 function canBack() {
   if (OVERLAYS.some(o => !$(o).classList.contains('hidden'))) return true;
   if (!$('prize').classList.contains('hidden') || (!$('opening').classList.contains('hidden') && O.stage === 'sum')) return true;
   if (CUR === 'leagues') return !!LG.code;
-  if (CUR === 'fan') return FN.view !== 'team';
+  if (CUR === 'fan') return FN.view !== 'home';
   return !!BACK[CUR];
 }
 function goBack() {
@@ -3413,7 +3493,7 @@ async function loadHome() {
     if (new URLSearchParams(location.search).get('cup')) return openCup();
     if (new URLSearchParams(location.search).get('friends')) return openLeagues('friends');
     if (CL.pending) { const c = CL.pending; CL.pending = null; await api('/api/clans/join', { code: c }); return openLeagues('clans'); }
-    if (FN.pending) { const c = FN.pending; FN.pending = null; const j = await api('/api/fan/league/join', { code: c }); return openFantasy(j.error ? 'team' : 'league', j.code); }
+    if (FN.pending) { const c = FN.pending; FN.pending = null; const j = await api('/api/fan/league/join', { code: c }); return openFantasy(j.error ? 'home' : 'league', j.code); }
     if (FN.open) { FN.open = false; return openFantasy(); }
     if (LG.pending) { const c = LG.pending; LG.pending = null; const j = await api('/api/leagues/join', { code: c }); if (!j.error) { await openLeagues('mine'); return openLeague(j.code); } }
     if (PENDING) { if (H.team) { const id = PENDING; PENDING = null; startBattle('friend', id); } else { openTeam(); } return; }
@@ -4770,103 +4850,142 @@ $('albumtile').onclick = () => openAlbum();
 const art3d = name => `<img class="t3d t3-${name}" src="/art/${name}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
 ['bat', 'pen3dtile', 'fk3dtile', 'gk3dtile', 'dueltile'].forEach(id => $(id).classList.add('has3d'));
 // ---------- Golazo Fantasy: European nights (the server side is fantasy.js) ----------
-const FN = { v: null, P: new Map(), pv: 0, view: 'team', draft: null, slot: null, q: '', club: '', sort: 'pr', more: 60, board: null, lg: null, showLast: false, timer: null, skew: 0, ask: null,
+const FN = { v: null, P: new Map(), pv: 0, view: 'home', draft: null, slot: null, sel: null, q: '', club: '', sort: 'pr', more: 60, board: null, lg: null, rd: null, fxr: null, timer: null, skew: 0, ask: null,
   pending: new URLSearchParams(location.search).get('fl'), open: !!new URLSearchParams(location.search).get('fantasy') };
-const FFORMS = ['3-4-3', '3-5-2', '4-3-3', '4-4-2', '4-5-1', '5-3-2', '5-4-1'];
-const FPOS = ['GK', 'DEF', 'MID', 'FWD'];
+const FPOS = ['GK', 'DEF', 'MID', 'FWD'], FSQ = { GK: 2, DEF: 5, MID: 5, FWD: 3 }, FXI = { GK: [1, 1], DEF: [3, 5], MID: [2, 5], FWD: [1, 3] };
 const fPrice = p => (p / 10).toFixed(1);
 const fP = id => FN.P.get(+id);
 const fNow = () => Date.now() + FN.skew;
 const fClub = cid => FN.v?.clubs?.[cid] || { s: '?', t: '???', k: { a: '#2f7de1', b: '#f4f7f2', p: 0 } };
-function fLeft(ms) {
-  ms = Math.max(0, ms); const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
-  return (d ? t('fn_tdh') : h ? t('fn_thm') : t('fn_tm')).replace('{d}', d).replace('{h}', h).replace('{m}', m);
-}
-const fTime = ms => new Date(ms).toLocaleString(LANG === 'ru' ? 'ru-RU' : LANG === 'uz' ? 'uz-UZ' : 'en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+const fLoc = () => (LANG === 'ru' ? 'ru-RU' : LANG === 'uz' ? 'uz-UZ' : 'en-GB');
+function fLeft(ms) { ms = Math.max(0, ms); const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return (d ? t('fn_tdh') : h ? t('fn_thm') : t('fn_tm')).replace('{d}', d).replace('{h}', h).replace('{m}', m); }
+const fTime = ms => new Date(ms).toLocaleTimeString(fLoc(), { hour: '2-digit', minute: '2-digit' });
+const fDay = ms => new Date(ms).toLocaleDateString(fLoc(), { weekday: 'short', day: 'numeric', month: 'short' });
+const fWhen = ms => t('fn_at').replace('{d}', fDay(ms)).replace('{t}', fTime(ms));
 function fShirt(cid, w) { const s = shirtDef(fClub(cid).k); return `<svg class="fan-shirt" viewBox="0 0 24 24" width="${w}" height="${w}" aria-hidden="true"><defs>${s.def}</defs><use href="#${s.id}"/></svg>`; }
+const fOpp = (cid, fx) => { const f = fx?.[cid]; return f ? `${fClub(f.o).t} (${t(f.h ? 'fn_h1' : 'fn_a1')})` : '–'; };
+const fValidXI = ids => { const c = { GK: 0, DEF: 0, MID: 0, FWD: 0 }; for (const id of ids) { const p = fP(id); if (!p) return false; c[p.pos]++; } return ids.length === 11 && FPOS.every(k => c[k] >= FXI[k][0] && c[k] <= FXI[k][1]); };
 async function fanPlayers() {
   const r = await api('/api/fan/players', { v: FN.pv }); if (r.error || r.same) return;
   FN.pv = r.v; FN.P = new Map(r.list.map(([id, n, s, c, pos, pr, tp, sel, lp]) => [id, { id, n, s, c, pos, pr, tp, sel, lp, k: tnorm(n) }]));
 }
-function fanDraft(v, form) {
-  const by = { GK: [], DEF: [], MID: [], FWD: [] };
-  (v.me?.sq || []).forEach(id => { const p = fP(id); if (p) by[p.pos].push(id); });
-  let f = (v.me?.sq || []).length === 11 ? `${by.DEF.length}-${by.MID.length}-${by.FWD.length}` : form || FN.draft?.form || '4-4-2';
-  if (!FFORMS.includes(f)) f = '4-4-2';
-  const d = { form: f, slots: {}, cap: v.me?.cap || null, name: v.me?.name || v.defName, chip: null };
-  fanShape(d, by); return d;
-}
-function fanShape(d, by) {
-  const [D, M, W] = d.form.split('-').map(Number), n = { GK: 1, DEF: D, MID: M, FWD: W };
-  for (const pos of FPOS) d.slots[pos] = Array.from({ length: n[pos] }, (_, i) => (by[pos] || [])[i] ?? null);
+// the team being edited: 15 places by position, the starting 11, the bench in order, captain and vice
+function fanDraft(v) {
+  const me = v.me, slots = { GK: [], DEF: [], MID: [], FWD: [] };
+  (me?.sq || []).forEach(id => { const p = fP(id); if (p && slots[p.pos].length < FSQ[p.pos]) slots[p.pos].push(id); });
+  for (const pos of FPOS) while (slots[pos].length < FSQ[pos]) slots[pos].push(null);
+  return { slots, xi: [...(me?.xi || [])], bench: [...(me?.bench || [])], cap: me?.cap || null, vc: me?.vc || null, name: me?.name || v.defName, chip: null };
 }
 const fanSq = d => FPOS.flatMap(p => d.slots[p]).filter(Boolean);
+function fanFixLineup(d) {   // keep the starting 11 valid after transfers: same places where possible, a 4-4-2 otherwise
+  const sq = fanSq(d); if (sq.length < 15) return;
+  let xi = d.xi.filter(id => sq.includes(id));
+  if (!fValidXI(xi)) {
+    const want = { GK: 1, DEF: 4, MID: 4, FWD: 2 }, out = [];
+    for (const pos of FPOS) { const mine = sq.filter(id => fP(id).pos === pos); const keep = mine.filter(id => xi.includes(id)), rest = mine.filter(id => !xi.includes(id)); out.push(...[...keep, ...rest].slice(0, want[pos])); }
+    xi = out;
+  }
+  const rest = sq.filter(id => !xi.includes(id));
+  d.xi = xi; d.bench = [...d.bench.filter(id => rest.includes(id)), ...rest.filter(id => !d.bench.includes(id))].sort((a, b) => (fP(b).pos === 'GK') - (fP(a).pos === 'GK'));
+  const byPrice = [...xi].sort((a, b) => fP(b).pr - fP(a).pr);
+  if (!xi.includes(d.cap)) d.cap = byPrice[0]; if (!xi.includes(d.vc) || d.vc === d.cap) d.vc = byPrice.find(id => id !== d.cap);
+}
 const fanEditable = () => !!FN.v?.next && !(FN.v.live && FN.v.me?.base);
-async function openFantasy(view = 'team', arg) {
+const fanHasTeam = () => (FN.v?.me?.sq || []).length === 15;
+async function openFantasy(view = 'home', arg) {
   clearInterval(FN.timer);
   const [v] = await Promise.all([api('/api/fan'), fanPlayers()]);
   if (v.error) return toast(t('noserver'));
-  FN.v = v; FN.skew = v.now - Date.now(); FN.draft = fanDraft(v); FN.view = view; FN.showLast = false;
-  if (view === 'board') await fanBoardLoad();
-  if (view === 'league' && !(await fanLeagueLoad(arg))) { FN.view = 'board'; await fanBoardLoad(); }
-  renderFan(); show('fan');
+  FN.v = v; FN.skew = v.now - Date.now(); FN.draft = fanDraft(v); FN.sel = null;
+  await fanGo(view, arg, true);
+  show('fan');
   FN.timer = setInterval(() => { if (CUR !== 'fan') return clearInterval(FN.timer); const el = $('fleft'); if (el && FN.v?.next) el.textContent = fLeft(FN.v.next.dl - fNow()); }, 20e3);
 }
+async function fanGo(view, arg, quiet) {
+  if (view === 'board') await fanBoardLoad();
+  if (view === 'league' && !(await fanLeagueLoad(arg))) { view = 'board'; await fanBoardLoad(); }
+  if (view === 'points' && !(await fanRoundLoad(arg))) view = 'home';
+  if (view === 'fixtures') FN.fxr = arg || FN.v.next?.id || FN.v.fixtures.at(-1)?.id;
+  if (view === 'transfers' || view === 'pick') FN.sel = null;
+  FN.view = view; renderFan(); if (!quiet) window.scrollTo(0, 0);
+}
 function renderFan() {
-  const v = FN.v, html = { team: fanTeamHTML, pick: fanPickHTML, board: fanBoardHTML, league: fanLeagueHTML, rules: fanRulesHTML }[FN.view] || fanTeamHTML;
+  const v = FN.v, html = { home: fanHomeHTML, pick: fanPickHTML, transfers: fanTransHTML, market: fanMarketHTML, points: fanPointsHTML, fixtures: fanFixturesHTML, board: fanBoardHTML, league: fanLeagueHTML, rules: fanRulesHTML }[FN.view] || fanHomeHTML;
   $('fbody').innerHTML = html();
   $('fbody').classList.remove('fan-in'); void $('fbody').offsetWidth; $('fbody').classList.add('fan-in');
-  $('fsrc').textContent = v?.src === 'fake' ? 'Test data' : t('fn_data');
-  if (FN.view === 'pick') fanList();
+  $('fsrc').textContent = v?.src === 'fake' ? 'Test data' : v?.src === 'hl' ? t('fn_data_hl') : t('fn_data');
+  if (FN.view === 'market') fanList();
   syncBack();
 }
-// ----- the team screen -----
-function fanTeamHTML() {
-  const v = FN.v, me = v.me, nx = v.next, lv = v.live;
+const fanTop = (title, sub) => `<div class="fan-top"><button class="fan-back" data-fback aria-label="${esc(t('fn_back'))}">‹</button><span><h3>${esc(title)}</h3>${sub ? `<small>${sub}</small>` : ''}</span></div>`;
+const fanDeadline = () => FN.v.next ? `${esc(FN.v.next.name)} · ${esc(t('fn_deadline'))}: ${esc(fWhen(FN.v.next.dl))}` : '';
+// ----- overview (like the card on the fantasy home page) -----
+function fanHomeHTML() {
+  const v = FN.v, me = v.me, nx = v.next, lv = v.live, last = v.last;
   if (!v.ready) return `<div class="fan-card fan-soon"><h3>${esc(t('fn_soon'))}</h3><p>${esc(t('fn_soonp'))}</p></div>${fanRulesList()}`;
-  let h = '';
-  if (lv) h += `<div class="fan-banner live"><span class="fan-dot"></span><span><b>${esc(lv.name)}</b><small>${esc(t('fn_livenow'))}</small></span></div>`;
-  else if (nx) h += `<div class="fan-banner"><span><b>${esc(nx.name)}</b><small>${esc(t('fn_locks'))} <b id="fleft">${fLeft(nx.dl - fNow())}</b></small></span><span class="fan-when">${esc(fTime(nx.dl))}</span></div>`;
-  else h += `<div class="fan-banner"><span><b>${esc(t('fn_over'))}</b></span></div>`;
-  if (me?.rounds?.length) {
+  let h = lv ? `<div class="fan-banner live"><span class="fan-dot"></span><span><b>${esc(lv.name)}</b><small>${esc(t('fn_livenow'))}</small></span></div>` : '';
+  if (!fanHasTeam()) {
+    h += `<div class="fan-hero"><div class="fan-hero-top">${fanStars()}<span><b>${esc(t('fn_welcome'))}</b><small>${esc(t('fn_welcomep').replace('{b}', fPrice(nx?.budget || 1000)))}</small></span></div>
+      ${nx ? `<div class="fan-hr"></div><small class="fan-c">${esc(nx.name)}</small><b class="fan-c">${esc(t('fn_deadline'))}: ${esc(fWhen(nx.dl))}</b>` : ''}
+      <button class="fan-wide" data-fgo="transfers">${esc(t('fn_build'))}</button></div>`;
+  } else {
     const up = me.prank && me.rank ? me.prank - me.rank : 0;
-    h += `<div class="fan-stats">
-      <button data-fview="board"><small>${esc(t('fn_total'))}</small><b>${fmtN(me.tot)}</b></button>
-      <button data-flast${me.last ? '' : ' disabled'}><small>${esc(v.last ? v.last.name : t('fn_lastr'))}</small><b>${me.last ? me.last.p - me.last.hit : '–'}</b>${v.last?.avg != null ? `<small>${esc(t('fn_avg'))} ${v.last.avg}</small>` : ''}</button>
-      <button data-fview="board"><small>${esc(t('fn_rank'))}</small><b>${me.rank ? '#' + fmtN(me.rank) : '–'}${up ? `<i class="${up > 0 ? 'up' : 'dn'}">${up > 0 ? '▲' : '▼'}</i>` : ''}</b><small>${esc(t('fn_of').replace('{n}', fmtN(v.n)))}</small></button></div>`;
+    h += `<div class="fan-hero"><div class="fan-hero-top">${fanStars()}<span><b>${esc(me.name)}</b><small>${esc(v.manager)}</small></span><button class="fan-mini" data-fname>${esc(t('fn_rename'))}</button></div>`;
+    if (last && me.last) h += `<div class="fan-hr"></div><small class="fan-c">${esc(last.name)}</small>
+      <div class="fan-3"><span><b>${last.avg ?? 0}</b><small>${esc(t('fn_average'))}</small></span><button data-fgo="points" data-farg="${last.id}"><b class="fan-big">${me.last.p - me.last.hit}</b><small>${esc(t('fn_points'))} ›</small></button><span><b>${last.max ?? 0}</b><small>${esc(t('fn_highest'))}</small></span></div>`;
+    if (nx) h += `<div class="fan-hr"></div><small class="fan-c">${esc(nx.name)}</small><b class="fan-c">${esc(t('fn_deadline'))}: ${esc(fWhen(nx.dl))}</b><small class="fan-c">${esc(t('fn_locks'))} <span id="fleft">${fLeft(nx.dl - fNow())}</span></small>`;
+    h += `<div class="fan-acts2"><button data-fgo="pick">${ic('shirt', 20)} ${esc(t('fn_pickteam'))}</button><button data-fgo="transfers"><span class="fan-swap">⇄</span> ${esc(t('fn_transfers'))}</button></div></div>`;
+    h += `<div class="fan-stats"><button data-fgo="board"><small>${esc(t('fn_total'))}</small><b>${fmtN(me.tot)}</b></button><button data-fgo="board"><small>${esc(t('fn_rank'))}</small><b>${me.rank ? '#' + fmtN(me.rank) : '–'}${up ? `<i class="${up > 0 ? 'up' : 'dn'}">${up > 0 ? '▲' : '▼'}</i>` : ''}</b><small>${esc(t('fn_of').replace('{n}', fmtN(v.n)))}</small></button></div>`;
   }
-  const mode = FN.showLast && me?.last ? 'last' : lv && me?.live ? 'live' : fanEditable() ? 'edit' : 'view';
-  const d = FN.draft;
-  h += `<div class="fan-namebar"><b>${esc(mode === 'edit' ? d.name : me?.name || d.name)}</b>${mode === 'edit' ? `<button class="fan-mini" data-fname>${esc(t('fn_rename'))}</button>` : ''}</div>`;
-  if (mode === 'last') h += `<div class="fan-lastbar"><span>${esc(t('fn_lastview').replace('{r}', v.last.name))}: <b>${me.last.p}</b>${me.last.hit ? ` <em>−${me.last.hit}</em>` : ''}</span><button class="fan-mini" data-flast>${esc(t('fn_backteam'))}</button></div>`;
-  if (mode === 'edit') h += `<div class="fan-forms" role="group" aria-label="${esc(t('fn_form'))}">${FFORMS.map(f => `<button class="${f === d.form ? 'on' : ''}" data-fform="${f}">${f}</button>`).join('')}</div>`;
-  h += fanPitch(mode);
-  if (mode === 'edit') h += fanEditBar();
+  h += `<div class="fan-links"><button class="alt" data-fgo="fixtures">${esc(t('fn_fixtures'))}</button><button class="alt" data-fgo="board">${ic('trophy', 18)} ${esc(t('fn_leagues'))}</button><button class="alt" data-fgo="rules">${esc(t('fn_rules'))}</button></div>`;
   if (v.lineups === false) h += `<p class="fan-note">${esc(t('fn_basic'))}</p>`;
-  h += `<div class="fan-links"><button class="alt" data-fview="board">${ic('trophy', 18)} ${esc(t('fn_board'))}</button><button class="alt" data-fview="rules">${esc(t('fn_rules'))}</button></div>`;
   return h;
 }
-function fanPitch(mode) {
-  const v = FN.v, d = FN.draft;
-  let rows, cap, fx;
-  if (mode === 'edit') { rows = FPOS.map(pos => d.slots[pos].map((id, i) => ({ id, pos, i }))); cap = d.cap; fx = v.fx; }
-  else {
-    const src = mode === 'last' ? v.me.last : mode === 'live' ? v.me.live : { sq: v.me?.sq || [], cap: v.me?.cap };
-    const by = { GK: [], DEF: [], MID: [], FWD: [] }; src.sq.forEach(id => { const p = fP(id); if (p) by[p.pos].push(id); });
-    rows = FPOS.map(pos => by[pos].map((id, i) => ({ id, pos, i }))); cap = src.cap; fx = mode === 'view' ? v.fx : v.lfx;
+const fanStars = () => `<svg class="fan-badge" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="12" fill="#0b1446" stroke="rgba(215,222,238,.35)"/><path d="M24 9c1.1 7.7 3.4 10 11 11-7.6 1.1-9.9 3.4-11 11-1.1-7.6-3.4-9.9-11-11 7.6-1 9.9-3.3 11-11z" fill="#36d7ff"/><path d="M35 29c.6 3.8 1.7 4.9 5.5 5.5-3.8.6-4.9 1.7-5.5 5.5-.6-3.8-1.7-4.9-5.5-5.5 3.8-.6 4.9-1.7 5.5-5.5z" fill="#ffd23f"/></svg>`;
+// ----- player cards on a pitch -----
+function fanCard(id, o = {}) {
+  if (!id) return `<button class="fan-slot empty" ${o.attrs || ''} aria-label="${esc(t('fn_pick_' + o.pos))}">${o.top ? `<i class="fan-tag">&nbsp;</i>` : ''}<span class="fan-plus">+</span><b>${esc(t('fn_pos_' + o.pos))}</b><small>&nbsp;</small></button>`;
+  const p = fP(id); if (!p) return '';
+  const c = fClub(p.c);
+  return `<button class="fan-slot${c.o ? ' out' : ''}${o.cls ? ' ' + o.cls : ''}" ${o.attrs || ''}>${o.top != null ? `<i class="fan-tag">${o.top}</i>` : ''}${o.badge || ''}${fShirt(p.c, 36)}<b>${esc(p.s)}</b><small>${o.sub ?? '&nbsp;'}</small></button>`;
+}
+const fanBadge = (id, cap, vc) => (id === cap ? '<span class="fan-cap">C</span>' : id === vc ? '<span class="fan-cap v">V</span>' : '');
+const fanRows = ids => FPOS.map(pos => ids.filter(id => fP(id)?.pos === pos));
+// ----- Pick Team: starting 11, bench, captain -----
+function fanPickHTML() {
+  const v = FN.v, d = FN.draft, edit = fanEditable(), live = !edit && v.live && v.me?.live;
+  const src = live ? v.me.live : d, fx = live ? v.lfx : v.fx;
+  if (!fanHasTeam()) return fanTop(t('fn_pickteam')) + `<p class="fan-note">${esc(t('fn_noteam'))}</p><button data-fgo="transfers">${esc(t('fn_build'))}</button>`;
+  const selCls = id => !edit ? '' : FN.sel === id ? 'sel' : FN.sel ? (fanCanSwap(FN.sel, id) ? 'can' : 'dim') : '';
+  const card = id => fanCard(id, { sub: esc(fOpp(fP(id)?.c, fx)), badge: fanBadge(id, src.cap, src.vc), cls: selCls(id), attrs: `data-fpk="${id}"` });
+  let h = fanTop(t('fn_pickteam'), live ? `${esc(v.live.name)} · ${esc(t('fn_livenow'))}` : fanDeadline());
+  if (edit && FN.sel) h += `<p class="fan-hint">${esc(t('fn_subhint').replace('{p}', fP(FN.sel).s))} <button class="fan-mini" data-fcancel>${esc(t('cancel'))}</button></p>`;
+  h += `<div class="fan-pitch">${fanRows(src.xi).reverse().map(r => `<div class="fan-row">${r.map(card).join('')}</div>`).join('')}</div>`;
+  h += `<div class="fan-benchbox">${src.bench.map((id, i) => `<div class="fan-bcol"><small>${esc(i === 0 ? t('fn_pos_GK') : `${i}. ${t('fn_pos_' + fP(id)?.pos)}`)}</small>${card(id)}</div>`).join('')}</div>`;
+  if (edit) {
+    const me = v.me, changed = JSON.stringify([d.xi.slice().sort(), d.bench, d.cap, d.vc]) !== JSON.stringify([me.xi.slice().sort(), me.bench, me.cap, me.vc]);
+    if (changed && fanSq(d).length === 15 && fanSq(d).every(id => me.sq.includes(id))) h += `<div class="fan-save"><button data-fsave="pick">${esc(t('fn_savepick'))}</button><button class="text" data-freset>${esc(t('fn_reset'))}</button></div>`;
+    else if (!changed) h += `<p class="fan-note">${esc(t('fn_pickhow'))}</p>`;
   }
-  return `<div class="fan-pitch">${rows.slice().reverse().map(r => `<div class="fan-row">${r.map(s => fanSlot(s, mode, cap, fx)).join('')}</div>`).join('')}</div>`;
+  return h;
 }
-function fanSlot(s, mode, cap, fx) {
-  if (!s.id) return `<button class="fan-slot empty" data-fslot="${s.pos}:${s.i}" aria-label="${esc(t('fn_pick_' + s.pos))}"><span class="fan-plus">+</span><b>${esc(t('fn_pos_' + s.pos))}</b></button>`;
-  const p = fP(s.id); if (!p) return '';
-  const c = fClub(p.c), f = fx?.[p.c], opp = f ? (f.h ? '' : '@') + fClub(f.o).t : '';
-  let sub;
-  if (mode === 'last') sub = `<i class="fan-pt">${(p.lp ?? 0) * (s.id === cap ? 2 : 1)}</i>`;
-  else if (mode === 'live') sub = f ? (f.sc && !['TIMED', 'SCHEDULED'].includes(f.s) ? `${esc(fClub(f.o).t)} ${f.sc[0]}–${f.sc[1]}` : esc(opp)) : '–';
-  else sub = mode === 'edit' ? `${fPrice(p.pr)}${opp ? ` · ${esc(opp)}` : ''}` : esc(opp || '–');
-  return `<button class="fan-slot${c.o ? ' out' : ''}" data-fslot="${s.pos}:${s.i}" data-pid="${p.id}">${s.id === cap ? '<span class="fan-cap">C</span>' : ''}${fShirt(p.c, 38)}<b>${esc(p.s)}</b><small>${sub}</small></button>`;
+function fanCanSwap(a, b) {   // a starter for a bench player (keeping a legal formation), or two bench players
+  const d = FN.draft; if (a === b) return false;
+  const ax = d.xi.includes(a), bx = d.xi.includes(b);
+  if (ax && bx) return false;
+  if (!ax && !bx) return fP(a).pos !== 'GK' && fP(b).pos !== 'GK';
+  const [inXi, onBench] = ax ? [a, b] : [b, a];
+  if ((fP(inXi).pos === 'GK') !== (fP(onBench).pos === 'GK')) return false;
+  return fValidXI(d.xi.map(id => (id === inXi ? onBench : id)));
 }
+function fanSwap(a, b) {
+  const d = FN.draft, ax = d.xi.includes(a), bx = d.xi.includes(b);
+  if (!ax && !bx) { const i = d.bench.indexOf(a), j = d.bench.indexOf(b); d.bench[i] = b; d.bench[j] = a; return; }
+  const [inXi, onBench] = ax ? [a, b] : [b, a];
+  d.xi = d.xi.map(id => (id === inXi ? onBench : id)); d.bench = d.bench.map(id => (id === onBench ? inXi : id));
+  if (d.cap === inXi) d.cap = onBench; if (d.vc === inXi) d.vc = onBench;
+}
+// ----- Transfers: the squad of 15 with prices -----
 function fanCalc() {
   const v = FN.v, d = FN.draft, nx = v.next, me = v.me, sq = fanSq(d);
   const spent = sq.reduce((a, id) => a + (fP(id)?.pr || 0), 0), lim = d.chip === 'lim' || me?.chip === 'lim';
@@ -4874,26 +4993,30 @@ function fanCalc() {
   const made = base ? sq.filter(id => !base.includes(id)).length : 0, cost = unl ? 0 : Math.max(0, made - tr.free) * 4;
   const per = {}; sq.forEach(id => { const c = fP(id)?.c; per[c] = (per[c] || 0) + 1; });
   const over = Object.entries(per).filter(([, n]) => n > nx.maxClub).map(([c]) => fClub(c).t);
-  const same = me && me.sq.length === 11 && sq.length === 11 && sq.every(id => me.sq.includes(id)) && d.cap === me.cap && d.name === me.name && !d.chip;
+  const same = me && me.sq.length === 15 && sq.length === 15 && sq.every(id => me.sq.includes(id)) && d.name === me.name && !d.chip;
   return { sq, spent, left: nx.budget - spent, lim, unl, made, free: tr.free, cost, over, same, per };
 }
-function fanEditBar() {
-  const v = FN.v, d = FN.draft, me = v.me, c = fanCalc(), nx = v.next;
-  let h = `<div class="fan-bar"><div class="fan-money${!c.lim && c.left < 0 ? ' bad' : ''}"><small>${esc(t('fn_money'))}</small><b>${c.lim ? '∞' : fPrice(c.left)}</b></div>
-    <div class="fan-tr"><small>${esc(t('fn_transfers'))}</small><b>${c.unl ? esc(t('fn_unl')) : `${c.made} / ${c.free}`}</b>${c.cost ? `<em>−${c.cost} ${esc(t('fn_pts'))}</em>` : ''}</div></div>`;
-  if (c.over.length) h += `<p class="fan-warn">${esc(t('fn_toomany').replace('{n}', nx.maxClub).replace('{c}', c.over.join(', ')))}</p>`;
+function fanTransHTML() {
+  const v = FN.v, d = FN.draft, me = v.me, nx = v.next;
+  if (!fanEditable()) return fanTop(t('fn_transfers')) + `<p class="fan-note">${esc(nx ? t('fn_e_live') : t('fn_over'))}</p>`;
+  const c = fanCalc();
+  let h = fanTop(t('fn_transfers'), fanDeadline());
+  h += `<div class="fan-trbar"><span><b>${c.unl ? '∞' : Math.max(0, c.free - c.made)}</b><small>${esc(t('fn_free'))}</small></span><span${c.cost ? ' class="bad"' : ''}><b>${c.cost ? '−' + c.cost : 0} ${esc(t('fn_pts'))}</b><small>${esc(t('fn_cost'))}</small></span><span class="${!c.lim && c.left < 0 ? 'bad' : 'ok'}"><b>${c.lim ? '∞' : fPrice(c.left)}</b><small>${esc(t('fn_money'))}</small></span></div>`;
   if (me?.base && nx.chipOk) {
-    const chip = (k, used) => { const on = d.chip === k || me.chip === k; return `<button class="fan-chip${on ? ' on' : ''}" data-fchip="${k}"${used && !on ? ' disabled' : ''}><b>${esc(t('fn_' + k))}</b><small>${esc(on ? t('fn_active') : used ? t('fn_used') : t('fn_' + k + 'p'))}</small></button>`; };
+    const chip = (k, used) => { const on = d.chip === k || me.chip === k; return `<button class="fan-chip${on ? ' on' : ''}" data-fchip="${k}"${used && !on ? ' disabled' : ''}><b>${esc(t('fn_' + k))}</b><small>${esc(on ? t('fn_active') : used ? t('fn_used') : t('fn_play'))}</small></button>`; };
     h += `<div class="fan-chips">${chip('wc', me.chips.wc)}${chip('lim', me.chips.lim)}</div>`;
   }
-  if (!c.same) h += `<div class="fan-save"><button data-fsave${c.sq.length < 11 ? ' class="alt"' : ''}>${esc(c.sq.length < 11 ? t('fn_need').replace('{n}', 11 - c.sq.length) : c.cost ? t('fn_confirmcost').replace('{n}', c.cost) : t('fn_save'))}</button>${me?.sq?.length === 11 ? `<button class="text" data-freset>${esc(t('fn_reset'))}</button>` : ''}</div>`;
+  if (c.over.length) h += `<p class="fan-warn">${esc(t('fn_toomany').replace('{n}', nx.maxClub).replace('{c}', c.over.join(', ')))}</p>`;
+  const card = (id, pos, i) => fanCard(id, { pos, top: id ? fPrice(fP(id).pr) : '', sub: id ? esc(fOpp(fP(id).c, v.fx)) : '', attrs: `data-fts="${pos}:${i}"${id ? ` data-pid="${id}"` : ''}` });
+  h += `<div class="fan-pitch tr">${[...FPOS].reverse().map(pos => `<div class="fan-row">${d.slots[pos].map((id, i) => card(id, pos, i)).join('')}</div>`).join('')}</div>`;
+  if (!c.same) h += `<div class="fan-save"><button data-fsave="tr"${c.sq.length < 15 ? ' class="alt"' : ''}>${esc(c.sq.length < 15 ? t('fn_need').replace('{n}', 15 - c.sq.length) : !me?.base ? t('fn_save') : c.cost ? t('fn_confirmcost').replace('{n}', c.cost) : t('fn_maketr'))}</button>${me?.sq?.length === 15 ? `<button class="text" data-freset>${esc(t('fn_reset'))}</button>` : ''}</div>`;
   return h;
 }
-// ----- picking a player -----
-function fanPickHTML() {
+// ----- the player market -----
+function fanMarketHTML() {
   const pos = FN.slot.pos, clubs = Object.entries(FN.v.clubs).sort((a, b) => a[1].s.localeCompare(b[1].s));
-  return `<div class="fan-top"><button class="fan-back" data-fback aria-label="${esc(t('fn_back'))}">‹</button><h3>${esc(t('fn_pick_' + pos))}</h3><span class="fan-money sm"><small>${esc(t('fn_money'))}</small><b id="fpickmoney"></b></span></div>
-    <input id="fq" class="fan-in-q" placeholder="${esc(t('fn_search'))}" autocomplete="off" value="${esc(FN.q)}">
+  return `<div class="fan-top"><button class="fan-back" data-fback aria-label="${esc(t('fn_back'))}">‹</button><span><h3>${esc(t('fn_pick_' + pos))}</h3></span><span class="fan-money sm"><small>${esc(t('fn_money'))}</small><b id="fpickmoney"></b></span></div>
+    <input id="fq" placeholder="${esc(t('fn_search'))}" autocomplete="off" value="${esc(FN.q)}">
     <div class="fan-filters"><select id="fclub" aria-label="${esc(t('fn_allclubs'))}"><option value="">${esc(t('fn_allclubs'))}</option>${clubs.map(([id, c]) => `<option value="${id}"${String(FN.club) === id ? ' selected' : ''}>${esc(c.s)}</option>`).join('')}</select>
       <select id="fsort">${['pr', 'tp', 'sel'].map(k => `<option value="${k}"${FN.sort === k ? ' selected' : ''}>${esc(t('fn_sort_' + k))}</option>`).join('')}</select></div>
     <div id="flist" class="fan-list"></div>`;
@@ -4909,29 +5032,61 @@ function fanList() {
   $('flist').innerHTML = list.map(p => {
     const mine = sq.includes(p.id), clubN = (c.per[p.c] || 0) - (old && fP(old).c === p.c ? 1 : 0), out = fClub(p.c).o;
     const why = mine ? t('fn_inteam') : out ? t('fn_outko') : !c.lim && p.pr > room ? t('fn_toodear') : clubN >= maxc ? t('fn_clubfull').replace('{n}', clubN) : '';
-    return `<button class="fan-prow${why ? ' no' : ''}" data-fpick="${p.id}"${why ? ' aria-disabled="true"' : ''}>${fShirt(p.c, 30)}<span class="fan-pn"><b>${esc(p.n)}</b><small>${esc(fClub(p.c).s)}${why ? ` · <em>${esc(why)}</em>` : ''}</small></span><span class="fan-pp"><small>${p.tp} ${esc(t('fn_pts'))} · ${p.sel}%</small><b>${fPrice(p.pr)}</b></span></button>`;
+    return `<button class="fan-prow${why ? ' no' : ''}" data-fpick="${p.id}"${why ? ' aria-disabled="true"' : ''}>${fShirt(p.c, 30)}<span class="fan-pn"><b>${esc(p.n)}</b><small>${esc(fClub(p.c).s)} · ${esc(fOpp(p.c, FN.v.fx))}${why ? ` · <em>${esc(why)}</em>` : ''}</small></span><span class="fan-pp"><small>${p.tp} ${esc(t('fn_pts'))} · ${p.sel}%</small><b>${fPrice(p.pr)}</b></span></button>`;
   }).join('') + (total > list.length ? `<button class="text" data-fmore>${esc(t('fn_more'))}</button>` : '') + (total ? '' : `<p class="fine">${esc(t('gr_nobody'))}</p>`);
 }
 function fanChoose(pid) {
   const d = FN.draft, { pos, i } = FN.slot, old = d.slots[pos][i];
-  d.slots[pos][i] = pid; if (old && d.cap === old) d.cap = pid; if (!d.cap) d.cap = pid;
-  FN.view = 'team'; FN.slot = null; tg?.HapticFeedback?.selectionChanged?.(); renderFan();
+  d.slots[pos][i] = pid;
+  if (old) { d.xi = d.xi.map(id => (id === old ? pid : id)); d.bench = d.bench.map(id => (id === old ? pid : id)); if (d.cap === old) d.cap = pid; if (d.vc === old) d.vc = pid; }
+  fanFixLineup(d); FN.slot = null; tg?.HapticFeedback?.selectionChanged?.(); fanGo('transfers');
+}
+// ----- points of a round -----
+async function fanRoundLoad(id) { id ||= FN.v.me?.last?.id || FN.v.me?.rounds?.at(-1)?.id; if (!id) return false; const r = await api('/api/fan/round', { r: id }); if (r.error) return false; FN.rd = r; return true; }
+function fanPointsHTML() {
+  const r = FN.rd, rounds = FN.v.me?.rounds || [], i = rounds.findIndex(x => x.id === r.id);
+  const inn = new Set(r.subs.map(s => s[1])), outp = new Set(r.subs.map(s => s[0]));
+  const shown = r.xi.map(id => (outp.has(id) ? r.subs.find(s => s[0] === id)[1] : id)), benchNow = r.bench.map(id => (inn.has(id) ? r.subs.find(s => s[1] === id)[0] : id));
+  const card = (id, onBench) => { const p = r.pts[id] ?? 0, cap = id === r.capUsed; return fanCard(id, { sub: `<i class="fan-pt${onBench ? ' dim' : ''}">${cap ? p * 2 : p}</i>`, badge: fanBadge(id, r.capUsed, r.capUsed === r.cap ? r.vc : r.cap) + (inn.has(id) ? '<span class="fan-in-i">↑</span>' : ''), cls: onBench ? 'benched' : '', attrs: `data-fpk="${id}"` }); };
+  let h = `<div class="fan-top"><button class="fan-back" data-fback aria-label="${esc(t('fn_back'))}">‹</button><span class="fan-rnav"><button class="fan-mini" data-frd="${rounds[i - 1]?.id || ''}"${i > 0 ? '' : ' disabled'}>‹</button><h3>${esc(r.name)}</h3><button class="fan-mini" data-frd="${rounds[i + 1]?.id || ''}"${i >= 0 && i < rounds.length - 1 ? '' : ' disabled'}>›</button></span></div>`;
+  h += `<div class="fan-3 card"><span><b>${r.avg ?? 0}</b><small>${esc(t('fn_average'))}</small></span><span><b class="fan-big">${r.p - r.hit}</b><small>${esc(t('fn_points'))}${r.hit ? ` (−${r.hit})` : ''}</small></span><span><b>${r.max ?? 0}</b><small>${esc(t('fn_highest'))}</small></span></div>`;
+  h += `<div class="fan-pitch">${fanRows(shown).reverse().map(row => `<div class="fan-row">${row.map(id => card(id)).join('')}</div>`).join('')}</div>`;
+  h += `<div class="fan-benchbox">${benchNow.map(id => `<div class="fan-bcol"><small>${esc(t('fn_bench'))}</small>${card(id, true)}</div>`).join('')}</div>`;
+  if (r.subs.length) h += `<p class="fan-note">${esc(t('fn_autosub'))}: ${r.subs.map(([o, n]) => `${fP(o)?.s} → ${fP(n)?.s}`).map(esc).join(', ')}</p>`;
+  return h;
+}
+// ----- fixtures, round by round -----
+function fanFixturesHTML() {
+  const all = FN.v.fixtures, i = Math.max(0, all.findIndex(r => r.id === FN.fxr)), r = all[i];
+  let h = `<div class="fan-top"><button class="fan-back" data-fback aria-label="${esc(t('fn_back'))}">‹</button><span class="fan-rnav"><button class="fan-mini" data-ffx="${all[i - 1]?.id || ''}"${i > 0 ? '' : ' disabled'}>‹</button><h3>${esc(r?.name || t('fn_fixtures'))}</h3><button class="fan-mini" data-ffx="${all[i + 1]?.id || ''}"${i < all.length - 1 ? '' : ' disabled'}>›</button></span></div>`;
+  if (!r) return h;
+  if (r.dl > fNow()) h += `<p class="fan-c fan-dlline">${esc(t('fn_deadline'))}: ${esc(fWhen(r.dl))}</p>`;
+  let day = '';
+  for (const [hm, aw, ko, s, sh, sa] of r.ms.slice().sort((a, b) => a[2] - b[2])) {
+    const dd = fDay(ko); if (dd !== day) { day = dd; h += `<h4 class="fan-h">${esc(dd)}</h4>`; }
+    const done = sh != null && ['FINISHED', 'AWARDED'].includes(s), playing = s === 'IN_PLAY';
+    h += `<div class="fan-fx"><span class="fan-fxt h">${esc(hm ? fClub(hm).s : t('fn_tbd'))}${hm ? fShirt(hm, 22) : ''}</span><b class="${done ? 'sc' : playing ? 'sc live' : ''}">${done || playing ? `${sh ?? 0} – ${sa ?? 0}` : esc(fTime(ko))}</b><span class="fan-fxt">${aw ? fShirt(aw, 22) : ''}${esc(aw ? fClub(aw).s : t('fn_tbd'))}</span></div>`;
+  }
+  return h;
 }
 // ----- the player sheet -----
-async function fanSheet(pid, slot) {
-  const p = fP(pid), v = FN.v, mode = FN.showLast && v.me?.last ? 'last' : v.live && v.me?.live ? 'live' : fanEditable() ? 'edit' : 'view';
-  const capNow = mode === 'edit' ? FN.draft.cap : mode === 'live' ? v.me.live.cap : v.me?.cap, c = fClub(p.c);
-  const acts = mode === 'edit' ? `${capNow === pid ? `<span class="fan-iscap">${esc(t('fn_iscap'))}</span>` : `<button data-fcap="${pid}">${esc(t('fn_cap'))}</button>`}<button class="alt" data-frep="${slot}">${esc(t('fn_replace'))}</button><button class="text" data-frem="${slot}">${esc(t('fn_remove'))}</button>`
-    : mode === 'live' && capNow !== pid && !v.me.live.cs && v.lfx[p.c] && v.lfx[p.c].ko > fNow() ? `<button class="alt" data-fcs="${pid}">${esc(t('fn_cap'))}</button>` : '';
-  $('fsbody').innerHTML = `<div class="fan-ph">${fShirt(p.c, 56)}<div><h3>${esc(p.n)}</h3><small>${esc(c.s)} · ${esc(t('fn_pos_' + p.pos))}${c.o ? ` · ${esc(t('fn_outko'))}` : ''}</small></div></div>
+async function fanSheet(pid, ctx) {
+  const p = fP(pid), v = FN.v, c = fClub(p.c), d = FN.draft;
+  let acts = '';
+  if (ctx === 'pick' && fanEditable()) {
+    acts = `<button data-fsub="${pid}">${esc(t('fn_substitute'))}</button>`;
+    if (d.xi.includes(pid)) acts += (d.cap === pid ? '' : `<button class="alt" data-fcap="${pid}">${esc(t('fn_cap'))}</button>`) + (d.vc === pid || d.cap === pid ? '' : `<button class="alt" data-fvc="${pid}">${esc(t('fn_vc'))}</button>`);
+  } else if (ctx === 'pick' && v.live && v.me?.live && v.me.live.xi.includes(pid) && v.me.live.cap !== pid && !v.me.live.cs && v.lfx[p.c] && v.lfx[p.c].ko > fNow()) acts = `<button class="alt" data-fcs="${pid}">${esc(t('fn_cap'))}</button>`;
+  else if (ctx && ctx.includes(':')) acts = `<button data-frep="${ctx}">${esc(t('fn_replace'))}</button><button class="text" data-frem="${ctx}">${esc(t('fn_remove'))}</button>`;
+  $('fsbody').innerHTML = `<div class="fan-ph">${fShirt(p.c, 56)}<div><h3>${esc(p.n)}</h3><small>${esc(c.s)} · ${esc(t('fn_posl_' + p.pos))}${c.o ? ` · ${esc(t('fn_outko'))}` : ''}</small></div></div>
     <dl class="fan-dl"><div><dt>${esc(t('fn_price'))}</dt><dd>${fPrice(p.pr)}</dd></div><div><dt>${esc(t('fn_points'))}</dt><dd>${p.tp}</dd></div><div><dt>${esc(t('fn_selby'))}</dt><dd>${p.sel}%</dd></div></dl>
-    <div id="fsrounds" class="fan-rounds"><p class="fine">…</p></div><div class="fan-acts">${acts}</div>`;
+    <div class="fan-acts">${acts}</div><div id="fsrounds" class="fan-rounds"><p class="fine">…</p></div>`;
   $('fsheet').classList.remove('hidden'); syncBack();
   const r = await api('/api/fan/player', { pid }); if (r.error || $('fsheet').classList.contains('hidden')) return;
-  const nx = r.next ? `<p class="fan-next">${esc(t('fn_next'))}: <b>${esc(fClub(r.next.o).s)}</b> (${esc(t(r.next.h ? 'fn_home' : 'fn_away'))}) · ${esc(fTime(r.next.ko))}</p>` : '';
   const line = s => !s ? esc(t('fn_s_none')) : [s.m != null ? (s.m ? t('fn_s_m').replace('{n}', s.m) : t('fn_s_none')) : '', s.g ? (s.g > 1 ? t('fn_s_gs').replace('{n}', s.g) : t('fn_s_g')) : '', s.a ? (s.a > 1 ? t('fn_s_as').replace('{n}', s.a) : t('fn_s_a')) : '',
-    s.cs ? t('fn_s_cs') : '', s.gc >= 2 && ['GK', 'DEF'].includes(p.pos) ? t('fn_s_gc').replace('{n}', s.gc) : '', s.og ? t('fn_s_og') : '', s.y ? t('fn_s_y') : '', s.r ? t('fn_s_r') : ''].filter(Boolean).map(esc).join(' · ');
-  $('fsrounds').innerHTML = nx + r.rounds.slice(-6).reverse().map(x => `<div class="fan-rrow"><span><b>${esc(x.name)}</b><small>${line(x.s)}</small></span><i>${x.p}</i></div>`).join('');
+    s.cs ? t('fn_s_cs') : '', s.sv >= 3 ? t('fn_s_sv').replace('{n}', s.sv) : '', s.gc >= 2 && ['GK', 'DEF'].includes(p.pos) ? t('fn_s_gc').replace('{n}', s.gc) : '', s.og ? t('fn_s_og') : '', s.pm ? t('fn_s_pm') : '', s.y ? t('fn_s_y') : '', s.r ? t('fn_s_r') : ''].filter(Boolean).map(esc).join(' · ');
+  const up = r.upcoming.filter(u => u.f).map(u => `<div class="fan-rrow"><span><b>${esc(u.name)}</b><small>${esc(fDay(u.f.ko))}</small></span><i class="fan-opp">${esc(fClub(u.f.o).t)} (${esc(t(u.f.h ? 'fn_h1' : 'fn_a1'))})</i></div>`).join('');
+  $('fsrounds').innerHTML = (up ? `<h4 class="fan-h">${esc(t('fn_upcoming'))}</h4>${up}` : '') + (r.rounds.length ? `<h4 class="fan-h">${esc(t('fn_played'))}</h4>` + r.rounds.slice(-6).reverse().map(x => `<div class="fan-rrow"><span><b>${esc(x.name)}${x.f ? ` · ${esc(fClub(x.f.o).t)}` : ''}</b><small>${line(x.s)}</small></span><i>${x.p}</i></div>`).join('') : '');
 }
 function fanAsk(text, yes) {
   return new Promise(res => {
@@ -4941,103 +5096,116 @@ function fanAsk(text, yes) {
   });
 }
 function fanAskDone(ok) { const f = FN.ask; FN.ask = null; $('fsheet').classList.add('hidden'); syncBack(); f?.(ok); }
+const fanCloseSheet = () => { $('fsheet').classList.add('hidden'); syncBack(); };
 // ----- leagues and ranking -----
 async function fanBoardLoad() { const r = await api('/api/fan/board'); FN.board = r.error ? null : r; }
-async function fanLeagueLoad(code) { const r = await api('/api/fan/league', { code }); if (r.error) { toast(t('fn_e_league')); return false; } FN.lg = r; FN.view = 'league'; return true; }
+async function fanLeagueLoad(code) { const r = await api('/api/fan/league', { code }); if (r.error) { toast(t('fn_e_league')); return false; } FN.lg = r; return true; }
 const fanRow = x => `<div class="fan-lrow${x.me ? ' me' : ''}"><span class="fan-rk">${x.rank}</span>${avatar(x)}<span class="fan-ln"><b>${esc(x.t)}</b><small>${esc(x.m)}</small></span><b class="fan-tot">${fmtN(x.tot)}</b></div>`;
 function fanBoardHTML() {
-  const b = FN.board, v = FN.v;
-  if (!b) return `<div class="fan-top"><button class="fan-back" data-fback>‹</button><h3>${esc(t('fn_board'))}</h3></div><p class="fine">${esc(t('noserver'))}</p>`;
-  const team = (v.me?.sq || []).length === 11;
-  return `<div class="fan-top"><button class="fan-back" data-fback aria-label="${esc(t('fn_back'))}">‹</button><h3>${esc(t('fn_board'))}</h3></div>
+  const b = FN.board;
+  if (!b) return fanTop(t('fn_leagues')) + `<p class="fine">${esc(t('noserver'))}</p>`;
+  return fanTop(t('fn_leagues')) + `
     ${b.me ? `<div class="fan-card fan-me"><small>${esc(t('fn_rank'))}</small><b>${b.me.rank ? '#' + fmtN(b.me.rank) : '–'}</b><small>${esc(t('fn_of').replace('{n}', fmtN(b.n)))} · ${fmtN(b.me.tot)} ${esc(t('fn_pts'))}</small></div>` : ''}
     <h4 class="fan-h">${esc(t('fn_myleagues'))}</h4>
     ${b.leagues.map(l => `<button class="fan-lg" data-flg="${l.code}"><b>${esc(l.name)}</b><small>${l.rank ? `${l.rank} / ${l.n}` : l.n}</small></button>`).join('')}
     ${b.clan ? `<div class="fan-lg"><b>${esc(t('fn_clan'))}: ${esc(b.clan.name)}</b><small>${b.clan.rank ? `${b.clan.rank} / ${b.clan.n}` : b.clan.n}</small></div>` : ''}
-    ${team ? `<div class="fan-form"><input id="flgname" maxlength="28" placeholder="${esc(t('fn_newlg'))}"><button id="flgmake">${esc(t('fn_create'))}</button></div>` : `<p class="fine">${esc(t('fn_noteam'))}</p>`}
+    ${fanHasTeam() ? `<div class="fan-form"><input id="flgname" maxlength="28" placeholder="${esc(t('fn_newlg'))}"><button id="flgmake">${esc(t('fn_create'))}</button></div>` : `<p class="fine">${esc(t('fn_noteamlg'))}</p>`}
     <div class="fan-form"><input id="flgcode" maxlength="6" placeholder="${esc(t('fn_code'))}" autocapitalize="characters"><button class="alt" id="flgjoin">${esc(t('fn_join'))}</button></div>
     <h4 class="fan-h">${esc(t('fn_overall'))}</h4>
-    <div class="fan-table">${b.top.length ? b.top.map(fanRow).join('') : `<p class="fine">${esc(t('fn_notyet'))}</p>`}</div>
-    ${b.rounds.some(r => r.max || r.my != null) ? `<h4 class="fan-h">${esc(t('fn_rounds'))}</h4><div class="fan-table">${b.rounds.filter(r => r.max || r.my != null).reverse().map(r => `<div class="fan-lrow"><span class="fan-ln"><b>${esc(r.name)}</b><small>${esc(t('fn_avg'))} ${r.avg} · ${esc(t('fn_best'))} ${r.max}</small></span><b class="fan-tot">${r.my ?? '–'}</b></div>`).join('')}</div>` : ''}`;
+    <div class="fan-table">${b.top.length ? b.top.map(fanRow).join('') : `<p class="fine" style="padding:8px 12px">${esc(t('fn_notyet'))}</p>`}</div>
+    ${b.rounds.length ? `<h4 class="fan-h">${esc(t('fn_rounds'))}</h4><div class="fan-table">${b.rounds.slice().reverse().map(r => `<button class="fan-lrow fan-rbtn" data-fgo="points" data-farg="${r.id}"${r.my == null ? ' disabled' : ''}><span class="fan-ln"><b>${esc(r.name)}</b><small>${esc(t('fn_average'))} ${r.avg} · ${esc(t('fn_highest'))} ${r.max}</small></span><b class="fan-tot">${r.my ?? '–'}</b></button>`).join('')}</div>` : ''}`;
 }
 function fanLeagueHTML() {
   const L = FN.lg;
-  return `<div class="fan-top"><button class="fan-back" data-fback aria-label="${esc(t('fn_back'))}">‹</button><h3>${esc(L.name)}</h3></div>
-    <div class="fan-card fan-inv"><span><small>${esc(t('fn_code'))}</small><b>${esc(L.code)}</b></span><button data-finvite>${esc(t('fn_invite'))}</button></div>
-    <div class="fan-table">${L.rows.map(fanRow).join('')}</div>
-    <button class="text" data-fleave>${esc(t('fn_leave'))}</button>`;
+  return fanTop(L.name) + `<div class="fan-card fan-inv"><span><small>${esc(t('fn_code'))}</small><b>${esc(L.code)}</b></span><button data-finvite>${esc(t('fn_invite'))}</button></div>
+    <div class="fan-table">${L.rows.map(fanRow).join('')}</div><button class="text" data-fleave>${esc(t('fn_leave'))}</button>`;
 }
 function fanRulesList() {
-  const R = FN.v?.rules || { budget: 800, ko: 840 };
-  return `<h4 class="fan-h">${esc(t('fn_rhead'))}</h4><ul class="fan-rules">${[1, 2, 3, 4, 5, 6, 7].map(i => `<li>${esc(t('fn_r' + i).replace('{b}', fPrice(R.budget)).replace('{k}', fPrice(R.ko)))}</li>`).join('')}</ul>
-    <h4 class="fan-h">${esc(t('fn_phead'))}</h4><ul class="fan-rules">${[1, 2, 3, 4, 5, 6].map(i => `<li>${esc(t('fn_p' + i))}</li>`).join('')}</ul>`;
+  const R = FN.v?.rules || { budget: 1000, ko: 1050 };
+  return `<h4 class="fan-h">${esc(t('fn_rhead'))}</h4><ul class="fan-rules">${[1, 2, 3, 4, 5, 6, 7, 8].map(i => `<li>${esc(t('fn_r' + i).replace('{b}', fPrice(R.budget)).replace('{k}', fPrice(R.ko)))}</li>`).join('')}</ul>
+    <h4 class="fan-h">${esc(t('fn_phead'))}</h4><ul class="fan-rules">${[1, 2, 3, 4, 5, 6, 7].map(i => `<li>${esc(t('fn_p' + i))}</li>`).join('')}</ul>`;
 }
-const fanRulesHTML = () => `<div class="fan-top"><button class="fan-back" data-fback aria-label="${esc(t('fn_back'))}">‹</button><h3>${esc(t('fn_rules'))}</h3></div>${fanRulesList()}${FN.v?.lineups === false ? `<p class="fan-note">${esc(t('fn_basic'))}</p>` : ''}`;
+const fanRulesHTML = () => fanTop(t('fn_rules')) + fanRulesList() + (FN.v?.lineups === false ? `<p class="fan-note">${esc(t('fn_basic'))}</p>` : '');
 // ----- saving -----
-async function fanSave() {
+const fanErr = e => (t('fn_e_' + e) !== 'fn_e_' + e ? t('fn_e_' + e) : '…');
+async function fanSave(kind) {
   const c = fanCalc(), d = FN.draft;
-  if (c.sq.length < 11) { toast(t('fn_e_size')); const firstEmpty = FPOS.map(pos => [pos, d.slots[pos].indexOf(null)]).find(([, i]) => i >= 0); if (firstEmpty) { FN.slot = { pos: firstEmpty[0], i: firstEmpty[1] }; FN.view = 'pick'; renderFan(); } return; }
+  if (c.sq.length < 15) { toast(t('fn_e_size')); const first = FPOS.map(pos => [pos, d.slots[pos].indexOf(null)]).find(([, i]) => i >= 0); if (first) { FN.slot = { pos: first[0], i: first[1] }; FN.q = ''; FN.club = ''; FN.more = 60; fanGo('market'); } return; }
   if (!c.lim && c.left < 0) return toast(t('fn_e_budget'));
   if (c.over.length) return toast(t('fn_e_club'));
-  if (c.cost && !(await fanAsk(t('fn_costask').replace('{n}', c.cost), t('fn_confirmcost').replace('{n}', c.cost)))) return;
-  const r = await api('/api/fan/save', { sq: c.sq, cap: d.cap, name: d.name, chip: d.chip });
-  if (r.error) return toast(t('fn_e_' + r.error) !== 'fn_e_' + r.error ? t('fn_e_' + r.error) : '…');
-  FN.v = r; FN.draft = fanDraft(r, d.form); tone(880, 0.1, 'triangle', 0.06); tg?.HapticFeedback?.notificationOccurred?.('success'); toast(t('fn_saved')); renderFan();
+  if (kind === 'tr' && c.cost && !(await fanAsk(t('fn_costask').replace('{n}', c.cost), t('fn_confirmcost').replace('{n}', c.cost)))) return;
+  fanFixLineup(d);
+  const r = await api('/api/fan/save', { sq: c.sq, xi: d.xi, bench: d.bench, cap: d.cap, vc: d.vc, name: d.name, chip: d.chip });
+  if (r.error) return toast(fanErr(r.error));
+  const first = !FN.v.me?.base && !(FN.v.me?.sq || []).length;
+  FN.v = r; FN.draft = fanDraft(r); tone(880, 0.1, 'triangle', 0.06); tg?.HapticFeedback?.notificationOccurred?.('success');
+  toast(t(kind === 'pick' ? 'fn_savedpick' : 'fn_saved')); fanGo(first ? 'pick' : FN.view);
 }
 $('fan').addEventListener('click', async e => {
   const el = e.target.closest('button'); if (!el || el.disabled) return;
   const ds = el.dataset, d = FN.draft;
-  if (ds.fslot) {
-    const [pos, i] = ds.fslot.split(':'), pid = +ds.pid || null;
-    if (!pid) { if (fanEditable() && !FN.showLast) { FN.slot = { pos, i: +i }; FN.q = ''; FN.club = ''; FN.more = 60; FN.view = 'pick'; renderFan(); } return; }
-    return fanSheet(pid, ds.fslot);
+  if (ds.fgo) return fanGo(ds.fgo, ds.farg);
+  if ('fback' in ds) return goBack();
+  if (ds.fpk) {   // a player in Pick Team or Points
+    const id = +ds.fpk;
+    if (FN.view === 'pick' && fanEditable() && FN.sel) { if (FN.sel === id) { FN.sel = null; return renderFan(); } if (fanCanSwap(FN.sel, id)) { fanSwap(FN.sel, id); FN.sel = null; tg?.HapticFeedback?.selectionChanged?.(); return renderFan(); } toast(t('fn_cantswap')); return; }
+    return fanSheet(id, FN.view === 'pick' ? 'pick' : null);
   }
-  if (ds.fform) { const by = {}; FPOS.forEach(p => by[p] = d.slots[p].filter(Boolean)); const lost = FPOS.reduce((a, p) => a + Math.max(0, by[p].length - (p === 'GK' ? 1 : +ds.fform.split('-')[['DEF', 'MID', 'FWD'].indexOf(p)])), 0); d.form = ds.fform; fanShape(d, by); if (!fanSq(d).includes(d.cap)) d.cap = fanSq(d)[0] || null; if (lost) toast(t('fn_formlost').replace('{n}', lost)); return renderFan(); }
-  if ('fsave' in ds) return fanSave();
-  if ('freset' in ds) { FN.draft = fanDraft(FN.v); return renderFan(); }
+  if ('fcancel' in ds) { FN.sel = null; return renderFan(); }
+  if (ds.fts) {   // a place in Transfers
+    const [pos, i] = ds.fts.split(':'), pid = +ds.pid || null;
+    if (!pid) { FN.slot = { pos, i: +i }; FN.q = ''; FN.club = ''; FN.more = 60; return fanGo('market'); }
+    return fanSheet(pid, ds.fts);
+  }
+  if (ds.fsave) return fanSave(ds.fsave);
+  if ('freset' in ds) { FN.draft = fanDraft(FN.v); FN.sel = null; return renderFan(); }
   if (ds.fchip) {
     const k = ds.fchip; if (d.chip === k) { d.chip = null; return renderFan(); }
     if (await fanAsk(t('fn_chipask').replace('{c}', t('fn_' + k)).replace('{p}', t('fn_' + k + 'p')), t('fn_yes'))) { d.chip = k; renderFan(); }
     return;
   }
-  if ('flast' in ds) { FN.showLast = !FN.showLast; return renderFan(); }
-  if (ds.fview) { if (ds.fview === 'board') await fanBoardLoad(); FN.view = ds.fview; return renderFan(); }
-  if ('fback' in ds) return goBack();
+  if (ds.frd) { if (await fanRoundLoad(ds.frd)) renderFan(); return; }
+  if (ds.ffx) { FN.fxr = ds.ffx; return renderFan(); }
   if (ds.fpick) { if (el.getAttribute('aria-disabled') === 'true') { toast(el.querySelector('em')?.textContent || ''); return; } return fanChoose(+ds.fpick); }
   if ('fmore' in ds) { FN.more += 60; return fanList(); }
-  if (ds.flg) { if (await fanLeagueLoad(ds.flg)) renderFan(); return; }
+  if (ds.flg) { if (await fanLeagueLoad(ds.flg)) fanGo('league', ds.flg); return; }
   if ('fname' in ds) {
-    $('fsbody').innerHTML = `<h3>${esc(t('fn_teamname'))}</h3><div class="fan-form"><input id="fnamein" maxlength="24" value="${esc(d.name)}"><button id="fnameok">${esc(t('fn_rename'))}</button></div>`;
+    $('fsbody').innerHTML = `<h3>${esc(t('fn_teamname'))}</h3><div class="fan-form"><input id="fnamein" maxlength="24" value="${esc(FN.v.me?.name || d.name)}"><button id="fnameok">${esc(t('fn_rename'))}</button></div>`;
     $('fsheet').classList.remove('hidden'); syncBack(); setTimeout(() => $('fnamein')?.focus(), 60); return;
   }
   if ('finvite' in ds) return shareLink(FN.lg.link, t('fn_invitetxt').replace('{n}', FN.lg.name));
-  if ('fleave' in ds) { if (!(await fanAsk(t('fn_leaveask'), t('fn_leave')))) return; await api('/api/fan/league/leave', { code: FN.lg.code }); await fanBoardLoad(); FN.view = 'board'; return renderFan(); }
-  if (el.id === 'flgmake') { const name = $('flgname').value.trim(); if (!name) return $('flgname').focus(); const r = await api('/api/fan/league/create', { name }); if (r.error) return toast(t('fn_e_' + r.error) !== 'fn_e_' + r.error ? t('fn_e_' + r.error) : '…'); if (await fanLeagueLoad(r.code)) renderFan(); return; }
-  if (el.id === 'flgjoin') { const code = $('flgcode').value.trim(); if (!code) return $('flgcode').focus(); const r = await api('/api/fan/league/join', { code }); if (r.error) return toast(t('fn_e_league')); if (await fanLeagueLoad(r.code)) renderFan(); return; }
+  if ('fleave' in ds) { if (!(await fanAsk(t('fn_leaveask'), t('fn_leave')))) return; await api('/api/fan/league/leave', { code: FN.lg.code }); return fanGo('board'); }
+  if (el.id === 'flgmake') { const name = $('flgname').value.trim(); if (!name) return $('flgname').focus(); const r = await api('/api/fan/league/create', { name }); if (r.error) return toast(fanErr(r.error)); return fanGo('league', r.code); }
+  if (el.id === 'flgjoin') { const code = $('flgcode').value.trim(); if (!code) return $('flgcode').focus(); const r = await api('/api/fan/league/join', { code }); if (r.error) return toast(t('fn_e_league')); return fanGo('league', r.code); }
 });
-$('fan').addEventListener('input', e => {
-  if (e.target.id === 'fq') { FN.q = e.target.value; FN.more = 60; fanList(); }
-});
+$('fan').addEventListener('input', e => { if (e.target.id === 'fq') { FN.q = e.target.value; FN.more = 60; fanList(); } });
 $('fan').addEventListener('change', e => {
   if (e.target.id === 'fclub') { FN.club = e.target.value; FN.more = 60; fanList(); }
   if (e.target.id === 'fsort') { FN.sort = e.target.value; fanList(); }
 });
 $('fsheet').addEventListener('click', async e => {
-  if (e.target.id === 'fsheet') { if (FN.ask) return fanAskDone(false); $('fsheet').classList.add('hidden'); return syncBack(); }
+  if (e.target.id === 'fsheet') { if (FN.ask) return fanAskDone(false); return fanCloseSheet(); }
   const el = e.target.closest('button'); if (!el) return;
   const ds = el.dataset, d = FN.draft;
   if ('fyes' in ds) return fanAskDone(true);
   if ('fno' in ds) return fanAskDone(false);
-  if (ds.fcap) { d.cap = +ds.fcap; $('fsheet').classList.add('hidden'); syncBack(); return renderFan(); }
-  if (ds.frep) { const [pos, i] = ds.frep.split(':'); FN.slot = { pos, i: +i }; FN.q = ''; FN.club = ''; FN.more = 60; FN.view = 'pick'; $('fsheet').classList.add('hidden'); return renderFan(); }
-  if (ds.frem) { const [pos, i] = ds.frem.split(':'); const old = d.slots[pos][+i]; d.slots[pos][+i] = null; if (d.cap === old) d.cap = fanSq(d)[0] || null; $('fsheet').classList.add('hidden'); syncBack(); return renderFan(); }
+  if (ds.fsub) { FN.sel = +ds.fsub; fanCloseSheet(); return renderFan(); }
+  if (ds.fcap) { const id = +ds.fcap; if (d.vc === id) d.vc = d.cap; d.cap = id; fanCloseSheet(); return renderFan(); }
+  if (ds.fvc) { d.vc = +ds.fvc; fanCloseSheet(); return renderFan(); }
+  if (ds.frep) { const [pos, i] = ds.frep.split(':'); FN.slot = { pos, i: +i }; FN.q = ''; FN.club = ''; FN.more = 60; fanCloseSheet(); return fanGo('market'); }
+  if (ds.frem) { const [pos, i] = ds.frem.split(':'); d.slots[pos][+i] = null; fanCloseSheet(); return renderFan(); }
   if (ds.fcs) {
     const p = fP(+ds.fcs);
     if (!(await fanAsk(t('fn_capswitch').replace('{p}', p.s), t('fn_cap')))) return;
-    const r = await api('/api/fan/captain', { pid: +ds.fcs }); if (r.error) return toast(t('fn_e_' + r.error) !== 'fn_e_' + r.error ? t('fn_e_' + r.error) : '…');
+    const r = await api('/api/fan/captain', { pid: +ds.fcs }); if (r.error) return toast(fanErr(r.error));
     FN.v = r; toast(t('fn_capdone')); return renderFan();
   }
-  if (el.id === 'fnameok') { const n = $('fnamein').value.replace(/[<>]/g, '').trim().slice(0, 24); if (n) d.name = n; $('fsheet').classList.add('hidden'); syncBack(); return renderFan(); }
+  if (el.id === 'fnameok') {
+    const n = $('fnamein').value.replace(/[<>]/g, '').trim().slice(0, 24); fanCloseSheet(); if (!n) return;
+    d.name = n; if (!fanHasTeam()) return renderFan();
+    const me = FN.v.me, r = await api('/api/fan/save', { sq: me.sq, xi: me.xi, bench: me.bench, cap: me.cap, vc: me.vc, name: n });
+    if (r.error) return toast(fanErr(r.error)); FN.v = r; FN.draft = fanDraft(r); return renderFan();
+  }
 });
 
 // coins and gems stay in sight: a slim bar slides in at the top once the page's own header scrolls away

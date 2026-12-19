@@ -38,7 +38,7 @@ Quickest way, using the render.yaml file:
    TURSO_TOKEN       from step 1
    SUPPORT_CONTACT   your email or @username for /support and /paysupport
    PROMO_CODES       WELCOME3:3   (or leave empty)
-   FOOTBALL_DATA_KEY and ANTHROPIC_API_KEY: optional, see the sections further down. Leave empty if you don't use them.
+   FOOTBALL_DATA_KEY, HIGHLIGHTLY_API_KEY and ANTHROPIC_API_KEY: optional, see the sections further down. Leave empty if you don't use them.
 4. Click Apply and wait until the service says Live. Copy its address (like https://golazo-daily.onrender.com).
    You don't need to set WEBAPP_URL: on Render the game knows its own address.
 5. Open the service > Settings > Edge Caching and turn it on ("All file types" is safe: the game marks player data as never-cache).
@@ -178,18 +178,29 @@ send it to any chat with a "Play Golazo Daily" button under it, post it to their
 
 ## Golazo Fantasy (European nights)
 The **Fantasy** tab (between Club and Leagues) is a fantasy game that follows the real Champions League: players pick
-11 real players, and the players score points from their real matches. Rules follow the usual Champions League fantasy
-rules with an 11-player squad: budget 80.0 (84.0 from the knockouts), at most 3 players per club (more in later rounds),
-2 free transfers per matchday (unlimited before the knockout play-offs and the round of 16), captain scores double,
-Wildcard and Limitless chips once each. Private leagues work with invite links (`t.me/<bot>?start=fl_CODE`).
+a squad of 15 real players (2 keepers, 5 defenders, 5 midfielders, 3 forwards), choose 11 starters and a bench of 4, and
+score points from the real matches. Rules follow the usual Champions League fantasy rules: budget 100.0 (105.0 from the
+knockouts), at most 3 players per club (more in later rounds), 2 free transfers per matchday (unlimited before the
+knockout play-offs and the round of 16), −4 for each extra transfer, captain scores double (vice-captain if the captain
+doesn't play), automatic subs from the bench, Wildcard and Limitless chips once each. Private leagues work with invite
+links (`t.me/<bot>?start=fl_CODE`).
 
-- **Data:** it uses the same `FOOTBALL_DATA_KEY`. The free football-data.org plan gives fixtures and results only.
-  Squads, line-ups, goals and cards need the **Deep Data** option (about €29 a month). Until squads come in, the tab
-  shows "Opening soon" and nothing is locked or scored. The free plan is also only for non-commercial use, and the
-  game sells gems, so a paid plan is the right one before launch.
-- **Admin:** send `/fantasy` to the bot to see its status (clubs, players, next deadline, errors).
-  `/fantasy sync` fetches everything now. `/fantasy reprice` recalculates prices (only before the first deadline).
+- **Data: Highlightly (free plan).** Add `HIGHLIGHTLY_API_KEY` (in .env on your laptop, and in Environment on Render).
+  The free plan allows 100 requests a day; the game uses at most 90 (`HIGHLIGHTLY_DAILY`) and spaces them out.
+  - First start: it reads every finished matchday of this season to collect the players and their form, one request per
+    match. That takes about **2 days** of requests; until then the tab shows "Opening soon".
+  - Match days: it checks the scores every 30 minutes while games are on, then reads each game's player data about
+    2 hours after the last game (box score + goal events, 2 requests a game) and once more 6 hours later for corrections.
+    If the player data isn't out yet, the round waits and tries again later instead of giving everyone 0.
+  - Highlightly's terms don't allow betting or gambling use, and they don't endorse fantasy games with money prizes.
+    A free game with no money prizes is fine to run; ask them by email before adding paid entry or cash prizes.
+- **Other source:** football-data.org (`FOOTBALL_DATA_KEY`) also works, but its free plan has no squads or line-ups,
+  so it's only used when there's no Highlightly key (the Deep Data option, about €29 a month, would be needed).
+  `FANTASY_SOURCE` (`hl` or `fd`) chooses one when both keys are set.
+- **Admin:** send `/fantasy` to the bot to see its status (data source, clubs, players, keepers, next deadline,
+  requests used today, errors). `/fantasy sync` fetches now. `/fantasy reprice` recalculates prices (only before the
+  first deadline).
 - **Bot messages:** a reminder 3 hours before each deadline, and everyone's points and rank after each round.
-- **Optional settings:** `FANTASY_BUDGET` (80), `FANTASY_COMP` (CL), `FANTASY_API_GAP_MS` (6500 = 10 calls a minute;
-  use 2200 on a paid plan with 30 calls a minute).
+- **Optional settings:** `FANTASY_BUDGET` (100), `HIGHLIGHTLY_DAILY` (90), `HIGHLIGHTLY_LEAGUE`
+  (UEFA Champions League), `FANTASY_SEASON` (the year the season started, worked out by itself).
 - New files: `fantasy.js` (the game) and `fantasy-fake.js` (a pretend season used only for testing on a laptop).
