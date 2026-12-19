@@ -2065,7 +2065,7 @@ app.post('/api/pred/pick', (req, res) => {
 const CLUBS = JSON.parse(fs.readFileSync(path.join(__dirname, 'clubs.json'), 'utf8'));
 const CLUB_NAMES = { RMA: 'Real Madrid', BAR: 'Barcelona', ATM: 'Atlético Madrid', MUN: 'Man United', LIV: 'Liverpool', ARS: 'Arsenal', CHE: 'Chelsea', MCI: 'Man City', TOT: 'Tottenham', JUV: 'Juventus', MIL: 'AC Milan', INT: 'Inter', BAY: 'Bayern', BVB: 'Dortmund', PSG: 'PSG' };
 const GRID_NATS = ['ENG', 'ESP', 'FRA', 'BRA', 'GER', 'ITA', 'NED', 'ARG', 'POR'];
-const GRID_GUESSES = 9, GRID_COINS = 15, GRID_BONUS = 50;
+const GRID_GUESSES = 15, GRID_HINTS = 3, GRID_COINS = 15, GRID_BONUS = 50;   // 9 squares, 15 guesses (6 spare) and 3 free hints a day
 const gridFits = (p, c) => (c.t === 'club' ? (CLUBS[p.id] || '').split(' ').includes(c.v) : p.nat === c.v);
 const gridAnswers = (r, c) => PLAYERS.filter(p => gridFits(p, r) && gridFits(p, c));
 function gridOf(d) {
@@ -2086,35 +2086,56 @@ function gridOf(d) {
 const gridDay = d => { db.grid ||= {}; for (const k of Object.keys(db.grid)) if (k < ymd(new Date(Date.now() - 3 * 864e5))) delete db.grid[k]; return (db.grid[d] ||= { users: {}, picks: Array.from({ length: 9 }, () => ({})) }); };
 const gridHome = uid => { const m = db.grid?.[today()]?.users[uid]; return { done: !!m?.done, got: m ? m.cells.filter(Boolean).length : 0 }; };
 function gridView(uid, withNames) {
-  const d = today(), g = gridOf(d), day = gridDay(d), me = day.users[uid] || { left: GRID_GUESSES, cells: Array(9).fill(null), earned: 0 };
+  const d = today(), g = gridOf(d), day = gridDay(d), me = gridMe(day.users[uid] || { left: GRID_GUESSES, cells: Array(9).fill(null), earned: 0, v2: 1 });
   const cat = c => ({ t: c.t, v: c.v, name: c.t === 'club' ? CLUB_NAMES[c.v] : c.v });
   const cells = me.cells.map((pid, i) => {
     const tot = Object.values(day.picks[i]).reduce((a, n) => a + n, 0), r = g.rows[Math.floor(i / 3)], c = g.cols[i % 3];
     const out = { n: gridAnswers(r, c).length };
     if (pid) { const p = PLAYERS.find(x => x.id === pid); Object.assign(out, { pid, name: p.name, short: p.short, nat: p.nat, pct: Math.round((day.picks[i][pid] || 0) / Math.max(1, tot) * 100) }); }
     else if (me.done) out.examples = gridAnswers(r, c).sort((a, b) => b.cap - a.cap).slice(0, 2).map(p => p.short || p.name);
+    else if (me.hints?.[i]) { const p = PLAYERS.find(x => x.id === me.hints[i]); if (p) out.hint = gridHint(p); }
     return out;
   });
-  const v = { no: dayNo(d) - WORDLE_START + 1, rows: g.rows.map(cat), cols: g.cols.map(cat), cells, left: me.left, done: !!me.done, earned: me.earned || 0, coins: GRID_COINS, bonus: GRID_BONUS };
-  if (withNames) v.names = PLAYERS.map(p => [p.id, p.name, p.nat]);
+  const v = { no: dayNo(d) - WORDLE_START + 1, rows: g.rows.map(cat), cols: g.cols.map(cat), cells, left: me.left, total: GRID_GUESSES, hints: GRID_HINTS - Object.keys(me.hints || {}).length, done: !!me.done, earned: me.earned || 0, coins: GRID_COINS, bonus: GRID_BONUS };
+  if (withNames) v.names = PLAYERS.map(p => [p.id, p.name, p.nat, p.short || '']);
   return v;
 }
+// A grid started on the old 9-guess rule gets the extra guesses too.
+function gridMe(me) { if (!me.v2 && me.left != null) { if (!me.done) me.left += GRID_GUESSES - 9; me.v2 = 1; } return me; }
+// a hint names no one: the initials, the country and the position of one famous answer for that square
+const gridHint = p => ({ ini: p.name.split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase()).join('. ') + '.', nat: p.nat, pos: p.pos });
 app.post('/api/grid', (req, res) => { const u = auth(req, res); if (!u) return; res.json(gridView(u.id, !!req.body.names)); });
 app.post('/api/grid/guess', (req, res) => {
   const u = auth(req, res); if (!u) return;
   const d = today(), g = gridOf(d), day = gridDay(d), i = parseInt(req.body.cell), p = PLAYERS.find(x => x.id === req.body.pid);
-  const me = (day.users[u.id] ||= { left: GRID_GUESSES, cells: Array(9).fill(null), earned: 0 });
+  const me = gridMe(day.users[u.id] ||= { left: GRID_GUESSES, cells: Array(9).fill(null), earned: 0, v2: 1 });
   if (me.done || me.left <= 0) return res.status(409).json({ error: 'done' });
   if (!(i >= 0 && i < 9) || me.cells[i] || !p) return res.status(400).json({ error: 'cell' });
   if (me.cells.includes(p.id)) return res.status(400).json({ error: 'used' });
   me.left--;
-  const ok = gridFits(p, g.rows[Math.floor(i / 3)]) && gridFits(p, g.cols[i % 3]);
+  const fitR = gridFits(p, g.rows[Math.floor(i / 3)]), fitC = gridFits(p, g.cols[i % 3]), ok = fitR && fitC;
   let coins = 0;
   if (ok) { me.cells[i] = p.id; day.picks[i][p.id] = (day.picks[i][p.id] || 0) + 1; coins = GRID_COINS; track(u.id, 'grid_right'); }
   if (me.cells.every(Boolean)) { me.done = true; coins += GRID_BONUS; }
   else if (me.left <= 0) me.done = true;
   me.earned += coins; wallet(u.id).coins += coins; save();
-  res.json({ ok, got: coins, ...gridView(u.id), wallet: wallet(u.id).coins });
+  res.json({ ok, got: coins, miss: ok ? null : { row: !fitR, col: !fitC }, ...gridView(u.id), wallet: wallet(u.id).coins });
+});
+app.post('/api/grid/hint', (req, res) => {
+  const u = auth(req, res); if (!u) return;
+  const d = today(), g = gridOf(d), day = gridDay(d), i = parseInt(req.body.cell);
+  const me = gridMe(day.users[u.id] ||= { left: GRID_GUESSES, cells: Array(9).fill(null), earned: 0, v2: 1 });
+  if (me.done) return res.status(409).json({ error: 'done' });
+  if (!(i >= 0 && i < 9) || me.cells[i]) return res.status(400).json({ error: 'cell' });
+  me.hints ||= {};
+  if (!me.hints[i]) {
+    if (Object.keys(me.hints).length >= GRID_HINTS) return res.status(409).json({ error: 'nohints' });
+    const taken = new Set([...me.cells.filter(Boolean), ...Object.values(me.hints)]);
+    const pool = gridAnswers(g.rows[Math.floor(i / 3)], g.cols[i % 3]).sort((a, b) => b.cap - a.cap);
+    const p = pool.find(x => !taken.has(x.id)) || pool[0]; if (!p) return res.status(400).json({ error: 'cell' });
+    me.hints[i] = p.id; save();
+  }
+  res.json(gridView(u.id));
 });
 
 // ---------- Career path: guess the player from his clubs ----------
@@ -2654,6 +2675,7 @@ function sendGolo(uid, id, extra = {}) {   // a sticker from the pack, if the ad
   const fid = db.stickers.ids?.[id]; if (!fid || !db.profile[uid]?.chat) return Promise.resolve();
   return bot.api.sendSticker(uid, fid, extra).catch(() => {});
 }
+const STICKER_ART = 2;   // 2 = the 3D Golo pictures; when this goes up, /stickers swaps the pictures in the existing pack
 bot.command('stickers', async ctx => {
   if (!isAdminId(ctx.from.id)) return ctx.reply('This command is only for the admin.');
   const name = packName(), owner = ctx.from.id;
@@ -2666,10 +2688,15 @@ bot.command('stickers', async ctx => {
       set = await bot.api.getStickerSet(name);
     } else {
       const have = set.stickers.length;
+      // new sticker pictures (STICKER_ART went up), or "/stickers refresh": swap every sticker in the pack for the new picture
+      if ((db.stickers?.art || 1) < STICKER_ART || /refresh/i.test(String(ctx.match || ''))) {
+        await ctx.reply('Updating the stickers in your pack to the new pictures… (about 20 seconds)');
+        for (const [i, s] of STICKERS.slice(0, have).entries()) await bot.api.replaceStickerInSet(owner, name, set.stickers[i].file_id, inputs([s])[0]);
+      }
       for (const s of STICKERS.slice(have)) await bot.api.addStickerToSet(owner, name, inputs([s])[0]);
-      if (STICKERS.length > have) set = await bot.api.getStickerSet(name);
+      set = await bot.api.getStickerSet(name);
     }
-    db.stickers = { name, ids: Object.fromEntries(STICKERS.map(([id], i) => [id, set.stickers[i]?.file_id]).filter(([, f]) => f)) };
+    db.stickers = { name, art: STICKER_ART, ids: Object.fromEntries(STICKERS.map(([id], i) => [id, set.stickers[i]?.file_id]).filter(([, f]) => f)) };
     save();
     await ctx.reply(`✅ The sticker pack is ready: https://t.me/addstickers/${name}\nPlayers get Golo stickers when they win a duel or the cup, and can send them to friends in the game.`);
     await sendGolo(owner, 'golazo');

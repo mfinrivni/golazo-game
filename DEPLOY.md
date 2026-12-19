@@ -163,6 +163,7 @@ All stadium sounds (crowd, chants, whistle, kick, net, post) and the tap sounds 
 ## Golo sticker pack (one time)
 
 The game has its own Telegram sticker pack with Golo, the mascot. Once your bot is running (on your computer or on Render), send `/stickers` to your bot from your admin account. The bot creates the pack on your Telegram account and replies with the link to add it. After that, players get a Golo sticker when they win a duel or the cup, and friends can send each other stickers from the game. If the pack already exists, `/stickers` only adds what's missing.
+When the sticker pictures change (like the switch to the 3D Golo), send `/stickers` once more: it swaps the pictures in your existing pack, so everyone who added it gets the new ones.
 
 ## Result pictures (sharing)
 

@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { buildStadium } from './stadium3d.js';
+import { buildGolo } from './golo3d.js';
 
 const GOAL_W = 7.32, GOAL_H = 2.44, SPOT_Z = 11, BALL_R = 0.11;
 let ASSETS = null;   // loaded once, reused for every game
@@ -92,6 +93,26 @@ export async function start(host, opts) {
   const stad = buildStadium(scene, { level: 8, team: opts.stadiumColor || color, goals: ['S'], cheapFar: true, pixelRatio: renderer.getPixelRatio(), screenText: title.toUpperCase(), screenSmall: '' });
   const net = buildGoal(scene);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 16), new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.45 })); ball.castShadow = true; scene.add(ball);
+  // a soft white trail behind the flying ball, so the shot is easy to follow on a small screen
+  const TN = 18, trailPts = [], trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TN * 2 * 3), 3));
+  trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TN * 2 * 4), 4));
+  const idx = []; for (let i = 0; i < TN - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } trailGeo.setIndex(idx);
+  const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  trail.frustumCulled = false; trail.visible = false; scene.add(trail);
+  function stepTrail(on) {
+    if (on) { trailPts.unshift(ball.position.clone()); if (trailPts.length > TN) trailPts.pop(); } else if (trailPts.length) trailPts.pop();
+    trail.visible = trailPts.length > 1; if (!trail.visible) return;
+    const pos = trailGeo.attributes.position, col = trailGeo.attributes.color, view = V(0, 0, 0);
+    for (let i = 0; i < TN; i++) {
+      const pnt = trailPts[Math.min(i, trailPts.length - 1)], nxt = trailPts[Math.min(i + 1, trailPts.length - 1)];
+      const dir = pnt.clone().sub(nxt); if (dir.lengthSq() < 1e-8) dir.set(0, 0, 1);
+      view.copy(camera.position).sub(pnt); const side = dir.cross(view).normalize(), w = BALL_R * 0.9 * (1 - i / TN), a = i < trailPts.length ? 0.5 * (1 - i / TN) : 0;
+      pos.setXYZ(i * 2, pnt.x + side.x * w, pnt.y + side.y * w, pnt.z + side.z * w); pos.setXYZ(i * 2 + 1, pnt.x - side.x * w, pnt.y - side.y * w, pnt.z - side.z * w);
+      col.setXYZW(i * 2, 1, 1, 1, a); col.setXYZW(i * 2 + 1, 1, 1, 1, a);
+    }
+    pos.needsUpdate = true; col.needsUpdate = true;
+  }
 
   const A = await loadAssets(onProgress);
   // fresh copies every game: the loaded players are shared, and a used one would still stand where the last game left him
@@ -99,6 +120,12 @@ export async function start(host, opts) {
   const S = prepChar(A.shooter, n => (/Shirt/.test(n) ? new THREE.Color(color) : /Shorts/.test(n) ? new THREE.Color(opts.shorts || 0xf2f2f2) : null), fresh(A.shooter));
   const K = prepChar(A.keeper, n => (/Hoodie/.test(n) ? new THREE.Color(opts.keeperColor || 0xff7a00) : /Pants/.test(n) ? new THREE.Color(0x1b1b1b) : null), fresh(A.keeper));
   scene.add(S.root, K.root);
+  // Golo, the mascot, stands on the crossbar and reacts to every shot (one model per pose, only one shown)
+  const GL = { root: new THREE.Group(), poses: {}, cur: '', t0: 0, back: 0, dodge: 0 };
+  GL.root.position.set(2.45, GOAL_H + 0.12, 0.02); GL.root.scale.setScalar(0.44); GL.root.rotation.y = -0.15; scene.add(GL.root);
+  for (const p of ['wave', 'golazo', 'sad', 'nooo']) { const g = buildGolo(THREE, { pose: p, lite: true, noShadow: true }); g.visible = false; GL.root.add(g); GL.poses[p] = g; }
+  const goloPose = p => { for (const [k, g] of Object.entries(GL.poses)) g.visible = k === p; GL.cur = p; GL.t0 = clock.elapsedTime; };
+  GL.poses.wave.visible = true; GL.cur = 'wave';   // (the game clock starts further down)
   const setKit = (ch, shirt, shorts) => { for (const [n, m] of Object.entries(ch.mats)) { if (/Shirt|Hoodie/.test(n) && shirt != null) m.color.set(shirt); if (/Shorts/.test(n) && shorts != null) m.color.set(shorts); } };
   S.root.rotation.y = Math.PI;   // faces the goal while we measure the animations
   // Line the kick up: find the moment the kicking foot moves fastest near the grass, and put the ball exactly there
@@ -149,7 +176,32 @@ export async function start(host, opts) {
     const r = seeded(9173 + i * 31 + (opts.seed || 0)), dist = 19 + r() * 6, ang = (r() * 2 - 1) * 0.42;
     return V(Math.sin(ang) * dist, BALL_R, Math.cos(ang) * dist);
   }
-  const camLook = V(0, 1, 0); let camTo = null, camShake = 0;
+  const camLook = V(0, 1, 0); let camTo = null, camShake = 0, camMv = null;
+  // A camera move: eases from where the camera is to a target that may move (toFn is asked every frame), rising by arc
+  // metres half-way so it goes over players and the wall instead of through them, then keeps following the target.
+  const ease = k => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+  function camMove(toFn, dur, arc = 0, around = null) {   // around: a function giving the point to circle round (the taker's hips): the camera orbits it and never loses him
+    camTo = null; const c0 = around?.();
+    camMv = { fp: camera.position.clone(), fl: camLook.clone(), toFn, t0: clock.elapsedTime, dur, arc, around, o0: c0 && camera.position.clone().sub(c0) };
+  }
+  function stepCam(dt) {
+    if (!camMv) return;
+    const m = camMv, k = Math.min(1, (clock.elapsedTime - m.t0) / m.dur), e = ease(k), to = m.toFn();
+    if (k < 1 && m.around) {
+      const c = m.around(), o1 = to.pos.clone().sub(c), r0 = Math.hypot(m.o0.x, m.o0.z), r1 = Math.hypot(o1.x, o1.z), a0 = Math.atan2(m.o0.x, m.o0.z);
+      let da = Math.atan2(o1.x, o1.z) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));   // the short way round
+      const a = a0 + da * e, r = r0 + (r1 - r0) * e;
+      camera.position.set(c.x + Math.sin(a) * r, m.fp.y + (to.pos.y - m.fp.y) * e + Math.sin(Math.PI * e) * m.arc, c.z + Math.cos(a) * r);
+      camLook.lerpVectors(m.fl, to.look, ease(Math.min(1, k * 2.2)));   // the eyes get there first: he is in the middle of the picture all the way round
+    } else if (k < 1) { camera.position.lerpVectors(m.fp, to.pos, e); camera.position.y += Math.sin(Math.PI * e) * m.arc; camLook.lerpVectors(m.fl, to.look, e); }
+    else { camera.position.lerp(to.pos, 1 - Math.exp(-dt * 3)); camLook.lerp(to.look, 1 - Math.exp(-dt * 5)); }
+  }
+  const hipsNow = () => { S.root.updateMatrixWorld(true); return S.bones.Hips.getWorldPosition(V(0, 0, 0)); };
+  function faceCam(side = -1) {   // in front of the taker, a little to one side, following him as he celebrates or sulks
+    const d = dirOf(G.spot), pp = perpOf(d);
+    return () => { const h = hipsNow(); return { pos: h.clone().addScaledVector(d, 4.3).addScaledVector(pp, 1.5 * side).setY(1.5), look: V(h.x, 1.05, h.z) }; };
+  }
+  const goalCam = T => { const s = Math.sign(T.x) || 1; return () => ({ pos: V(s * 6.4, 1.8, 5.6), look: V(T.x * 0.55, Math.max(0.45, Math.min(1.4, T.y * 0.6)), -1) }); };
   function camFor(kind) {
     if (kind === 'gk') return { pos: V(1.3, 2.7, 19.6), look: V(0, 1.05, 1) };   // raised, from behind the taker: the whole goal is in view on a tall phone
     if (kind === 'fk' || kind === 'auto') { const sp = G.spot, d = dirOf(sp), pp = perpOf(d); return { pos: sp.clone().addScaledVector(d, -7.4).addScaledVector(pp, -0.6).setY(2.7), look: V(0, 1.2, 0).lerp(sp, 0.2) }; }
@@ -165,9 +217,9 @@ export async function start(host, opts) {
     wallAt = placeWall(G.spot, kind === 'fk' || (kind === 'auto' && G.item.wall));
     K.root.position.set(kind === 'fk' ? -Math.sign(G.spot.x) * 0.45 : 0, 0, 0.25); K.dive = null; K.move = null; S.fix = null; K.root.rotation.y = 0; G.moved = false; G.go = null;
     act(S, 'idle', { loop: true }); act(K, 'idle', { loop: true });
-    ball.position.copy(G.spot); ball.rotation.set(0, 0, 0); ball.visible = true; B.fly = null;
+    ball.position.copy(G.spot); ball.rotation.set(0, 0, 0); ball.visible = true; B.fly = null; trailPts.length = 0; trail.visible = false;
     net.geometry.dispose(); net.geometry = netGeometry(null);
-    const c = camFor(kind); camera.position.copy(c.pos); camLook.copy(c.look); camTo = null;
+    const c = camFor(kind); camera.position.copy(c.pos); camLook.copy(c.look); camTo = null; camMv = null; G.slow = null;
     const turn = opts.turnInfo?.(kind, G) || {};
     if (turn.shooter) setKit(S, turn.shooter.shirt, turn.shooter.shorts);
     if (turn.keeper) setKit(K, turn.keeper.shirt, null);
@@ -210,6 +262,10 @@ export async function start(host, opts) {
       if (side < 1.5) { const need = 2.55, y = (1 - k) ** 2 * from.y + k * k * T.y; ctrl.y = Math.max(ctrl.y, (need - y) / (2 * k * (1 - k))); }
     }
     B.fly = { from, ctrl, T, dur, t0: clock.elapsedTime, r, after: null, power };
+    const corner = Math.abs(T.x) > GOAL_W / 2 - 1.1 && T.y > GOAL_H - 0.9;
+    if ((r.result === 'goal' && corner) || r.result === 'post' || (r.result === 'saved' && Math.abs(T.x) > 1.6)) G.slow = { from: clock.elapsedTime + dur - 0.16, to: clock.elapsedTime + dur + 0.22 };
+    // Golo stands on the bar: if the ball is coming at his feet, he jumps over it
+    if (Math.abs(T.x - GL.root.position.x) < 0.9 && T.y > GOAL_H - 0.45) GL.dodge = clock.elapsedTime + dur - 0.25;
     if (r.kx != null) keeperDive(r.kx, r.ky, dur);
     WALL.forEach((w, i) => { if (w.root.visible) w.jump = clock.elapsedTime + i * 0.03; });
   }
@@ -223,7 +279,7 @@ export async function start(host, opts) {
     }
     const v0 = f.T.clone().sub(f.ctrl).multiplyScalar(2 / f.dur), sx = Math.sign(f.T.x) || 1, rnd = Math.random;   // the ball's speed as it arrives
     const P = { p: f.T.clone(), v: v0.clone(), net: false, hold: false };
-    if (r.result === 'goal') { P.net = true; if (G.kind !== 'gk') camTo = { pos: V(f.T.x * 0.35, 1.5, 9.5), look: V(f.T.x * 0.8, Math.max(0.6, f.T.y * 0.7), -0.8) }; else camShake = 0.35; }
+    if (r.result === 'goal') { P.net = true; if (G.kind !== 'gk') camMove(goalCam(f.T), 0.75, 0.3); else camShake = 0.35; }
     else if (r.result === 'saved') {
       if (/catch/.test(K.move || '')) P.hold = true;   // a central save: he holds on to it
       else if (f.T.y > GOAL_H - 0.55) P.v.set(sx * (0.5 + rnd()), 4 + rnd(), -3);   // fingertips over the bar
@@ -236,19 +292,19 @@ export async function start(host, opts) {
     else if (r.result === 'wall' && wallAt) { const n = wallAt.d.clone().negate(); P.v.addScaledVector(n, -2 * P.v.dot(n)).multiplyScalar(0.3).addScaledVector(wallAt.p, (rnd() - 0.5) * 4); P.v.y = 1.5 + rnd() * 2; }
     f.after = { type: r.result, t0: clock.elapsedTime, dur: { goal: 0.45, saved: 0.7, post: 0.75, wall: 0.8 }[r.result] ?? 0.9, P };
     const good = G.kind === 'gk' ? r.result !== 'goal' : G.kind === 'auto' ? G.item?.mine !== false : r.result === 'goal';   // good for the player (a replay: was it your club's goal?)
-    const word = G.kind === 'gk' ? (r.result === 'saved' ? t('saved_you') : r.result === 'goal' ? t('goal_them') : r.result === 'post' ? t('p3_post') : t('p3_miss'))
-      : { goal: t('goal2'), saved: t('saved2'), post: t('p3_post'), miss: t('p3_miss'), wall: t('p3_wall') }[r.result] || r.result;
+    const overBar = r.result === 'miss' && r.by < 0 && r.bx > -0.02 && r.bx < 1.02;
+    const word = G.kind === 'gk' ? (r.result === 'saved' ? t('saved_you') : r.result === 'goal' ? t('goal_them') : r.result === 'post' ? (f.T.y > GOAL_H - 0.05 ? t('p3_bar') : t('p3_post')) : overBar ? t('p3_over') : t('p3_miss'))
+      : { goal: t('goal2'), saved: t('saved2'), post: f.T.y > GOAL_H - 0.05 ? t('p3_bar') : t('p3_post'), miss: overBar ? t('p3_over') : t('p3_miss'), wall: t('p3_wall') }[r.result] || r.result;
     opts.onResult?.(r.result, word, good); opts.onState?.({ kind: G.kind, kicks: G.kicks, goals: G.goals, res: G.res, ready: false });
+    later(0.15, () => { goloPose(good ? 'golazo' : r.result === 'post' ? 'nooo' : 'sad'); GL.back = clock.elapsedTime + 2.6; });
     if (r.result === 'goal') { later(0.22, () => sfx.net?.()); if (good) { sfx.goal?.(); stad.cheer(1); } else { sfx.nogoal?.('goal'); stad.groan(0.7); } haptic(good ? 'success' : 'error'); }
     else { if (r.result === 'saved') sfx.save?.(); else if (r.result === 'post') sfx.post?.(); if (good) { sfx.goal?.(); stad.cheer(0.8); } else { sfx.nogoal?.(r.result); stad.groan(1); } haptic(good ? 'success' : 'error'); }
     stad.setScreen(word.toUpperCase(), opts.scoreText?.(G) ?? `${G.goals} / ${G.kicks}`);
     if (G.kind !== 'gk') {
       later(0.45, () => shooterReacts(r.result === 'goal' ? 'celebrate' : 'frustrated'));
-      later(r.result === 'goal' ? 1.1 : 0.7, () => {   // turn the camera round to the taker's face for the reaction
-        const h = V(0, 0, 0); S.root.updateMatrixWorld(true); S.bones.Hips.getWorldPosition(h);
-        const d = dirOf(G.spot); camTo = { pos: h.clone().addScaledVector(d, 3.4).addScaledVector(perpOf(d), -1.3).setY(1.55), look: V(h.x, 1.15, h.z) };
-      });
-    } else if (G.kind === 'gk' && r.result === 'goal') later(0.45, () => shooterReacts('celebrate'));
+      // then the camera swings round to the taker's face: over his head (or over the wall), never through anyone
+      later(r.result === 'goal' ? 1.25 : 0.7, () => camMove(faceCam(-1), r.result === 'goal' ? 1.2 : 1.35, wallAt ? 2.2 : 0.5, hipsNow));
+    } else if (G.kind === 'gk') later(0.45, () => shooterReacts(r.result === 'goal' ? 'celebrate' : 'frustrated'));
   }
 
   // ---- your shot (penalty, free kick, duel) ----
@@ -352,10 +408,11 @@ export async function start(host, opts) {
       if (G.kind === 'auto') { G.n++; nextItem(); return; }
       if (r?.done) { G.busy = true; onEnd?.(r); } else { G.n++; resetTurn(opts.nextKind ? opts.nextKind(G) : G.kind); }
     };
-    later(G.kind === 'auto' ? 2.6 : r?.result === 'goal' ? 3 : r?.result === 'pending' ? 0.5 : 2.5, go);
+    later(G.kind === 'auto' ? 2.9 : r?.result === 'goal' ? 3.2 : r?.result === 'pending' ? 0.5 : G.kind === 'gk' ? 2.4 : 2.9, go);
   }
   function skip() {   // jump past the celebration to the next kick (or the end)
     const f = B.fly; if (!f?.after || G.moved || G.dead) return false;
+    G.slow = null;
     timers = [];
     if (!f.after.done) { f.after.done = true; afterTurn(); timers = []; }
     G.go?.(); return true;
@@ -374,7 +431,16 @@ export async function start(host, opts) {
         if (P.p.y > roof) { P.p.y = roof; P.v.y = -Math.abs(P.v.y) * 0.2; }
         if (P.p.z > -BALL_R) { P.p.z = -BALL_R; P.v.z = Math.min(0, P.v.z); }
         if (P.hit) { const dr = Math.exp(-2.5 * h); P.v.x *= dr; P.v.z *= dr; }   // the net and the grass in the goal soak it up
-      } else if (P.p.z < -6.8) { P.p.z = -6.8; P.v.z = -P.v.z * 0.3; P.v.x *= 0.5; }   // the boards behind the goal
+      } else {
+        if (P.p.z < -6.8) { P.p.z = -6.8; P.v.z = -P.v.z * 0.3; P.v.x *= 0.5; }   // the boards behind the goal
+        const out = GOAL_W / 2 + BALL_R, roofAt = z => GOAL_H * 0.8 + (z + 2) / 2 * GOAL_H * 0.2 + BALL_R;
+        if (P.p.z < 0 && P.p.z > -2 - BALL_R && Math.abs(P.p.x) < out && P.p.y < roofAt(Math.max(-2, P.p.z))) {   // inside the net from outside: push it back out the way it came
+          const pz = P.p.z - P.v.z * h, px = P.p.x - P.v.x * h;
+          if (pz <= -2 - BALL_R + 1e-3 || P.v.z > 0 && P.p.z < -1.6) { P.p.z = -2 - BALL_R; P.v.z = -Math.abs(P.v.z) * 0.12; P.v.x *= 0.5; }   // the back of the net
+          else if (Math.abs(px) >= out - 1e-3) { P.p.x = Math.sign(px) * out; P.v.x = -P.v.x * 0.15; }   // the side netting
+          else { P.p.y = roofAt(Math.max(-2, P.p.z)); P.v.y = Math.abs(P.v.y) * 0.25; P.v.x *= 0.8; P.v.z *= 0.8; }   // the roof
+        }
+      }
     }
     ball.position.copy(P.p);
     const sp = Math.hypot(P.v.x, P.v.z); ball.rotation.x -= sp * dt / BALL_R * 0.25 * Math.sign(-P.v.z || 1); ball.rotation.z += P.v.x * dt * 0.8;
@@ -397,6 +463,7 @@ export async function start(host, opts) {
     }
     for (const w of WALL) if (w.jump && now >= w.jump) { const k = (now - w.jump) / 0.6; w.root.position.y = k < 1 ? Math.sin(k * Math.PI) * 0.45 : 0; if (k >= 1) w.jump = 0; }
     const f = B.fly;
+    stepTrail(!!f && !f.after);
     if (f && !f.after) {
       const endK = f.r.result === 'pending' ? 0.86 : 1, k = Math.min(endK, (now - f.t0) / f.dur); ball.position.copy(q(f.from, f.ctrl, f.T, k)); ball.rotation.x -= dt * 28; ball.rotation.y += dt * 6;
       if (k >= endK) { if (f.waitFor) settleKeeperShot(); else landShot(); }
@@ -405,6 +472,16 @@ export async function start(host, opts) {
       if (a.P) ballPhysics(a.P, dt);
       if (now - a.t0 >= a.dur && !a.done) { a.done = true; afterTurn(); }
     }
+    {   // Golo: bounces when happy, droops when not, sways while he waits
+      const t = now - GL.t0, b = GL.root.children.length ? GL.poses[GL.cur] : null;
+      if (GL.back && now >= GL.back) { GL.back = 0; goloPose('wave'); }
+      if (b) {
+        const dj = GL.dodge ? now - GL.dodge : -1; if (dj > 0.9) GL.dodge = 0;
+        b.position.y = dj >= 0 && dj < 0.9 ? Math.sin(dj / 0.9 * Math.PI) * 2.4 : GL.cur === 'golazo' ? Math.abs(Math.sin(t * 7.5)) * 1.1 * Math.exp(-t * 0.6) : GL.cur === 'nooo' ? Math.sin(t * 30) * 0.04 * Math.exp(-t * 2) : Math.sin(now * 2.2) * 0.06;
+        b.rotation.z = GL.cur === 'wave' ? Math.sin(now * 1.6) * 0.06 : GL.cur === 'sad' ? -0.08 * Math.min(1, t * 2) : 0;
+      }
+    }
+    stepCam(dt);
     if (camTo) { camera.position.lerp(camTo.pos, 1 - Math.exp(-dt * 2.2)); camLook.lerp(camTo.look, 1 - Math.exp(-dt * 4)); }
     camera.lookAt(camLook);
     if (camShake > 0) { camShake = Math.max(0, camShake - dt); camera.position.x += (Math.random() - 0.5) * camShake * 0.25; camera.position.y += (Math.random() - 0.5) * camShake * 0.18; }
@@ -418,7 +495,8 @@ export async function start(host, opts) {
     if (avg > 26 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - 0.25)); resize(); }
     else if (avg < 14 && pr < Math.min(devicePixelRatio || 1, 2)) { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, pr + 0.25)); resize(); }
   }
-  const loop = now => { if (G.dead) return; const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now; if (ms < 200) tune(ms); clock.elapsedTime += dt; step(dt); renderer.render(scene, camera); raf = requestAnimationFrame(loop); };
+  const timeScale = () => (G.slow && clock.elapsedTime >= G.slow.from && clock.elapsedTime < G.slow.to ? 0.33 : 1);
+  const loop = now => { if (G.dead) return; const ms = now - last, dt = Math.min(0.05, ms / 1000) * timeScale(); last = now; if (ms < 200) tune(ms); clock.elapsedTime += dt; step(dt); renderer.render(scene, camera); raf = requestAnimationFrame(loop); };
   clock.elapsedTime = 0;
   sfx.ambience?.(true);
   if (mode === 'replay') nextItem(); else resetTurn(opts.nextKind ? opts.nextKind(G) : mode === 'gk' ? 'gk' : mode === 'fk' ? 'fk' : 'pen');
@@ -426,6 +504,6 @@ export async function start(host, opts) {
   return {
     stop() { G.dead = true; cancelAnimationFrame(raf); ro.disconnect(); stad.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); sfx.ambience?.(false); WALL.forEach(w => w.root.removeFromParent()); },
     shoot, dive, skip,
-    debug: { scene, camera, renderer, S, K, ball, reach, kickT, G, B, stad, WALL, kick(r, power = 0.75, curl = 0) { if (G.busy) return; G.busy = true; S.root.position.copy(S.base); act(S, 'kick', { fade: 0.05 }); later(kickT, () => fly(r, power, curl)); G.kicks++; G.res.push(r.result === 'goal'); G.pending = { ...r, kicks: G.kicks }; }, frame(dt = 1 / 30, n = 1) { cancelAnimationFrame(raf); for (let i = 0; i < n; i++) { clock.elapsedTime += dt; step(dt); } renderer.render(scene, camera); }, resume() { last = performance.now(); raf = requestAnimationFrame(loop); } },
+    debug: { scene, camera, renderer, S, K, ball, reach, kickT, G, B, stad, WALL, kick(r, power = 0.75, curl = 0) { if (G.busy) return; G.busy = true; S.root.position.copy(S.base); act(S, 'kick', { fade: 0.05 }); later(kickT, () => fly(r, power, curl)); G.kicks++; G.res.push(r.result === 'goal'); G.pending = { ...r, kicks: G.kicks }; }, frame(dt = 1 / 30, n = 1) { cancelAnimationFrame(raf); for (let i = 0; i < n; i++) { const d = dt * timeScale(); clock.elapsedTime += d; step(d); } renderer.render(scene, camera); }, resume() { last = performance.now(); raf = requestAnimationFrame(loop); } },
   };
 }

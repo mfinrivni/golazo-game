@@ -29,7 +29,7 @@ if (!isMainThread) {
 // ---------- main thread ----------
 const W = 1080, H = 1350, SH = 1920, OFF = 330, FOOT = 1160;
 const C = { pitch: '#1d5c36', stripe: '#22683d', chalk: '#f4f7f2', gold: '#ffd23f', ink: '#10261a', dim: '#cfe2d6', ok: '#3ddc84', amber: '#f0a830', red: '#ff6b5f', night: '#06170d' };
-const VERSION = 4;   // change this when the design changes, so old pictures are drawn again
+const VERSION = 5;   // change this when the design changes, so old pictures are drawn again
 
 const L = {
   en: { daily: 'Daily match', wordle: 'Footballer Wordle', grid: 'Football Grid', pen: 'Penalties', fk: 'Free kicks', pen3d: 'Penalty 3D', fk3d: 'Free kick 3D', gk: 'Goalkeeper', gk3d: 'Goalkeeper 3D', keepy: 'Keepie-uppie', battle: 'Club battle', ranked: 'Ranked battle', draft: 'Draft cup', cup: 'Golazo Cup', duel: 'Penalty duel',
@@ -48,11 +48,16 @@ function unit(forms, n) {
 }
 
 // ---------- the art from the game itself: faces, Golo ----------
-let A = null;
+let A = null; const GOLO = {};   // GOLO: the 3D Golo pictures (art3d/<pose>.png, rendered from public/golo3d.js)
 function loadArt() {
   const ctx = { window: {} }; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', 'art.js'), 'utf8'), ctx); A = ctx.window.GolazoArt;
+  const dir = path.join(__dirname, 'art3d');
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) if (f.endsWith('.png')) GOLO[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f)).toString('base64');
 }
+const goloArt = (pose, x, y, w) => (GOLO[pose] || GOLO.wave
+  ? `<image href="data:image/png;base64,${GOLO[pose] || GOLO.wave}" x="${x}" y="${y}" width="${w}" height="${w}"/>`
+  : `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 200 200">${A.mascotArt(pose)}</svg>`);
 
 // ---------- text: measured from the font files, so long names shrink to fit instead of running off the card ----------
 const MET = {}, CYR = /[\u0400-\u04FF]/;
@@ -292,8 +297,7 @@ function svgCard(I, story) {
 ${text(S.cta, 60, fy + 92, { size: 70, fill: C.ink, max: 610 })}
 ${text('@' + (I.bot || 'GolazoDailyBot'), 62, fy + 146, { size: 40, f: 'Barlow', w: 600, fill: C.ink, op: 0.78, max: 610 })}
 ${story ? text(S.free, 62, fy + 214, { size: 38, f: 'Barlow', w: 600, fill: C.ink, op: 0.62, max: 900 }) : ''}
-<ellipse cx="892" cy="${fy + 4}" rx="96" ry="13" fill="#000" opacity=".18"/>
-<svg x="727" y="${fy - 312}" width="330" height="330" viewBox="0 0 200 200">${A.mascotArt(hero.pose)}</svg>
+${goloArt(hero.pose, 724, fy - 326, 345)}
 </svg>`;
 }
 
