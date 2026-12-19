@@ -4579,7 +4579,7 @@ $('albumtile').onclick = () => openAlbum();
 const art3d = name => `<img class="t3d t3-${name}" src="/art/${name}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
 ['bat', 'pen3dtile', 'fk3dtile', 'gk3dtile', 'dueltile'].forEach(id => $(id).classList.add('has3d'));
 // coins and gems stay in sight: a slim bar slides in at the top once the page's own header scrolls away
-const CBAR_TOP = ['album', 'duels', 'profile', 'design', 'stad', 'cstats', 'sbc', 'draft', 'achv', 'cupsec', 'bmenu', 'packsel'];   // pages with nothing at the top right: shown at once
+const CBAR_TOP = ['album', 'duels', 'profile', 'design', 'cstats', 'sbc', 'draft', 'achv', 'cupsec', 'bmenu', 'packsel'];   // pages with nothing at the top right: shown at once (the stadium has its own coins, so the bar waits until they scroll away)
 function syncCbar() {
   if (!H) return;
   const on = !$('tabs').classList.contains('hidden') && (CBAR_TOP.includes(CUR) || scrollY > 110);
