@@ -209,8 +209,17 @@ export async function start(host, opts) {
   }
   const B = { fly: null };
   let wallAt = null;
+  const mark = new THREE.Group(); mark.visible = false; mark.renderOrder = 5; scene.add(mark);
+  { const m = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
+    mark.add(new THREE.Mesh(new THREE.RingGeometry(0.2, 0.27, 40), m), new THREE.Mesh(new THREE.CircleGeometry(0.06, 20), m)); mark.mat = m; }
+  function showMark(x, y) { mark.position.set(goalX(x), Math.max(0.3, goalY(y)), 0.12); mark.visible = true; mark.t0 = clock.elapsedTime; mark.out = 0; mark.mat.opacity = 0.95; }
+  function stepMark(now) {
+    if (!mark.visible) return;
+    const s = now - mark.t0; mark.scale.setScalar(s < 0.18 ? 0.5 + s / 0.18 * 0.7 : 1.2 - Math.min(0.2, (s - 0.18) * 2) + Math.sin(s * 7) * 0.05);
+    if (mark.out) { const k = (now - mark.out) / 0.35; mark.mat.opacity = 0.95 * Math.max(0, 1 - k); if (k >= 1) mark.visible = false; }
+  }
   function resetTurn(kind) {
-    G.kind = kind; G.shot = null; G.dived = false; G.diveRes = null; G.kickAt = 0; G.pending = null;
+    G.kind = kind; G.shot = null; G.dived = false; G.diveRes = null; G.kickAt = 0; G.pending = null; G.plan = null; G.noSave = false; mark.visible = false;
     S.mixer.stopAllAction(); K.mixer.stopAllAction(); S.cur = K.cur = null;
     G.spot = kind === 'fk' ? fkSpot(G.n) : kind === 'auto' ? V(Math.sin(G.item.ang || 0) * (G.item.dist || SPOT_Z), BALL_R, Math.cos(G.item.ang || 0) * (G.item.dist || SPOT_Z)) : V(0, BALL_R, SPOT_Z);
     placeShooter(G.spot); S.root.position.copy(S.idleAt);
@@ -326,29 +335,39 @@ export async function start(host, opts) {
     const s = await shotFn(); if (G.dead) return;
     if (s.error) { opts.onError?.(s.error); return; }
     G.shot = s; opts.onTaker?.(s.taker, s.n);
-    if (s.decided) G.dived = true;   // it is going wide or onto the post: nothing to save
+    if (s.decided) G.noSave = true;   // it is going wide or onto the post: nothing to save (he may still dive, for show)
     later(1.4, () => {
       S.root.position.copy(S.base); act(S, 'kick', { fade: 0.05 }); sfx.runup?.();
-      opts.onState?.({ kind: 'gk', kicks: G.kicks, goals: G.goals, res: G.res, ready: true, diving: true });
+      opts.onState?.({ kind: 'gk', kicks: G.kicks, goals: G.goals, res: G.res, ready: true, diving: true, planned: !!G.plan });
       later(kickT, () => {
         sfx.kick?.(0.8); stad.flash(0.4); G.kickAt = clock.elapsedTime;
         const r = { result: s.decided ? s.result : null, bx: s.x, by: s.y, kx: null };
         fly(r, 0.8, (Math.random() - 0.5) * 0.4, s.ms / 1000);
         if (!s.decided) B.fly.waitFor = true;
         else { G.kicks = s.n ?? G.kicks + 1; G.res.push(true); G.pending = { ...s }; }
+        if (G.plan && !G.dived) { const pl = G.plan; G.plan = null; later(0.06, () => { if (G.shot === s && !G.dived) commitDive(pl.x, pl.y, 0); }); }   // you chose before the kick: he goes now that it is struck
       });
     });
   }
-  async function dive(x, y) {
-    if (G.kind !== 'gk' || G.dived || !G.shot) return; G.dived = true;
-    const rt = G.kickAt ? Math.round((clock.elapsedTime - G.kickAt) * 1000) : 0;
-    const left = G.kickAt && B.fly ? Math.max(0.12, B.fly.dur - (clock.elapsedTime - B.fly.t0)) : 0.55;
-    keeperDive(THREE.MathUtils.clamp(x, 0, 1), THREE.MathUtils.clamp(y, 0, 1), left); haptic('medium');
-    G.diveRes = await diveFn(THREE.MathUtils.clamp(x, 0, 1), THREE.MathUtils.clamp(y, 0, 1), rt);
+  // A keeper never goes before the ball is struck. Tap early and he only learns where to go: a ring marks it, you may
+  // tap again to change it, and he dives the moment the taker hits the ball. Tap after the kick and he dives at once.
+  function dive(x, y) {
+    if (G.kind !== 'gk' || G.dived || !G.shot) return;
+    x = THREE.MathUtils.clamp(x, 0, 1); y = THREE.MathUtils.clamp(y, 0, 1);
+    if (!G.kickAt) { G.plan = { x, y }; showMark(x, y); haptic('light'); opts.onPlan?.(); return; }
+    commitDive(x, y, Math.round((clock.elapsedTime - G.kickAt) * 1000));
+  }
+  async function commitDive(x, y, rt) {
+    G.dived = true; const shot = G.shot;
+    if (mark.visible) mark.out = clock.elapsedTime + 0.15;
+    const left = B.fly && !B.fly.after ? Math.max(0.12, B.fly.dur - (clock.elapsedTime - B.fly.t0)) : 0.4;
+    keeperDive(x, y, left); haptic('medium');
+    if (G.noSave) return;   // going wide or onto the post: the server already knows
+    const r = await diveFn(x, y, rt); if (G.shot === shot) G.diveRes = r;
   }
   function settleKeeperShot() {   // the ball has arrived: what did the server say about your dive?
     const f = B.fly;
-    if (!G.dived) { G.dived = true; diveFn(0.5, 0.5, 9999).then(r => { G.diveRes = r; }); }
+    if (!G.dived) { G.dived = true; const shot = G.shot; diveFn(0.5, 0.5, 9999).then(r => { if (G.shot === shot) G.diveRes = r; }); }
     if (!G.diveRes) return false;   // wait for the answer, the ball waits on the line
     const d = G.diveRes;
     if (d.error) { opts.onError?.(d.error); return true; }
@@ -379,7 +398,7 @@ export async function start(host, opts) {
   let sw = null;
   canvas.addEventListener('pointerdown', e => {
     if (B.fly?.after && !G.moved && clock.elapsedTime - B.fly.after.t0 > 0.4) { skip(); return; }   // a tap during the celebration skips it
-    if (G.kind === 'gk') { if (G.shot && !G.dived) { const g = toGoal(e.clientX, e.clientY); if (g) { opts.onTrail?.(null); dive(g.x, g.y); } } return; }
+    if (G.kind === 'gk') { if (G.shot && !G.dived && !B.fly?.after) { const g = toGoal(e.clientX, e.clientY); if (g) { opts.onTrail?.(null); dive(g.x, g.y); } } return; }
     if (G.busy) return; const rc = canvas.getBoundingClientRect(); sw = { x0: e.clientX, y0: e.clientY, t0: performance.now(), pts: [[e.clientX - rc.left, e.clientY - rc.top]] }; canvas.setPointerCapture?.(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => { if (!sw) return; const rc = canvas.getBoundingClientRect(); sw.pts.push([e.clientX - rc.left, e.clientY - rc.top]); opts.onTrail?.(sw.pts); });
@@ -463,7 +482,7 @@ export async function start(host, opts) {
     }
     for (const w of WALL) if (w.jump && now >= w.jump) { const k = (now - w.jump) / 0.6; w.root.position.y = k < 1 ? Math.sin(k * Math.PI) * 0.45 : 0; if (k >= 1) w.jump = 0; }
     const f = B.fly;
-    stepTrail(!!f && !f.after);
+    stepTrail(!!f && !f.after); stepMark(now);
     if (f && !f.after) {
       const endK = f.r.result === 'pending' ? 0.86 : 1, k = Math.min(endK, (now - f.t0) / f.dur); ball.position.copy(q(f.from, f.ctrl, f.T, k)); ball.rotation.x -= dt * 28; ball.rotation.y += dt * 6;
       if (k >= endK) { if (f.waitFor) settleKeeperShot(); else landShot(); }
