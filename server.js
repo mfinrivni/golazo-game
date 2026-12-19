@@ -2473,6 +2473,11 @@ bot.command('start', ctx => {
     if (r.error === 'already') return ctx.reply('You are already in a clan. Leave it first (Leagues → Clans), then open the invite again.', { reply_markup: new InlineKeyboard().webApp('▶ Open the game', `${WEBAPP_URL}?clan=${m.slice(5)}`) });
     return ctx.reply(r.error === 'full' ? 'That clan is full.' : 'That clan link is not valid any more.', { reply_markup: new InlineKeyboard().webApp('▶ Play today', WEBAPP_URL) });
   }
+  if (m.startsWith('fl_')) {   // a Golazo Fantasy league invite
+    const r = FAN.joinLeague(uid, m.slice(3)), L = FAN.TXT[p.lang] || FAN.TXT.en;
+    if (r.L) return ctx.reply(L.join.replace('{n}', r.L.name), { reply_markup: new InlineKeyboard().webApp(L.btn, `${WEBAPP_URL}?fl=${r.L.code}`) });
+    return ctx.reply(L.bad, { reply_markup: new InlineKeyboard().webApp(L.btn, `${WEBAPP_URL}?fantasy=1`) });
+  }
   if (m.startsWith('league_')) {
     const r = joinLeague(uid, m.slice(7));
     if (r.lg) return ctx.reply(`🏆 You're in the league "${r.lg.name}". Your daily match scores count for it every week.`, { reply_markup: new InlineKeyboard().webApp('Open the league', `${WEBAPP_URL}?league=${r.lg.code}`) });
@@ -2802,6 +2807,8 @@ app.get('/s/:name', async (req, res) => {
   }
   res.type('jpg').sendFile(f);
 });
+// ---------- Golazo Fantasy (European nights): see fantasy.js ----------
+const FAN = require('./fantasy')({ app, bot, db, store, save, auth, profile, nameOf, who, isAdminId, InlineKeyboard, WEBAPP_URL, BOT_USERNAME, DEV: DEV_MODE === 'true', PLAYERS });
 // Inline mode (needed by Telegram for sharing to chats): typing @bot in any chat offers an invite to the game
 bot.on('inline_query', ctx => {
   const p = db.profile[ctx.from.id], lang = ['en', 'ru', 'uz'].includes(p?.lang) ? p.lang : 'en', S = share.L[lang], link = `https://t.me/${BOT_USERNAME}?start=ref_${ctx.from.id}`;

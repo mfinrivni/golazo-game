@@ -175,3 +175,21 @@ send it to any chat with a "Play Golazo Daily" button under it, post it to their
   and the server prints a reminder in the terminal.
 - Pictures are kept for 7 days in data/share and then deleted by themselves.
 - The Share button's link is the player's invite link, so new players who join through a shared picture count as their invites.
+
+## Golazo Fantasy (European nights)
+The **Fantasy** tab (between Club and Leagues) is a fantasy game that follows the real Champions League: players pick
+11 real players, and the players score points from their real matches. Rules follow the usual Champions League fantasy
+rules with an 11-player squad: budget 80.0 (84.0 from the knockouts), at most 3 players per club (more in later rounds),
+2 free transfers per matchday (unlimited before the knockout play-offs and the round of 16), captain scores double,
+Wildcard and Limitless chips once each. Private leagues work with invite links (`t.me/<bot>?start=fl_CODE`).
+
+- **Data:** it uses the same `FOOTBALL_DATA_KEY`. The free football-data.org plan gives fixtures and results only.
+  Squads, line-ups, goals and cards need the **Deep Data** option (about €29 a month). Until squads come in, the tab
+  shows "Opening soon" and nothing is locked or scored. The free plan is also only for non-commercial use, and the
+  game sells gems, so a paid plan is the right one before launch.
+- **Admin:** send `/fantasy` to the bot to see its status (clubs, players, next deadline, errors).
+  `/fantasy sync` fetches everything now. `/fantasy reprice` recalculates prices (only before the first deadline).
+- **Bot messages:** a reminder 3 hours before each deadline, and everyone's points and rank after each round.
+- **Optional settings:** `FANTASY_BUDGET` (80), `FANTASY_COMP` (CL), `FANTASY_API_GAP_MS` (6500 = 10 calls a minute;
+  use 2200 on a paid plan with 30 calls a minute).
+- New files: `fantasy.js` (the game) and `fantasy-fake.js` (a pretend season used only for testing on a laptop).

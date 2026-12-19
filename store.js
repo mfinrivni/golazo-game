@@ -12,11 +12,12 @@
 const fs = require('fs'), path = require('path');
 
 // Collections keyed by player id that are loaded on demand
-const LAZY = ['profile', 'teams', 'wallet', 'premium', 'free', 'seen', 'plays', 'trivia', 'seenCar', 'draft'];
+const LAZY = ['profile', 'teams', 'wallet', 'premium', 'free', 'seen', 'plays', 'trivia', 'seenCar', 'draft', 'fteam'];
 // Containers whose entries are stored as separate rows (everything else is stored as one row)
 const SPLIT = ['scores', 'scores/*', 'wordle', 'wordle/*', 'grid', 'grid/*', 'grid/*/users', 'cup', 'cup/reg', 'cup/cups',
   'pred', 'pred/picks', 'pred/matches', 'keepy', 'keepy/best', 'counts', 'leagues', 'clans', 'challenges', 'dailySet', 'ai',
-  'gridDef', 'weekPaid', 'clanPaid', 'redeemed', 'payments', 'codes', 'duels', 'seasons', 'seasons/*'];
+  'gridDef', 'weekPaid', 'clanPaid', 'redeemed', 'payments', 'codes', 'duels', 'seasons', 'seasons/*',
+  'fan', 'fan/players', 'fan/leagues'];
 const KEEP_DAYS = +process.env.KEEP_SCORE_DAYS || 21;          // older days of scores stay in the file, not in memory
 const CACHE_MAX = +process.env.CACHE_PLAYERS || 6000;          // per collection: player records kept in memory at most
 const BIG = 256 * 1024, BIG_EVERY = 20e3; // rows bigger than 256 KB are checked at most every 20 s
