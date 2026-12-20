@@ -2204,7 +2204,7 @@ function aiPrompt(date) {
   const have = PROMPTS.map(p => p.q).slice(-80).join('\n- '), haveCar = CAREERS.map(c => c.names[0]).join(', ');
   return `You write content for "Golazo Daily", a football (soccer) trivia game in Telegram. Players are mostly from Uzbekistan and Central Asia but know world football. Today is ${today()}; write the set for ${date}.
 
-Return ONLY one JSON object, no other text:
+Return ONLY one JSON object, no other text. Output compact JSON on one line: no spaces or line breaks between items, no markdown fences:
 {"prompts":[9 items],"trivia":[10 items],"careers":[3 items]}
 
 prompts: open-answer prompts where players type ONE answer from a closed list, like "Name a club that won the Europa League (up to 2025)".
@@ -2237,14 +2237,22 @@ async function aiGenerate(date) {
   aiBusy = true;
   const rec = db.ai[date] = { status: 'working', at: Date.now() };
   try {
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 120000);
-    const r = await fetch(AI_URL, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-api-key': AI_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: AI_MODEL, max_tokens: 8000, messages: [{ role: 'user', content: aiPrompt(date) }] }) });
-    clearTimeout(to);
-    const body = await r.json();
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 300000);
+    let r, raw;
+    try {
+      r = await fetch(AI_URL, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-api-key': AI_KEY, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: AI_MODEL, max_tokens: 16000, messages: [{ role: 'user', content: aiPrompt(date) }] }) });
+      raw = await r.text();
+    } finally { clearTimeout(to); }
+    let body;
+    try { body = JSON.parse(raw); } catch { throw new Error(`API returned non-JSON (HTTP ${r.status}): ${raw.slice(0, 80)}`); }
     if (!r.ok) throw new Error(body?.error?.message || `HTTP ${r.status}`);
+    if (body.stop_reason === 'max_tokens') throw new Error('reply was cut off (too long, max_tokens) — try again');
     const text = (body.content || []).map(c => c.text || '').join('');
-    const j = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    const a = text.indexOf('{'), b = text.lastIndexOf('}');
+    if (a < 0 || b <= a) throw new Error(`no JSON in reply: ${text.slice(0, 80) || '(empty)'}`);
+    let j;
+    try { j = JSON.parse(text.slice(a, b + 1)); } catch (e) { throw new Error(`bad JSON from AI: ${e.message}`); }
     const v = aiValidate(j), tag = date.replace(/-/g, '');
     v.prompts.forEach((p, i) => { p.id = `ai-${tag}-${i + 1}`; }); v.careers.forEach((c, i) => { c.id = `ai-${tag}-c${i + 1}`; });
     if (v.prompts.length < 7) throw new Error(`only ${v.prompts.length} usable prompts`);
@@ -2591,10 +2599,10 @@ bot.callbackQuery(/^ai:(pub|regen|skip):(\d{4}-\d{2}-\d{2})$/, async ctx => {
   const [, act, date] = ctx.match;
   if (act === 'pub') { const ok = aiPublish(date); await ctx.answerCallbackQuery({ text: ok ? 'Published ✅' : 'Nothing to publish' }); return ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {}); }
   if (act === 'skip') { if (db.ai[date]) { db.ai[date].status = 'skipped'; save(); } await ctx.answerCallbackQuery({ text: 'Skipped. The normal pool will be used.' }); return ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {}); }
-  await ctx.answerCallbackQuery({ text: 'Writing a new set… about a minute' }); ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {});
+  await ctx.answerCallbackQuery({ text: 'Writing a new set… this can take a few minutes' }); ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {});
   aiGenerate(date);
 });
-bot.command('aitomorrow', ctx => { if (!isAdminId(ctx.from.id)) return ctx.reply(`This command is only for the admin. Your Telegram ID is ${ctx.from.id}. Put it in .env as ADMIN_ID=${ctx.from.id} and restart the server.`); if (!AI_KEY) return ctx.reply('Add ANTHROPIC_API_KEY to your settings first.'); ctx.reply('Writing tomorrow’s content… about a minute.'); aiGenerate(tomorrow()); });
+bot.command('aitomorrow', ctx => { if (!isAdminId(ctx.from.id)) return ctx.reply(`This command is only for the admin. Your Telegram ID is ${ctx.from.id}. Put it in .env as ADMIN_ID=${ctx.from.id} and restart the server.`); if (!AI_KEY) return ctx.reply('Add ANTHROPIC_API_KEY to your settings first.'); ctx.reply('Writing tomorrow’s content… this can take a few minutes.'); aiGenerate(tomorrow()); });
 bot.on('pre_checkout_query', ctx => ctx.answerPreCheckoutQuery(true));
 bot.on('message:successful_payment', ctx => {
   const pay = ctx.message.successful_payment;
