@@ -184,7 +184,7 @@ module.exports = function fantasy(ctx) {
     const flat = st => { if (!Array.isArray(st)) return st || {}; const o = {}; for (const x of st) { if (x && typeof x === 'object') { if ('type' in x && 'value' in x) o[x.type] = x.value; else if ('name' in x && 'value' in x) o[x.name] = x.value; else Object.assign(o, x); } } return o; };
     const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
     return {
-      left, season: SEASON,
+      left, get, season: SEASON,
       squads: async () => [],
       matches: async date => {
         const out = []; let off = 0;
@@ -742,5 +742,7 @@ module.exports = function fantasy(ctx) {
       F.meta.err ? `Note: ${F.meta.err}` : 'No errors.', '', '/fantasy sync · /fantasy reprice'].filter(Boolean).join('\n'));
   });
 
-  return { joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf };
+  // Highlightly access for other parts of the game (My team line-ups); same daily limit as Fantasy
+  const hl = HLKEY ? (SRC?.get ? { get: SRC.get, left: SRC.left } : (() => { const h = hlSource(); return { get: h.get, left: h.left }; })()) : null;
+  return { joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl };
 };

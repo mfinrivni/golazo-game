@@ -219,6 +219,19 @@ links (`t.me/<bot>?start=fl_CODE`).
 - /stop turns all of these off for that player, /remind turns them back on. `/remindnow` (admin) sends today's
   reminders immediately for testing.
 
+## My team (follow one club)
+Players pick one club (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1 or Champions League clubs) from the
+**My team** tile on Home, the button on the Tables screen, or `/myteam` in the bot. Then they switch on what they want;
+everything is off until they do, and /stop silences it too:
+- **Next match:** a reminder an hour before kick-off (in the player's own time zone).
+- **Line-ups:** both teams' line-ups when they're announced. These come from Highlightly (1–2 requests per followed match,
+  shared with Fantasy's daily limit; skipped when fewer than 35 requests are left that day).
+- **Live score:** one message per fan that the bot edits as the score changes (goals, half-time, full time).
+- **Full time:** the final score and the team's place in its table.
+Fixtures, scores and tables come from football-data.org (`FOOTBALL_DATA_KEY`). On its free plan scores are a few minutes
+behind; a paid plan (about €12 a month) makes them live with no code changes. Each match is fetched once for all fans,
+so more players don't use more requests. New file: `myteam.js`.
+
 ## Tables (Champions League and the top 5 leagues)
 The **Tables** tile on Home (and the Tables button in Fantasy) opens league tables:
 - **Champions League** table (36 clubs, with the round of 16 / play-off / out places) and **Knockouts** (each tie with

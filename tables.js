@@ -8,6 +8,7 @@ module.exports = function ({ app, auth, db, save, kitOf }) {
   const COMPS = {
     PL: { cl: 4, eu: 2, po: 0, rel: 3 }, PD: { cl: 4, eu: 2, po: 0, rel: 3 }, SA: { cl: 4, eu: 2, po: 0, rel: 3 },
     BL1: { cl: 4, eu: 2, po: 1, rel: 2 }, FL1: { cl: 4, eu: 2, po: 1, rel: 2 },
+    CL: { cl: 8, eu: 16, po: 0, rel: 0 },   // the league phase table, used by My team messages
   };
   db.tables ||= {};
   let busy = false;
@@ -20,7 +21,7 @@ module.exports = function ({ app, auth, db, save, kitOf }) {
     const rows = tot.table.map(x => {
       const name = x.team?.shortName || x.team?.name || '?', k = kitOf(x.team?.name || name, x.team?.id);
       return [x.position, name, x.team?.tla || k.t || name.slice(0, 3).toUpperCase(), x.playedGames, x.won, x.draw, x.lost, x.goalsFor, x.goalsAgainst, x.points,
-        typeof x.form === 'string' ? x.form.replace(/[^WDL]/g, '').slice(-5) : '', { a: k.a, b: k.b, p: k.p }];
+        typeof x.form === 'string' ? x.form.replace(/[^WDL]/g, '').slice(-5) : '', { a: k.a, b: k.b, p: k.p }, x.team?.id ?? null];
     });
     db.tables[code] = { at: Date.now(), md: j.season?.currentMatchday ?? null, rows, err: null };
   }
@@ -44,5 +45,7 @@ module.exports = function ({ app, auth, db, save, kitOf }) {
     if (!COMPS[c]) return res.status(400).json({ error: 'comp' });
     res.json({ enabled: !!KEY, c, at: t?.at || null, md: t?.md ?? null, rows: t?.rows || [], zones: COMPS[c], err: t?.rows ? null : t?.err || null });
   });
-  return { refresh, comps: Object.keys(COMPS) };
+  // fetch one table now (after a match), at most once every 2 minutes
+  async function refreshOne(code, minAge = 2 * 60e3) { const t = db.tables[code]; if (!KEY || !COMPS[code] || (t?.at && Date.now() - t.at < minAge)) return t; try { await fetchOne(code); save(); } catch (e) { console.log(`⚠️  Table ${code}:`, e.message); } return db.tables[code]; }
+  return { refresh, refreshOne, comps: Object.keys(COMPS) };
 };
