@@ -1492,6 +1492,28 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 .mxc>i{font-style:normal;font-size:1.6rem;color:var(--dim)}
 .mxc.fan{background:linear-gradient(150deg,#0b1446,#1b2c7a);border-color:rgba(54,215,255,.35)}
 .mxnext{margin:0 0 14px}
+
+/* ---------- Home: game categories, and their pages ---------- */
+.catgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
+.catc{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;min-height:150px;margin:0;padding:14px;border-radius:20px;text-align:left;color:#fff;font:inherit;overflow:hidden;border:1px solid rgba(244,247,242,.16);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.catc .art,.catc>svg{position:absolute;top:12px;right:10px;width:62px;height:62px}
+.catc .catimg{position:absolute;right:-6px;bottom:-4px;height:118px;width:auto;opacity:.95;pointer-events:none}
+.catc b{position:relative;font:800 1.45rem/1 "Barlow Condensed",sans-serif;letter-spacing:.3px;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+.catc small{position:relative;font-size:.82rem;color:rgba(255,255,255,.85);text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.catc .live{color:var(--card)}
+.catc .newb{position:absolute;top:10px;left:12px;padding:2px 8px;border-radius:999px;background:var(--red);font:800 .75rem "Barlow Condensed",sans-serif}
+.cat-daily{grid-column:1 / -1;min-height:128px;background:linear-gradient(135deg,#f5b700,#e07b00);color:var(--ink)}
+.cat-daily b{color:#10261a;text-shadow:none;font-size:1.7rem}.cat-daily small{color:rgba(16,38,26,.8);text-shadow:none;font-weight:600}
+.cat-daily .catscore{position:absolute;top:14px;right:14px;text-align:right;color:#10261a}
+.cat-daily .catscore b{display:block;font-size:2.2rem;text-shadow:none}.cat-daily .catscore small{color:rgba(16,38,26,.75)}
+.cat-3d{background:linear-gradient(150deg,#1b3a8a,#0b1446)}
+.cat-friends{background:linear-gradient(150deg,#a22b6a,#4a1036)}
+.cat-squad{grid-column:1 / -1;min-height:110px;background:linear-gradient(150deg,#1f7a48,#0c3a21)}
+.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.ggrid .tile{min-height:138px;justify-content:flex-start;margin:0}
+.ggrid .tile>span:not(.tdsg){display:block}
+#gdaily .dshead{margin:0 0 4px}#gdaily .dshead h2{margin:0}
+#gdaily .board{margin-top:12px}
 </style>
 </head>
 <body>
@@ -1507,25 +1529,12 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
     <div class="boosts" id="hboost"></div>
     <button id="claim" class="gift hidden"></button>
     <div class="newscard" id="newscard"></div>
-    <div class="hsec dsec"><div class="dshead"><h3 class="hsech" data-i="sec_daily"></h3><button class="dscore" id="dscore"></button></div>
-      <div class="dparts hidden" id="dparts"></div>
-      <button id="go"></button>
-      <div class="meta"><span id="streak"></span><span id="newset"></span></div>
-      <div class="trow2">
-      <button id="car" class="tile"></button><button id="triv" class="tile"></button><button id="wordtile" class="tile"></button><button id="gridtile" class="tile"></button><button id="unl" class="tile"></button><button id="wheelbtn" class="tile"></button>
-    </div></div>
-    <div class="today" id="today"></div>
-    <div class="mcard" id="mcard"></div>
-    <div class="hsec"><h3 class="hsech" data-i="sec_3d"></h3><div class="trow2" id="playrow">
-      <button id="pen3dtile" class="tile"></button><button id="fk3dtile" class="tile"></button><button id="gk3dtile" class="tile"></button><button id="keepytile" class="tile"></button>
-    </div></div>
-    <div class="hsec"><h3 class="hsech" data-i="sec_friends"></h3><div class="trow2" id="comprow">
-      <button id="imptile" class="tile"></button><button id="dueltile" class="tile"></button><button id="friendstile" class="tile"></button>
-    </div></div>
-    <div class="hsec"><h3 class="hsech" data-i="sec_squad"></h3><div class="trow2">
-      <button id="sqtile" class="tile"></button><button id="bat" class="tile"></button><button id="cuptile" class="tile cuptile"></button><button id="albumtile" class="tile"></button><button id="sttile" class="tile"></button><button id="designtile" class="tile"></button>
-    </div></div>
-    <div class="board"><div class="bhead" data-i="table"></div><div id="top"></div></div>
+    <div class="catgrid">
+      <button class="catc cat-daily" data-cat="daily" id="cat_daily"></button>
+      <button class="catc cat-3d" data-cat="3d" id="cat_3d"></button>
+      <button class="catc cat-friends" data-cat="friends" id="cat_friends"></button>
+      <button class="catc cat-squad" data-cat="squad" id="cat_squad"></button>
+    </div>
     <button id="inv" class="alt invite"></button>
     <button id="toadmin" class="alt hidden">Admin</button>
     <p class="legal"><a href="/terms.html" data-legal>Terms</a> · <a href="/privacy.html" data-legal>Privacy</a></p>
@@ -1822,6 +1831,40 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
     <svg class="fan-stars" viewBox="0 0 64 48" width="64" height="48" aria-hidden="true"><path d="M30 4c1.2 8.3 3.7 10.8 12 12-8.3 1.2-10.8 3.7-12 12-1.2-8.3-3.7-10.8-12-12 8.3-1.2 10.8-3.7 12-12z" fill="#36d7ff"/><path d="M50 22c.7 4.8 2.2 6.3 7 7-4.8.7-6.3 2.2-7 7-.7-4.8-2.2-6.3-7-7 4.8-.7 6.3-2.2 7-7z" fill="#d7deee"/><path d="M12 28c.5 3.4 1.6 4.5 5 5-3.4.5-4.5 1.6-5 5-.5-3.4-1.6-4.5-5-5 3.4-.5 4.5-1.6 5-5z" fill="#ffd23f"/></svg></div>
   <div id="fbody"></div>
   <p class="fan-src" id="fsrc"></p>
+</section>
+<section id="gdaily" class="hidden">
+  <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
+  <div class="dshead"><h2 data-i="sec_daily"></h2><button class="dscore" id="dscore"></button></div>
+  <div class="dparts hidden" id="dparts"></div>
+  <button id="go"></button>
+  <div class="meta"><span id="streak"></span><span id="newset"></span></div>
+  <div class="ggrid">
+    <button id="car" class="tile"></button><button id="triv" class="tile"></button><button id="wordtile" class="tile"></button><button id="gridtile" class="tile"></button><button id="unl" class="tile"></button><button id="wheelbtn" class="tile"></button>
+  </div>
+  <div class="today" id="today"></div>
+  <div class="mcard" id="mcard"></div>
+  <div class="board"><div class="bhead" data-i="table"></div><div id="top"></div></div>
+</section>
+<section id="g3d" class="hidden">
+  <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
+  <h2 data-i="sec_3d"></h2>
+  <div class="ggrid" id="playrow">
+    <button id="pen3dtile" class="tile"></button><button id="fk3dtile" class="tile"></button><button id="gk3dtile" class="tile"></button><button id="keepytile" class="tile"></button>
+  </div>
+</section>
+<section id="gfriends" class="hidden">
+  <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
+  <h2 data-i="sec_friends"></h2>
+  <div class="ggrid" id="comprow">
+    <button id="imptile" class="tile"></button><button id="dueltile" class="tile"></button><button id="friendstile" class="tile"></button>
+  </div>
+</section>
+<section id="gsquad" class="hidden">
+  <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
+  <h2 data-i="sec_squad"></h2>
+  <div class="ggrid">
+    <button id="sqtile" class="tile"></button><button id="bat" class="tile"></button><button id="cuptile" class="tile cuptile"></button><button id="albumtile" class="tile"></button><button id="sttile" class="tile"></button><button id="designtile" class="tile"></button>
+  </div>
 </section>
 <section id="club" class="hidden">
   <div id="clbody"></div>
@@ -2159,6 +2202,9 @@ Object.assign(I18N.uz, { tab_home: 'Asosiy', tab_club2: 'Klub', tab_matches: 'O�
   cl_pl: 'O‘yin', cl_wdl: 'G-D-M', cl_goals: 'Gollar', cl_pts: 'Ochko', cl_apps: 'O‘yin', cl_bypos: 'Pozitsiya', cl_byg: 'Gollar', cl_bya: 'Assistlar', cl_age: '{n} yosh',
   cl_pGK: 'DR', cl_pDEF: 'HIM', cl_pMID: 'YH', cl_pFWD: 'HUJ', cl_PGK: 'Darvozabonlar', cl_PDEF: 'Himoyachilar', cl_PMID: 'Yarim himoyachilar', cl_PFWD: 'Hujumchilar',
   cl_note: 'Bu mavsum chempionat va Chempionlar ligasidagi gollar, assistlar va o‘yinlar (to‘purarlar ro‘yxatidan).', mx_club: 'Natijalar, o‘yinlar va futbolchilar', mx_fan: 'Chempionlar ligasi fentezisi' });
+Object.assign(I18N.en, { cat_dleft: '{n} of 7 left in today’s match', cat_dgames: 'Career, Trivia, Wordle, Grid', cat_3d: '{n} shots left today', cat_fr: 'Imposter, duels, friends', cat_frturn: '{n} waiting for you' });
+Object.assign(I18N.ru, { cat_dleft: 'В матче дня осталось {n} из 7', cat_dgames: 'Карьера, Викторина, Wordle, Сетка', cat_3d: 'Ударов на сегодня: {n}', cat_fr: 'Самозванец, дуэли, друзья', cat_frturn: 'Ждут вас: {n}' });
+Object.assign(I18N.uz, { cat_dleft: 'Kun o‘yinida 7 tadan {n} ta qoldi', cat_dgames: 'Karyera, Viktorina, Wordle, To‘r', cat_3d: 'Bugun {n} ta zarba qoldi', cat_fr: 'Josus, duellar, do‘stlar', cat_frturn: 'Sizni kutmoqda: {n}' });
 const t = k => I18N[LANG]?.[k] ?? I18N.en[k] ?? k;
 function applyLang() {
   document.documentElement.lang = LANG;
@@ -2195,12 +2241,13 @@ async function api(path, body = {}) {
     return await r.json();
   } finally { if (mine) loadEnd(); }
 }
-const SECTIONS = ['club', 'matches', 'news', 'fan', 'album', 'duels', 'profile', 'design', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'admin', 'achv', 'home', 'play', 'packsel', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
-const TABOF = { club: 'club', matches: 'matches', news: 'home', fan: 'matches', album: 'home', duels: 'home', profile: 'leagues', design: 'home', pen3d: 'home', cupsec: 'home', cstats: 'home', bmatch: 'home', grid: 'home', pred: 'matches', keepy: 'home', gk: 'home', draft: 'home', sbc: 'home', stad: 'home', wordle: 'home', imp: 'home', wheel: 'shop', packsel: 'home', trivia: 'home', home: 'home', end: 'home', bmenu: 'home', arena: 'home', career: 'home', team: 'home', newteam: 'home', leagues: 'leagues', shop: 'shop' };
+const SECTIONS = ['gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'news', 'fan', 'album', 'duels', 'profile', 'design', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'admin', 'achv', 'home', 'play', 'packsel', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
+const TABOF = { gdaily: 'home', g3d: 'home', gfriends: 'home', gsquad: 'home', club: 'club', matches: 'matches', news: 'home', fan: 'matches', album: 'home', duels: 'home', profile: 'leagues', design: 'home', pen3d: 'home', cupsec: 'home', cstats: 'home', bmatch: 'home', grid: 'home', pred: 'matches', keepy: 'home', gk: 'home', draft: 'home', sbc: 'home', stad: 'home', wordle: 'home', imp: 'home', wheel: 'shop', packsel: 'home', trivia: 'home', home: 'home', end: 'home', bmenu: 'home', arena: 'home', career: 'home', team: 'home', newteam: 'home', leagues: 'leagues', shop: 'shop' };
 let CUR = 'home';
 const BACK = {
   album: () => (AL.view === 'swap' ? (AL.view = 'album', AL.swap = null, renderAlbum()) : goHome()),
   duels: () => goHome(), team: () => goHome(),
+  gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), gsquad: () => catClose(),
   design: () => openTeam(),
   profile: () => (PRF.from === 'home' ? goHome() : openLeagues('friends')),
   play: () => { clearInterval(S.timer); S.busy = false; goHome(); },
@@ -3631,6 +3678,21 @@ function impRender() {
 }
 
 // ---------- Home ----------
+// ---------- Home: game categories (each opens its own page; games return to it when they end) ----------
+let HOMECAT = null;
+function openCat(c) { HOMECAT = c; renderHome(); show('g' + c); if (c === 'daily') loadMissions(); }
+function catClose() { HOMECAT = null; renderHome(); show('home'); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) openCat(b.dataset.cat); });
+function renderCats() {
+  const tm = H.team, g = H.games || {}, left = S.prompts.length, n3d = (g.pen3d ?? 3) + (g.fk3d ?? 3) + (tm ? g.gk3d ?? 3 : 0);
+  const todo = (H.check?.items || []).filter(x => !x.done).length;
+  $('cat_daily').innerHTML = `<span class="catscore"><small>${esc(t('ds_today'))}</small><b>${fmtN(H.dayScore || 0)}</b></span><b>${esc(t('sec_daily'))}</b><small>${esc(left ? t('cat_dleft').replace('{n}', left) : t('played'))} · ${esc(t('cat_dgames'))}</small>`;
+  $('cat_3d').innerHTML = `${art3d('pen3d').replace('class="t3d', 'class="catimg t3d')}<b>${esc(t('sec_3d'))}</b><small>${esc(t('cat_3d').replace('{n}', n3d))}</small>`;
+  const fr = (H.duelTurn || 0) + (H.freq || 0);
+  $('cat_friends').innerHTML = `${fr ? `<i class="newb">${fr}</i>` : ''}${ART.imp()}<b>${esc(t('sec_friends'))}</b><small>${esc(fr ? t('cat_frturn').replace('{n}', fr) : t('cat_fr'))}</small>`;
+  $('cat_squad').innerHTML = `${shieldSVG(tm, 58).replace('<svg', '<svg style="position:absolute;top:12px;right:12px"')}<b>${esc(t('sec_squad'))}</b><small>${tm ? `${esc(t('rating'))} ${tm.rating}` : esc(t('nocl'))}</small>`;
+  if (todo && left) $('cat_daily').setAttribute('aria-label', t('sec_daily'));
+}
 // ---------- Home: daily score, squad tile, news card ----------
 const DPARTS = [['match', 'ds_match'], ['career', 'career'], ['trivia', 'trivia'], ['wordle', 'wordle'], ['grid', 'grid']];
 function renderHomeExtra() {
@@ -3638,7 +3700,7 @@ function renderHomeExtra() {
   $('dscore').innerHTML = `${esc(t('ds_today'))}<b>${fmtN(H.dayScore || 0)}</b>`;
   $('dparts').innerHTML = DPARTS.map(([k, l]) => `<span>${esc(t(l))}<b>${fmtN(dp[k] || 0)}</b></span>`).join('') + `<span style="border:0;background:none">${esc(t('ds_note'))}</span>`;
   $('sqtile').innerHTML = `<span class="tdsg">${shieldSVG(tm, 40)}</span><b>${esc(t('sq_title'))}</b><small>${tm ? `${esc(t('rating'))} ${tm.rating}` : esc(t('nocl'))}</small>`;
-  loadNewsCard();
+  renderCats(); loadNewsCard();
 }
 $('dscore').onclick = () => $('dparts').classList.toggle('hidden');
 $('sqtile').onclick = () => openTeam();
@@ -3788,7 +3850,7 @@ async function loadHome() {
     if (d.error || h.error) { $('status').textContent = t('open'); H = null; show('home'); return; }
     H = h; LANG = h.lang; S.bot = h.bot; S.total = h.myTotal;
     S.prompts = d.prompts.filter(p => !d.answered.includes(p.id)); S.i = 0;
-    $('status').textContent = ''; applyLang(); renderHome(); show('home'); loadMissions(); maybeGuide();
+    $('status').textContent = ''; applyLang(); renderHome(); show(HOMECAT ? 'g' + HOMECAT : 'home'); loadMissions(); maybeGuide();
     if (IM.pending) { const c = IM.pending; IM.pending = null; return impJoin(c); }
     if (DU.pending) { const id = DU.pending; DU.pending = null; return openDuel(id); }
     if (AL.pending) { AL.pending = false; return openAlbum(); }
@@ -4709,7 +4771,7 @@ $('home').onclick = async e => {
 document.querySelector('nav').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   clearInterval(S.timer); clearTimeout(C?.timer); S.mode = 'daily'; S.busy = false; closeSheet(); T.swap = false; $('swapbar').classList.add('hidden');
-  navHint('tab'); ({ home: goHome, club: () => openClub(), matches: () => openMatches(), leagues: () => openLeagues(), shop: () => showShop(false) })[b.dataset.tab]();
+  navHint('tab'); ({ home: () => { HOMECAT = null; goHome(); }, club: () => openClub(), matches: () => openMatches(), leagues: () => openLeagues(), shop: () => showShop(false) })[b.dataset.tab]();
 };
 $('go').onclick = () => { if (!S.prompts.length) return end(); S.mode = 'daily'; next(); };
 $('inv').onclick = () => shareLink(`https://t.me/${S.bot}?start=ref_${H?.uid}`, 'Join me on Golazo Daily ⚽');
