@@ -6,7 +6,8 @@
 //   f  full time: the final score and the team's place in the table
 // Fixtures, scores and tables come from football-data.org (free plan: no daily limit, scores a few minutes behind).
 // Each match is fetched once and shared by every fan, so the cost doesn't grow with the number of players.
-module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile }) {
+const { InputFile } = require('grammy'), card = require('./lineupcard');
+module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT }) {
   const save = () => { void db.mt; saveAll(); };   // reading db.mt marks the row as changed for the store
   const KEY = (process.env.FOOTBALL_DATA_KEY || '').trim();
   const URL_ = (process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4').replace(/\/$/, '');
@@ -94,7 +95,11 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     return null;
   }
   const names = arr => (arr || []).map(p => p?.name).filter(Boolean);
-  const xi = t => { const rows = t?.initialLineup || t?.startingXI || []; return Array.isArray(rows[0]) ? rows.map(names).filter(r => r.length) : [names(rows)]; };
+  const people = arr => (arr || []).filter(p => p?.name).map(p => ({ n: p.name, no: p.number ?? null }));
+  const xi = t => {   // rows from the keeper forward (Highlightly lists the keeper's row first; turned round if it ever comes last)
+    const rows = t?.initialLineup || t?.startingXI || [], out = Array.isArray(rows[0]) ? rows.map(people).filter(r => r.length) : [people(rows)];
+    return out.length > 1 && out[0].length > 1 && out.at(-1).length === 1 ? out.reverse() : out;
+  };
   async function lineups(m) {
     const id = await hlMatchId(m); if (!id) return null;
     const r = await hl.get(`/lineups/${id}`), o = Array.isArray(r) ? r[0] : Array.isArray(r?.data) ? r.data[0] : r;
@@ -103,10 +108,39 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     return H.xi.flat().length >= 11 && A.xi.flat().length >= 11 ? { H, A } : null;
   }
   const luText = (m, lu, p, mine) => {
-    const l = L(p), part = (n, s, full) => `${n}${s.f ? ` (${s.f})` : ''}:\n${s.xi.map(r => r.join(', ')).join('\n')}${full && s.b.length ? `\n${l.bench}: ${s.b.join(', ')}` : ''}`;
+    const l = L(p), part = (n, s, full) => `${n}${s.f ? ` (${s.f})` : ''}:\n${s.xi.map(r => r.map(x => x.n).join(', ')).join('\n')}${full && s.b.length ? `\n${l.bench}: ${s.b.join(', ')}` : ''}`;
     const home = mine === +m.h.id, first = home ? part(m.h.n, lu.H, true) : part(m.a.n, lu.A, true), second = home ? part(m.a.n, lu.A, false) : part(m.h.n, lu.H, false);
     return `${fill(l.lu, { h: m.h.n, a: m.a.n })}\n\n${first}\n\n${second}`;
   };
+
+  // ---------- line-ups as two pictures (own team first) in one post; text if pictures can't be drawn ----------
+  const CAPL = {
+    en: { t: '📋 <b>Line-ups: {h} vs {a}</b>\n🏆 {c} · ⏰ kick-off {k}', sw: '👉 Swipe to see {o}’s line-up' },
+    ru: { t: '📋 <b>Составы: {h} – {a}</b>\n🏆 {c} · ⏰ начало в {k}', sw: '👉 Листай, чтобы увидеть состав соперника ({o})' },
+    uz: { t: '📋 <b>Tarkiblar: {h} – {a}</b>\n🏆 {c} · ⏰ boshlanishi {k}', sw: '👉 Raqib tarkibini ko‘rish uchun suring ({o})' },
+  };
+  const hx = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  async function pic(m, lu, side, lang, cache) {
+    const key = side + lang; if (cache.has(key)) return cache.get(key);
+    const S = side === 'H' ? lu.H : lu.A, team = side === 'H' ? m.h : m.a, opp = side === 'H' ? m.a : m.h, k = kitOf(M.teams[team.id]?.f || team.n, team.id);
+    const c = { buf: await card.draw({ team: team.n, opp: opp.n, comp: CN[m.c] || '', formation: S.f, rows: S.xi, bench: S.b, kit: { a: k.a, b: k.b, p: k.p }, lang, brand: BOT ? `Golazo Daily · @${BOT}` : 'Golazo Daily' }) };
+    cache.set(key, c); return c;
+  }
+  async function sendLineups(m, lu, uid, p, mine, cache) {
+    const lang = ['en', 'ru', 'uz'].includes(p.lang) ? p.lang : 'en', own = +mine === +m.h.id ? 'H' : 'A', oth = own === 'H' ? 'A' : 'H';
+    try {
+      const P = [await pic(m, lu, own, lang, cache), await pic(m, lu, oth, lang, cache)], C = CAPL[lang];
+      const me = own === 'H' ? m.h : m.a, op = own === 'H' ? m.a : m.h, fo = own === 'H' ? lu.H.f : lu.A.f, ff = own === 'H' ? lu.A.f : lu.H.f;
+      const caption = fill(C.t, { h: hx(m.h.n), a: hx(m.a.n), c: CN[m.c] || '', k: clock(m.ko, p.fav?.z) }) + `\n\n${hx(me.n)}${fo ? ': ' + fo : ''}\n${hx(op.n)}${ff ? ': ' + ff : ''}\n\n` + fill(C.sw, { o: hx(op.n) });
+      const r = await bot.api.sendMediaGroup(uid, P.map((x, i) => ({ type: 'photo', media: x.id || new InputFile(x.buf, `lineup-${i + 1}.jpg`), ...(i ? {} : { caption, parse_mode: 'HTML' }) })));
+      if (Array.isArray(r)) r.forEach((msg, i) => { const ph = msg?.photo?.at?.(-1); if (ph?.file_id) P[i].id = ph.file_id; });   // later fans get the uploaded pictures again
+      return true;
+    } catch (e) {
+      if (e.error_code === 403) { if (db.profile[uid]) { db.profile[uid].chat = false; save(); } return false; }
+      console.log('My team line-up pictures:', e.message);
+      return !!(await send(uid, luText(m, lu, p, mine), p));
+    }
+  }
 
   // ---------- the clock ----------
   let busy = false;
@@ -129,7 +163,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
         if (!S.l && hl && t >= m.ko - 50 * 60e3 && t < m.ko + 20 * 60e3 && (S.lt || 0) < 6 && now() - (S.la || 0) > 7 * 60e3 && fansOf(m, 'l').length && hl.left() > LU_RESERVE) {
           S.la = now(); S.lt = (S.lt || 0) + 1; save();
           let lu = null; try { lu = await lineups(m); } catch (e) { console.log('My team line-ups:', e.message); }
-          if (lu) { S.l = 1; save(); for (const [uid, p, mine] of fansOf(m, 'l')) { await send(uid, luText(m, lu, p, mine), p); await pause(); } }
+          if (lu) { S.l = 1; save(); const cache = new Map(); for (const [uid, p, mine] of fansOf(m, 'l')) { await sendLineups(m, lu, uid, p, mine, cache); await pause(); } }
         }
         // live board: one message per fan, edited when something changes
         const on = ['IN_PLAY', 'PAUSED', 'FINISHED', 'AWARDED'].includes(m.s);

@@ -396,4 +396,4 @@ function caption(I) {
   return `${line} ${S.cta}\n\n${K.pitch}`.slice(0, 1000);
 }
 
-module.exports = { init, ok: () => ready, make, fileFor, caption, svgCard, keyOf, L, cleanName, KINDS: Object.keys(KIND) };
+module.exports = { init, ok: () => ready, make, fileFor, caption, svgCard, keyOf, L, cleanName, KINDS: Object.keys(KIND), draw, text, tw, esc };

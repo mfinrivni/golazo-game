@@ -224,7 +224,8 @@ Players pick one club (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1 or C
 **My team** tile on Home, the button on the Tables screen, or `/myteam` in the bot. Then they switch on what they want;
 everything is off until they do, and /stop silences it too:
 - **Next match:** a reminder an hour before kick-off (in the player's own time zone).
-- **Line-ups:** both teams' line-ups when they're announced. These come from Highlightly (1–2 requests per followed match,
+- **Line-ups:** both teams' line-ups when they're announced, as one post with two pictures (the fan's team first, then
+  the opponent: players on a pitch in their formation, shirt numbers, bench), drawn by `lineupcard.js`. These come from Highlightly (1–2 requests per followed match,
   shared with Fantasy's daily limit; skipped when fewer than 35 requests are left that day).
 - **Live score:** one message per fan that the bot edits as the score changes (goals, half-time, full time).
 - **Full time:** the final score and the team's place in its table.
