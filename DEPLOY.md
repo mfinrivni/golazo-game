@@ -205,6 +205,20 @@ links (`t.me/<bot>?start=fl_CODE`).
   (UEFA Champions League), `FANTASY_SEASON` (the year the season started, worked out by itself).
 - New files: `fantasy.js` (the game) and `fantasy-fake.js` (a pretend season used only for testing on a laptop).
 
+## Welcome message and reminders
+- **/start the first time:** a welcome picture (`assets/welcome-en.jpg`, `-ru`, `-uz`) with what the game has and three
+  buttons: Play, Fantasy, Tables. The language follows the player's Telegram language (Russian, Uzbek, otherwise
+  English), and the app starts in that language too. Later /start messages are a short "welcome back".
+- **Daily reminder** at 14:00 Tashkent (`REMIND_HOUR_UTC`, default 9) for players who haven't played today. With a
+  streak of 2+ days it says which streak day is waiting.
+- **Streak last call** at 22:00 Tashkent (`REMIND2_HOUR_UTC`, default 17) for players with a streak of 2+ days who still
+  haven't played. The game day ends at 05:00 Tashkent (midnight UTC), so it says how many hours are left. Players
+  with a streak freeze get a gentler version.
+- **Golazo Fantasy:** 24 hours before each deadline (managers get a heads-up; players active in the last week without
+  a team get an invite, at most every 2 weeks) and 3 hours before (managers only).
+- /stop turns all of these off for that player, /remind turns them back on. `/remindnow` (admin) sends today's
+  reminders immediately for testing.
+
 ## Tables (Champions League and the top 5 leagues)
 The **Tables** tile on Home (and the Tables button in Fantasy) opens league tables:
 - **Champions League** table (36 clubs, with the round of 16 / play-off / out places) and **Knockouts** (each tie with

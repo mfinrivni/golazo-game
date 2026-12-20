@@ -2452,9 +2452,25 @@ app.listen(PORT, () => { console.log(`Game running at http://localhost:${PORT}`)
 
 // ---------- Bot ----------
 const bot = new Bot(BOT_TOKEN);
+// The first message after /start: a picture and what the game has, in the player's Telegram language
+const WTXT = {
+  en: { cap: '⚽ <b>Welcome to Golazo Daily, {name}!</b>\n\nYour football game right here in Telegram:\n\n🧠 <b>Daily match</b>: 7 football questions. The rarer your answer, the better the goal\n🎯 <b>3D penalties</b>, free kicks and goalkeeper mode\n🌟 <b>Golazo Fantasy</b>: pick real Champions League players and win your league\n📊 <b>Live tables</b>: Champions League and the top 5 leagues\n🃏 Open packs, build your club and battle your friends\n\n🔥 Play every day to grow your <b>streak</b>. I’ll remind you before it runs out.\n\nTap <b>Play</b> to start. It takes 2 minutes.', play: '▶ Play now', fan: '🌟 Fantasy', tbl: '📊 Tables', back: '⚽ Welcome back, {name}! Today’s match is waiting.' },
+  ru: { cap: '⚽ <b>Добро пожаловать в Golazo Daily, {name}!</b>\n\nФутбольная игра прямо в Telegram:\n\n🧠 <b>Матч дня</b>: 7 футбольных вопросов. Чем реже ответ, тем красивее гол\n🎯 <b>3D-пенальти</b>, штрафные и режим вратаря\n🌟 <b>Golazo Fantasy</b>: собери настоящих игроков Лиги чемпионов и выиграй свою лигу\n📊 <b>Таблицы</b>: Лига чемпионов и топ-5 лиг\n🃏 Открывай паки, собирай клуб и сражайся с друзьями\n\n🔥 Играй каждый день, чтобы росла твоя <b>серия</b>. Я напомню, пока она не сгорела.\n\nЖми <b>Играть</b>, это займёт 2 минуты.', play: '▶ Играть', fan: '🌟 Фэнтези', tbl: '📊 Таблицы', back: '⚽ С возвращением, {name}! Матч дня ждёт тебя.' },
+  uz: { cap: '⚽ <b>Golazo Daily’ga xush kelibsiz, {name}!</b>\n\nTelegram ichidagi futbol o‘yini:\n\n🧠 <b>Kun o‘yini</b>: 7 ta futbol savoli. Javob qanchalik noyob bo‘lsa, gol shunchalik chiroyli\n🎯 <b>3D penaltilar</b>, jarima zarbalari va darvozabon rejimi\n🌟 <b>Golazo Fantasy</b>: Chempionlar ligasining haqiqiy futbolchilarini tanlang va ligangizni yuting\n📊 <b>Jadvallar</b>: Chempionlar ligasi va top-5 liga\n🃏 Paketlarni oching, klub tuzing va do‘stlaringiz bilan bellashing\n\n🔥 <b>Seriyangiz</b> o‘sishi uchun har kuni o‘ynang. U tugashidan oldin eslatib qo‘yaman.\n\nBoshlash uchun <b>O‘ynash</b>ni bosing. Bor-yo‘g‘i 2 daqiqa.', play: '▶ O‘ynash', fan: '🌟 Fantasy', tbl: '📊 Jadvallar', back: '⚽ Qaytganingiz bilan, {name}! Bugungi o‘yin sizni kutmoqda.' },
+};
+const tgLang = code => (/^ru|^be|^uk|^kk|^ky/.test(code || '') ? 'ru' : /^uz/.test(code || '') ? 'uz' : 'en');
+const htmlEsc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+async function sendWelcome(ctx, p, first) {
+  const lang = ['en', 'ru', 'uz'].includes(p.lang) ? p.lang : 'en', W = WTXT[lang], name = htmlEsc(p.name || 'Player');
+  const kb = new InlineKeyboard().webApp(W.play, WEBAPP_URL).row().webApp(W.fan, `${WEBAPP_URL}?fantasy=1`).webApp(W.tbl, `${WEBAPP_URL}?tables=1`);
+  if (!first) return ctx.reply(W.back.replace('{name}', p.name || 'Player'), { reply_markup: kb });
+  try { return await ctx.replyWithPhoto(new InputFile(path.join(__dirname, 'assets', `welcome-${lang}.jpg`)), { caption: W.cap.replace('{name}', name), parse_mode: 'HTML', reply_markup: kb }); }
+  catch (e) { console.log('Welcome picture:', e.message); return ctx.reply(W.cap.replace('{name}', name), { parse_mode: 'HTML', reply_markup: kb }); }
+}
 bot.command('start', ctx => {
   const uid = ctx.from.id, isNew = !db.profile[uid], p = profile(uid), m = String(ctx.match || '');
   p.name = String(ctx.from.first_name || p.name || 'Player').slice(0, 32); p.chat = true;
+  if (isNew) p.lang = tgLang(ctx.from.language_code);
   if (m.startsWith('ref_')) {
     const rid = m.slice(4);
     if (rid !== String(uid) && db.profile[rid]) {
@@ -2485,19 +2501,19 @@ bot.command('start', ctx => {
   }
   if (m.startsWith('battle_') && db.challenges[m.slice(7)])
     return ctx.reply('⚔️ You’ve been challenged to a penalty battle! Your club rating decides your chances.', { reply_markup: new InlineKeyboard().webApp('Accept the challenge', `${WEBAPP_URL}?battle=${m.slice(7)}`) });
-  return ctx.reply('⚽ Golazo Daily: 7 football prompts, 25 seconds each. The rarer your answer, the better the goal.', {
-    reply_markup: new InlineKeyboard().webApp('▶ Play today', WEBAPP_URL),
-  });
+  const first = !p.welcomed; p.welcomed = true; save();
+  return sendWelcome(ctx, p, first);
 });
 
 // ---------- Daily reminders from the bot ----------
 // Once a day at REMIND_HOUR_UTC (default 9 = 14:00 in Tashkent) the bot nudges players who haven't played yet.
 // Only people who started the bot and opened the game in the last 14 days. /stop turns it off, /remind turns it on.
 const REMIND_HOUR = Number(process.env.REMIND_HOUR_UTC ?? 9);
+const REMIND2_HOUR = Number(process.env.REMIND2_HOUR_UTC ?? 17);   // the streak's last call (22:00 in Tashkent; the day ends at 00:00 UTC = 05:00 Tashkent)
 const RTXT = {
-  en: { daily: '⚽ Today’s 7 football prompts are waiting. Can you find the rare answers?', streak: '🔥 Your {n}-day streak ends tonight! Play today’s match to keep it.', btn: '▶ Play today', off: 'Reminders are off. Send /remind to turn them back on.', on: 'Reminders are on. You’ll get one message a day if you haven’t played yet.' },
-  ru: { daily: '⚽ 7 футбольных вопросов дня ждут тебя. Найдёшь редкие ответы?', streak: '🔥 Твоя серия из {n} дней сгорит сегодня! Сыграй матч дня, чтобы сохранить её.', btn: '▶ Играть', off: 'Напоминания выключены. Отправь /remind, чтобы включить.', on: 'Напоминания включены: одно сообщение в день, если ты ещё не играл.' },
-  uz: { daily: '⚽ Bugungi 7 ta futbol savoli sizni kutmoqda. Noyob javoblarni topa olasizmi?', streak: '🔥 {n} kunlik seriyangiz bugun tugaydi! Saqlab qolish uchun kun o‘yinini o‘ynang.', btn: '▶ O‘ynash', off: 'Eslatmalar o‘chirildi. Yoqish uchun /remind yuboring.', on: 'Eslatmalar yoqildi: hali o‘ynamagan bo‘lsangiz, kuniga bitta xabar.' },
+  en: { last: '🚨 Last call! Your {n}-day streak ends in {h} hours. One quick match keeps it alive.', lastF: '🚨 Your {n}-day streak ends in {h} hours. A streak freeze will save it, but playing keeps your freeze for another day.', daily: '⚽ Today’s 7 football prompts are waiting. Can you find the rare answers?', streak: '🔥 Day {m} of your streak is waiting! Play today’s match to keep your {n}-day streak going.', btn: '▶ Play today', off: 'Reminders are off. Send /remind to turn them back on.', on: 'Reminders are on. You’ll get one message a day if you haven’t played yet.' },
+  ru: { last: '🚨 Последний шанс! Твоя серия из {n} дн. сгорит через {h} ч. Один быстрый матч спасёт её.', lastF: '🚨 Твоя серия из {n} дн. сгорит через {h} ч. Заморозка спасёт её, но если сыграешь, заморозка останется на другой день.', daily: '⚽ 7 футбольных вопросов дня ждут тебя. Найдёшь редкие ответы?', streak: '🔥 День {m} твоей серии ждёт! Сыграй матч дня, чтобы серия из {n} дн. продолжилась.', btn: '▶ Играть', off: 'Напоминания выключены. Отправь /remind, чтобы включить.', on: 'Напоминания включены: одно сообщение в день, если ты ещё не играл.' },
+  uz: { last: '🚨 Oxirgi imkoniyat! {n} kunlik seriyangiz {h} soatdan keyin tugaydi. Bitta tezkor o‘yin uni saqlab qoladi.', lastF: '🚨 {n} kunlik seriyangiz {h} soatdan keyin tugaydi. Muzlatish uni saqlaydi, lekin o‘ynasangiz muzlatish boshqa kunga qoladi.', daily: '⚽ Bugungi 7 ta futbol savoli sizni kutmoqda. Noyob javoblarni topa olasizmi?', streak: '🔥 Seriyangizning {m}-kuni kutmoqda! {n} kunlik seriyani davom ettirish uchun kun o‘yinini o‘ynang.', btn: '▶ O‘ynash', off: 'Eslatmalar o‘chirildi. Yoqish uchun /remind yuboring.', on: 'Eslatmalar yoqildi: hali o‘ynamagan bo‘lsangiz, kuniga bitta xabar.' },
 };
 let reminding = false;
 async function sendReminders(force) {
@@ -2505,11 +2521,11 @@ async function sendReminders(force) {
   if (reminding || (!force && db.reminded === d)) return 0;
   reminding = true; db.reminded = d; save();
   const cutoff = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
-  const list = []; store.scan('profile', (id, p) => { if (p.chat && !p.noRemind && !db.scores[d]?.[id] && (p.seen || p.last || '') >= cutoff) list.push([id, { lang: p.lang, last: p.last, streak: p.streak }]); });
+  const list = []; store.scan('profile', (id, p) => { if (p.chat && !p.noRemind && p.last !== d && !db.scores[d]?.[id] && (p.seen || p.last || '') >= cutoff) list.push([id, { lang: p.lang, last: p.last, streak: p.streak, freeze: p.freeze }]); });
   let sent = 0;
   for (const [id, p] of list) {
     const L = RTXT[p.lang] || RTXT.en, st = streakNow(p);
-    try { await bot.api.sendMessage(id, st >= 2 ? L.streak.replace('{n}', st) : L.daily, { reply_markup: new InlineKeyboard().webApp(L.btn, WEBAPP_URL) }); sent++; }
+    try { await bot.api.sendMessage(id, st >= 2 ? L.streak.replace('{n}', st).replace('{m}', st + 1) : L.daily, { reply_markup: new InlineKeyboard().webApp(L.btn, WEBAPP_URL) }); sent++; }
     catch (e) { if (e.error_code === 403 && db.profile[id]) { db.profile[id].chat = false; save(); } }   // they blocked the bot: stop messaging them
     await new Promise(r => setTimeout(r, 60));               // stay well under Telegram's limit
   }
@@ -2517,13 +2533,34 @@ async function sendReminders(force) {
   console.log(`Reminders sent: ${sent}/${list.length}`);
   return sent;
 }
+// In the evening: anyone with a streak of 2+ days who still hasn't played today gets a last call
+let lastCalling = false;
+async function sendLastCall(force) {
+  const d = today();
+  if (lastCalling || (!force && db.reminded2 === d)) return 0;
+  lastCalling = true; db.reminded2 = d; save();
+  const h = Math.max(1, Math.round((Date.parse(d + 'T00:00:00Z') + 864e5 - Date.now()) / 3600e3));
+  const list = []; store.scan('profile', (id, p) => { if (p.chat && !p.noRemind && p.last !== d && streakNow(p) >= 2) list.push([id, { lang: p.lang, last: p.last, streak: p.streak, freeze: p.freeze }]); });
+  let sent = 0;
+  for (const [id, p] of list) {
+    const L = RTXT[p.lang] || RTXT.en, st = streakNow(p), covered = p.last !== yesterday();   // a freeze is already being used
+    if (covered) continue;
+    try { await bot.api.sendMessage(id, (p.freeze > 0 ? L.lastF : L.last).replace('{n}', st).replace('{h}', h), { reply_markup: new InlineKeyboard().webApp(L.btn, WEBAPP_URL) }); sent++; }
+    catch (e) { if (e.error_code === 403 && db.profile[id]) { db.profile[id].chat = false; save(); } }
+    await new Promise(r => setTimeout(r, 60));
+  }
+  lastCalling = false; save();
+  console.log(`Streak last calls sent: ${sent}/${list.length}`);
+  return sent;
+}
+setInterval(() => { if (new Date().getUTCHours() === REMIND2_HOUR) sendLastCall().catch(e => { lastCalling = false; console.error('Last call:', e.message); }); }, 10 * 60 * 1000);
 setInterval(() => { if (new Date().getUTCHours() === REMIND_HOUR) sendReminders().catch(e => { reminding = false; console.error('Reminders:', e.message); }); }, 10 * 60 * 1000);
 bot.command('whoami', ctx => ctx.reply(`Your Telegram ID: ${ctx.from.id}\nAdmin ID this server loaded: ${!ADMIN ? '(none, ADMIN_ID is empty)' : isAdminId(ctx.from.id) ? ADMIN : 'set, ends in …' + ADMIN.slice(-2)}\nYou are admin here: ${isAdminId(ctx.from.id) ? 'YES ✅' : 'NO ❌'}\nServer started: ${STARTED}`));
 bot.command('stop', ctx => { const p = profile(ctx.from.id); p.noRemind = true; save(); ctx.reply((RTXT[p.lang] || RTXT.en).off); });
 bot.command('remind', ctx => { const p = profile(ctx.from.id); p.noRemind = false; p.chat = true; save(); ctx.reply((RTXT[p.lang] || RTXT.en).on); });
 bot.command('remindnow', async ctx => {   // admin only: send today's reminders right now (for testing)
   if (!isAdminId(ctx.from.id)) return ctx.reply(`This command is only for the admin. Your Telegram ID is ${ctx.from.id}. Put it in .env as ADMIN_ID=${ctx.from.id} and restart the server.`);
-  const n = await sendReminders(true); ctx.reply(`Sent ${n} reminders.`);
+  const n = await sendReminders(true), n2 = await sendLastCall(true); ctx.reply(`Sent ${n} daily reminders and ${n2} streak last calls.`);
 });
 
 // ---------- Terms, privacy, payment support, deleting your data ----------

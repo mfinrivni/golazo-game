@@ -3519,6 +3519,7 @@ async function loadHome() {
     if (CL.pending) { const c = CL.pending; CL.pending = null; await api('/api/clans/join', { code: c }); return openLeagues('clans'); }
     if (FN.pending) { const c = FN.pending; FN.pending = null; const j = await api('/api/fan/league/join', { code: c }); return openFantasy(j.error ? 'home' : 'league', j.code); }
     if (FN.open) { FN.open = false; return openFantasy(); }
+    if (new URLSearchParams(location.search).get('tables') && !FN.tdone) { FN.tdone = true; return openFantasy('tables', null, 'home'); }
     if (LG.pending) { const c = LG.pending; LG.pending = null; const j = await api('/api/leagues/join', { code: c }); if (!j.error) { await openLeagues('mine'); return openLeague(j.code); } }
     if (PENDING) { if (H.team) { const id = PENDING; PENDING = null; startBattle('friend', id); } else { openTeam(); } return; }
     maybeAutoCal();

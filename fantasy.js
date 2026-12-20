@@ -423,21 +423,21 @@ module.exports = function fantasy(ctx) {
 
   // ---------- bot messages ----------
   const TXT = {
-    en: { dl: '⏰ Golazo Fantasy: {r} locks in 3 hours. Check your team, your bench and your captain!', res: '🌟 Golazo Fantasy · {r}: you scored {p} points. Overall rank #{k}{d}.', btn: '▶ Open my team', join: '🏆 You joined the fantasy league "{n}". Your points count from the next deadline.', bad: 'That fantasy league link is not valid any more.' },
-    ru: { dl: '⏰ Golazo Fantasy: {r} закрывается через 3 часа. Проверь состав, скамейку и капитана!', res: '🌟 Golazo Fantasy · {r}: ты набрал {p} очков. Общее место #{k}{d}.', btn: '▶ Открыть мою команду', join: '🏆 Ты в фэнтези-лиге «{n}». Очки считаются со следующего дедлайна.', bad: 'Эта ссылка на фэнтези-лигу больше не работает.' },
-    uz: { dl: '⏰ Golazo Fantasy: {r} 3 soatdan keyin yopiladi. Tarkib, zaxira va sardorni tekshiring!', res: '🌟 Golazo Fantasy · {r}: siz {p} ochko to‘pladingiz. Umumiy o‘rin #{k}{d}.', btn: '▶ Jamoamni ochish', join: '🏆 Siz «{n}» fentezi ligasiga qo‘shildingiz. Ochkolar keyingi muddatdan hisoblanadi.', bad: 'Bu fentezi liga havolasi endi ishlamaydi.' },
+    en: { dl24: '📅 Golazo Fantasy: the {r} deadline is in 24 hours. Plan your transfers and pick your captain.', inv: '🌟 Golazo Fantasy is on! Pick 15 real Champions League players for free and beat your friends. {r} locks in 24 hours.', ibtn: '🌟 Build my team', dl: '⏰ Golazo Fantasy: {r} locks in 3 hours. Check your team, your bench and your captain!', res: '🌟 Golazo Fantasy · {r}: you scored {p} points. Overall rank #{k}{d}.', btn: '▶ Open my team', join: '🏆 You joined the fantasy league "{n}". Your points count from the next deadline.', bad: 'That fantasy league link is not valid any more.' },
+    ru: { dl24: '📅 Golazo Fantasy: дедлайн «{r}» через 24 часа. Спланируй трансферы и выбери капитана.', inv: '🌟 Golazo Fantasy уже идёт! Собери бесплатно 15 настоящих игроков Лиги чемпионов и обыграй друзей. «{r}» закрывается через 24 часа.', ibtn: '🌟 Собрать команду', dl: '⏰ Golazo Fantasy: {r} закрывается через 3 часа. Проверь состав, скамейку и капитана!', res: '🌟 Golazo Fantasy · {r}: ты набрал {p} очков. Общее место #{k}{d}.', btn: '▶ Открыть мою команду', join: '🏆 Ты в фэнтези-лиге «{n}». Очки считаются со следующего дедлайна.', bad: 'Эта ссылка на фэнтези-лигу больше не работает.' },
+    uz: { dl24: '📅 Golazo Fantasy: «{r}» muddati 24 soatdan keyin tugaydi. Transferlarni rejalashtiring va sardorni tanlang.', inv: '🌟 Golazo Fantasy boshlandi! Chempionlar ligasining 15 ta haqiqiy futbolchisini bepul tanlang va do‘stlaringizni yuting. «{r}» 24 soatdan keyin yopiladi.', ibtn: '🌟 Jamoa tuzish', dl: '⏰ Golazo Fantasy: {r} 3 soatdan keyin yopiladi. Tarkib, zaxira va sardorni tekshiring!', res: '🌟 Golazo Fantasy · {r}: siz {p} ochko to‘pladingiz. Umumiy o‘rin #{k}{d}.', btn: '▶ Jamoamni ochish', join: '🏆 Siz «{n}» fentezi ligasiga qo‘shildingiz. Ochkolar keyingi muddatdan hisoblanadi.', bad: 'Bu fentezi liga havolasi endi ishlamaydi.' },
   };
   const RNAME = { en: { L: 'Matchday {n}', PO: 'Play-offs, leg {l}', R16: 'Round of 16, leg {l}', QF: 'Quarter-finals, leg {l}', SF: 'Semi-finals, leg {l}', F: 'Final' },
     ru: { L: '{n}-й тур', PO: 'Плей-офф, {l}-й матч', R16: '1/8 финала, {l}-й матч', QF: '1/4 финала, {l}-й матч', SF: '1/2 финала, {l}-й матч', F: 'Финал' },
     uz: { L: '{n}-tur', PO: 'Pley-off, {l}-o‘yin', R16: '1/8 final, {l}-o‘yin', QF: '1/4 final, {l}-o‘yin', SF: 'Yarim final, {l}-o‘yin', F: 'Final' } };
   const rname = (r, lang) => (RNAME[lang] || RNAME.en)[r.st].replace('{n}', r.n).replace('{l}', r.leg);
   const link = () => `${WEBAPP_URL}?fantasy=1`;
-  async function sendAll(ids, make) {
+  async function sendAll(ids, make, btn = 'btn') {
     let sent = 0;
     for (const id of ids) {
       const p = db.profile[id]; if (!p?.chat || p.noRemind) continue;
       const L = TXT[p.lang] || TXT.en, msg = make(L, p.lang || 'en', id); if (!msg) continue;
-      try { await bot.api.sendMessage(id, msg, { reply_markup: new InlineKeyboard().webApp(L.btn, link()) }); sent++; }
+      try { await bot.api.sendMessage(id, msg, { reply_markup: new InlineKeyboard().webApp(L[btn], link()) }); sent++; }
       catch (e) { if (e.error_code === 403 && db.profile[id]) { db.profile[id].chat = false; save(); } }
       await new Promise(r => setTimeout(r, 60));
     }
@@ -455,6 +455,17 @@ module.exports = function fantasy(ctx) {
     const ids = []; store.scan('fteam', (id, u) => { if ((u.sq || []).length === 15) ids.push(id); });
     const sent = await sendAll(ids, (L, lang) => L.dl.replace('{r}', rname(r, lang)));
     console.log(`Fantasy: deadline reminder for ${r.id} sent to ${sent}`);
+  }
+  // a day before each deadline: managers get a heads-up; active players without a team get an invite (at most every 2 weeks)
+  async function remindDeadline24(r) {
+    const mgr = new Set(); store.scan('fteam', (id, u) => { if ((u.sq || []).length === 15) mgr.add(String(id)); });
+    let sent = await sendAll([...mgr], (L, lang) => L.dl24.replace('{r}', rname(r, lang)));
+    const cutoff = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), inv = [];
+    store.scan('profile', (id, p) => { if (!mgr.has(String(id)) && p.chat && !p.noRemind && (p.seen || p.last || '') >= cutoff && !(p.fanInv > Date.now() - 14 * 864e5)) inv.push(id); });
+    for (const id of inv) db.profile[id].fanInv = Date.now();
+    save();
+    sent += await sendAll(inv, (L, lang) => L.inv.replace('{r}', rname(r, lang)), 'ibtn');
+    console.log(`Fantasy: 24-hour reminder for ${r.id} sent to ${sent} (${inv.length} invites)`);
   }
 
   // ---------- the clock: sync, lock, score, remind ----------
@@ -483,6 +494,7 @@ module.exports = function fantasy(ctx) {
       F.ready = nPlayers >= 150 && gks >= 15 && F.rounds.length > 0 && !!nextRound();
       if (F.ready && !F.priced && !F.mgr && !anyLocked()) repriceAll();   // prices are set once, from this season's form, before anyone picks
       const nx = nextRound();
+      if (F.ready && nx && !nx.reminded24 && !nx.reminded && nx.dl - now() < 24 * 3600e3 && nx.dl - now() > 4 * 3600e3) { nx.reminded24 = Date.now(); save(); remindDeadline24(nx).catch(e => console.log('Fantasy remind:', e.message)); }
       if (F.ready && nx && !nx.reminded && nx.dl - now() < 3 * 3600e3 && nx.dl - now() > 20 * 60e3) { nx.reminded = Date.now(); save(); remindDeadline(nx).catch(e => console.log('Fantasy remind:', e.message)); }
       F.meta.err = F.ready ? null : nPlayers < 150 ? `Collecting players from this season's matches (${nPlayers} so far).` : 'Waiting for the next fixtures.';
       save();
