@@ -1514,6 +1514,9 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 .ggrid .tile>span:not(.tdsg){display:block}
 #gdaily .dshead{margin:0 0 4px}#gdaily .dshead h2{margin:0}
 #gdaily .board{margin-top:12px}
+.prme{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 0}
+.prbig{padding:12px 14px;border-radius:16px;background:linear-gradient(150deg,rgba(6,23,13,.85),rgba(6,23,13,.5));border:1px solid rgba(255,210,63,.35)}
+.prbig small{display:block;color:var(--dim);font-size:.8rem}.prbig b{display:block;font:800 2.1rem/1.05 "Barlow Condensed",sans-serif;color:var(--card)}
 </style>
 </head>
 <body>
@@ -2205,6 +2208,9 @@ Object.assign(I18N.uz, { tab_home: 'Asosiy', tab_club2: 'Klub', tab_matches: 'O�
 Object.assign(I18N.en, { cat_dleft: '{n} of 7 left in today’s match', cat_dgames: 'Career, Trivia, Wordle, Grid', cat_3d: '{n} shots left today', cat_fr: 'Imposter, duels, friends', cat_frturn: '{n} waiting for you' });
 Object.assign(I18N.ru, { cat_dleft: 'В матче дня осталось {n} из 7', cat_dgames: 'Карьера, Викторина, Wordle, Сетка', cat_3d: 'Ударов на сегодня: {n}', cat_fr: 'Самозванец, дуэли, друзья', cat_frturn: 'Ждут вас: {n}' });
 Object.assign(I18N.uz, { cat_dleft: 'Kun o‘yinida 7 tadan {n} ta qoldi', cat_dgames: 'Karyera, Viktorina, Wordle, To‘r', cat_3d: 'Bugun {n} ta zarba qoldi', cat_fr: 'Josus, duellar, do‘stlar', cat_frturn: 'Sizni kutmoqda: {n}' });
+Object.assign(I18N.en, { pr_rate: 'Rating', pr_rpts: 'Your points this week', pr_rrank: 'Your place', pr_rof: 'of {n} players', pr_rpicks: 'Picks', pr_rexact: 'Exact (5)', pr_rright: 'Result', pr_rwrong: 'Missed', pr_rnone: 'No points yet this week. Predict upcoming matches to get on the table.', pr_rhow: 'Exact score 5 points, right result fewer. The table restarts every Monday.', pr_rends_d: 'ends in {n} d', pr_rends_h: 'ends in {n} h' });
+Object.assign(I18N.ru, { pr_rate: 'Рейтинг', pr_rpts: 'Ваши очки за неделю', pr_rrank: 'Ваше место', pr_rof: 'из {n} игроков', pr_rpicks: 'Прогнозы', pr_rexact: 'Точный (5)', pr_rright: 'Исход', pr_rwrong: 'Мимо', pr_rnone: 'На этой неделе очков пока нет. Делайте прогнозы, чтобы попасть в таблицу.', pr_rhow: 'Точный счёт — 5 очков, угаданный исход — меньше. Таблица начинается заново каждый понедельник.', pr_rends_d: 'до конца {n} дн', pr_rends_h: 'до конца {n} ч' });
+Object.assign(I18N.uz, { pr_rate: 'Reyting', pr_rpts: 'Haftalik ochkolaringiz', pr_rrank: 'O‘rningiz', pr_rof: '{n} o‘yinchidan', pr_rpicks: 'Bashoratlar', pr_rexact: 'Aniq (5)', pr_rright: 'Natija', pr_rwrong: 'Xato', pr_rnone: 'Bu hafta hali ochko yo‘q. Jadvalga chiqish uchun bashorat qiling.', pr_rhow: 'Aniq hisob — 5 ochko, to‘g‘ri natija — kamroq. Jadval har dushanba qaytadan boshlanadi.', pr_rends_d: '{n} kundan keyin tugaydi', pr_rends_h: '{n} soatdan keyin tugaydi' });
 const t = k => I18N[LANG]?.[k] ?? I18N.en[k] ?? k;
 function applyLang() {
   document.documentElement.lang = LANG;
@@ -5963,6 +5969,7 @@ function renderPred() {
   const list = d.matches.filter(m => (PR.comp === 'ALL' || m.comp === PR.comp) && (PR.tab === 'up' ? m.open : !m.open));
   const day = ts => new Date(ts).toLocaleDateString(LANG === 'en' ? 'en-GB' : LANG === 'ru' ? 'ru-RU' : 'uz-UZ', { weekday: 'long', day: 'numeric', month: 'long' });
   let last = '', rows = '';
+  if (PR.tab === 'rate') return renderPredRating(d);
   for (const m of (PR.tab === 'up' ? list : list.slice().reverse())) {
     const dk = day(m.ko); if (dk !== last) { rows += `<h4 class="pday">${esc(dk)}</h4>`; last = dk; }
     const time = new Date(m.ko).toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -5973,10 +5980,21 @@ function renderPred() {
       <div class="prow"><div class="pteams"><span>${teamDot(m.htla, m.home)}<b>${esc(m.home)}</b></span><span>${teamDot(m.atla, m.away)}<b>${esc(m.away)}</b></span></div>${right}</div></div>`;
   }
   $('pbody').innerHTML = `<p class="fine">${esc(t('pr_rules').replace('{c}', d.coin))}</p>
-    <div class="seg pseg"><button data-ptab="up" class="${PR.tab === 'up' ? 'on' : ''}">${esc(t('pr_up'))}</button><button data-ptab="res" class="${PR.tab === 'res' ? 'on' : ''}">${esc(t('pr_res'))}</button></div>
+    ${predSeg()}
     <div class="pchips">${comps.map(c => `<button class="pchip${PR.comp === c ? ' on' : ''}" data-comp="${c}">${esc(c === 'ALL' ? t('allpos') : COMPN[c])}</button>`).join('')}</div>
-    ${rows || `<p class="fine sbempty">${esc(PR.tab === 'up' ? t('pr_none') : t('pr_nores'))}</p>`}
-    ${d.week.top.length ? `<h3>${esc(t('pr_week'))}</h3><div class="ltable">${d.week.top.map(x => rowHtml(x)).join('')}</div>` : ''}`;
+    ${rows || `<p class="fine sbempty">${esc(PR.tab === 'up' ? t('pr_none') : t('pr_nores'))}</p>`}`;
+}
+const predSeg = () => `<div class="seg pseg" style="grid-template-columns:1fr 1fr 1fr">${[['up', 'pr_up'], ['res', 'pr_res'], ['rate', 'pr_rate']].map(([k, l]) => `<button data-ptab="${k}" class="${PR.tab === k ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div>`;
+function renderPredRating(d) {
+  const w = d.week, st = w.stats || {}, left = Math.max(0, (w.ends || 0) - Date.now());
+  const ends = left > 864e5 ? t('pr_rends_d').replace('{n}', Math.ceil(left / 864e5)) : t('pr_rends_h').replace('{n}', Math.max(1, Math.ceil(left / 36e5)));
+  let h = predSeg();
+  h += `<div class="prme"><div class="prbig"><small>${esc(t('pr_rpts'))}</small><b>${fmtN(w.points)}</b></div><div class="prbig"><small>${esc(t('pr_rrank'))}</small><b>${w.rank ? '#' + fmtN(w.rank) : '–'}</b><small>${w.players ? esc(t('pr_rof').replace('{n}', fmtN(w.players))) : ''}</small></div></div>`;
+  h += `<div class="clstats"><span><b>${st.picks || 0}</b><small>${esc(t('pr_rpicks'))}</small></span><span><b>${st.exact || 0}</b><small>${esc(t('pr_rexact'))}</small></span><span><b>${st.right || 0}</b><small>${esc(t('pr_rright'))}</small></span><span><b>${st.wrong || 0}</b><small>${esc(t('pr_rwrong'))}</small></span></div>`;
+  h += `<h3 style="margin-top:16px">${esc(t('pr_week'))}<small class="fine" style="float:right;font-weight:500;margin-top:4px">${esc(ends)}</small></h3>`;
+  h += w.top.length ? `<div class="ltable">${w.top.map(x => rowHtml(x)).join('')}${w.mine ? `<div class="fine" style="text-align:center;padding:2px 0">⋯</div>${rowHtml(w.mine)}` : ''}</div>` : `<p class="fine sbempty">${esc(t('pr_rnone'))}</p>`;
+  h += `<p class="fine" style="margin-top:10px">${esc(t('pr_rhow'))}</p>`;
+  $('pbody').innerHTML = h;
 }
 $('pred').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;

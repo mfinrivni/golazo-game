@@ -2047,10 +2047,16 @@ async function predFetch() {
 }
 if (FD_KEY) { setTimeout(predFetch, 4000); setInterval(predFetch, 15 * 60e3); }
 function predWeek(uid) {
-  const st = weekStart().getTime(), en = st + 7 * 864e5, tot = {};
-  for (const [id, picks] of Object.entries(db.pred.picks)) for (const [mid, p] of Object.entries(picks)) { const m = db.pred.matches[mid]; if (m && m.ko >= st && m.ko < en && p.pts) tot[id] = (tot[id] || 0) + p.pts; }
-  const all = Object.entries(tot).sort((a, b) => b[1] - a[1]);
-  return { points: tot[uid] || 0, rank: all.findIndex(([id]) => String(id) === String(uid)) + 1, top: all.slice(0, 10).map(([id, pts], i) => ({ rank: i + 1, name: nameOf(id), ...who(id), points: pts, me: String(id) === String(uid) })) };
+  const st = weekStart().getTime(), en = st + 7 * 864e5, tot = {}, me = { picks: 0, exact: 0, right: 0, wrong: 0 };
+  for (const [id, picks] of Object.entries(db.pred.picks)) for (const [mid, p] of Object.entries(picks)) {
+    const m = db.pred.matches[mid]; if (!m || m.ko < st || m.ko >= en) continue;
+    if (p.pts) tot[id] = (tot[id] || 0) + p.pts;
+    if (String(id) === String(uid)) { me.picks++; if (p.pts === 5) me.exact++; else if (p.pts) me.right++; else if (p.pts === 0) me.wrong++; }
+  }
+  const all = Object.entries(tot).sort((a, b) => b[1] - a[1]), rank = all.findIndex(([id]) => String(id) === String(uid)) + 1;
+  const row = ([id, pts], i) => ({ rank: i + 1, name: nameOf(id), ...who(id), points: pts, me: String(id) === String(uid) });
+  return { points: tot[uid] || 0, rank, players: all.length, stats: me, ends: en,
+    top: all.slice(0, 20).map(row), mine: rank > 20 ? row(all[rank - 1], rank - 1) : null };
 }
 app.post('/api/pred', (req, res) => {
   const u = auth(req, res); if (!u) return;
