@@ -2193,7 +2193,10 @@ app.post('/api/career/skip', (req, res) => { const { u, s, p } = carState(req, r
 // or published straight away (AI_MODE=auto). Nothing happens without ANTHROPIC_API_KEY.
 const AI_KEY = process.env.ANTHROPIC_API_KEY || '', AI_MODEL = process.env.AI_MODEL || 'claude-sonnet-5-5';
 const AI_MODE = process.env.AI_MODE === 'auto' ? 'auto' : 'approve', AI_HOUR = Number(process.env.AI_HOUR_UTC ?? 16);
-const AI_URL = process.env.AI_API_URL || 'https://api.anthropic.com/v1/messages';
+const AI_EFFORT = ['low', 'medium', 'high', 'xhigh', 'max'].includes(process.env.AI_EFFORT) ? process.env.AI_EFFORT : 'high';
+const Anthropic = require('@anthropic-ai/sdk');
+const ai = new Anthropic({ apiKey: AI_KEY || 'missing', maxRetries: 2,
+  ...(process.env.AI_API_URL ? { baseURL: process.env.AI_API_URL.replace(/\/v1\/messages\/?$/, '') } : {}) });
 const NATS = ['ALG', 'ARG', 'AUT', 'BEL', 'BRA', 'BUL', 'CIV', 'CMR', 'COL', 'CRO', 'DEN', 'EGY', 'ENG', 'ESP', 'FRA', 'GEO', 'GER', 'GHA', 'HUN', 'ITA', 'JPN', 'KOR', 'MAR', 'MEX', 'NED', 'NGA', 'NOR', 'POL', 'POR', 'SCO', 'SEN', 'SRB', 'SUI', 'SVN', 'SWE', 'TUR', 'UKR', 'URU', 'USA', 'UZB', 'WAL'];
 db.ai ||= {}; db.extra ||= { prompts: [], trivia: [], careers: [] };
 for (const p of db.extra.prompts) if (!PROMPTS.some(x => x.id === p.id)) PROMPTS.push(p);
@@ -2237,18 +2240,17 @@ async function aiGenerate(date) {
   aiBusy = true;
   const rec = db.ai[date] = { status: 'working', at: Date.now() };
   try {
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 300000);
-    let r, raw;
-    try {
-      r = await fetch(AI_URL, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-api-key': AI_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: AI_MODEL, max_tokens: 16000, messages: [{ role: 'user', content: aiPrompt(date) }] }) });
-      raw = await r.text();
-    } finally { clearTimeout(to); }
-    let body;
-    try { body = JSON.parse(raw); } catch { throw new Error(`API returned non-JSON (HTTP ${r.status}): ${raw.slice(0, 80)}`); }
-    if (!r.ok) throw new Error(body?.error?.message || `HTTP ${r.status}`);
+    // Sonnet 5.5 thinks before answering and thinking counts toward max_tokens, so give it plenty of room.
+    // Streaming is required for a max_tokens this large (avoids HTTP timeouts).
+    const body = await ai.beta.messages.stream({
+      model: AI_MODEL, max_tokens: 64000,
+      output_config: { effort: AI_EFFORT },          // high = more careful fact-checking before writing
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',   // if the model declines, the API retries on a fallback model
+      messages: [{ role: 'user', content: aiPrompt(date) }],
+    }, { timeout: 15 * 60 * 1000 }).finalMessage();
     if (body.stop_reason === 'max_tokens') throw new Error('reply was cut off (too long, max_tokens) — try again');
-    const text = (body.content || []).map(c => c.text || '').join('');
+    if (body.stop_reason === 'refusal') throw new Error(`the AI declined (${body.stop_details?.category || 'no reason given'}) — try again`);
+    const text = (body.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
     const a = text.indexOf('{'), b = text.lastIndexOf('}');
     if (a < 0 || b <= a) throw new Error(`no JSON in reply: ${text.slice(0, 80) || '(empty)'}`);
     let j;
@@ -2257,7 +2259,10 @@ async function aiGenerate(date) {
     v.prompts.forEach((p, i) => { p.id = `ai-${tag}-${i + 1}`; }); v.careers.forEach((c, i) => { c.id = `ai-${tag}-c${i + 1}`; });
     if (v.prompts.length < 7) throw new Error(`only ${v.prompts.length} usable prompts`);
     Object.assign(rec, { status: 'pending', ...v, model: AI_MODEL });
-  } catch (e) { Object.assign(rec, { status: 'failed', error: String(e.message || e).slice(0, 200) }); }
+  } catch (e) {
+    const msg = e instanceof Anthropic.APIError ? `API error ${e.status ?? ''}: ${e.error?.error?.message || e.message}` : String(e.message || e);
+    Object.assign(rec, { status: 'failed', error: msg.slice(0, 200) });
+  }
   aiBusy = false; save();
   if (rec.status === 'pending' && AI_MODE === 'auto') aiPublish(date);
   aiNotify(date);
