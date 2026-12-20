@@ -219,6 +219,55 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     } catch (e) { return c || { last: null, next: null }; }
   }
 
+  // ---------- the Club page: results, fixtures, squad and each player's goals and assists ----------
+  // Squads (football-data /teams/{id}) are kept a day; scorer lists (goals, assists, games) per competition 6 hours.
+  // Requests go through the same one-at-a-time queue, so a club nobody looked at yet fills in over ~20 seconds:
+  // the page shows what is ready and asks again.
+  M.sq ||= {}; M.sc ||= {}; M.cm ||= {};
+  const posOf = s => /keep|goal/i.test(s) ? 'GK' : /back|defen/i.test(s) ? 'DEF' : /mid/i.test(s) ? 'MID' : /wing|forw|strik|offen|attack/i.test(s) ? 'FWD' : 'MID';
+  const age = dob => { const t = Date.parse(dob); return t ? Math.floor((Date.now() - t) / 31557600000) : null; };
+  const pending = new Set();
+  const once = (key, fn) => { if (pending.has(key)) return; pending.add(key); fn().catch(e => console.log('My club:', e.message)).finally(() => pending.delete(key)); };
+  function clubData(id) {
+    const t = M.teams[id]; if (!t) return null;
+    if (Date.now() - (M.sq[id]?.at || 0) > 864e5) once('sq' + id, async () => {
+      const j = await fd(`/teams/${id}`);
+      M.sq[id] = { at: Date.now(), coach: j.coach?.name || null, venue: j.venue || null, list: (j.squad || []).map(p => ({ id: p.id, n: p.name, pos: posOf(p.position || ''), nat: p.nationality || '', age: age(p.dateOfBirth), no: p.shirtNumber ?? null })) };
+      save();
+    });
+    for (const c of t.c) if (Date.now() - (M.sc[c]?.at || 0) > 6 * 3600e3) once('sc' + c, async () => {
+      const j = await fd(`/competitions/${c}/scorers?limit=100`), by = {};
+      for (const s of j.scorers || []) if (s.player?.id) by[s.player.id] = [s.goals || 0, s.assists || 0, s.playedMatches || 0, s.penalties || 0];
+      M.sc[c] = { at: Date.now(), by }; save();
+    });
+    if (Date.now() - (M.cm[id]?.at || 0) > 3 * 3600e3) once('cm' + id, async () => {
+      const j = await fd(`/teams/${id}/matches?dateFrom=${day(Date.now(), -60)}&dateTo=${day(Date.now(), 60)}`);
+      const ms = (j.matches || []).filter(x => x.homeTeam?.id && x.awayTeam?.id).map(mapM).sort((a, b) => a.ko - b.ko);
+      M.cm[id] = { at: Date.now(), res: ms.filter(m => ['FINISHED', 'AWARDED'].includes(m.s)).slice(-6).reverse(), fix: ms.filter(m => m.ko > Date.now() - 3 * 3600e3 && !['FINISHED', 'AWARDED', 'CANCELLED'].includes(m.s)).slice(0, 6) };
+      save();
+    });
+    const sq = M.sq[id], cm = M.cm[id];
+    const squad = sq ? sq.list.map(p => {
+      const st = [0, 0, 0, 0]; for (const c of t.c) { const x = M.sc[c]?.by?.[p.id]; if (x) for (let i = 0; i < 4; i++) st[i] += x[i]; }
+      return { ...p, g: st[0], a: st[1], mp: st[2] || null, pen: st[3] };
+    }) : null;
+    const lg = t.c.find(c => c !== 'CL'), r = lg && db.tables?.[lg]?.rows?.find(x => x[12] === +id);
+    return {
+      team: { id, n: t.n, f: t.f, c: t.c, k: (k => ({ a: k.a, b: k.b, p: k.p }))(kitOf(t.f, id)) },
+      pos: r ? { c: lg, p: r[0], pts: r[9], pl: r[3], w: r[4], d: r[5], l: r[6], gf: r[7], ga: r[8], form: r[10] } : null,
+      res: cm?.res || null, fix: cm?.fix || null, squad, coach: sq?.coach || null, venue: sq?.venue || null,
+      loading: !sq || !cm || t.c.some(c => !M.sc[c]),
+    };
+  }
+  app.post('/api/myteam/club', (req, res) => {
+    const a = auth(req, res); if (!a) return;
+    const fav = db.profile[a.id]?.fav || null, id = +(req.body.t || fav?.t || 0);
+    if (!KEY) return res.json({ enabled: false });
+    if (!id) return res.json({ enabled: true, fav: null });
+    const d = clubData(id); if (!d) return res.status(400).json({ error: 'team' });
+    res.json({ enabled: true, fav, ...d });
+  });
+
   // ---------- the app ----------
   const teamList = () => Object.entries(M.teams).map(([id, t]) => { const k = kitOf(t.f, +id); return [+id, t.n, t.t, t.c, { a: k.a, b: k.b, p: k.p }]; }).sort((a, b) => a[1].localeCompare(b[1]));
   app.post('/api/myteam', async (req, res) => {

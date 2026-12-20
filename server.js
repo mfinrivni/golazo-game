@@ -249,7 +249,7 @@ app.post('/api/daily', (req, res) => {
     date: d,
     prompts: daily(d).map(p => ({ id: p.id })),   // question text only comes with /api/daily/ask, when the clock starts
     answered: Object.keys(me?.answered || {}),
-    total: me?.total || 0,
+    total: matchPts(me), day: me?.total || 0,
     bot: BOT_USERNAME,
   });
 });
@@ -274,7 +274,7 @@ app.post('/api/answer', (req, res) => {
   if (!p) return res.status(400).json({ error: 'unknown prompt' });
   const day = (db.scores[d] ||= {});
   const me = (day[u.id] ||= { name: u.first_name, total: 0, answered: {} });
-  if (me.answered[p.id]) return res.status(409).json({ error: 'already answered', total: me.total });
+  if (me.answered[p.id]) return res.status(409).json({ error: 'already answered', total: matchPts(me) });
   if (!me.asked?.[p.id]) return res.status(400).json({ error: 'ask first' });
   const late = Date.now() - me.asked[p.id] > ASK_MS;
   const typed = late ? '' : (req.body.answer || '').trim();
@@ -284,15 +284,11 @@ app.post('/api/answer', (req, res) => {
   me.answered[p.id] = true; me.marks = (me.marks || '') + ({ 'Top corner': 'T', Screamer: 'S', Volley: 'V', 'Tap-in': 'P' }[r.label] || 'M');
   if (ans) { track(u.id, 'goal'); if (r.label === 'Top corner') track(u.id, 'top'); }
   if (Object.keys(me.answered).length >= 7) track(u.id, 'daily_done');
-  me.total += r.points;
-  {   // keep the cached tables right for this player straight away
-    const wc = WEEK_CACHE.get(weekKey(weekStart())); if (wc) wc.tot[u.id] = (wc.tot[u.id] || 0) + r.points;
-    if (TOP_CACHE.d === d && (TOP_CACHE.list.length < 10 || me.total > TOP_CACHE.list[TOP_CACHE.list.length - 1].total)) TOP_CACHE.at = 0;
-  }
+  if (r.points > 0) addDaily(u.id, u.first_name, 'match', r.points); else me.m = matchPts(me);
   touchStreak(u.id);
   wallet(u.id).coins += Math.round(r.points / 2);
   save();
-  res.json({ ...r, total: me.total });
+  res.json({ ...r, total: matchPts(me), day: me.total });
 });
 
 app.post('/api/leaderboard', (req, res) => {
@@ -348,7 +344,7 @@ function triviaQ(s) {
 function triviaAdvance(u, s, extra) {
   s.i++; const w = wallet(u.id), out = { ...extra, right: s.right, res: s.res, coins: w.coins };
   if (s.i < s.qs.length) { save(); return { ...out, next: triviaQ(s) }; }
-  const bonus = s.right === s.qs.length ? 25 : 0; w.coins += bonus; s.coins += bonus; delete TS[u.id]; touchStreak(u.id); save();
+  const bonus = s.right === s.qs.length ? 25 : 0; w.coins += bonus; s.coins += bonus; delete TS[u.id]; addDaily(u.id, u.first_name, 'trivia', s.coins); touchStreak(u.id); save();
   return { ...out, coins: w.coins, done: true, total: s.coins, bonus, best: s.best, stars: s.right >= 7 ? 3 : s.right >= 5 ? 2 : s.right >= 3 ? 1 : 0, left: TRIVIA_GAMES - triviaDay(u.id).games };
 }
 const triviaGame = (req, res) => { const u = userFrom(req.body.initData); if (!u) { res.status(401).json({ error: 'auth' }); return {}; } const s = TS[u.id]; if (!s) { res.status(400).json({ error: 'nogame' }); return {}; } return { u, s }; };
@@ -772,6 +768,19 @@ function weekTotals(st) {
   WEEK_CACHE.clear(); WEEK_CACHE.set(k, { at: Date.now(), tot });
   return tot;
 }
+// ---------- Daily score: every daily game adds to one total (Today's match, Career, Trivia, Wordle, Grid) ----------
+// x.total is the whole day; x.m is Today's match alone; x.g holds the other games' points by name.
+const matchPts = x => x ? (x.m ?? Math.max(0, (x.total || 0) - Object.values(x.g || {}).reduce((a, b) => a + b, 0))) : 0;
+function addDaily(uid, name, game, pts) {
+  pts = Math.round(pts); if (!(pts > 0)) return;
+  const d = today(), me = ((db.scores[d] ||= {})[uid] ||= { name: name || nameOf(uid), total: 0, answered: {} });
+  if (game === 'match') me.m = matchPts(me) + pts; else (me.g ||= {})[game] = (me.g[game] || 0) + pts;
+  me.total = (me.total || 0) + pts;
+  const wc = WEEK_CACHE.get(weekKey(weekStart())); if (wc) wc.tot[uid] = (wc.tot[uid] || 0) + pts;
+  if (TOP_CACHE.d === d && (TOP_CACHE.list.length < 10 || me.total > TOP_CACHE.list[TOP_CACHE.list.length - 1].total)) TOP_CACHE.at = 0;
+  return me;
+}
+const dailyParts = x => ({ match: matchPts(x), career: x?.g?.career || 0, trivia: x?.g?.trivia || 0, wordle: x?.g?.wordle || 0, grid: x?.g?.grid || 0 });
 let TOP_CACHE = { d: '', at: 0, list: [] };   // today's top 10, worked out at most every 3 s
 function topToday(n) {
   const d = today();
@@ -993,7 +1002,7 @@ app.post('/api/wordle/guess', (req, res) => {
     me.done = true; me.won = w === x.w;
     const p = profile(u.id);
     if (me.won) {
-      me.earned = WORDLE_COINS[me.g.length - 1]; wallet(u.id).coins += me.earned; track(u.id, 'wordle');
+      me.earned = WORDLE_COINS[me.g.length - 1]; wallet(u.id).coins += me.earned; track(u.id, 'wordle'); addDaily(u.id, u.first_name, 'wordle', me.earned);
       p.wst = { n: (p.wst?.last === yesterday() ? p.wst.n : 0) + 1, last: d };
     }
     for (const k of Object.keys(db.wordle)) if (dayNo(k) < dayNo(d) - 7) delete db.wordle[k];   // keep a week
@@ -1110,7 +1119,7 @@ app.post('/api/home', (req, res) => {
   if (p.seen !== d) { p.seen = d; save(); }
   res.json({
     uid: u.id, bot: BOT_USERNAME, lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
-    played: Object.keys(day[u.id]?.answered || {}).length, myTotal: day[u.id]?.total || 0,
+    played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
     coins: w.coins, gems: w.gems, invites: p.invites || 0, games: gamesLeft(u.id), spinReady: p.lastSpin !== d,
     check: checklist(u.id), friends: (p.friends || []).length, freq: (p.freq || []).length, album: (() => { const a = albumOf(u.id); return { n: albumCount(a), of: ALBUM_IDS.length, packets: a.packets, free: a.free !== d, swaps: (p.swapIn || []).length }; })(), duelTurn: typeof duelTurns === 'function' ? duelTurns(u.id) : 0, freeze: p.freeze || 0, freezeMax: FREEZE_MAX, freezeGems: FREEZE_GEMS, saved: p.saved?.day === d ? p.saved : null, back,
     admin: isAdmin(u), remind: !p.noRemind, wordle: wordleHome(u.id), stadium: stadiumHome(t), grid: gridHome(u.id), cup: cupHome(u.id), squad: squadBoosts(t), missionsReady: (() => { const m = p.mis?.date === d ? p.mis : null; return missionsToday().filter(x => m && !m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal).length; })(),
@@ -2118,7 +2127,7 @@ app.post('/api/grid/guess', (req, res) => {
   if (ok) { me.cells[i] = p.id; day.picks[i][p.id] = (day.picks[i][p.id] || 0) + 1; coins = GRID_COINS; track(u.id, 'grid_right'); }
   if (me.cells.every(Boolean)) { me.done = true; coins += GRID_BONUS; }
   else if (me.left <= 0) me.done = true;
-  me.earned += coins; wallet(u.id).coins += coins; save();
+  me.earned += coins; wallet(u.id).coins += coins; addDaily(u.id, u.first_name, 'grid', coins); save();
   res.json({ ok, got: coins, miss: ok ? null : { row: !fitR, col: !fitC }, ...gridView(u.id), wallet: wallet(u.id).coins });
 });
 app.post('/api/grid/hint', (req, res) => {
@@ -2158,7 +2167,7 @@ const carView = s => {
 function carNext(u, s, pts, p) {
   s.total += pts; s.results.push(pts > 0); s.idx++; s.revealed = 2; s.wrong = 0; s.hints = {}; s.choices = null;
   const reveal = { answer: p.names[0], nat: p.nat || null, pos: p.pos || null, clubs: p.clubs };
-  if (s.idx >= s.list.length) { const coins = Math.round(s.total / 20); wallet(u.id).coins += coins; delete GS[u.id]; save(); return { done: true, total: s.total, coins, results: s.results, ...reveal }; }
+  if (s.idx >= s.list.length) { const coins = Math.round(s.total / 20); wallet(u.id).coins += coins; delete GS[u.id]; addDaily(u.id, u.first_name, 'career', s.total); save(); return { done: true, total: s.total, coins, results: s.results, ...reveal }; }
   return { done: false, results: s.results, ...reveal, next: carView(s) };
 }
 const carState = (req, res) => { const u = auth(req, res); if (!u) return {}; const s = GS[u.id]; if (s?.type !== 'career') { res.status(400).json({ error: 'no game' }); return {}; } return { u, s, p: CAREERS.find(c => c.id === s.list[s.idx]) }; };
@@ -2800,8 +2809,8 @@ function shareInput(uid, kind) {
   const I = { kind, lang, date: d, bot: BOT_USERNAME, me };
   if (kind === 'daily') {
     const day = db.scores[d] || {}, mine = day[uid]; if (!mine || !Object.keys(mine.answered || {}).length) return null;
-    const all = Object.values(day).filter(x => Object.keys(x.answered || {}).length);
-    I.d = { total: mine.total, marks: mine.marks || '', rank: 1 + all.filter(x => x.total > mine.total).length, of: all.length };
+    const all = Object.values(day).filter(x => Object.keys(x.answered || {}).length), mt = matchPts(mine);
+    I.d = { total: mt, marks: mine.marks || '', rank: 1 + all.filter(x => matchPts(x) > mt).length, of: all.length };
   } else if (kind === 'wordle') {
     const x = wordleOf(d), w = wordleMe(uid, d); if (!w.done) return null;
     I.title = `${S.wordle} #${x.no}`;
@@ -2863,6 +2872,7 @@ const FAN = require('./fantasy')({ app, bot, db, store, save, auth, profile, nam
 const TABLES = require('./tables')({ app, auth, db, save, kitOf: FAN.kitOf });
 // My team: follow one club, opt-in messages about its matches
 const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME });
+require('./news')({ app, auth, db, profile });   // football and transfer headlines (Google News RSS)
 bot.command('myteam', ctx => { const p = profile(ctx.from.id), W = WTXT[p.lang] || WTXT.en; p.chat = true; save(); ctx.reply({ en: '⭐ Pick your team and choose what I send you about it.', ru: '⭐ Выбери свою команду и что мне о ней присылать.', uz: '⭐ Jamoangizni tanlang va u haqida nimalarni yuborishimni belgilang.' }[p.lang] || '⭐ Pick your team and choose what I send you about it.', { reply_markup: new InlineKeyboard().webApp('⭐ My team', `${WEBAPP_URL}?myteam=1`) }); });
 // Inline mode (needed by Telegram for sharing to chats): typing @bot in any chat offers an invite to the game
 bot.on('inline_query', ctx => {
