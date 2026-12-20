@@ -191,6 +191,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     const a = auth(req, res); if (!a) return;
     const p = db.profile[a.id] || {}, fav = p.fav || null;
     const out = { enabled: !!KEY, lu: !!hl, fav, teams: req.body.list ? teamList() : undefined };
+    if (fav?.t && req.body.lite) { const t = M.teams[fav.t]; out.team = t ? { id: fav.t, n: t.n, k: (k => ({ a: k.a, b: k.b, p: k.p }))(kitOf(t.f, fav.t)) } : null; return res.json(out); }   // the Fantasy page card
     if (fav?.t) {
       // wait at most 4 seconds (the football-data queue can be busy); otherwise use the matches already known
       const known = Object.values(M.m).filter(m => +m.h.id === +fav.t || +m.a.id === +fav.t).sort((x, y) => x.ko - y.ko);
