@@ -9,7 +9,7 @@ const store = require('./store');
 const share = require('./share');   // result pictures for sharing
 
 const WEBAPP_URL = process.env.WEBAPP_URL || process.env.RENDER_EXTERNAL_URL;   // on Render the address is known automatically
-const { BOT_TOKEN, BOT_USERNAME, PORT = 3000, DEV_MODE, ADMIN_ID = '', PROMO_CODES = '', PRICE_3D = 50, PRICE_30D = 300 } = process.env;
+const { BOT_TOKEN, BOT_USERNAME, PORT = 3000, DEV_MODE, ADMIN_ID = '' } = process.env;
 if (!BOT_TOKEN) { console.error('Missing BOT_TOKEN in .env'); process.exit(1); }
 
 // ---------- Data ----------
@@ -24,12 +24,6 @@ share.init(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const save = () => store.save();
 db.scores ||= {}; db.counts ||= {}; db.profile ||= {}; db.teams ||= {}; db.wallet ||= {}; db.premium ||= {}; db.free ||= {}; db.payments ||= []; db.redeemed ||= {}; db.seen ||= {}; db.leagues ||= {}; db.weekPaid ||= {};
 
-// ---------- Unlimited = paid feature (Telegram Stars) ----------
-const FREE_PER_DAY = 3;
-const PLANS = {
-  '3d': { days: 3, price: Number(PRICE_3D), title: 'Unlimited, 3 days' },
-  '30d': { days: 30, price: Number(PRICE_30D), title: 'Unlimited, 30 days' },
-};
 // Telegram Stars buy GEMS. Everything in the game is then paid with gems (or coins earned by playing).
 const GEM_PACKS = {
   g60:   { gems: 60,   stars: 30,  title: '60 gems' },
@@ -37,16 +31,11 @@ const GEM_PACKS = {
   g800:  { gems: 800,  stars: 300, title: '800 gems' },
   g2200: { gems: 2200, stars: 750, title: '2200 gems' },
 };
-const UNL = { '3d': { days: 3, gems: 60 }, '30d': { days: 30, gems: 400 } };
-const BOOST_GEMS = 5;
 // The prize wheel: 20 equal slices, each equally likely, so the odds a player sees are exactly the real odds.
 // 10 coins x7 (35%), 25 x6 (30%), 50 x3 (15%), 100 x2 (10%), 1 gem x1 (5%), 5 gems x1 (5%)
 const WHEEL = [10, 25, 10, 50, 10, 25, 'g1', 10, 25, 100, 10, 25, 50, 10, 25, 'g5', 10, 25, 50, 100]
   .map(x => (typeof x === 'number' ? { coins: x, gems: 0 } : { coins: 0, gems: Number(x.slice(1)) }));
 const ASK_LIMIT_MS = 32000; // server-side timer: 25 s on screen + a little network slack
-const isPremium = id => (db.premium[id] || 0) > Date.now();
-const freeLeft = id => Math.max(0, FREE_PER_DAY - (db.free[id]?.date === today() ? db.free[id].n : 0));
-const useFree = id => { const f = db.free[id]?.date === today() ? db.free[id] : (db.free[id] = { date: today(), n: 0 }); f.n++; };
 const yesterday = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 const pic = id => db.profile[id]?.photo || null;   // Telegram profile photo address, if the player has one
 const SEEDS = new Map();   // a short code for each player, so the app can draw them a face without seeing their Telegram id
@@ -85,7 +74,6 @@ function touchStreak(id) {
     }
   }
 }
-function grant(id, days) { db.premium[id] = Math.max(db.premium[id] || 0, Date.now()) + days * 864e5; save(); }
 
 // ---------- Answer matching (typo tolerant) ----------
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -295,44 +283,6 @@ app.post('/api/leaderboard', (req, res) => {
   res.json(topToday(10));
 });
 
-// ---------- Unlimited practice (does not touch the daily table) ----------
-const pending = {};
-app.post('/api/unlimited/next', (req, res) => {
-  const u = userFrom(req.body.initData);
-  if (!u) return res.status(401).json({ error: 'auth' });
-  if (!isPremium(u.id) && freeLeft(u.id) <= 0) return res.json({ locked: true });
-  const pack = ['normal', 'niche'].includes(req.body.pack) ? req.body.pack : 'mixed';
-  const seen = (db.seen[u.id] ||= []);
-  const all = pack === 'mixed' ? PROMPTS : PROMPTS.filter(p => p.pack === pack);
-  let pool = all.filter(p => !seen.includes(p.id));
-  if (!pool.length) { for (const p of all) { const i = seen.indexOf(p.id); if (i >= 0) seen.splice(i, 1); } pool = all; }
-  const p = pool[Math.floor(Math.random() * pool.length)];
-  pending[u.id] = { id: p.id, at: Date.now() };
-  res.json({ id: p.id, q: qOf(p, profile(u.id).lang), pack: p.pack, premium: isPremium(u.id), freeLeft: freeLeft(u.id), gems: wallet(u.id).gems, boostCost: BOOST_GEMS });
-});
-app.post('/api/unlimited/answer', (req, res) => {
-  const u = userFrom(req.body.initData);
-  if (!u) return res.status(401).json({ error: 'auth' });
-  const pd = pending[u.id], p = pd && PROMPTS.find(x => x.id === pd.id);
-  if (!p) return res.status(400).json({ error: 'no prompt' });
-  delete pending[u.id];
-  (db.seen[u.id] ||= []).push(p.id);
-  if (!isPremium(u.id)) useFree(u.id);
-  const w = wallet(u.id);
-  let boost = false;
-  if (req.body.boost && w.gems >= BOOST_GEMS) { w.gems -= BOOST_GEMS; boost = true; } // Super boost: double points
-  const late = Date.now() - pd.at > ASK_LIMIT_MS;
-  const typed = late ? '' : (req.body.answer || '').trim();
-  const ans = typed ? match(p, typed) : null;
-  const r = ans ? { ...rate(p, ans), answer: ans } : { points: 0, label: late ? 'Too slow' : typed ? 'Miss' : 'Skipped', answer: null };
-  if (boost && r.answer) r.points *= 2;
-  const sq = ans && squadBoost(u.id, r.label); if (sq) { r.points += sq.add; r.squad = sq; }
-  track(u.id, 'unl'); if (ans) { track(u.id, 'goal'); if (r.label === 'Top corner') track(u.id, 'top'); }
-  w.coins += Math.round(r.points / 4);
-  save();
-  res.json({ ...r, boost, gems: w.gems, freeLeft: freeLeft(u.id), premium: isPremium(u.id) });
-});
-
 // ---------- Trivia: "quiz shootout", 7 questions a game, 3 games a day ----------
 const TRIVIA_GAMES = 3, TRIVIA_LEN = 7, TRIVIA_MS = 20000;
 const TS = {};   // live game per player
@@ -404,10 +354,9 @@ app.post('/api/status', (req, res) => {
   const u = userFrom(req.body.initData);
   if (!u) return res.status(401).json({ error: 'auth' });
   const w = wallet(u.id);
-  res.json({ premium: isPremium(u.id), until: db.premium[u.id] || 0, freeLeft: freeLeft(u.id), coins: w.coins, gems: w.gems,
+  res.json({ coins: w.coins, gems: w.gems,
     packs: Object.entries(GEM_PACKS).map(([id, p]) => ({ id, gems: p.gems, stars: p.stars })),
-    unl: Object.entries(UNL).map(([id, p]) => ({ id, days: p.days, gems: p.gems })),
-    boostCost: BOOST_GEMS, spinReady: profile(u.id).lastSpin !== today(), lastSlice: profile(u.id).lastSlice ?? 0, wheel: WHEEL, odds: spinOdds() });
+    spinReady: profile(u.id).lastSpin !== today(), lastSlice: profile(u.id).lastSlice ?? 0, wheel: WHEEL, odds: spinOdds() });
 });
 // Stars -> gems
 app.post('/api/buy', async (req, res) => {
@@ -419,16 +368,6 @@ app.post('/api/buy', async (req, res) => {
     const link = await bot.api.createInvoiceLink(p.title, `${p.gems} gems for Golazo`, `gem:${req.body.pack}:${u.id}`, '', 'XTR', [{ label: p.title, amount: p.stars }]);
     res.json({ link });
   } catch (e) { console.error('Invoice error:', e.message); res.status(500).json({ error: 'invoice' }); }
-});
-// Gems -> Unlimited
-app.post('/api/unlimited/unlock', (req, res) => {
-  const u = userFrom(req.body.initData);
-  if (!u) return res.status(401).json({ error: 'auth' });
-  const p = UNL[req.body.plan], w = wallet(u.id);
-  if (!p) return res.status(400).json({ error: 'unknown plan' });
-  if (w.gems < p.gems) return res.status(402).json({ error: 'gems' });
-  w.gems -= p.gems; grant(u.id, p.days); save();
-  res.json({ ok: true, gems: w.gems, until: db.premium[u.id] });
 });
 
 // ---------- My team: user-made cards ----------
@@ -634,12 +573,12 @@ app.post('/api/card/sell', (req, res) => {
 });
 
 // ---------- Daily missions + achievements ----------
-const MISSIONS = [
+const MISSIONS = [   // off: retired, but keeps its place so the other days' picks stay the same
   { id: 'goals5', ev: 'goal', goal: 5, coins: 60 }, { id: 'top1', ev: 'top', goal: 1, coins: 50 },
   { id: 'battle1', ev: 'battle_win', goal: 1, coins: 80 }, { id: 'trivia3', ev: 'trivia_right', goal: 3, coins: 50 },
   { id: 'career2', ev: 'career_right', goal: 2, coins: 60 }, { id: 'train2', ev: 'train', goal: 2, coins: 40 },
   { id: 'pack1', ev: 'pack', goal: 1, coins: 50 }, { id: 'spin1', ev: 'spin', goal: 1, coins: 30 },
-  { id: 'unl5', ev: 'unl', goal: 5, coins: 50 }, { id: 'daily7', ev: 'daily_done', goal: 1, coins: 70 },
+  { id: 'unl5', off: true }, { id: 'daily7', ev: 'daily_done', goal: 1, coins: 70 },
   { id: 'wordle1', ev: 'wordle', goal: 1, coins: 60 }, { id: 'keepy20', ev: 'keepy20', goal: 1, coins: 50 }, { id: 'gk3', ev: 'gk_save', goal: 3, coins: 60 },
 ];
 const MISSION_BONUS_GEMS = 2;
@@ -653,7 +592,7 @@ const ACHIEVEMENTS = [
 function missionsToday() {   // the same 3 missions for everyone today
   let seed = [...today()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11);
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
-  return MISSIONS.map(m => [rnd(), m]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]);
+  return MISSIONS.map(m => [rnd(), m]).filter(x => !x[1].off).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]);
 }
 function track(uid, ev, n = 1) {
   if (!uid) return;
@@ -733,9 +672,9 @@ app.post('/api/admin/report', (req, res) => {
 });
 app.post('/api/admin/grant', (req, res) => {
   if (!adminOnly(req, res)) return;
-  const id = String(req.body.user || '').trim(), gems = parseInt(req.body.gems) || 0, coins = parseInt(req.body.coins) || 0, days = parseInt(req.body.days) || 0;
+  const id = String(req.body.user || '').trim(), gems = parseInt(req.body.gems) || 0, coins = parseInt(req.body.coins) || 0;
   if (!db.profile[id]) return res.status(404).json({ error: 'user' });
-  const w = wallet(id); w.gems = Math.max(0, w.gems + gems); w.coins = Math.max(0, w.coins + coins); if (days > 0) grant(id, days);
+  const w = wallet(id); w.gems = Math.max(0, w.gems + gems); w.coins = Math.max(0, w.coins + coins);
   if (typeof req.body.ban === 'boolean') db.profile[id].banned = req.body.ban;
   save(); res.json({ ok: true, wallet: w, banned: !!db.profile[id].banned });
 });
@@ -2203,7 +2142,7 @@ app.post('/api/career/guess', (req, res) => {
 app.post('/api/career/skip', (req, res) => { const { u, s, p } = carState(req, res); if (!s) return; res.json({ correct: false, skipped: true, earned: 0, ...carNext(u, s, 0, p) }); });
 
 // ---------- AI writes the daily content (Claude API) ----------
-// Every evening (AI_HOUR_UTC) Claude writes tomorrow's prompts (7 used for the daily match, the rest go to Unlimited), 10 trivia questions and 3 Career path players.
+// Every evening (AI_HOUR_UTC) Claude writes tomorrow's prompts (7 used for the daily match, 2 are spare in case one fails the checks), 10 trivia questions and 3 Career path players.
 // Everything is checked by code, then sent to ADMIN_ID in the bot to Publish / Regenerate / Skip (AI_MODE=approve),
 // or published straight away (AI_MODE=auto). Nothing happens without ANTHROPIC_API_KEY.
 const AI_KEY = process.env.ANTHROPIC_API_KEY || '', AI_MODEL = process.env.AI_MODEL || 'claude-sonnet-5-5';
@@ -2633,21 +2572,6 @@ bot.on('message:successful_payment', ctx => {
   db.payments.push({ uid, pack, stars: pay.total_amount, charge: pay.telegram_payment_charge_id, at: Date.now() });
   save();
   ctx.reply(`✅ +${GEM_PACKS[pack].gems} gems added. Thank you!`);
-});
-bot.command('redeem', ctx => {
-  const codes = Object.fromEntries(PROMO_CODES.split(',').filter(Boolean).map(x => { const [c, d] = x.split(':'); return [c.trim().toUpperCase(), Number(d)]; }));
-  const code = (ctx.match || '').trim().toUpperCase();
-  if (!codes[code]) return ctx.reply('That code isn’t valid.');
-  const k = ctx.from.id + ':' + code;
-  if (db.redeemed[k]) return ctx.reply('You already used this code.');
-  db.redeemed[k] = true; grant(ctx.from.id, codes[code]);
-  ctx.reply(`🎉 Unlimited unlocked for ${codes[code]} days.`);
-});
-bot.command('grant', ctx => {
-  if (!isAdminId(ctx.from.id)) return ctx.reply(`This command is only for the admin. Your Telegram ID is ${ctx.from.id}. Put it in .env as ADMIN_ID=${ctx.from.id} and restart the server.`);
-  const [id, d] = (ctx.match || '').split(' ');
-  if (!id || !Number(d)) return ctx.reply('Usage: /grant USER_ID DAYS');
-  grant(id, Number(d)); ctx.reply('Done.');
 });
 
 // ---------- Sticker album: 6 pages × 12, packets of 4, page prizes, swaps with friends ----------

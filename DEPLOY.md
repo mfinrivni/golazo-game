@@ -33,11 +33,10 @@ Quickest way, using the render.yaml file:
 3. It asks for the secret values. Fill in:
    BOT_TOKEN         the NEW token from step 0
    BOT_USERNAME      your bot username without @
-   ADMIN_ID          your Telegram number (from @userinfobot). Unlocks the Admin screen, /grant and /remindnow
+   ADMIN_ID          your Telegram number (from @userinfobot). Unlocks the Admin screen and /remindnow
    TURSO_URL         from step 1
    TURSO_TOKEN       from step 1
    SUPPORT_CONTACT   your email or @username for /support and /paysupport
-   PROMO_CODES       WELCOME3:3   (or leave empty)
    FOOTBALL_DATA_KEY, HIGHLIGHTLY_API_KEY and ANTHROPIC_API_KEY: optional, see the sections further down. Leave empty if you don't use them.
 4. Click Apply and wait until the service says Live. Copy its address (like https://golazo-daily.onrender.com).
    You don't need to set WEBAPP_URL: on Render the game knows its own address.
@@ -119,7 +118,7 @@ deleteme - Delete my data
 
 
 ## Optional: AI writes the daily content
-Claude can write tomorrow's 7 daily prompts (plus 2 spare for Unlimited), 10 trivia questions and 3 Career path players every evening.
+Claude can write tomorrow's 7 daily prompts (plus 2 spare in case one fails the checks), 10 trivia questions and 3 Career path players every evening.
 1. Go to platform.claude.com, create an account, add a small amount of credit (the API is pay-as-you-go and needs a payment card), and create an API key.
 2. Add these variables (in .env on your laptop, or Environment on Render):
    ANTHROPIC_API_KEY   your key (keep it secret, never put it in GitHub)
@@ -130,7 +129,7 @@ Claude can write tomorrow's 7 daily prompts (plus 2 spare for Unlimited), 10 tri
 Notes:
 - The code checks every item (enough answers, 4 different options, no repeats) before it reaches you. AI can still get a fact wrong, which is why approve mode is the default. Players can also use "Report a problem".
 - If you don't approve a set, or it fails, the game simply uses the normal question pool for that day.
-- Published content is saved in the database and also added to Unlimited, Trivia and Career path.
+- Published content is saved in the database and also added to Trivia and Career path.
 
 ## Score predictor (real fixtures)
 
