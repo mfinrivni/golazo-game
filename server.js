@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
+const { say, list: sayList } = require('./say');
 const { Bot, InlineKeyboard, webhookCallback } = require('grammy');
 const store = require('./store');
 const share = require('./share');   // result pictures for sharing
@@ -14,6 +15,7 @@ if (!BOT_TOKEN) { console.error('Missing BOT_TOKEN in .env'); process.exit(1); }
 
 // ---------- Data ----------
 const PROMPTS = JSON.parse(fs.readFileSync(path.join(__dirname, 'prompts.json'), 'utf8'));
+for (const q of require('./lists.json')) if (!PROMPTS.some(p => p.id === q.id)) PROMPTS.push(q);   // the complete lists are used by the daily match and by Last one standing
 const PLAYERS = JSON.parse(fs.readFileSync(path.join(__dirname, 'players.json'), 'utf8'));
 const TRIVIA = JSON.parse(fs.readFileSync(path.join(__dirname, 'trivia.json'), 'utf8'));
 const qOf = (p, lang) => (lang === 'ru' && p.q_ru) || (lang === 'uz' && p.q_uz) || p.q;
@@ -127,10 +129,14 @@ function daily(date) {
   const ai = db.ai?.[date];
   if (ai?.status === 'approved' && ai.prompts?.length >= 7) pick = ai.prompts.slice(0, 7).map(p => PROMPTS.find(x => x.id === p.id) || p);
   else {
+    // the questions not used for the longest time come first; at most 2 hard ones and at most 2 of the same kind a day
     let seed = [...date].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
-    const base = PROMPTS.filter(p => !String(p.id).startsWith('ai-'));
-    pick = base.map(p => [rnd(), p]).sort((a, b) => a[0] - b[0]).slice(0, 7).map(x => x[1]);
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32, last = {};
+    for (const d of Object.keys(sets).sort()) if (d < date) for (const id of sets[d]) last[id] = d;
+    const base = PROMPTS.filter(p => !String(p.id).startsWith('ai-')).map(p => [last[p.id] || '', rnd(), p]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1])).map(x => x[2]);
+    const kinds = {}; let hard = 0; pick = [];
+    for (const p of base) { if (pick.length === 7) break; const k = p.kind || 'mix'; if ((kinds[k] || 0) >= (k === 'mix' ? 3 : 2) || (p.pack === 'niche' && hard >= 2)) continue; kinds[k] = (kinds[k] || 0) + 1; if (p.pack === 'niche') hard++; pick.push(p); }
+    pick.sort((a, b) => (a.pack === 'niche') - (b.pack === 'niche'));   // the easier ones first
   }
   sets[date] = pick.map(p => p.id);
   for (const k of Object.keys(sets)) if (k < new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10)) delete sets[k];
@@ -179,6 +185,13 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+const LEGAL = {};   // terms and privacy, with the operator's name and contact from the settings (OPERATOR_NAME, SUPPORT_CONTACT)
+app.get(['/terms.html', '/privacy.html'], (req, res) => {
+  const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), c = process.env.SUPPORT_CONTACT || '';
+  LEGAL[req.path] ||= fs.readFileSync(path.join(__dirname, 'public', req.path.slice(1)), 'utf8').replaceAll('{{OPERATOR}}', h(process.env.OPERATOR_NAME || 'Golazo Daily'))
+    .replaceAll('{{CONTACT}}', `${c ? h(c) + ', or ' : ''}<a href="https://t.me/${h(BOT_USERNAME)}">@${h(BOT_USERNAME)}</a> (send /support)`);
+  res.type('html').send(LEGAL[req.path]);
+});
 // ---------- Files: compressed (about 4x smaller), and kept by phones and by Render's CDN ----------
 // /vendor and /3d never change under the same name (3D files carry ?v=N), so they are kept for a year;
 // the game's own pages and scripts are checked for a newer version every time (a quick "not changed" answer).
@@ -252,7 +265,7 @@ app.post('/api/answer', (req, res) => {
   // not a right answer and not any name we know: probably a typing mistake, so let them fix it (twice a question, the clock keeps running)
   const left = Math.ceil((25000 - (Date.now() - me.asked[p.id])) / 1000);
   if (typed && !ans && left >= 3 && !ANS.known(typed) && ((me.sp ||= {})[p.id] || 0) < 2) { me.sp[p.id] = (me.sp[p.id] || 0) + 1; save(); return res.json({ retry: true, left }); }
-  const r = ans ? { ...rate(p, ans), answer: ans } : { points: 0, label: late ? 'Too slow' : typed ? 'Miss' : 'Skipped', answer: null };
+  const r = ans ? { ...rate(p, ans), answer: ANS.country(ans, profile(u.id).lang || 'en') } : { points: 0, label: late ? 'Too slow' : typed ? 'Miss' : 'Skipped', answer: null };
   const sq = ans && squadBoost(u.id, r.label); if (sq) { r.points += sq.add; r.squad = sq; }
   me.answered[p.id] = true; me.marks = (me.marks || '') + ({ 'Top corner': 'T', Screamer: 'S', Volley: 'V', 'Tap-in': 'P' }[r.label] || 'M');
   if (ans) { track(u.id, 'goal'); if (r.label === 'Top corner') track(u.id, 'top'); }
@@ -274,7 +287,7 @@ const TS = {};   // live game per player
 const triviaDay = uid => { const day = (db.trivia ||= {}); return (day[uid] = day[uid]?.date === today() ? day[uid] : { date: today(), games: 0, seen: day[uid]?.seen || [] }); };
 function triviaQ(s) {
   const q = TRIVIA[s.qs[s.i]]; s.order = [0, 1, 2, 3].sort(() => Math.random() - 0.5); s.at = Date.now();
-  return { i: s.i, len: s.qs.length, q: q.q, o: s.order.map(k => q.o[k]), ms: TRIVIA_MS, fifty: s.fifty, skip: s.skip };
+  return { i: s.i, len: s.qs.length, q: q['q_' + s.lang] || q.q, o: s.order.map(k => (q['o_' + s.lang] || q.o)[k]), ms: TRIVIA_MS, fifty: s.fifty, skip: s.skip };
 }
 function triviaAdvance(u, s, extra) {
   s.i++; const w = wallet(u.id), out = { ...extra, right: s.right, res: s.res, coins: w.coins };
@@ -291,7 +304,7 @@ app.post('/api/trivia/start', (req, res) => {
   let pool = TRIVIA.map((q, i) => i).filter(i => !me.seen.includes(i));
   if (pool.length < TRIVIA_LEN) { me.seen = []; pool = TRIVIA.map((q, i) => i); }
   pool.sort(() => Math.random() - 0.5); me.games++;
-  const s = TS[u.id] = { qs: pool.slice(0, TRIVIA_LEN), i: 0, right: 0, streak: 0, best: 0, coins: 0, fifty: true, skip: true, res: [] };
+  const s = TS[u.id] = { qs: pool.slice(0, TRIVIA_LEN), i: 0, right: 0, streak: 0, best: 0, coins: 0, fifty: true, skip: true, res: [], lang: profile(u.id).lang || 'en' };
   save(); res.json({ ...triviaQ(s), left: TRIVIA_GAMES - me.games });
 });
 app.post('/api/trivia/answer', (req, res) => {
@@ -347,7 +360,7 @@ app.post('/api/status', (req, res) => {
 app.post('/api/buy', async (req, res) => {
   const u = userFrom(req.body.initData);
   if (!u) return res.status(401).json({ error: 'auth' });
-  const p = GEM_PACKS[req.body.pack];
+  const p = Object.hasOwn(GEM_PACKS, String(req.body.pack)) && GEM_PACKS[req.body.pack];
   if (!p) return res.status(400).json({ error: 'unknown pack' });
   try {
     const link = await bot.api.createInvoiceLink(p.title, `${p.gems} gems for Golazo`, `gem:${req.body.pack}:${u.id}`, '', 'XTR', [{ label: p.title, amount: p.stars }]);
@@ -535,7 +548,7 @@ function rollPack(uid, t, pk, packId) {
 app.post('/api/packs/open', (req, res) => {
   const { u, t } = teamOf(req, res); if (!u) return;
   if (!t) return res.status(400).json({ error: 'team' });
-  const pk = PACKS[req.body.pack], p = profile(u.id), w = wallet(u.id);
+  const pk = Object.hasOwn(PACKS, String(req.body.pack)) && PACKS[req.body.pack], p = profile(u.id), w = wallet(u.id);
   if (!pk) return res.status(400).json({ error: 'pack' });
   if (pk.once && p.welcome) return res.status(409).json({ error: 'opened' });
   if ((pk.cost.coins || 0) > w.coins) return res.status(402).json({ error: 'coins' });
@@ -789,7 +802,7 @@ app.post('/api/friends/add', (req, res) => {
   const them = profile(id); them.freq ||= [];
   if (!them.freq.some(r => r.id === String(u.id))) {
     them.freq.unshift({ id: String(u.id), at: Date.now() }); them.freq = them.freq.slice(0, 50);
-    if (them.chat) bot.api.sendMessage(id, `👋 ${me.name || 'A player'} wants to be your friend in Golazo Daily.`, { reply_markup: new InlineKeyboard().webApp('See request', `${WEBAPP_URL}?friends=1`) }).catch(() => {});
+    if (them.chat) bot.api.sendMessage(id, sayTo(id, 'friend_ask', { n: me.name || sayTo(id, 'player') }), { reply_markup: new InlineKeyboard().webApp(sayTo(id, 'b_request'), `${WEBAPP_URL}?friends=1`) }).catch(() => {});
   }
   save(); res.json({ ok: true, sent: true, name: them.name || 'Player' });
 });
@@ -799,7 +812,7 @@ app.post('/api/friends/answer', (req, res) => {
   const id = String(req.body.id || ''), me = profile(u.id);
   if (!(me.freq || []).some(r => r.id === id)) return res.json({ error: 'request' });
   me.freq = me.freq.filter(r => r.id !== id);
-  if (req.body.ok) { makeFriends(u.id, id); if (db.profile[id]?.chat) bot.api.sendMessage(id, `🤝 ${me.name || 'A player'} accepted your friend request.`).catch(() => {}); }
+  if (req.body.ok) { makeFriends(u.id, id); if (db.profile[id]?.chat) bot.api.sendMessage(id, sayTo(id, 'friend_yes', { n: me.name || sayTo(id, 'player') })).catch(() => {}); }
   save(); res.json({ ok: true });
 });
 app.post('/api/friends/remove', (req, res) => {
@@ -1250,7 +1263,7 @@ app.post('/api/battle/dive', (req, res) => {
   const p = plays(u.id), rewarded = p.bat < BATTLE_REWARDED; p.bat++;
   const coins = rewarded ? (win ? 30 : 5) : 0; wallet(u.id).coins += coins;
   const pr = profile(u.id); if (win) { pr.bw = (pr.bw || 0) + 1; track(u.id, 'battle_win'); } else pr.bl = (pr.bl || 0) + 1;
-  if (s.challengerId) bot.api.sendMessage(s.challengerId, `⚔️ ${s.myName} battled your club ${s.opp.name}: ${s.me}–${s.them}. ${win ? 'They won this one.' : 'Your club held on and won!'}`).catch(() => {});
+  if (s.challengerId) bot.api.sendMessage(s.challengerId, sayTo(s.challengerId, 'battle_shoot', { n: s.myName, c: s.opp.name, a: s.me, b: s.them, r: sayTo(s.challengerId, win ? 'they_won' : 'you_won') })).catch(() => {});
   delete GS[u.id]; save();
   res.json({ ...out, win, tie, coins });
 });
@@ -1370,7 +1383,7 @@ async function settleSeason() {   // pay last month's season once: a prize by fi
   for (const [i, [uid, r]] of rows.entries()) {
     const tier = TIER_OF(divOfPts(r.pts)), pz = SEASON_PRIZE[tier], top = i < 3 && r.pts >= DIVS[6] ? [100, 60, 30][i] : 0, w = wallet(uid);
     w.coins += pz.coins; w.gems += pz.gems + top; save();
-    if (db.profile[uid]?.chat) { bot.api.sendMessage(uid, `🏅 The ranked season ${key} is over. You finished ${['Bronze', 'Silver', 'Gold', 'Diamond', 'Legend'][tier]}${top ? ` (#${i + 1} overall)` : ''}: +${pz.coins} coins${pz.gems + top ? `, +${pz.gems + top} gems` : ''}. A new season has started!`).catch(() => {}); await new Promise(r => setTimeout(r, 60)); }
+    if (db.profile[uid]?.chat) { bot.api.sendMessage(uid, sayTo(uid, 'season', { k: key, t: sayList(langOf(uid), 'tiers')[tier], o: top ? sayTo(uid, 'overall', { n: i + 1 }) : '', c: pz.coins, g: pz.gems + top ? sayTo(uid, 'plus_gems', { n: pz.gems + top }) : '' })).catch(() => {}); await new Promise(r => setTimeout(r, 60)); }
   }
 }
 setInterval(() => { if (new Date().getUTCDate() <= 3) settleSeason().catch(e => console.error('Season:', e.message)); }, 10 * 60e3).unref();
@@ -1402,7 +1415,7 @@ app.post('/api/battle/match', (req, res) => {
   const p = plays(u.id), rewarded = p.bat < BATTLE_REWARDED; p.bat++;
   const coins = rewarded ? (m.win ? 30 : 5) : 0; wallet(u.id).coins += coins;
   const pr = profile(u.id); if (m.win) { pr.bw = (pr.bw || 0) + 1; track(u.id, 'battle_win'); } else pr.bl = (pr.bl || 0) + 1;
-  if (challengerId) bot.api.sendMessage(challengerId, `⚔️ ${u.first_name || 'A friend'} played your club ${opp.name}: ${m.me}–${m.them}${m.pens ? ` (penalties ${m.pens[0]}–${m.pens[1]})` : ''}. ${m.win ? 'They won this one.' : 'Your club won!'}`).catch(() => {});
+  if (challengerId) bot.api.sendMessage(challengerId, sayTo(challengerId, 'battle_match', { n: u.first_name || sayTo(challengerId, 'friend'), c: opp.name, a: m.me, b: m.them, p: m.pens ? sayTo(challengerId, 'pens', { a: m.pens[0], b: m.pens[1] }) : '', r: sayTo(challengerId, m.win ? 'they_won' : 'you_won') })).catch(() => {});
   save();
   res.json({ ...m, my, home, tactic, opp: { name: opp.name, rating: opp.rating, color: opp.color, kit: opp.kit || null, crest: opp.crest || null }, myName: t.name, myColor: t.color || 0, myKit: t.kit || null, myCrest: t.crest || null, coins, wallet: wallet(u.id).coins, left: Math.max(0, BATTLE_REWARDED - p.bat), ranked });
 });
@@ -1417,7 +1430,8 @@ db.cup ||= {}; db.cup.reg ||= {}; db.cup.cups ||= {};   // both parts, even if o
 const wkOf = ms => weekKey(weekStart(new Date(ms)));
 const cupTime = (wk, r) => Date.parse(wk + 'T00:00:00Z') + r * 864e5 + CUP_HOUR * 36e5;
 const cupNow = () => db.cup.cups[wkOf(Date.now())] || null;
-const tkt = ms => new Date(ms).toLocaleString('en-GB', { timeZone: 'Asia/Tashkent', weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ' (Tashkent)';
+const langOf = id => db.profile[id]?.lang || 'en', sayTo = (id, k, v) => say(langOf(id), k, v);
+const tkt = (ms, l = 'en') => new Date(ms).toLocaleString({ ru: 'ru-RU', uz: 'uz-Latn-UZ' }[l] || 'en-GB', { timeZone: 'Asia/Tashkent', weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ' ' + say(l, 'tashkent');
 const drawTime = wk => cupTime(wk, 0) - 3 * 36e5;   // the draw is 3 hours before matchday 1, so everyone sees their group
 // New sign-ups go into this week's cup until its first kick-off, then into next week's
 const regWeek = () => { const wk = wkOf(Date.now()); return !db.cup.cups[wk] && Date.now() < drawTime(wk) ? wk : wkOf(Date.now() + 7 * 864e5); };
@@ -1454,8 +1468,7 @@ function cupPrize(cup, ci, stage) {
   const c = cup.clubs[ci]; if (c.bot || !db.teams[c.id]) return;
   const pz = CUP_PRIZE[stage], w = wallet(c.id); w.coins += pz.coins || 0; w.gems += pz.gems || 0;
   const t = db.teams[c.id]; t.cupLog = [{ wk: cup.wk, cup: cup.name, stage }, ...(t.cupLog || [])].slice(0, 10); if (stage === 'champion') { t.cupWins = (t.cupWins || 0) + 1; lastResult(c.id, 'cup', { champion: true, me: clubSide(t), cup: cup.name }); }
-  const msg = { champion: '🏆 CHAMPIONS! Your club won the', final: '🥈 Runners-up in the', sf: '🥉 Semi-finalists in the', qf: 'Quarter-finalists in the', r16: 'Round of 16 in the', group: 'Out in the group stage of the' }[stage];
-  bot.api.sendMessage(c.id, `${msg} ${cup.name}. +${pz.gems ? pz.gems + ' gems' : pz.coins + ' coins'}. Sign up again for next week's cup!`, { reply_markup: new InlineKeyboard().webApp('Open the cup', `${WEBAPP_URL}?cup=1`) }).then(() => stage === 'champion' && typeof sendGolo === 'function' && sendGolo(c.id, 'champs')).catch(() => {});
+  bot.api.sendMessage(c.id, sayTo(c.id, 'cup_end', { m: sayTo(c.id, 'cup_' + stage), k: cup.name, z: pz.gems ? sayTo(c.id, 'gems', { n: pz.gems }) : sayTo(c.id, 'coins', { n: pz.coins || 0 }) }), { reply_markup: new InlineKeyboard().webApp(sayTo(c.id, 'b_cup'), `${WEBAPP_URL}?cup=1`) }).then(() => stage === 'champion' && typeof sendGolo === 'function' && sendGolo(c.id, 'champs')).catch(() => {});
 }
 function cupPlayRound(cup) {
   const r = cup.round; if (r >= CUP_ROUNDS.length || cup.done) return;
@@ -1482,15 +1495,15 @@ function cupPlayRound(cup) {
   cup.round++; if (cup.round >= CUP_ROUNDS.length) cup.done = true;
   for (const f of cup.fixtures.filter(x => x.r === r)) for (const [ci, oi, hg, ag] of [[f.h, f.a, f.res.hg, f.res.ag], [f.a, f.h, f.res.ag, f.res.hg]]) {   // tell each real club how it went
     const c = cup.clubs[ci]; if (c.bot) continue;
-    const next = cup.done ? '' : ` Next round: ${tkt(cup.times[cup.round])}.`;
-    bot.api.sendMessage(c.id, `⚽ ${cup.name} · ${['Matchday 1', 'Matchday 2', 'Matchday 3', 'Round of 16', 'Quarter-final', 'Semi-final', 'Final'][r]}: ${c.name} ${hg}–${ag} ${cup.clubs[oi].name}${f.res.pens ? ' (pens)' : ''}.${next}`, { reply_markup: new InlineKeyboard().webApp('Watch the match', `${WEBAPP_URL}?cup=1`) }).catch(() => {});
+    const l = langOf(c.id), next = cup.done ? '' : say(l, 'cup_next', { t: tkt(cup.times[cup.round], l) });
+    bot.api.sendMessage(c.id, say(l, 'cup_match', { k: cup.name, r: sayList(l, 'rounds')[r], h: c.name, a: hg, b: ag, o: cup.clubs[oi].name, p: f.res.pens ? say(l, 'cup_pens') : '', x: next }), { reply_markup: new InlineKeyboard().webApp(say(l, 'b_watch'), `${WEBAPP_URL}?cup=1`) }).catch(() => {});
   }
   save();
 }
 function cupDrawNews(cups) {
   for (const cup of cups) cup.groups.forEach((G, g) => G.forEach(ci => { const c = cup.clubs[ci]; if (c.bot) return;
     const others = G.filter(x => x !== ci).map(x => cup.clubs[x].name).join(', ');
-    bot.api.sendMessage(c.id, `🏆 The ${cup.name} draw is done! ${c.name} is in Group ${'ABCDEFGH'[g]} with ${others}. Matchday 1 kicks off ${tkt(cup.times[0])}. Pick your tactics before kick-off.`, { reply_markup: new InlineKeyboard().webApp('See my group', `${WEBAPP_URL}?cup=1`) }).catch(() => {}); }));
+    bot.api.sendMessage(c.id, sayTo(c.id, 'cup_draw', { k: cup.name, c: c.name, g: 'ABCDEFGH'[g], o: others, t: tkt(cup.times[0], langOf(c.id)) }), { reply_markup: new InlineKeyboard().webApp(sayTo(c.id, 'b_group'), `${WEBAPP_URL}?cup=1`) }).catch(() => {}); }));
 }
 function cupTick() {
   const now = Date.now(), wk = wkOf(now);
@@ -2143,7 +2156,7 @@ for (const q of db.extra.trivia) if (!TRIVIA.some(x => x.q === q.q)) TRIVIA.push
 for (const c of db.extra.careers) if (!CAREERS.some(x => x.id === c.id)) CAREERS.push(c);
 const tomorrow = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 function aiPrompt(date) {
-  const have = PROMPTS.map(p => p.q).slice(-80).join('\n- '), haveCar = CAREERS.map(c => c.names[0]).join(', ');
+  const have = PROMPTS.map(p => p.q).join('\n- '), haveCar = CAREERS.map(c => c.names[0]).join(', ');
   return `You write content for "Golazo Daily", a football (soccer) trivia game in Telegram. Players are mostly from Uzbekistan and Central Asia but know world football. Today is ${today()}; write the set for ${date}.
 
 Return ONLY one JSON object, no other text. Output compact JSON on one line: no spaces or line breaks between items, no markdown fences:
@@ -2158,7 +2171,7 @@ Each: {"q": English question, "q_ru": Russian, "q_uz": Uzbek (Latin script), "pa
 - Do not repeat these existing questions:
 - ${have}
 
-trivia: 4-option multiple choice. Each: {"q": English question, "o": [4 different options], "a": index 0-3 of the correct option}. Mix easy and hard. Only facts you are certain about, nothing after mid-2025.
+trivia: 4-option multiple choice. Each: {"q": English question, "q_ru": Russian, "q_uz": Uzbek (Latin script), "o": [4 different options in English], "o_ru": [the same 4 options in the same order in Russian], "o_uz": [the same in Uzbek], "a": index 0-3 of the correct option}. Keep the names of clubs and players in Latin letters in every language. Mix easy and hard. Only facts you are certain about, nothing after mid-2025.
 
 careers: famous players whose club path is easy to recognise. Each: {"names": ["Full Name","Surname"], "clubs": [senior clubs in order, include loans only if famous], "level": 1 easy to 3 hard, "nat": one of ${NATS.join(',')}, "pos": "GK"|"DEF"|"MID"|"FWD"}. Not any of: ${haveCar}.`;
 }
@@ -2168,7 +2181,9 @@ function aiValidate(j) {
     && p.answers.every(a => Array.isArray(a) && a.length && a.every(x => typeof x === 'string' && x.length < 60)) && !seen.has(nq(p.q)))
     .map(p => ({ q: p.q.trim(), q_ru: String(p.q_ru || '').trim() || undefined, q_uz: String(p.q_uz || '').trim() || undefined, pack: p.pack === 'niche' ? 'niche' : 'normal', answers: p.answers.slice(0, 40) }));
   const trivia = (Array.isArray(j.trivia) ? j.trivia : []).filter(q => q && typeof q.q === 'string' && Array.isArray(q.o) && q.o.length === 4 && new Set(q.o.map(norm)).size === 4 && Number.isInteger(q.a) && q.a >= 0 && q.a < 4 && !TRIVIA.some(x => x.q === q.q))
-    .map(q => ({ q: q.q.trim(), o: q.o.map(String), a: q.a }));
+    .map(q => { const x = { q: q.q.trim(), o: q.o.map(String), a: q.a };
+      for (const l of ['ru', 'uz']) { if (typeof q['q_' + l] === 'string' && q['q_' + l].trim()) x['q_' + l] = q['q_' + l].trim(); const o = q['o_' + l]; if (Array.isArray(o) && o.length === 4 && o.every(y => typeof y === 'string' && y) && new Set(o).size === 4) x['o_' + l] = o; }
+      return x; });
   const careers = (Array.isArray(j.careers) ? j.careers : []).filter(c => c && Array.isArray(c.names) && c.names.length && Array.isArray(c.clubs) && c.clubs.length >= 3 && !CAREERS.some(x => norm(x.names[0]) === norm(c.names[0])))
     .map(c => ({ names: c.names.map(String), clubs: c.clubs.map(String), level: [1, 2, 3].includes(c.level) ? c.level : 2, nat: NATS.includes(c.nat) ? c.nat : undefined, pos: ['GK', 'DEF', 'MID', 'FWD'].includes(c.pos) ? c.pos : undefined }));
   return { prompts, trivia, careers };
@@ -2431,19 +2446,19 @@ bot.command('start', ctx => {
     if (rid !== String(uid) && db.profile[rid]) {
       if (isNew) { p.ref = rid; p.refWait = true; wallet(uid).coins += 25; }   // the inviter is rewarded once this friend has played on 3 days (see touchStreak)
       if (!areFriends(uid, rid) && makeFriends(uid, rid)) {
-        ctx.reply(`🤝 You and ${db.profile[rid].name || 'your friend'} are now friends in Golazo Daily.`).catch(() => {});
-        if (db.profile[rid].chat) bot.api.sendMessage(rid, `🤝 ${p.name} opened your link. You're now friends in Golazo Daily.`).catch(() => {});
+        ctx.reply(say(p.lang, 'friends_now', { n: db.profile[rid].name || say(p.lang, 'friend') })).catch(() => {});
+        if (db.profile[rid].chat) bot.api.sendMessage(rid, sayTo(rid, 'friend_link', { n: p.name })).catch(() => {});
       }
     }
   }
   save();
-  if (m.startsWith('imp_')) return ctx.reply('🕵️ You’re invited to a game of Imposter! Join the room before it starts.', { reply_markup: new InlineKeyboard().webApp('Join the room', `${WEBAPP_URL}?imp=${m.slice(4)}`) });
+  if (m.startsWith('imp_')) return ctx.reply(say(p.lang, 'imp'), { reply_markup: new InlineKeyboard().webApp(say(p.lang, 'b_room'), `${WEBAPP_URL}?imp=${m.slice(4)}`) });
   if (m.startsWith('rm_')) { const i = ROOM.invite(m.slice(3), p.lang); return ctx.reply(i.text, { reply_markup: new InlineKeyboard().webApp(i.btn, WEBAPP_URL + i.q) }); }
   if (m.startsWith('clan_')) {
     const r = joinClan(uid, m.slice(5));
-    if (r.c) return ctx.reply(`🛡️ You're in the clan "${r.c.name}". Your daily match points now count for it every week.`, { reply_markup: new InlineKeyboard().webApp('Open my clan', `${WEBAPP_URL}?clan=${r.c.code}`) });
-    if (r.error === 'already') return ctx.reply('You are already in a clan. Leave it first (Leagues → Clans), then open the invite again.', { reply_markup: new InlineKeyboard().webApp('▶ Open the game', `${WEBAPP_URL}?clan=${m.slice(5)}`) });
-    return ctx.reply(r.error === 'full' ? 'That clan is full.' : 'That clan link is not valid any more.', { reply_markup: new InlineKeyboard().webApp('▶ Play today', WEBAPP_URL) });
+    if (r.c) return ctx.reply(say(p.lang, 'clan_in', { n: r.c.name }), { reply_markup: new InlineKeyboard().webApp(say(p.lang, 'b_clan'), `${WEBAPP_URL}?clan=${r.c.code}`) });
+    if (r.error === 'already') return ctx.reply(say(p.lang, 'clan_already'), { reply_markup: new InlineKeyboard().webApp(say(p.lang, 'b_open'), `${WEBAPP_URL}?clan=${m.slice(5)}`) });
+    return ctx.reply(say(p.lang, r.error === 'full' ? 'clan_full' : 'clan_bad'), { reply_markup: new InlineKeyboard().webApp(say(p.lang, 'b_play'), WEBAPP_URL) });
   }
   if (m.startsWith('fl_')) {   // a Golazo Fantasy league invite
     const r = FAN.joinLeague(uid, m.slice(3)), L = FAN.TXT[p.lang] || FAN.TXT.en;
@@ -2452,11 +2467,11 @@ bot.command('start', ctx => {
   }
   if (m.startsWith('league_')) {
     const r = joinLeague(uid, m.slice(7));
-    if (r.lg) return ctx.reply(`🏆 You're in the league "${r.lg.name}". Your daily match scores count for it every week.`, { reply_markup: new InlineKeyboard().webApp('Open the league', `${WEBAPP_URL}?league=${r.lg.code}`) });
-    return ctx.reply('That league link is not valid any more.', { reply_markup: new InlineKeyboard().webApp('▶ Play today', WEBAPP_URL) });
+    if (r.lg) return ctx.reply(say(p.lang, 'lg_in', { n: r.lg.name }), { reply_markup: new InlineKeyboard().webApp(say(p.lang, 'b_league'), `${WEBAPP_URL}?league=${r.lg.code}`) });
+    return ctx.reply(say(p.lang, 'lg_bad'), { reply_markup: new InlineKeyboard().webApp(say(p.lang, 'b_play'), WEBAPP_URL) });
   }
   if (m.startsWith('battle_') && db.challenges[m.slice(7)])
-    return ctx.reply('⚔️ You’ve been challenged to a penalty battle! Your club rating decides your chances.', { reply_markup: new InlineKeyboard().webApp('Accept the challenge', `${WEBAPP_URL}?battle=${m.slice(7)}`) });
+    return ctx.reply(say(p.lang, 'battle_inv'), { reply_markup: new InlineKeyboard().webApp(say(p.lang, 'b_battle'), `${WEBAPP_URL}?battle=${m.slice(7)}`) });
   const first = !p.welcomed; p.welcomed = true; save();
   return sendWelcome(ctx, p, first);
 });
@@ -2522,12 +2537,30 @@ bot.command('remindnow', async ctx => {   // admin only: send today's reminders 
 // ---------- Terms, privacy, payment support, deleting your data ----------
 const SITE = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || WEBAPP_URL;
 const SUPPORT = process.env.SUPPORT_CONTACT || '';
-bot.command('terms', ctx => ctx.reply(`Terms of use: ${SITE}/terms.html`));
-bot.command('privacy', ctx => ctx.reply(`Privacy policy: ${SITE}/privacy.html\nTo delete your data, send /deleteme`));
-bot.command(['support', 'paysupport'], ctx => ctx.reply(`Need help with the game or a payment? ${SUPPORT ? `Write to ${SUPPORT}` : 'Reply here and describe the problem'}, and include the date of the purchase if it is about Stars.`));
+const ctxLang = ctx => db.profile[ctx.from.id]?.lang || tgLang(ctx.from.language_code);
+bot.command('terms', ctx => ctx.reply(say(ctxLang(ctx), 'terms', { u: `${SITE}/terms.html` })));
+bot.command('privacy', ctx => ctx.reply(say(ctxLang(ctx), 'privacy', { u: `${SITE}/privacy.html` })));
+// Support: the player's next message (or /support TEXT) goes to the admin; the admin answers with Telegram's Reply on that message.
+async function toSupport(ctx, text) {
+  const id = String(ctx.from.id), l = ctxLang(ctx), p = profile(id), d = p.supDay?.date === today() ? p.supDay : (p.supDay = { date: today(), n: 0 });
+  delete p.sup; if (d.n >= 10) { save(); return ctx.reply(say(l, 'support_many')); }
+  d.n++; save();
+  try {
+    if (!ADMIN) throw new Error('ADMIN_ID is not set');
+    await bot.api.sendMessage(ADMIN, `🆘 Support · ${ctx.from.first_name || 'Player'}${ctx.from.username ? ` (@${ctx.from.username})` : ''}\nID ${id} · ${l}\n\n${text || '(picture or file below)'}\n\n↩️ Reply to this message to answer.`);
+    if (!text || ctx.message.photo || ctx.message.document) await bot.api.forwardMessage(ADMIN, ctx.chat.id, ctx.message.message_id);
+    return ctx.reply(say(l, 'support_ok'));
+  } catch (e) { console.error('Support message:', e.message); return ctx.reply(say(l, 'support', { c: SUPPORT ? say(l, 'support_or', { c: SUPPORT }) : '' })); }
+}
+bot.command(['support', 'paysupport'], ctx => {
+  const l = ctxLang(ctx), text = String(ctx.match || '').trim(); if (text) return toSupport(ctx, text.slice(0, 2000));
+  profile(ctx.from.id).sup = Date.now(); save();
+  return ctx.reply(say(l, 'support', { c: SUPPORT ? say(l, 'support_or', { c: SUPPORT }) : '' }));
+});
 bot.command('deleteme', ctx => {
   const id = String(ctx.from.id);
-  if (String(ctx.match || '').trim().toLowerCase() !== 'confirm') return ctx.reply('This deletes your club, cards, coins, gems, scores and leagues for good. Gems you bought cannot be restored. To go ahead, send:\n/deleteme confirm');
+  if (String(ctx.match || '').trim().toLowerCase() !== 'confirm') return ctx.reply(say(ctxLang(ctx), 'delete_ask'));
+  const lang = ctxLang(ctx);
   delete db.teams[id]; delete db.wallet[id]; delete db.premium[id]; delete db.free[id]; delete db.seen[id];
   delete db.plays[id]; delete db.trivia?.[id]; delete db.seenCar?.[id]; delete db.draft?.[id];
   if (db.pred?.picks) delete db.pred.picks[id];
@@ -2539,7 +2572,7 @@ bot.command('deleteme', ctx => {
   for (const lg of Object.values(db.leagues)) lg.members = lg.members.filter(m => String(m) !== id);
   for (const [c, lg] of Object.entries(db.leagues)) if (!lg.members.length) delete db.leagues[c];
   delete db.profile[id]; save();
-  ctx.reply('Your data has been deleted. Payment records Telegram keeps are not affected. Thanks for playing.');
+  ctx.reply(say(lang, 'deleted'));
 });
 // AI content buttons for the admin
 bot.callbackQuery(/^ai:(pub|regen|skip):(\d{4}-\d{2}-\d{2})$/, async ctx => {
@@ -2565,7 +2598,7 @@ bot.on('message:successful_payment', ctx => {
   wallet(uid).gems += GEM_PACKS[pack].gems;
   db.payments.push({ uid, pack, stars: pay.total_amount, charge: pay.telegram_payment_charge_id, at: Date.now() });
   save();
-  ctx.reply(`✅ +${GEM_PACKS[pack].gems} gems added. Thank you!`);
+  ctx.reply(say(ctxLang(ctx), 'gems_added', { n: GEM_PACKS[pack].gems }));
 });
 
 // ---------- Sticker album: 6 pages × 12, packets of 4, page prizes, swaps with friends ----------
@@ -2634,7 +2667,7 @@ app.post('/api/album/offer', (req, res) => {   // swap one of my spares for one 
   const tp = profile(to); tp.swapIn = (tp.swapIn || []).filter(o => o.from !== me);
   if (tp.swapIn.length >= 10) return res.json({ error: 'full' });
   tp.swapIn.unshift({ id: crypto.randomBytes(4).toString('hex'), from: me, give, want, at: Date.now() });
-  if (db.profile[to]?.chat) bot.api.sendMessage(to, `🔁 ${db.profile[me]?.name || 'A friend'} wants to swap album stickers with you.`, { reply_markup: new InlineKeyboard().webApp('See the swap', `${WEBAPP_URL}?album=1`) }).catch(() => {});
+  if (db.profile[to]?.chat) bot.api.sendMessage(to, sayTo(to, 'swap_ask', { n: db.profile[me]?.name || sayTo(to, 'friend') }), { reply_markup: new InlineKeyboard().webApp(sayTo(to, 'b_swap'), `${WEBAPP_URL}?album=1`) }).catch(() => {});
   save(); res.json({ ok: true });
 });
 app.post('/api/album/answer', (req, res) => {
@@ -2646,7 +2679,7 @@ app.post('/api/album/answer', (req, res) => {
     const A = albumOf(o.from).have, M = albumOf(me).have;
     if (!(A[o.give] >= 2) || !(M[o.want] >= 2)) { save(); return res.json({ error: 'spare', ...albumView(me) }); }
     A[o.give]--; M[o.give] = (M[o.give] || 0) + 1; M[o.want]--; A[o.want] = (A[o.want] || 0) + 1; done = true;
-    if (db.profile[o.from]?.chat) bot.api.sendMessage(o.from, `🔁 ${db.profile[me]?.name || 'Your friend'} accepted your sticker swap!`, { reply_markup: new InlineKeyboard().webApp('Open the album', `${WEBAPP_URL}?album=1`) }).catch(() => {});
+    if (db.profile[o.from]?.chat) bot.api.sendMessage(o.from, sayTo(o.from, 'swap_yes', { n: db.profile[me]?.name || sayTo(o.from, 'friend') }), { reply_markup: new InlineKeyboard().webApp(sayTo(o.from, 'b_album'), `${WEBAPP_URL}?album=1`) }).catch(() => {});
   }
   save(); res.json({ ok: true, swapped: done, ...albumView(me) });
 });
@@ -2799,6 +2832,18 @@ const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboar
 if (MYT.fd) GPOOL.start(MYT.fd);   // current squads for Football Grid and tic-tac-toe
 bot.command('myteam', ctx => { const p = profile(ctx.from.id), W = WTXT[p.lang] || WTXT.en; p.chat = true; save(); ctx.reply({ en: '⭐ Pick your team and choose what I send you about it.', ru: '⭐ Выбери свою команду и что мне о ней присылать.', uz: '⭐ Jamoangizni tanlang va u haqida nimalarni yuborishimni belgilang.' }[p.lang] || '⭐ Pick your team and choose what I send you about it.', { reply_markup: new InlineKeyboard().webApp('⭐ My team', `${WEBAPP_URL}?myteam=1`) }); });
 // Inline mode (needed by Telegram for sharing to chats): typing @bot in any chat offers an invite to the game
+bot.on('message', async (ctx, next) => {
+  if (ctx.chat.type !== 'private') return next();
+  const m = ctx.message, text = m.text || m.caption || '', re = m.reply_to_message;
+  if (isAdminId(ctx.from.id) && re?.from?.id === bot.botInfo?.id && /^🆘 Support/.test(re.text || '')) {
+    const to = re.text.match(/\nID (\d+) ·/)?.[1]; if (!to || !text) return ctx.reply('Write your answer as text.');
+    try { await bot.api.sendMessage(to, sayTo(to, 'support_reply', { t: text })); return ctx.reply('✅ Sent to the player.'); } catch (e) { return ctx.reply('Could not send it: ' + (e.description || e.message)); }
+  }
+  const p = db.profile[ctx.from.id];
+  if (p?.sup && Date.now() - p.sup < 3600e3 && (text || m.photo || m.document) && !text.startsWith('/')) return toSupport(ctx, text.slice(0, 2000));
+  if (text && !text.startsWith('/')) { const l = ctxLang(ctx); return ctx.reply(say(l, 'other'), { reply_markup: new InlineKeyboard().webApp(say(l, 'b_open'), WEBAPP_URL) }); }
+  return next();
+});
 bot.on('inline_query', ctx => {
   const p = db.profile[ctx.from.id], lang = ['en', 'ru', 'uz'].includes(p?.lang) ? p.lang : 'en', S = share.L[lang], link = `https://t.me/${BOT_USERNAME}?start=ref_${ctx.from.id}`;
   const msg = { en: '⚽ Play Golazo Daily with me: football quiz, penalties, Wordle and more, every day in Telegram.', ru: '⚽ Играй со мной в Golazo Daily: футбольная викторина, пенальти, Wordle и не только, каждый день в Telegram.', uz: '⚽ Men bilan Golazo Daily o‘ynang: futbol viktorinasi, penaltilar, Wordle va boshqalar, har kuni Telegram’da.' }[lang];

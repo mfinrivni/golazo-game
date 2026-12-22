@@ -181,8 +181,9 @@ nav::after{content:"";position:absolute;top:0;left:0;width:var(--iw,0);height:3p
 nav.slid::after{transition:transform .38s cubic-bezier(.3,1.35,.5,1),width .38s}
 nav button.on svg{animation:tabhop .42s cubic-bezier(.3,1.6,.5,1)}@keyframes tabhop{40%{transform:translateY(-4px) scale(1.12)}}
 @media (prefers-reduced-motion:reduce){nav.slid::after{transition:none}nav button.on svg{animation:none}}
-.shophead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
-.shophead h2{margin:0;font-size:1.8rem}
+.shophead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;margin-bottom:6px}
+.shophead h2{margin:0;font-size:1.8rem;min-width:0;overflow-wrap:anywhere}
+.shophead .pill{max-width:100%}
 .packs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button.pack{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;padding:32px 8px 12px;border-radius:14px;background:linear-gradient(170deg,#0e3b5a,#082236);border:1px solid rgba(67,214,240,.35);color:var(--chalk);overflow:hidden}
 button.pack .pile{width:96px;height:77px;filter:drop-shadow(0 5px 6px rgba(0,0,0,.35))}
@@ -295,8 +296,8 @@ input.bad{border-color:var(--red);animation:shake .4s}
 #cuphero h2{margin:0;font-size:1.8rem}
 .cuptro svg{width:64px;height:64px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
 .cupnext{margin:2px 0 0;font-weight:700;color:var(--card)}.cupvs{margin:2px 0 0;font-weight:600}.cupvs b{font:800 1.2rem "Barlow Condensed",sans-serif}
-.cupsched{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}
-.cupsched span{background:rgba(0,0,0,.2);border-radius:8px;padding:5px 6px}.cupsched small{display:block;font-size:10px;color:var(--dim);font-weight:700;text-transform:capitalize}.cupsched b{font:800 .85rem/1.1 "Barlow Condensed",sans-serif}
+.cupsched{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0}
+.cupsched span{background:rgba(0,0,0,.2);border-radius:8px;padding:5px 6px}.cupsched small{display:block;font-size:11px;letter-spacing:-.02em;color:var(--dim);font-weight:700;text-transform:capitalize}.cupsched b{font:800 .85rem/1.1 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
 .cupin{color:var(--ok);font-weight:700;margin:6px 0 0}
 .cupprz{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 .cupprz span{background:rgba(0,0,0,.2);border-radius:8px;padding:6px 8px}.cupprz span:first-child{background:rgba(255,210,63,.18)}
@@ -389,7 +390,7 @@ button.tac.on{background:var(--card);border-color:var(--card);color:var(--ink)}b
 .gclub{font-style:normal;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 .9rem "Barlow Condensed",sans-serif;border:2px solid rgba(0,0,0,.35);box-shadow:0 2px 6px rgba(0,0,0,.35)}
 button.gcell{aspect-ratio:1;margin:0;padding:4px;width:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;background:rgba(6,23,13,.6);border:2px dashed rgba(244,247,242,.25);color:var(--chalk)}
 button.gcell span{font:800 1.8rem/1 "Barlow Condensed",sans-serif;color:var(--card)}
-button.gcell small{font-size:10px;color:var(--dim);font-weight:700}
+button.gcell small{font-size:11px;color:var(--dim);font-weight:700}
 button.gcell.ok{background:linear-gradient(160deg,var(--ok),#22a865);border:2px solid var(--ok);color:var(--ink);opacity:1}
 button.gcell.ok b{font:800 .95rem/1.05 "Barlow Condensed",sans-serif;text-align:center;overflow-wrap:anywhere}
 button.gcell.ok b.lg{font-size:.78rem}
@@ -617,8 +618,8 @@ button.stkbtn{width:auto;min-height:36px;padding:4px 8px;background:rgba(244,247
 .rkrow>span{width:20px;text-align:center;color:var(--dim);font-weight:800}.rkrow b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rkrow small{font-weight:800}
 .rkafter{display:flex;align-items:center;gap:10px;justify-content:center;margin:4px auto 10px;padding:8px 12px;border-radius:14px;background:rgba(6,23,13,.6);max-width:300px;text-align:left}
 .rkafter>div{flex:1}.rkafter small{display:block;color:var(--dim);font-size:12px}.rkafter .minus{color:#ff8a80}.rkafter.up{border:1.5px solid var(--card);animation:rise .5s both}
-.frcode{display:flex;align-items:center;gap:8px}.frcode>div{flex:1}.frcode small{display:block;color:var(--dim);font-size:12px}.frcode b{font:800 26px 'Barlow Condensed',sans-serif;letter-spacing:3px;color:var(--card)}
-.frcode button{padding:10px 12px;font-size:14px}
+.frcode{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.frcode>div{flex:1 0 100%}.frcode small{display:block;color:var(--dim);font-size:12px}.frcode b{font:800 26px 'Barlow Condensed',sans-serif;letter-spacing:3px;color:var(--card)}
+.frcode button{flex:1;width:auto;margin:0;padding:10px 12px;font-size:14px}
 .frlist{display:flex;flex-direction:column;gap:6px}
 .frrow{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;text-align:left;background:rgba(6,23,13,.6);border:1px solid rgba(244,247,242,.12);border-radius:12px;color:var(--chalk);min-height:0}
 .frrow.me{border-color:var(--card);background:rgba(255,210,63,.1)}
@@ -882,7 +883,8 @@ button.packbtn:active svg.packsvg{transform:translateY(2px) rotate(-2deg)}
 /* ===== Leagues ===== */
 .pill.wk{padding:3px 11px 3px 8px;font-size:1rem}
 .pill.wk svg{width:16px;height:16px}
-#lseg{grid-template-columns:repeat(4,1fr)!important}
+#lseg{grid-template-columns:repeat(4,minmax(0,auto))!important}
+@media (max-width:400px){#lseg button{padding-left:4px;padding-right:4px;font-size:.95rem}}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(6,23,13,.6);border-radius:12px;padding:4px;margin:4px 0 12px}
 .seg button{background:none;color:var(--dim);padding:9px;font-size:1.1rem;border-radius:9px}
 .seg button.on{background:var(--card);color:var(--ink)}
@@ -1116,7 +1118,7 @@ button.vbtn.on{border-color:var(--red);background:rgba(232,69,60,.2);opacity:1}
 .impcoins{display:flex;justify-content:center;align-items:center;gap:6px;font:800 2rem "Barlow Condensed",sans-serif;color:var(--card);animation:pillpop .6s}
 
 /* ===== Trivia: quiz shootout ===== */
-.qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
 .qhead b{font:800 1.5rem "Barlow Condensed",sans-serif}
 .combo{display:inline-flex;align-items:center;gap:4px;font:800 1.15rem "Barlow Condensed",sans-serif;color:#ff8c42}
 .combo svg{width:20px;height:20px}
@@ -3190,6 +3192,9 @@ function renderTeam() {
 }
 
 const NATN = { ALB: "Albania", AUS: "Australia", BIH: "Bosnia", BLR: "Belarus", COD: "DR Congo", CTA: "Central African Rep.", DOM: "Dominican Rep.", FIN: "Finland", GAB: "Gabon", GRE: "Greece", GUI: "Guinea", ISL: "Iceland", ISR: "Israel", KVX: "Kosovo", MKD: "N. Macedonia", MLI: "Mali", MNE: "Montenegro", MOZ: "Mozambique", PAR: "Paraguay", PER: "Peru", RUS: "Russia", TOG: "Togo", TRI: "Trinidad", VEN: "Venezuela", KAZ: "Kazakhstan", JAM: "Jamaica", WAL: 'Wales', BUL: 'Bulgaria', ARM: 'Armenia', CAN: 'Canada', CHI: 'Chile', CRC: 'Costa Rica', CZE: 'Czechia', ECU: 'Ecuador', IRL: 'Ireland', IRN: 'Iran', LBR: 'Liberia', NIR: 'Northern Ireland', ROU: 'Romania', SVK: 'Slovakia', URS: 'Soviet Union',"ALG": "Algeria", "ARG": "Argentina", "AUT": "Austria", "BEL": "Belgium", "BRA": "Brazil", "CIV": "Ivory Coast", "CMR": "Cameroon", "COL": "Colombia", "CRO": "Croatia", "DEN": "Denmark", "EGY": "Egypt", "ENG": "England", "ESP": "Spain", "FRA": "France", "GEO": "Georgia", "GER": "Germany", "GHA": "Ghana", "HUN": "Hungary", "ITA": "Italy", "JPN": "Japan", "KOR": "South Korea", "MAR": "Morocco", "MEX": "Mexico", "NED": "Netherlands", "NGA": "Nigeria", "NOR": "Norway", "POL": "Poland", "POR": "Portugal", "SCO": "Scotland", "SEN": "Senegal", "SRB": "Serbia", "SUI": "Switzerland", "SVN": "Slovenia", "SWE": "Sweden", "TUR": "Türkiye", "UKR": "Ukraine", "URU": "Uruguay", "USA": "USA", "UZB": "Uzbekistan"};
+const NATL = { ru: {ALB:"Албания",AUS:"Австралия",BIH:"Босния",BLR:"Беларусь",COD:"ДР Конго",CTA:"ЦАР",DOM:"Доминикана",FIN:"Финляндия",GAB:"Габон",GRE:"Греция",GUI:"Гвинея",ISL:"Исландия",ISR:"Израиль",KVX:"Косово",MKD:"Сев. Македония",MLI:"Мали",MNE:"Черногория",MOZ:"Мозамбик",PAR:"Парагвай",PER:"Перу",RUS:"Россия",TOG:"Того",TRI:"Тринидад",VEN:"Венесуэла",KAZ:"Казахстан",JAM:"Ямайка",WAL:"Уэльс",BUL:"Болгария",ARM:"Армения",CAN:"Канада",CHI:"Чили",CRC:"Коста-Рика",CZE:"Чехия",ECU:"Эквадор",IRL:"Ирландия",IRN:"Иран",LBR:"Либерия",NIR:"Северная Ирландия",ROU:"Румыния",SVK:"Словакия",URS:"СССР",ALG:"Алжир",ARG:"Аргентина",AUT:"Австрия",BEL:"Бельгия",BRA:"Бразилия",CIV:"Кот-д’Ивуар",CMR:"Камерун",COL:"Колумбия",CRO:"Хорватия",DEN:"Дания",EGY:"Египет",ENG:"Англия",ESP:"Испания",FRA:"Франция",GEO:"Грузия",GER:"Германия",GHA:"Гана",HUN:"Венгрия",ITA:"Италия",JPN:"Япония",KOR:"Южная Корея",MAR:"Марокко",MEX:"Мексика",NED:"Нидерланды",NGA:"Нигерия",NOR:"Норвегия",POL:"Польша",POR:"Португалия",SCO:"Шотландия",SEN:"Сенегал",SRB:"Сербия",SUI:"Швейцария",SVN:"Словения",SWE:"Швеция",TUR:"Турция",UKR:"Украина",URU:"Уругвай",USA:"США",UZB:"Узбекистан"},
+  uz: {ALB:"Albaniya",AUS:"Avstraliya",BIH:"Bosniya",BLR:"Belarus",COD:"Kongo DR",CTA:"MAR",DOM:"Dominikana",FIN:"Finlandiya",GAB:"Gabon",GRE:"Gretsiya",GUI:"Gvineya",ISL:"Islandiya",ISR:"Isroil",KVX:"Kosovo",MKD:"Shim. Makedoniya",MLI:"Mali",MNE:"Chernogoriya",MOZ:"Mozambik",PAR:"Paragvay",PER:"Peru",RUS:"Rossiya",TOG:"Togo",TRI:"Trinidad",VEN:"Venesuela",KAZ:"Qozog‘iston",JAM:"Yamayka",WAL:"Uels",BUL:"Bolgariya",ARM:"Armaniston",CAN:"Kanada",CHI:"Chili",CRC:"Kosta-Rika",CZE:"Chexiya",ECU:"Ekvador",IRL:"Irlandiya",IRN:"Eron",LBR:"Liberiya",NIR:"Shimoliy Irlandiya",ROU:"Ruminiya",SVK:"Slovakiya",URS:"SSSR",ALG:"Jazoir",ARG:"Argentina",AUT:"Avstriya",BEL:"Belgiya",BRA:"Braziliya",CIV:"Kot-d’Ivuar",CMR:"Kamerun",COL:"Kolumbiya",CRO:"Xorvatiya",DEN:"Daniya",EGY:"Misr",ENG:"Angliya",ESP:"Ispaniya",FRA:"Fransiya",GEO:"Gruziya",GER:"Germaniya",GHA:"Gana",HUN:"Vengriya",ITA:"Italiya",JPN:"Yaponiya",KOR:"Janubiy Koreya",MAR:"Marokash",MEX:"Meksika",NED:"Niderlandiya",NGA:"Nigeriya",NOR:"Norvegiya",POL:"Polsha",POR:"Portugaliya",SCO:"Shotlandiya",SEN:"Senegal",SRB:"Serbiya",SUI:"Shveytsariya",SVN:"Sloveniya",SWE:"Shvetsiya",TUR:"Turkiya",UKR:"Ukraina",URU:"Urugvay",USA:"AQSH",UZB:"O‘zbekiston"} };
+const natName = c => NATL[LANG]?.[c] || NATN[c] || c;   // a country in the player's language
 function renderSheet() {
   const tm = T.t, c = tm.cards[T.sel]; if (!c) return closeSheet();
   const cap = c.cap || 95, idx = tm.slots.indexOf(c.id), inSquad = idx >= 0, need = needS(c.rating), xp = c.xp || 0, maxed = c.rating >= cap;
@@ -3202,7 +3207,7 @@ function renderSheet() {
           <div><dt>${esc(t('rating'))}</dt><dd id="psr">${c.rating}</dd></div>
           <div><dt>${esc(t('maxr'))}</dt><dd>${cap}</dd></div>
           <div><dt>${esc(t('position'))}</dt><dd>${c.pos}</dd></div>
-          <div><dt>${esc(t('nation'))}</dt><dd class="nat">${c.nat ? `<svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="none">${FLAGS[c.nat] || ''}</svg>${esc(NATN[c.nat] || c.nat)}` : esc(tm.name)}</dd></div>
+          <div><dt>${esc(t('nation'))}</dt><dd class="nat">${c.nat ? `<svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="none">${FLAGS[c.nat] || ''}</svg>${esc(natName(c.nat))}` : esc(tm.name)}</dd></div>
         </dl>
         <div id="psfin"></div>
       </div></div>
@@ -3376,7 +3381,7 @@ async function renderFriends() {
     <p id="frmsg" class="fine" style="color:var(--card);min-height:1em"></p>
     ${r.requests.length ? `<h3>${esc(t('fr_req'))}</h3>${r.requests.map(q => `<div class="frreq">${q.crest ? shieldSVG(q.crest, 28) : ''}<span><b>${esc(q.name)}</b><small>${esc(q.club || '')}</small></span><button data-fra="${esc(q.id)}" data-ok="1">${esc(t('fr_accept'))}</button><button class="alt" data-fra="${esc(q.id)}" data-ok="">${esc(t('fr_decline'))}</button></div>`).join('')}` : ''}
     <h3>${esc(t('fr_table'))}</h3>
-    ${r.friends.length ? `<div class="frlist">${all.map(row).join('')}</div>` : `<div class="lcard empty">${golo('hello', 110)}<b>${esc(t('fr_none'))}</b><p class="fine" style="margin:4px 0 0">${esc(t('fr_none2'))}</p></div>`}`;
+    ${r.friends.length ? `<div class="frlist">${all.map(row).join('')}</div>` : `<div class="lcard empty">${golo('wave', 110)}<b>${esc(t('fr_none'))}</b><p class="fine" style="margin:4px 0 0">${esc(t('fr_none2'))}</p></div>`}`;
   $('frcopy').onclick = () => { navigator.clipboard?.writeText(r.code).catch(() => {}); toast(t('fr_copied')); };
   $('frshare').onclick = () => shareLink(r.link, t('fr_sharetxt'));
   const add = async () => { const code = $('fradd').value.trim().toUpperCase(); if (!code) return; const x = await api('/api/friends/add', { code }); $('frmsg').textContent = x.error ? t('fr_err_' + x.error) : x.friends ? t('fr_added') : t('fr_sent').replace('{n}', x.name); if (x.friends) renderFriends(); };
@@ -3422,7 +3427,15 @@ $('pfbody').addEventListener('click', async e => {
 
 // ---------- Leagues ----------
 const LG = { view: 'mine', data: null, code: null, pending: new URLSearchParams(location.search).get('league') };
-const timeLeft = ms => { const d = Math.max(0, ms - Date.now()); const dd = Math.floor(d / 864e5), h = Math.floor(d % 864e5 / 36e5), m = Math.floor(d % 36e5 / 6e4); return dd ? `${dd}d ${h}h` : `${h}h ${m}m`; };
+// dates in the player's language. Many phones have no Uzbek day and month names, so those are written here
+const UZD = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'], UZDS = ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'], UZM = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+const dt = (ms, o) => {
+  const d = new Date(ms); if (LANG !== 'uz') return d.toLocaleString(LANG === 'ru' ? 'ru-RU' : 'en-GB', o);
+  const day = [o.weekday && (o.weekday === 'long' ? UZD : UZDS)[d.getDay()], o.day && `${d.getDate()}-${o.month === 'long' ? UZM[d.getMonth()] : UZM[d.getMonth()].slice(0, 3)}`].filter(Boolean).join(', ');
+  return [day, o.hour && `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`].filter(Boolean).join(o.day ? ', ' : ' ');
+};
+const DUR = { en: { d: 'd', h: 'h', m: 'm' }, ru: { d: ' д', h: ' ч', m: ' мин' }, uz: { d: ' kun', h: ' soat', m: ' daq' } }, dur = (n, u) => n + (DUR[LANG] || DUR.en)[u];   // 5d 8h, 5 д 8 ч, 5 kun 8 soat
+const timeLeft = ms => { const d = Math.max(0, ms - Date.now()); const dd = Math.floor(d / 864e5), h = Math.floor(d % 864e5 / 36e5), m = Math.floor(d % 36e5 / 6e4); return dd ? dur(dd, 'd') + ' ' + dur(h, 'h') : dur(h, 'h') + ' ' + dur(m, 'm'); };
 const rowHtml = (r, prizes) => `<div class="lrow${r.me ? ' me' : ''}${prizes ? ' pz' : ''}${prizes && r.rank <= 3 ? ' top' + r.rank : ''}">${prizes ? (r.rank <= prizes.length ? `<span class="lprize">${ic('gem', 13)}<b>${prizes[r.rank - 1]}</b></span>` : '<span></span>') : ''}<span class="rk">${r.rank <= 3 ? ART.medal(r.rank - 1) : r.rank}</span><span class="nm">${avatar(r)}<span class="nmt">${esc(r.name)}${r.me ? ` <i>${esc(t('you'))}</i>` : ''}</span></span><b>${r.points}</b></div>`;
 async function openLeagues(view) {
   if (view) LG.view = view;
@@ -3966,7 +3979,7 @@ async function loadHome() {
 }
 function countdown() {
   const n = new Date(), next = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1), ms = next - n;
-  return `${Math.floor(ms / 36e5)}h ${Math.floor(ms % 36e5 / 6e4)}m`;
+  return dur(Math.floor(ms / 36e5), 'h') + ' ' + dur(Math.floor(ms % 36e5 / 6e4), 'm');
 }
 function renderHome() {
   if (!H) return;
@@ -4680,9 +4693,9 @@ const mysterySVG = (solved) => `<svg viewBox="0 0 120 120" width="92" height="92
   ${solved ? '<path d="M50 54l7 7 14-15" fill="none" stroke="#06170d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : '<text x="60" y="66" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="34" fill="#ffd23f">?</text>'}</svg>`;
 function cMyst(solved, reveal) {
   const h = C.view.hint, chips = [];
-  if (reveal) { chips.push(reveal.nat ? `<span class="hchip"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="none">${FLAGS[reveal.nat] || ''}</svg>${esc(NATN[reveal.nat] || reveal.nat)}</span>` : ''); }
+  if (reveal) { chips.push(reveal.nat ? `<span class="hchip"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="none">${FLAGS[reveal.nat] || ''}</svg>${esc(natName(reveal.nat))}</span>` : ''); }
   else {
-    if (h.nat) chips.push(`<span class="hchip"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="none">${FLAGS[h.nat] || ''}</svg>${esc(NATN[h.nat] || h.nat)}</span>`);
+    if (h.nat) chips.push(`<span class="hchip"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="none">${FLAGS[h.nat] || ''}</svg>${esc(natName(h.nat))}</span>`);
     if (h.pos) chips.push(`<span class="hchip">${esc(h.pos)}</span>`);
     if (h.letter) chips.push(`<span class="hchip">${esc(h.letter)}…</span>`);
   }
@@ -5124,7 +5137,7 @@ async function renderSwap() {
   if (!s) {   // step 1: pick a friend
     const f = await api('/api/friends'); const list = f.friends || [];
     $('albody').innerHTML = `<button id="alback" class="text">‹ ${esc(t('al_title'))}</button><h3>${esc(t('al_swapwho'))}</h3>
-      ${list.length ? `<div class="dupick">${list.map(x => `<button data-alfr="${esc(x.id)}">${avatar(x)}<b>${esc(x.name)}</b></button>`).join('')}</div>` : `<div class="lcard empty">${golo('hello', 100)}<b>${esc(t('du_nofriends'))}</b></div>`}`;
+      ${list.length ? `<div class="dupick">${list.map(x => `<button data-alfr="${esc(x.id)}">${avatar(x)}<b>${esc(x.name)}</b></button>`).join('')}</div>` : `<div class="lcard empty">${golo('wave', 100)}<b>${esc(t('du_nofriends'))}</b></div>`}`;
     return;
   }
   const mine = AL.data.have, myDupes = Object.keys(mine).filter(k => mine[k] >= 2), theirs = s.dupes.filter(k => !(mine[k] > 0)).concat(s.dupes.filter(k => mine[k] > 0));
@@ -5303,7 +5316,7 @@ const fClub = cid => FN.v?.clubs?.[cid] || { s: '?', t: '???', k: { a: '#2f7de1'
 const fLoc = () => (LANG === 'ru' ? 'ru-RU' : LANG === 'uz' ? 'uz-UZ' : 'en-GB');
 function fLeft(ms) { ms = Math.max(0, ms); const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return (d ? t('fn_tdh') : h ? t('fn_thm') : t('fn_tm')).replace('{d}', d).replace('{h}', h).replace('{m}', m); }
 const fTime = ms => new Date(ms).toLocaleTimeString(fLoc(), { hour: '2-digit', minute: '2-digit' });
-const fDay = ms => new Date(ms).toLocaleDateString(fLoc(), { weekday: 'short', day: 'numeric', month: 'short' });
+const fDay = ms => dt(ms, { weekday: 'short', day: 'numeric', month: 'short' });
 const fWhen = ms => t('fn_at').replace('{d}', fDay(ms)).replace('{t}', fTime(ms));
 function fShirt(cid, w) { const s = shirtDef(fClub(cid).k); return `<svg class="fan-shirt" viewBox="0 0 24 24" width="${w}" height="${w}" aria-hidden="true"><defs>${s.def}</defs><use href="#${s.id}"/></svg>`; }
 const fOpp = (cid, fx) => { const f = fx?.[cid]; return f ? `${fClub(f.o).t} (${t(f.h ? 'fn_h1' : 'fn_a1')})` : '–'; };
@@ -5568,7 +5581,7 @@ function mtCardHTML() {
   return `<button class="mt-card" data-fgo="myteam">${shirt}<span><small>⭐ ${esc(t('mt_title'))}</small><b>${esc(m.team ? m.team.n : t('mt_choose'))}</b><em>${esc(m.team ? t('mt_alerts').replace('{n}', on) : t('mt_choosep'))}</em></span><i aria-hidden="true">›</i></button>`;
 }
 const MTO = ['n', 'l', 'v', 'f'];
-const mtWhen = ko => new Date(ko).toLocaleString(fLoc(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const mtWhen = ko => dt(ko, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function mtHTML() {
   const r = FN.mt; let h = fanTop(t('mt_title'));
   if (!r) return h + `<p class="fan-note">${esc(t('mt_wait'))}</p>`;
@@ -5861,7 +5874,7 @@ async function openDuel(id) {
 // ---------- Golazo Cup ----------
 const CU = { v: null, tab: 'mine' };
 const cupRound = r => t('cup_r' + r);
-const cupWhen = ts => new Date(ts).toLocaleString(LANG === 'en' ? 'en-GB' : LANG === 'ru' ? 'ru-RU' : 'uz-UZ', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+const cupWhen = ts => dt(ts, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const cupPrizeTxt = p => (p.gems ? `${p.gems} ${t('gemsW')}` : `${p.coins} ${t('coinsW')}`);
 async function openCup() { const r = await api('/api/cup'); if (r.error) return; CU.v = r; show('cupsec'); renderCup(); }
 function renderCup() {
@@ -5945,7 +5958,7 @@ const cyr2lat = x => [...String(x).toLowerCase()].map(c => CYR2[c] ?? c).join(''
 const CLUBCOL = { RMA: ['#f4f7f2', '#10261a'], BAR: ['#a50044', '#fff'], ATM: ['#cb3524', '#fff'], MUN: ['#da291c', '#fff'], LIV: ['#c8102e', '#fff'], ARS: ['#ef0107', '#fff'], CHE: ['#034694', '#fff'], MCI: ['#6cabdd', '#06170d'], TOT: ['#132257', '#fff'], JUV: ['#111', '#fff'], MIL: ['#fb090b', '#111'], INT: ['#0068a8', '#fff'], BAY: ['#dc052d', '#fff'], BVB: ['#fde100', '#111'], PSG: ['#004170', '#fff'] };
 function gridCat(c) {
   if (c.t === 'club') { const [bg, fg] = CLUBCOL[c.v] || ['#2f7de1', '#fff']; return `<span class="gcat"><i class="gclub" style="background:${bg};color:${fg}">${esc(c.v)}</i><small>${esc(c.name)}</small></span>`; }
-  return `<span class="gcat"><svg viewBox="0 0 30 20" width="34" height="23" preserveAspectRatio="none">${FLAGS[c.v] || ''}</svg><small>${esc(NATN[c.v] || c.v)}</small></span>`;
+  return `<span class="gcat"><svg viewBox="0 0 30 20" width="34" height="23" preserveAspectRatio="none">${FLAGS[c.v] || ''}</svg><small>${esc(natName(c.v))}</small></span>`;
 }
 async function openGrid() {
   const r = await api('/api/grid', { names: !GD.names }); if (r.error) return;
@@ -5971,10 +5984,10 @@ function gridSearch(i) {
   $('gq').value = ''; $('gsug').innerHTML = `<p class="fine">${esc(t('gr_type'))}</p>`; gridHintRow();
   $('gsheet').classList.remove('hidden'); syncBack(); setTimeout(() => $('gq').focus(), 80);
 }
-const catName = c => (c.t === 'club' ? c.name : NATN[c.v] || c.v);
+const catName = c => (c.t === 'club' ? c.name : natName(c.v));
 function gridHintRow(fresh) {
   const c = GD.v.cells[GD.cell], h = c?.hint, el = $('ghintrow');
-  el.innerHTML = h ? `<p class="ghintis${fresh ? ' in' : ''}">${ic('hint', 18)} <span>${esc(t('gr_hintis').replace('{i}', h.ini).replace('{n}', NATN[h.nat] || h.nat).replace('{p}', t('pos_' + h.pos)))}</span></p>`
+  el.innerHTML = h ? `<p class="ghintis${fresh ? ' in' : ''}">${ic('hint', 18)} <span>${esc(t('gr_hintis').replace('{i}', h.ini).replace('{n}', natName(h.nat)).replace('{p}', t('pos_' + h.pos)))}</span></p>`
     : GD.v.hints > 0 ? `<button id="ghint" class="ghintb">${ic('hint', 18)} ${esc(t('gr_hintget').replace('{n}', GD.v.hints))}</button>`
     : `<p class="fine ghintno">${esc(t('gr_nohint'))}</p>`;
 }
@@ -6046,7 +6059,7 @@ function renderPred() {
   $('pweek').textContent = `${d.week.points} ${t('pts')}${d.week.rank ? ` · #${d.week.rank}` : ''}`;
   const comps = ['ALL', ...Object.keys(COMPN).filter(c => d.matches.some(m => m.comp === c))];
   const list = d.matches.filter(m => (PR.comp === 'ALL' || m.comp === PR.comp) && (PR.tab === 'up' ? m.open : !m.open));
-  const day = ts => new Date(ts).toLocaleDateString(LANG === 'en' ? 'en-GB' : LANG === 'ru' ? 'ru-RU' : 'uz-UZ', { weekday: 'long', day: 'numeric', month: 'long' });
+  const day = ts => dt(ts, { weekday: 'long', day: 'numeric', month: 'long' });
   let last = '', rows = '';
   if (PR.tab === 'rate') return renderPredRating(d);
   for (const m of (PR.tab === 'up' ? list : list.slice().reverse())) {
@@ -6624,7 +6637,7 @@ function renderWordle(revealRow = -1) {
   w.guesses.forEach(g => [...g.w].forEach((ch, i) => { if ((rank[g.r[i]] || 0) > (rank[best[ch]] || 0)) best[ch] = g.r[i]; }));
   $('wkeys').innerHTML = WKEYS.map(row => `<div>${[...row].map(k => k === '+' ? `<button class="wk wide" data-k="enter">${esc(t('wenter'))}</button>` : k === '-' ? `<button class="wk wide" data-k="back" aria-label="Delete">⌫</button>` : `<button class="wk ${best[k] || ''}" data-k="${k}">${k}</button>`).join('')}</div>`).join('');
   $('wkeys').classList.toggle('hidden', w.done);
-  $('whint').innerHTML = w.hint ? `<span>${esc(t('whint'))}</span><svg viewBox="0 0 30 20" width="30" height="20" preserveAspectRatio="none">${FLAGS[w.hint.nat] || ''}</svg><b>${esc(NATN[w.hint.nat] || w.hint.nat)}</b><i>${esc(w.hint.pos)}</i>` : `<span class="fine">${esc(t('whintlater'))}</span>`;
+  $('whint').innerHTML = w.hint ? `<span>${esc(t('whint'))}</span><svg viewBox="0 0 30 20" width="30" height="20" preserveAspectRatio="none">${FLAGS[w.hint.nat] || ''}</svg><b>${esc(natName(w.hint.nat))}</b><i>${esc(w.hint.pos)}</i>` : `<span class="fine">${esc(t('whintlater'))}</span>`;
   if (w.done) {
     const rows2 = w.guesses.map(g => [...g.r].map(c => ({ g: '🟩', y: '🟨', x: '⬛' }[c])).join(''));
     w.share = `Golazo Wordle #${w.no} ${w.won ? w.guesses.length : 'X'}/${w.tries}\n${rows2.join('\n')}`;
