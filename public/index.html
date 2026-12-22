@@ -181,6 +181,11 @@ nav::after{content:"";position:absolute;top:0;left:0;width:var(--iw,0);height:3p
 nav.slid::after{transition:transform .38s cubic-bezier(.3,1.35,.5,1),width .38s}
 nav button.on svg{animation:tabhop .42s cubic-bezier(.3,1.6,.5,1)}@keyframes tabhop{40%{transform:translateY(-4px) scale(1.12)}}
 @media (prefers-reduced-motion:reduce){nav.slid::after{transition:none}nav button.on svg{animation:none}}
+.pill[data-shop]{cursor:pointer}.pill[data-shop]:not(#c1):not(#c2):not(#c9)::after{content:'+';font:800 1rem/1 Inter,sans-serif;color:var(--ink);background:var(--card);border-radius:50%;width:16px;height:16px;display:grid;place-items:center;margin-right:-6px}
+#today .mcard{margin:10px 0 0;padding:8px 0 0;background:none;border:0;border-top:1px solid rgba(244,247,242,.12);border-radius:0}#tdall{margin:10px 0 0;display:flex;align-items:center;justify-content:center;gap:8px}#toach{margin:6px 0 0}
+.wkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px}.wkrow h3{margin:0}.wkrow button{white-space:nowrap;flex:none;width:auto;margin:0;padding:8px 12px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.adday{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.adday span{flex:1;min-width:58px;text-align:center;background:rgba(6,23,13,.6);border-radius:10px;padding:6px 4px}.adday small{display:block;font-size:11px;color:var(--dim)}.adday b{font:800 1.3rem/1.1 "Barlow Condensed",sans-serif}
+.adbars div{display:grid;grid-template-columns:130px 1fr 34px;align-items:center;gap:8px;margin:4px 0;font-size:13px}.adbars i{height:12px;border-radius:6px;background:var(--card)}.adbars b{text-align:right}
 .rmopt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 8px;padding:13px 14px;background:rgba(6,23,13,.6);color:var(--chalk);border:1px solid rgba(244,247,242,.14);border-radius:14px}
 .rmopt svg{width:28px;height:28px;flex:none;color:var(--card)}.rmopt span{flex:1;min-width:0}.rmopt b{display:block;font:800 1.25rem/1.15 "Barlow Condensed",sans-serif}.rmopt small{display:block;font-size:13px;font-weight:500;color:var(--dim);line-height:1.3;margin-top:2px}
 .rmopt i{font:700 12px/1 Inter,sans-serif;background:var(--ok);color:#06170d;border-radius:99px;padding:5px 8px;white-space:nowrap}
@@ -567,8 +572,8 @@ button.gs svg{flex:none;border-radius:2px}
 .tdring{width:50px;height:50px;flex:none;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--card) calc(var(--p) * 1%),rgba(244,247,242,.15) 0)}
 .tdring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#0b2617}.tdring b{position:relative;font:800 16px 'Barlow Condensed',sans-serif}
 #tdclaim{padding:10px 14px;min-height:0;font-size:15px;animation:tdp 1.3s ease-in-out infinite}@keyframes tdp{50%{transform:scale(1.06)}}
-.tdlist{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.tdi{display:flex;align-items:center;gap:6px;padding:8px 7px;min-height:0;margin:0;font:700 12.5px Barlow,sans-serif;text-align:left;background:rgba(244,247,242,.06);border:1px solid rgba(244,247,242,.12);border-radius:10px;color:var(--chalk)}
+.tdlist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.tdi{display:flex;align-items:center;gap:4px;padding:8px 5px;min-height:0;margin:0;font:700 12px Barlow,sans-serif;text-align:left;background:rgba(244,247,242,.06);border:1px solid rgba(244,247,242,.12);border-radius:10px;color:var(--chalk)}
 .tdi span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tdi i{width:17px;height:17px;flex:none;border-radius:50%;border:1.5px solid rgba(244,247,242,.4);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900}
 .tdi.done{opacity:.7}.tdi.done i{background:var(--ok);border-color:var(--ok);color:#06170d}
@@ -1059,7 +1064,7 @@ button.gcell.win{box-shadow:0 0 0 3px var(--chalk);animation:calpop .6s}
 button.gcell.mx b.nml,button.gcell.mo b.nml{font-size:.68rem}
 .losres{margin:10px 0;border-radius:14px;overflow:hidden;background:rgba(6,23,13,.55)}.losres div{display:grid;grid-template-columns:22px 34px 1fr auto;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid rgba(244,247,242,.08)}.losres div:first-child{border-top:0}.losres div.me{background:rgba(255,210,63,.14)}.losres b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.losres em{font-style:normal;font-size:13px;color:var(--dim)}
 #roombody>button+button{margin-top:10px}
-#friendstile{grid-column:1/-1}#friendstile svg{width:44px;height:44px;flex:none}
+
 @media (prefers-reduced-motion:reduce){.losbar i{transition:none}}
 
 /* ===== Imposter ===== */
@@ -1530,7 +1535,7 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 .cat-daily .catscore{position:absolute;top:14px;right:14px;text-align:right;color:#10261a}
 .cat-daily .catscore b{display:block;font-size:2.2rem;text-shadow:none}.cat-daily .catscore small{color:rgba(16,38,26,.75)}
 .cat-3d{background:linear-gradient(150deg,#1b3a8a,#0b1446)}
-.cat-friends{background:linear-gradient(150deg,#a22b6a,#4a1036)}
+.cat-friends .art{width:46px;height:46px}.cat-friends{background:linear-gradient(150deg,#a22b6a,#4a1036)}
 .cat-squad{grid-column:1 / -1;min-height:110px;background:linear-gradient(150deg,#1f7a48,#0c3a21)}
 .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .ggrid .tile{min-height:138px;justify-content:flex-start;margin:0}
@@ -1548,18 +1553,12 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
     <div class="hero intro" id="hero">
       <svg class="stadium" id="stadium" viewBox="0 0 400 178" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
       <button class="gear" id="gear"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.07 9.81 L22.00 9.97 L22.00 14.03 L19.07 14.19 L18.55 15.45 L20.50 17.64 L17.64 20.50 L15.45 18.55 L14.19 19.07 L14.03 22.00 L9.97 22.00 L9.81 19.07 L8.55 18.55 L6.36 20.50 L3.50 17.64 L5.45 15.45 L4.93 14.19 L2.00 14.03 L2.00 9.97 L4.93 9.81 L5.45 8.55 L3.50 6.36 L6.36 3.50 L8.55 5.45 L9.81 4.93 L9.97 2.00 L14.03 2.00 L14.19 4.93 L15.45 5.45 L17.64 3.50 L20.50 6.36 L18.55 8.55Z M15.4 12a3.4 3.4 0 1 0-6.8 0a3.4 3.4 0 1 0 6.8 0Z"/></svg></button>
-      <div class="wallet"><span class="pill" id="c1"></span><span class="pill" id="g1"></span></div>
+      <div class="wallet"><span class="pill" data-shop id="c1"></span><span class="pill" data-shop id="g1"></span></div>
       <button class="clubline" id="clubline"><span class="shield" id="badge"></span><span class="clubtxt"><b id="cn"></b><small id="cr"></small></span></button>
     </div>
     <button class="minipitch hidden" id="mini"></button>
-    <div class="boosts" id="hboost"></div>
-    <button id="claim" class="gift hidden"></button>
-    <div class="catgrid">
-      <button class="catc cat-daily" data-cat="daily" id="cat_daily"></button>
-      <button class="catc cat-3d" data-cat="3d" id="cat_3d"></button>
-      <button class="catc cat-friends" data-cat="friends" id="cat_friends"></button>
-      <button class="catc cat-squad" data-cat="squad" id="cat_squad"></button>
-    </div>
+    <div class="catgrid"><button class="catc cat-daily" data-cat="daily" id="cat_home"></button></div>
+    <div class="today" id="today"><div id="tdtop"></div><div class="mcard" id="mcard"></div></div>
     <button id="inv" class="alt invite"></button>
     <button id="toadmin" class="alt hidden">Admin</button>
     <p class="legal"><a href="/terms.html" data-legal>Terms</a> · <a href="/privacy.html" data-legal>Privacy</a></p>
@@ -1580,11 +1579,11 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
   </section>
 
   <section id="shop" class="hidden">
+    <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
     <div class="shophead"><h2 data-i="tab_shop"></h2><div class="wallet row2"><span class="pill" id="sc"></span><span class="pill" id="sg"></span></div></div>
     <p id="shopmsg"></p>
     <h3 data-i="packs" style="margin-top:4px"></h3>
     <div class="packrow" id="packrow"></div>
-    <button id="spin2" class="tile wide"></button>
     <h3 data-i="buygems"></h3>
     <div class="packs" id="packs"></div>
     <p class="fine" data-i="starsnote"></p>
@@ -1773,7 +1772,7 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
   </section>
 
   <section id="leagues" class="hidden">
-    <div class="shophead"><h2 data-i="tab_leagues"></h2><span class="pill wk" id="lweek"></span></div>
+    <div class="shophead"><h2 data-i="tab_friends"></h2><span class="pill wk" id="lweek"></span></div>
     <div class="seg" id="lseg"><button data-v="friends" data-i="fr_tab"></button><button data-v="mine" data-i="myleagues"></button><button data-v="global" data-i="global"></button><button data-v="clans" data-i="clans"></button></div>
     <div id="lbody"></div>
   </section>
@@ -1854,10 +1853,8 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
   <button id="go"></button>
   <div class="meta"><span id="streak"></span><span id="newset"></span></div>
   <div class="ggrid">
-    <button id="car" class="tile"></button><button id="triv" class="tile"></button><button id="wordtile" class="tile"></button><button id="gridtile" class="tile"></button><button id="wheelbtn" class="tile" style="grid-column:1/-1"></button>
+    <button id="car" class="tile"></button><button id="triv" class="tile"></button><button id="wordtile" class="tile"></button><button id="gridtile" class="tile"></button>
   </div>
-  <div class="today" id="today"></div>
-  <div class="mcard" id="mcard"></div>
   <div class="board"><div class="bhead" data-i="table"></div><div id="top"></div></div>
 </section>
 <section id="g3d" class="hidden">
@@ -1871,17 +1868,26 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
   <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
   <h2 data-i="sec_friends"></h2>
   <div class="ggrid" id="comprow">
-    <button id="lostile" class="tile"></button><button id="ttttile" class="tile"></button><button id="imptile" class="tile"></button><button id="dueltile" class="tile"></button><button id="friendstile" class="tile"></button>
+    <button id="lostile" class="tile"></button><button id="ttttile" class="tile"></button><button id="imptile" class="tile"></button><button id="dueltile" class="tile"></button>
+  </div>
+</section>
+<section id="games" class="hidden">
+  <div class="shophead"><h2 data-i="tab_games"></h2></div>
+  <div class="catgrid" style="margin-top:4px">
+    <button class="catc cat-daily" data-cat="daily" id="cat_daily"></button>
+    <button class="catc cat-3d" data-cat="3d" id="cat_3d"></button>
+    <button class="catc cat-friends" data-cat="friends" id="cat_friends"></button>
   </div>
 </section>
 <section id="gsquad" class="hidden">
-  <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
-  <h2 data-i="sec_squad"></h2>
+  <div class="shophead"><h2 data-i="sec_squad"></h2><div class="wallet row2"><span class="pill" data-shop id="c2"></span><span class="pill" data-shop id="g2"></span></div></div>
+  <div class="boosts" id="hboost"></div>
   <div class="ggrid">
-    <button id="sqtile" class="tile"></button><button id="bat" class="tile"></button><button id="cuptile" class="tile cuptile"></button><button id="albumtile" class="tile"></button><button id="sttile" class="tile"></button><button id="designtile" class="tile"></button>
+    <button id="sqtile" class="tile"></button><button id="bat" class="tile"></button><button id="cuptile" class="tile cuptile"></button><button id="albumtile" class="tile"></button><button id="sttile" class="tile"></button><button id="designtile" class="tile"></button><button id="shoptile" class="tile wide" data-shop style="grid-column:1/-1"></button>
   </div>
 </section>
 <section id="club" class="hidden">
+  <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
   <div id="clbody"></div>
 </section>
 <section id="matches" class="hidden">
@@ -1892,10 +1898,10 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 <div id="fsheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Golazo Fantasy"><div class="sheetin fan-sheet"><div id="fsbody"></div></div></div>
 <nav id="tabs">
   <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3.5 10.8 12 3.8l8.5 7M5.8 9v11.2h12.4V9M10 20.2v-6h4v6"/></svg><span data-i="tab_home"></span></button>
-  <button data-tab="club"><svg viewBox="0 0 24 24"><path d="M8.2 3 3 5.8l1.9 4.3 2.4-.9V21h9.4V9.2l2.4.9 1.9-4.3L15.8 3c-.7 1.5-2.1 2.4-3.8 2.4S8.9 4.5 8.2 3z"/></svg><span data-i="tab_club2"></span></button>
+  <button data-tab="games"><svg viewBox="0 0 24 24"><path d="M7.5 7h9a5 5 0 0 1 4.900 4l.9 4.600a2.600 2.600 0 0 1-4.500 2.200L15.600 15.500H8.400l-2.200 2.300a2.600 2.600 0 0 1-4.500-2.200L2.600 11a5 5 0 0 1 4.900-4zM8 9.800v3.400M6.300 11.500h3.400M15.300 10.300h.01M17.300 12.600h.01"/></svg><span data-i="tab_games"></span></button>
+  <button data-tab="myteam"><svg viewBox="0 0 24 24"><path d="M8.2 3 3 5.8l1.9 4.3 2.4-.9V21h9.4V9.2l2.4.9 1.9-4.3L15.8 3c-.7 1.5-2.1 2.4-3.8 2.4S8.9 4.5 8.2 3z"/></svg><span data-i="tab_team"></span></button>
   <button data-tab="matches"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.8v3.4M16 2.8v3.4M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/></svg><span data-i="tab_matches"></span></button>
   <button data-tab="leagues"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19.5c.6-3.4 3.1-5.3 6.2-5.3s5.6 1.9 6.2 5.3"/><circle cx="17" cy="9.3" r="2.6"/><path d="M16.2 14.3c2.6-.3 4.6 1.3 5.1 4.2"/></svg><span data-i="tab_friends"></span></button>
-  <button data-tab="shop"><svg viewBox="0 0 24 24"><path d="M6.5 4h11l4 5.2L12 20.5 2.5 9.2zM2.5 9.2h19M9.3 4 7.6 9.2 12 20.5l4.4-11.3L14.7 4"/></svg><span data-i="tab_shop"></span></button>
 </nav>
 <div id="prize" class="prize hidden" role="dialog" aria-modal="true">
   <div class="pcard">
@@ -1950,7 +1956,7 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
     <button id="setx" data-i="setdone"></button>
   </div>
 </div>
-<div id="cbar" class="cbar" aria-hidden="true"><span class="pill" id="c9"></span><span class="pill" id="g9"></span></div>
+<div id="cbar" class="cbar" aria-hidden="true"><span class="pill" data-shop id="c9"></span><span class="pill" data-shop id="g9"></span></div>
 <div id="shsheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheetin shin"><div class="shprev"><img id="shimg" class="hidden" alt="" width="1080" height="1350"><div id="shload" class="shload"></div></div><button id="shsend" disabled></button><div class="shrow"><button id="shstory" class="alt" disabled></button><button id="shsave" class="alt" disabled></button></div><button id="shclose" class="text"></button></div></div>
 <div id="stpick" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheetin"><h3 id="sttitle" style="margin:0 0 8px"></h3><div id="stgrid" class="stgrid"></div><button id="stclose" class="text"></button></div></div>
 <div id="opening" class="opening hidden" role="dialog" aria-modal="true">
@@ -2235,6 +2241,10 @@ Object.assign(I18N.uz, { cat_dleft: 'Kun o‘yinida 7 tadan {n} ta qoldi', cat_d
 Object.assign(I18N.en, { pr_rate: 'Rating', pr_rpts: 'Your points this week', pr_rrank: 'Your place', pr_rof: 'of {n} players', pr_rpicks: 'Picks', pr_rexact: 'Exact (5)', pr_rright: 'Result', pr_rwrong: 'Missed', pr_rnone: 'No points yet this week. Predict upcoming matches to get on the table.', pr_rhow: 'Exact score 5 points, right result fewer. The table restarts every Monday.', pr_rends_d: 'ends in {n} d', pr_rends_h: 'ends in {n} h' });
 Object.assign(I18N.ru, { pr_rate: 'Рейтинг', pr_rpts: 'Ваши очки за неделю', pr_rrank: 'Ваше место', pr_rof: 'из {n} игроков', pr_rpicks: 'Прогнозы', pr_rexact: 'Точный (5)', pr_rright: 'Исход', pr_rwrong: 'Мимо', pr_rnone: 'На этой неделе очков пока нет. Делайте прогнозы, чтобы попасть в таблицу.', pr_rhow: 'Точный счёт — 5 очков, угаданный исход — меньше. Таблица начинается заново каждый понедельник.', pr_rends_d: 'до конца {n} дн', pr_rends_h: 'до конца {n} ч' });
 Object.assign(I18N.uz, { pr_rate: 'Reyting', pr_rpts: 'Haftalik ochkolaringiz', pr_rrank: 'O‘rningiz', pr_rof: '{n} o‘yinchidan', pr_rpicks: 'Bashoratlar', pr_rexact: 'Aniq (5)', pr_rright: 'Natija', pr_rwrong: 'Xato', pr_rnone: 'Bu hafta hali ochko yo‘q. Jadvalga chiqish uchun bashorat qiling.', pr_rhow: 'Aniq hisob — 5 ochko, to‘g‘ri natija — kamroq. Jadval har dushanba qaytadan boshlanadi.', pr_rends_d: '{n} kundan keyin tugaydi', pr_rends_h: '{n} soatdan keyin tugaydi' });
+// names for the five tabs and the Today list (last, so they win over older texts)
+Object.assign(I18N.en, { tab_games: 'Games', tab_team: 'Team', sec_squad: 'My team', tab_club2: 'Club I follow', td_all: 'Collect all', td_packet: '1 sticker packet', shoptile: 'Packs, gems', wk_btn: 'My week', td_match: 'Match', td_reward: 'Reward', td_battle: 'Battle', mt_np: 'In the daily message, when your club plays that day', mt_fp: 'The score and place in the table, in the next daily message', remon: 'At most one message a day. Send /settings to the bot to choose what it includes' });
+Object.assign(I18N.ru, { tab_games: 'Игры', tab_team: 'Команда', sec_squad: 'Моя команда', tab_club2: 'Мой клуб', td_all: 'Забрать всё', td_packet: '1 пакетик наклеек', shoptile: 'Паки и кристаллы', wk_btn: 'Моя неделя', td_reward: 'Награда', td_battle: 'Битва', mt_np: 'В сообщении дня, если клуб сегодня играет', mt_fp: 'Счёт и место в таблице, в следующем сообщении дня', remon: 'Не больше одного сообщения в день. Что в нём будет, выбирай в боте: /settings' });
+Object.assign(I18N.uz, { tab_games: 'O‘yinlar', tab_team: 'Jamoam', sec_squad: 'Mening jamoam', tab_club2: 'Kuzatayotgan klubim', tab_matches: 'Matchlar', td_all: 'Hammasini olish', td_packet: '1 stiker paketi', shoptile: 'Paketlar va kristallar', wk_btn: 'Haftam', td_reward: 'Mukofot', td_battle: 'Jang', mt_np: 'Klubingiz o‘ynaydigan kuni, kunlik xabarda', mt_fp: 'Hisob va jadvaldagi o‘rin, keyingi kunlik xabarda', remon: 'Kuniga ko‘pi bilan bitta xabar. Unda nima bo‘lishini botda tanlang: /settings' });
 const t = k => I18N[LANG]?.[k] ?? I18N.en[k] ?? k;
 function applyLang() {
   document.documentElement.lang = LANG;
@@ -2270,13 +2280,13 @@ async function api(path, body = {}) {
     return await r.json();
   } finally { if (mine) loadEnd(); }
 }
-const SECTIONS = ['gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'room', 'admin', 'achv', 'home', 'play', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
-const TABOF = { gdaily: 'home', g3d: 'home', gfriends: 'home', gsquad: 'home', club: 'club', matches: 'matches', fan: 'matches', album: 'home', duels: 'home', profile: 'leagues', design: 'home', pen3d: 'home', cupsec: 'home', cstats: 'home', bmatch: 'home', grid: 'home', pred: 'matches', keepy: 'home', gk: 'home', draft: 'home', sbc: 'home', stad: 'home', wordle: 'home', imp: 'home', room: 'home', wheel: 'shop', trivia: 'home', home: 'home', end: 'home', bmenu: 'home', arena: 'home', career: 'home', team: 'home', newteam: 'home', leagues: 'leagues', shop: 'shop' };
+const SECTIONS = ['games', 'gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'room', 'admin', 'achv', 'home', 'play', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
+const TABOF = { games: 'games', gdaily: 'games', g3d: 'games', gfriends: 'games', duels: 'games', pen3d: 'games', grid: 'games', keepy: 'games', gk: 'games', draft: 'games', wordle: 'games', imp: 'games', room: 'games', trivia: 'games', career: 'games', arena: 'games', end: 'games', play: 'games', gsquad: 'myteam', album: 'myteam', design: 'myteam', cupsec: 'myteam', cstats: 'myteam', bmatch: 'myteam', sbc: 'myteam', stad: 'myteam', bmenu: 'myteam', team: 'myteam', newteam: 'myteam', club: 'matches', matches: 'matches', fan: 'matches', pred: 'matches', profile: 'leagues', leagues: 'leagues', home: 'home', wheel: 'home', achv: 'home', admin: 'home', shop: 'home' };
 let CUR = 'home';
 const BACK = {
   album: () => (AL.view === 'swap' ? (AL.view = 'album', AL.swap = null, renderAlbum()) : goHome()),
   duels: () => goHome(), team: () => goHome(),
-  gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), gsquad: () => catClose(),
+  gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), club: () => openMatches(), shop: () => shopBack(),
   design: () => openTeam(),
   profile: () => (PRF.from === 'home' ? goHome() : openLeagues('friends')),
   play: () => { clearInterval(S.timer); S.busy = false; goHome(); },
@@ -2287,7 +2297,7 @@ const BACK = {
   keepy: () => { cancelAnimationFrame(KP?.raf); KP = null; goHome(); }, gk: () => { if (GK) { cancelAnimationFrame(GK.idle); GK.armed = false; } GK = null; goHome(); }, draft: () => goHome(),
   sbc: () => { if (SB?.cur) { SB.cur = null; renderSbc(); } else openTeam(); },
   stad: () => (ST?.from === 'team' ? openTeam() : goHome()), wordle: () => goHome(), bmenu: () => goHome(), end: () => goHome(), achv: () => goHome(), admin: () => goHome(), newteam: () => goHome(),
-  wheel: () => (W.from === 'shop' ? showShop(false) : goHome()),
+  wheel: () => goHome(),
   leagues: () => (LG.code ? openLeagues('mine') : null),
   imp: () => impLeave(), room: () => rmLeave(),
   fan: () => { if (FN.view === 'myteam' && FN.mtPick) { FN.mtPick = false; return renderFan(); } if (['tables', 'myteam', 'home'].includes(FN.view) && FN.from && FN.from !== 'tables') { const f = FN.from; FN.from = null; return f === 'club' ? openClub() : f === 'matches' ? openMatches() : goHome(); } if (FN.view === 'myteam' && FN.from === 'tables') { FN.from = null; return fanGo('tables'); } const to = FN.view === 'market' ? 'transfers' : FN.view === 'league' ? 'board' : 'home'; FN.slot = null; FN.sel = null; fanGo(to); },
@@ -2313,7 +2323,7 @@ setInterval(syncBack, 400);
 // where the next page comes from: forward pages slide in from the right, Back from the left, tabs from their side
 let NAVDIR = null;
 const navHint = d => { NAVDIR = { d, t: performance.now() }; };
-const TABI = { home: 0, club: 1, matches: 2, leagues: 3, shop: 4 };
+const TABI = { home: 0, games: 1, myteam: 2, matches: 3, leagues: 4 };
 const EASE_OUT = 'cubic-bezier(.2,.8,.2,1)';
 function pageIn(el, prev, tabTo) {
   const hint = NAVDIR && performance.now() - NAVDIR.t < 3000 ? NAVDIR.d : null; NAVDIR = null;
@@ -3292,21 +3302,32 @@ function maybeGuide() {   // only new players see it by itself: no club yet and 
 }
 
 // ---------- Today's checklist ----------
-const CHECK_OPEN = { match: () => $('go').click(), reward: () => $('claim').click(), spin: () => $('wheelbtn').click(), wordle: () => $('wordtile').click(), trivia: () => $('triv').click(), battle: () => $('bat').click() };
+const CHECK_OPEN = { match: () => $('go').click(), reward: () => openCal(), spin: () => openWheel('home'), wordle: () => $('wordtile').click(), trivia: () => $('triv').click(), battle: () => $('bat').click() };
+function todayReady() {   // how many rewards are waiting: the daily reward, finished missions, the list's own bonus, achievements
+  const c = H?.check, m = MI.data; let n = H && !H.claimed ? 1 : 0; if (!c) return 0;
+  if (m) { const done = m.list.filter(x => !x.claimed && x.prog >= x.goal).length; n += done + m.ach.filter(a => !a.claimed && a.prog >= a.goal).length; if (!m.bonus && m.list.every(x => x.claimed || x.prog >= x.goal)) n++; }
+  const left = c.items.filter(x => !x.done); if (!c.claimed && (!left.length || (left.length === 1 && left[0].id === 'reward'))) n++;
+  return n;
+}
 function renderToday() {
-  const c = H?.check; if (!c) { $('today').innerHTML = ''; return; }
-  const n = c.items.length, pct = Math.round(c.done / n * 100);
-  $('today').innerHTML = `<div class="tdhead"><div class="tdring" style="--p:${pct}"><b>${c.done}/${n}</b></div><div><b>${esc(t('td_title'))}</b><small>${esc(c.claimed ? t('td_claimed') : c.all ? t('td_ready') : t('td_sub').replace('{n}', n).replace('{c}', c.bonus.coins).replace('{g}', c.bonus.gems))}</small></div>${c.all && !c.claimed ? `<button id="tdclaim">${esc(t('td_claim'))}</button>` : ''}</div>
+  const c = H?.check; if (!c) { $('tdtop').innerHTML = ''; return; }
+  const n = c.items.length, pct = Math.round(c.done / n * 100), ready = todayReady();
+  $('tdtop').innerHTML = `<div class="tdhead"><div class="tdring" style="--p:${pct}"><b>${c.done}/${n}</b></div><div><b>${esc(t('td_title'))}</b><small>${esc(c.claimed ? t('td_claimed') : t('td_sub').replace('{n}', n).replace('{c}', c.bonus.coins).replace('{g}', c.bonus.gems))}</small></div></div>
+    ${ready ? `<button id="tdall">${ic('gift', 20)} ${esc(t('td_all'))}${ready > 1 ? ` (${ready})` : ''}</button>` : ''}
     <div class="tdlist">${c.items.map(x => `<button class="tdi${x.done ? ' done' : ''}" data-td="${x.id}"><i>${x.done ? '✓' : ''}</i><span>${esc(t('td_' + x.id))}</span></button>`).join('')}</div>`;
 }
 $('today').addEventListener('click', async e => {
-  if (e.target.closest('#tdclaim')) {
-    const r = await api('/api/checklist/claim'); if (r.error) return;
-    Object.assign(H, { coins: r.coins, gems: r.gems, check: r.check }); renderHome(); popConfetti(); winSound(); toast(t('td_got').replace('{c}', H.check.bonus.coins).replace('{g}', H.check.bonus.gems)); return;
+  const all = e.target.closest('#tdall');
+  if (all) {
+    if (all.disabled) return; all.disabled = true; const r = await api('/api/today/collect').catch(() => ({ error: 1 })); if (r.error) { all.disabled = false; return; }
+    tg?.HapticFeedback?.notificationOccurred?.('success'); winSound(); if (r.list) popConfetti();
+    Object.assign(H, { cal: r.calv, claimed: true, coins: r.coins, gems: r.gems, check: r.check }); if (r.team) T.t = r.team;
+    if (r.got.coins || r.got.gems || r.got.packet) toast([r.got.coins && `+${r.got.coins} ${t('coinsW')}`, r.got.gems && `+${r.got.gems} ${t('gemsW')}`, r.got.packet && t('td_packet')].filter(Boolean).join(' · '));
+    if (r.cal?.pack) { renderHome(); loadMissions(); return openPack(r.cal.pack, { ...r.cal, coins: r.coins, gems: r.gems, team: r.team }, 'home'); }
+    await flyTo(all, r.got.coins ? $('c1') : $('g1'), r.got.coins ? 'coin' : 'gem', 7); renderHome(); return loadMissions();
   }
   const b = e.target.closest('[data-td]'); if (b && !b.classList.contains('done')) CHECK_OPEN[b.dataset.td]?.();
 });
-$('friendstile').onclick = () => openLeagues('friends');
 $('designtile').onclick = async () => { if (!H?.team) return openTeam(); await openTeam(); openDesign(); };
 
 // ---------- Small message popup (streak freeze, welcome back) ----------
@@ -3322,7 +3343,7 @@ function openFreeze() {
   notice(`<div class="fzbox"><div class="fzice">${ic('freeze', 44).repeat(Math.max(1, n))}</div><h2>${esc(t('fz_title'))}</h2><p>${esc(t('fz_text'))}</p>
     <p class="fzhave"><b>${esc(t('fz_have').replace('{n}', n).replace('{m}', max))}</b></p>${n >= max ? `<p class="fine">${esc(t('fz_full'))}</p>` : (H.gems || 0) < cost ? `<p class="fine">${esc(t('fz_nogems'))}</p>` : ''}</div>`,
     n >= max ? '' : `${esc(t('fz_buy'))} · ${cost} ${ic('gem', 18)}`, async () => {
-      if (!can) { showShop(false); return; }
+      if (!can) { openShop(); return; }
       const r = await api('/api/freeze/buy'); if (r.error) { toast(t(r.error === 'gems' ? 'fz_nogems' : 'fz_full')); return false; }
       H.freeze = r.freeze; H.gems = r.gems; renderHome(); toast(t('fz_bought'));
     });
@@ -3389,7 +3410,7 @@ async function renderFriends() {
     <div class="lform"><input id="fradd" maxlength="6" placeholder="${esc(t('fr_addph'))}" style="text-transform:uppercase;letter-spacing:3px" autocomplete="off"><button id="fraddb" class="alt">${esc(t('fr_add'))}</button></div>
     <p id="frmsg" class="fine" style="color:var(--card);min-height:1em"></p>
     ${r.requests.length ? `<h3>${esc(t('fr_req'))}</h3>${r.requests.map(q => `<div class="frreq">${q.crest ? shieldSVG(q.crest, 28) : ''}<span><b>${esc(q.name)}</b><small>${esc(q.club || '')}</small></span><button data-fra="${esc(q.id)}" data-ok="1">${esc(t('fr_accept'))}</button><button class="alt" data-fra="${esc(q.id)}" data-ok="">${esc(t('fr_decline'))}</button></div>`).join('')}` : ''}
-    <h3>${esc(t('fr_table'))}</h3>
+    <div class="wkrow"><h3>${esc(t('fr_table'))}</h3>${r.me?.week ? `<button class="alt" data-share="week">${ic('share', 16)} ${esc(t('wk_btn'))}</button>` : ''}</div>
     ${r.friends.length ? `<div class="frlist">${all.map(row).join('')}</div>` : `<div class="lcard empty">${golo('wave', 110)}<b>${esc(t('fr_none'))}</b><p class="fine" style="margin:4px 0 0">${esc(t('fr_none2'))}</p></div>`}`;
   $('frcopy').onclick = () => { navigator.clipboard?.writeText(r.code).catch(() => {}); toast(t('fr_copied')); };
   $('frshare').onclick = () => shareLink(r.link, t('fr_sharetxt'));
@@ -3435,7 +3456,7 @@ $('pfbody').addEventListener('click', async e => {
 });
 
 // ---------- Leagues ----------
-const LG = { view: 'mine', data: null, code: null, pending: new URLSearchParams(location.search).get('league') };
+const LG = { view: 'friends', data: null, code: null, pending: new URLSearchParams(location.search).get('league') };
 // dates in the player's language. Many phones have no Uzbek day and month names, so those are written here
 const UZD = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'], UZDS = ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'], UZM = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 const dt = (ms, o) => {
@@ -3527,15 +3548,15 @@ function badgeSVG(id, on) {
 const rewardTxt = x => `${x.coins ? `${ic('coin', 16)}${x.coins}` : ''}${x.gems ? `${ic('gem', 16)}${x.gems}` : ''}`;
 async function loadMissions() {
   const r = await api('/api/missions'); if (r.error) return; MI.data = r;
-  const all = r.list.every(m => m.claimed);
-  const nDone = r.list.filter(m => m.claimed).length, ready = r.list.some(m => !m.claimed && m.prog >= m.goal) || (all && !r.bonus);
+  const nDone = r.list.filter(m => m.claimed || m.prog >= m.goal).length;
   let open = false; try { open = localStorage.getItem('golazo.mopen') === '1'; } catch {}
-  $('mcard').classList.toggle('open', open || ready);
-  $('mcard').innerHTML = `<button class="mtoggle" id="mtoggle" aria-expanded="${open || ready}"><b>${esc(t('missions'))}</b><span class="mcount${ready ? ' ready' : ''}">${ready ? esc(t('m_claim')) : `${nDone}/${r.list.length}`}</span><i class="chev">›</i></button>
-    <div class="mbody"><div class="mhead"><span></span><button id="toach" class="text">${esc(t('achv'))} ›</button></div>
-    ${r.list.map(m => { const done = m.prog >= m.goal; return `<div class="mrow${m.claimed ? ' claimed' : done ? ' done' : ''}"><div class="mtxt"><span>${esc(t('m_' + m.id))}</span><div class="mbar"><i style="width:${m.prog / m.goal * 100}%"></i></div></div>
-      ${m.claimed ? `<span class="mok">✓</span>` : done ? `<button class="mclaim" data-mid="${m.id}">${ic('coin', 16)}${m.coins}</button>` : `<span class="mprog">${m.prog}/${m.goal}</span>`}</div>`; }).join('')}
-    <div class="mrow bonus${r.bonus ? ' claimed' : ''}"><div class="mtxt"><span>${esc(t('mbonus'))}</span></div>${r.bonus ? '<span class="mok">✓</span>' : all ? `<button class="mclaim" data-mid="bonus">${ic('gem', 16)}${r.bonusGems}</button>` : `<span class="mprog">${ic('gem', 16)}${r.bonusGems}</span>`}</div></div>`;
+  $('mcard').classList.toggle('open', open);
+  $('mcard').innerHTML = `<button class="mtoggle" id="mtoggle" aria-expanded="${open}"><b>${esc(t('missions'))}</b><span class="mcount">${nDone}/${r.list.length}</span><i class="chev">›</i></button>
+    <div class="mbody">${r.list.map(m => { const done = m.prog >= m.goal; return `<div class="mrow${m.claimed ? ' claimed' : done ? ' done' : ''}"><div class="mtxt"><span>${esc(t('m_' + m.id))}</span><div class="mbar"><i style="width:${m.prog / m.goal * 100}%"></i></div></div>
+      ${m.claimed ? '<span class="mok">✓</span>' : `<span class="mprog">${done ? '✓ ' : `${m.prog}/${m.goal} · `}${ic('coin', 15)}${m.coins}</span>`}</div>`; }).join('')}
+    <div class="mrow bonus${r.bonus ? ' claimed' : ''}"><div class="mtxt"><span>${esc(t('mbonus'))}</span></div>${r.bonus ? '<span class="mok">✓</span>' : `<span class="mprog">${ic('gem', 16)}${r.bonusGems}</span>`}</div>
+    <button id="toach" class="text">${esc(t('achv'))} ›</button></div>`;
+  renderToday();
 }
 function renderAch() {
   const r = MI.data; if (!r) return;
@@ -3586,11 +3607,19 @@ function aiPanel(a) {
     <div class="ad3">${a.status === 'pending' ? `<button data-ai="pub">Publish</button><button class="alt" data-ai="run">Rewrite</button><button class="alt" data-ai="skip">Skip</button>` : `<button data-ai="run"${a.busy ? ' disabled' : ''}>${a.busy ? 'Writing…' : 'Write it now'}</button>`}</div>
     <p class="fine">Published so far: ${a.published.prompts} prompts, ${a.published.trivia} trivia, ${a.published.careers} Career path players.</p></div>`;
 }
+function adStats(x) {   // the last 7 days: who came, who came back, which games are played
+  if (!x) return ''; const top = Math.max(1, ...x.games.map(g => g.week)), pc = v => (v ? `${v.pct}%` : '–'), used = x.games.filter(g => g.week), none = x.games.filter(g => !g.week);
+  return `<h3>Last 7 days</h3><p class="fine">Counting since ${esc(x.since)}. The same numbers: /stats in the bot.</p>
+    <div class="adstats"><div><b>${x.new7}</b><small>new players (${x.src.group} from groups, ${x.src.friend} from friends)</small></div><div><b>${pc(x.d1)}</b><small>came back the next day${x.d1 ? ` (${x.d1.r} of ${x.d1.n})` : ': wait 2 days'}</small></div><div><b>${pc(x.d7)}</b><small>came back after a week${x.d7 ? ` (${x.d7.r} of ${x.d7.n})` : ''}</small></div><div><b>${x.groups.on}</b><small>groups · ${x.groups.games} games · ${x.groups.answers} answers</small></div></div>
+    <div class="adday">${x.days.filter(d => d.d >= x.since).map(d => `<span><small>${esc(d.d.slice(5))}</small><b>${d.a}</b><small>${d.n} new</small></span>`).join('')}</div>
+    <h3>Games</h3><p class="fine">Players a day, added up over the week.</p><div class="adbars">${used.map(g => `<div><span>${esc(g.name)}</span><i style="width:${Math.max(3, g.week / top * 100)}%"></i><b>${g.week}</b></div>`).join('') || '<p class="fine">Nothing yet.</p>'}</div>${none.length ? `<p class="fine"><b>Nobody played:</b> ${esc(none.map(g => g.name).join(', '))}</p>` : ''}`;
+}
 async function openAdmin() {
   const r = await api('/api/admin'); if (r.error) return;
   const ai = await api('/api/admin/ai');
   const st = [['users', r.users], ['botusers', r.botUsers], ['today2', r.today], ['week7', r.week], ['teams', r.teams], ['leagues2', r.leagues], ['packs2', r.packs], ['payments', r.payments], ['stars', r.stars], ['gemsout', r.gems]];
   $('adbody').innerHTML = `${ai.error ? '' : aiPanel(ai)}<div class="adstats">${st.map(([k, v]) => `<div><b>${v}</b><small>${esc(t('ad_' + k))}</small></div>`).join('')}</div>
+    ${adStats(r.stats)}
     <h3>${esc(t('ad_reports'))} (${r.reports.length})</h3>
     <div class="adreps">${r.reports.length ? r.reports.map(x => `<div class="adrep"><div><b>${esc(x.kind)} · ${esc(x.reason)}</b><small>${esc(x.name)} (${esc(x.uid)}) · ${new Date(x.at).toLocaleString()}</small><p>${esc(x.item)}</p>${x.answer ? `<p>${esc(t('myanswer'))}: <b>${esc(x.answer)}</b></p>` : ''}${x.text ? `<p>“${esc(x.text)}”</p>` : ''}</div><button class="alt" data-rid="${esc(x.id)}">✓</button></div>`).join('') : `<p class="fine">${esc(t('ad_noreps'))}</p>`}</div>
     <h3>${esc(t('ad_grant'))}</h3>
@@ -3884,18 +3913,28 @@ $('roombody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.targ
 // ---------- Home ----------
 // ---------- Home: game categories (each opens its own page; games return to it when they end) ----------
 let HOMECAT = null;
-function openCat(c) { HOMECAT = c; renderHome(); show('g' + c); if (c === 'daily') loadMissions(); }
-function catClose() { HOMECAT = null; renderHome(); show('home'); }
+// HOMECAT is where games return to when they end: null = Home, 'games' and 'squad' = those tabs, 'daily', '3d', 'friends' = the pages inside Games
+let CATFROM = null;
+const homeId = () => (!HOMECAT ? 'home' : HOMECAT === 'games' ? 'games' : 'g' + HOMECAT);
+function openCat(c) { CATFROM = CUR === 'home' ? null : 'games'; HOMECAT = c; renderHome(); show('g' + c, CATFROM ? 'games' : 'home'); }
+function catClose() { HOMECAT = CATFROM; renderHome(); show(homeId()); }
+async function openTab(c) {   // Games and My team: shown at once, then refreshed
+  HOMECAT = c; if (!H) return goHome(); const id = homeId(); clearInterval(S.timer); S.busy = false; renderHome(); show(id);
+  const h = await api('/api/home').catch(() => null); if (h && !h.error) { H = h; if (CUR === id) renderHome(); }
+}
+let SHOPFROM = null;   // the shop opens from the coins and gems at the top, and Back returns there
+function openShop() { if (CUR !== 'shop') SHOPFROM = CUR; showShop(false); }
+function shopBack() { const f = SHOPFROM; SHOPFROM = null; return f === 'team' ? openTeam() : f === 'gsquad' ? openTab('squad') : f === 'album' ? openAlbum() : f === 'fan' ? openFantasy() : goHome(); }
+document.addEventListener('click', e => { if (e.target.closest('[data-shop]')) openShop(); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('span[data-shop]')) { e.preventDefault(); openShop(); } });
+document.querySelectorAll('span[data-shop]').forEach(x => { x.setAttribute('role', 'button'); x.tabIndex = 0; });
 document.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) openCat(b.dataset.cat); });
 function renderCats() {
   const tm = H.team, g = H.games || {}, left = S.prompts.length, n3d = (g.pen3d ?? 3) + (g.fk3d ?? 3) + (tm ? g.gk3d ?? 3 : 0);
-  const todo = (H.check?.items || []).filter(x => !x.done).length;
-  $('cat_daily').innerHTML = `<span class="catscore"><small>${esc(t('ds_today'))}</small><b>${fmtN(H.dayScore || 0)}</b></span><b>${esc(t('sec_daily'))}</b><small>${esc(left ? t('cat_dleft').replace('{n}', left) : t('played'))} · ${esc(t('cat_dgames'))}</small>`;
+  $('cat_home').innerHTML = $('cat_daily').innerHTML = `<span class="catscore"><small>${esc(t('ds_today'))}</small><b>${fmtN(H.dayScore || 0)}</b></span><b>${esc(t('sec_daily'))}</b><small>${esc(left ? t('cat_dleft').replace('{n}', left) : t('played'))} · ${esc(t('cat_dgames'))}</small>`;
   $('cat_3d').innerHTML = `${art3d('pen3d').replace('class="t3d', 'class="catimg t3d')}<b>${esc(t('sec_3d'))}</b><small>${esc(t('cat_3d').replace('{n}', n3d))}</small>`;
   const fr = (H.duelTurn || 0) + (H.freq || 0);
   $('cat_friends').innerHTML = `${fr ? `<i class="newb">${fr}</i>` : ''}${ART.imp()}<b>${esc(t('sec_friends'))}</b><small>${esc(fr ? t('cat_frturn').replace('{n}', fr) : t('cat_fr'))}</small>`;
-  $('cat_squad').innerHTML = `${shieldSVG(tm, 58).replace('<svg', '<svg style="position:absolute;top:12px;right:12px"')}<b>${esc(t('sec_squad'))}</b><small>${tm ? `${esc(t('rating'))} ${tm.rating}` : esc(t('nocl'))}</small>`;
-  if (todo && left) $('cat_daily').setAttribute('aria-label', t('sec_daily'));
 }
 // ---------- Home: daily score, squad tile ----------
 const DPARTS = [['match', 'ds_match'], ['career', 'career'], ['trivia', 'trivia'], ['wordle', 'wordle'], ['grid', 'grid']];
@@ -3995,7 +4034,7 @@ async function loadHome() {
     if (d.error || h.error) { $('status').textContent = t('open'); H = null; show('home'); return; }
     H = h; LANG = h.lang; S.bot = h.bot; S.total = h.myTotal;
     S.prompts = d.prompts.filter(p => !d.answered.includes(p.id)); S.i = 0;
-    $('status').textContent = ''; applyLang(); renderHome(); show(HOMECAT ? 'g' + HOMECAT : 'home'); loadMissions(); maybeGuide();
+    $('status').textContent = ''; applyLang(); renderHome(); show(homeId()); loadMissions(); maybeGuide();
     if (RM.pending) { const c = RM.pending; RM.pending = null; return rmJoin(c); }
     if (RM.back) { const c = RM.back; RM.back = null; const r = await api('/api/room/join', { code: c, back: 1 }); if (!r.error && ['play', 'pause'].includes(r.state)) return rmEnter(r); rmKeep(null); }
     if (IM.pending) { const c = IM.pending; IM.pending = null; return impJoin(c); }
@@ -4010,7 +4049,6 @@ async function loadHome() {
     if (new URLSearchParams(location.search).get('myteam') && !FN.mdone) { FN.mdone = true; return openClub(); }
     if (LG.pending) { const c = LG.pending; LG.pending = null; const j = await api('/api/leagues/join', { code: c }); if (!j.error) { await openLeagues('mine'); return openLeague(j.code); } }
     if (PENDING) { if (H.team) { const id = PENDING; PENDING = null; startBattle('friend', id); } else { openTeam(); } return; }
-    maybeAutoCal();
   } catch { $('status').textContent = t('noserver'); show('home'); }
 }
 function countdown() {
@@ -4024,7 +4062,8 @@ function renderHome() {
   $('badge').innerHTML = shieldSVG(tm, 62);
   $('cn').textContent = tm ? tm.name : t('nocl');
   $('cr').innerHTML = tm ? `<span class="ovr">${tm.rating}</span>${esc(t('ovr'))}${tm.chem?.bonus ? ` · ${esc(t('chem'))} +${tm.chem.bonus}` : ''}` : esc(t('nocl2'));
-  pillSet($('c1'), 'coin', H.coins); pillSet($('g1'), 'gem', H.gems);
+  pillSet($('c1'), 'coin', H.coins); pillSet($('g1'), 'gem', H.gems); pillSet($('c2'), 'coin', H.coins); pillSet($('g2'), 'gem', H.gems);
+  $('shoptile').innerHTML = `${packSVG('club', 3, 40)}<b>${esc(t('tab_shop'))}</b><small>${esc(t('shoptile'))}</small>`;
   $('hboost').innerHTML = tm ? boostLine(H.squad) : ''; $('hboost').classList.toggle('hidden', !tm);
   $('mini').innerHTML = miniPitchSVG(tm); $('mini').setAttribute('aria-label', tm ? t('tapclub') : t('makeclub'));
   const left = S.prompts.length;
@@ -4040,7 +4079,6 @@ function renderHome() {
   { const c = H.cup || {}; $('cuptile').innerHTML = `${ART.cup().replace('<svg ', '<svg class="art" ')}<span><b>${esc(t('cup'))}</b><br><small>${!tm ? esc(t('nocl')) : c.playing ? (c.out ? esc(t('cup_outtile')) : `<span class="live">${esc(cupRound(c.round))} · ${esc(cupWhen(c.at))}${c.opp ? ` · ${esc(t('cup_vs'))} ${esc(c.opp)}` : ''}</span>`) : c.joined ? `✓ ${esc(t('cup_tilein').replace('{t}', cupWhen(c.closes)))}` : esc(t('cup_tilejoin').replace('{n}', c.count || 0))}</small></span>`; }
   renderToday(); renderHomeExtra();
   $('dueltile').innerHTML = `${art3d('duel')}<b>${esc(t('du_title'))}${H.duelTurn ? `<i class="newb">${H.duelTurn}</i>` : ''}</b><small>${H.duelTurn ? `<span class="live">${esc(t('du_tilen').replace('{n}', H.duelTurn))}</span>` : esc(t('du_tile'))}</small>`;
-  $('friendstile').innerHTML = `${ART.invite()}<b>${esc(t('fr_tab'))}${H.freq ? `<i class="newb">${H.freq}</i>` : ''}</b><small>${esc(H.friends ? t('fr_tilen').replace('{n}', H.friends) : t('fr_tile0'))}</small>`;
   const al = H.album;
   $('albumtile').innerHTML = `<span class="altile">${albumMini()}</span><b>${esc(t('al_title'))}${al?.packets || al?.swaps ? `<i class="newb">${(al.packets || 0) + (al.swaps || 0)}</i>` : ''}</b><small>${al ? `${al.n}/${al.of}${al.packets ? ` · <span class="live">${esc(t('al_tilep').replace('{n}', al.packets))}</span>` : al.free ? ` · <span class="live">${esc(t('al_free'))}</span>` : ''}` : esc(t('al_tile'))}</small>`;
   $('designtile').innerHTML = `<span class="tdsg">${tm ? shieldSVG(H.team, 40) + kitSVG(clubKit(H.team), 32) : shieldSVG(null, 40)}</span><b>${esc(t('ds_title'))}</b><small>${esc(tm ? t('ds_tile') : t('nocl'))}</small>`;
@@ -4055,10 +4093,7 @@ function renderHome() {
   $('lostile').innerHTML = `${lk('los')}${ART.los()}<b>${esc(t('los'))}</b><small>${esc(t('los_tile'))}</small>`;
   $('ttttile').innerHTML = `${lk('ttt')}${ART.ttt()}<b>${esc(t('ttt'))}</b><small>${esc(t('ttt_tile'))}</small>`;
   $('imptile').innerHTML = `${ART.imp()}<b>${esc(t('imposter'))}</b><small>${esc(t('imptile'))}</small>`;
-  $('wheelbtn').innerHTML = `${ART.wheel()}<b>${esc(t('spin'))}</b><small>${H.spinReady ? `<span class="live">${esc(t('ready'))}</span>` : `${esc(t('nextspin'))} ${countdown()}`}</small>`;
   $('inv').innerHTML = `${ART.invite()}<span>${esc(t('invite2'))}<small>${esc(t('invite_rule'))}</small></span>`;
-  $('claim').classList.toggle('hidden', H.claimed);
-  { const rw = H.cal?.list[H.cal.day]; $('claim').innerHTML = `${ART.gift()}<span><b>${esc(t('claim'))}</b><small>${esc(t('calday').replace('{n}', (H.cal?.day || 0) + 1))}/7 · ${rw ? (rw.pack ? esc(t('pack_' + rw.pack)) : `+${rw.gems || rw.coins} ${ic(rw.gems ? 'gem' : 'coin', 16)}`) : ''}</small></span>`; }
   $('top').innerHTML = H.top.length ? H.top.map((x, i) => `<div class="row"><span>${ART.medal(i)}${avatar(x)}${esc(x.name)}</span><b>${x.total}</b></div>`).join('') : `<div class="fine" style="padding:6px 0">${esc(t('kickoff'))}</div>`;
   $('toadmin').classList.toggle('hidden', !H.admin);
   const hero = $('hero');
@@ -4126,8 +4161,7 @@ async function showShop(locked) {
   }).join('');
   $('shopmsg').textContent = t('shopmsg');
   loadPacks();
-  $('spin2').innerHTML = `${ART.wheel()}<span><b>${esc(t('spin'))}</b><br><small>${s.spinReady ? `<span class="live">${esc(t('ready'))}</span>` : `${esc(t('nextspin'))} ${countdown()}`}</small></span>`;
-  show('shop');
+  show('shop', TABOF[SHOPFROM] || 'home');
 }
 let SH = null;
 async function buyGems(pack) {
@@ -4817,7 +4851,7 @@ $('team').onclick = e => {
     return openSheet(id);
   }
   if (b.id === 'welcome') openPack('welcome');
-  if (b.id === 'getpacks') showShop(false);
+  if (b.id === 'getpacks') openShop();
 };
 $('forms').onclick = async e => { const b = e.target.closest('button'); if (!b || b.classList.contains('on')) return; await teamCall('/api/team/formation', { f: b.dataset.form }); toast(`${t('formation')} ${b.dataset.form}`); $('pitch').classList.remove('reform'); void $('pitch').offsetWidth; $('pitch').classList.add('reform'); };
 $('bestxi').onclick = async () => { await teamCall('/api/team/formation', {}); toast(t('bestxidone')); $('pitch').classList.remove('reform'); void $('pitch').offsetWidth; $('pitch').classList.add('reform'); };
@@ -4903,7 +4937,7 @@ $('home').onclick = async e => {
 document.querySelector('nav').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   clearInterval(S.timer); clearTimeout(C?.timer); S.mode = 'daily'; S.busy = false; closeSheet(); T.swap = false; $('swapbar').classList.add('hidden');
-  navHint('tab'); ({ home: () => { HOMECAT = null; goHome(); }, club: () => openClub(), matches: () => openMatches(), leagues: () => openLeagues(), shop: () => showShop(false) })[b.dataset.tab]();
+  navHint('tab'); ({ home: () => { HOMECAT = null; goHome(); }, games: () => openTab('games'), myteam: () => openTab('squad'), matches: () => { HOMECAT = null; openMatches(); }, leagues: () => { HOMECAT = null; openLeagues(); } })[b.dataset.tab]();
 };
 $('go').onclick = () => { if (!S.prompts.length) return end(); S.mode = 'daily'; next(); };
 $('inv').onclick = () => shareLink(`https://t.me/${S.bot}?start=ref_${H?.uid}`, 'Join me on Golazo Daily ⚽');
@@ -6444,7 +6478,6 @@ function renderCal() {
 }
 function openCal() { if (!H?.cal) return; renderCal(); $('calsheet').classList.remove('hidden'); syncBack(); }
 function closeCal() { $('calsheet').classList.add('hidden'); syncBack(); }
-$('claim').onclick = openCal;
 $('calsheet').addEventListener('click', e => { if (e.target.id === 'calsheet') closeCal(); });
 $('calx').onclick = closeCal;
 $('calgo').onclick = async () => {
@@ -6459,13 +6492,6 @@ $('calgo').onclick = async () => {
   if (box) await flyTo(box, $(r.reward.gems ? 'g1' : 'c1'), r.reward.gems ? 'gem' : 'coin', 7);
   closeCal(); renderHome();
 };
-function maybeAutoCal() {   // the calendar opens by itself once a day, the first time you come in
-  if (!H?.cal || H.cal.claimed || !H.team) return;
-  let k = ''; try { k = localStorage.getItem('golazo.cal'); } catch {}
-  const d = new Date().toISOString().slice(0, 10); if (k === d) return;
-  try { localStorage.setItem('golazo.cal', d); } catch {}
-  setTimeout(() => { if (CUR === 'home' && $('opening').classList.contains('hidden')) openCal(); }, 1800);
-}
 
 // ---------- Squad challenges ----------
 let SB = null;
@@ -6774,8 +6800,8 @@ $('again').onclick = () => { $('fire').classList.remove('hidden'); startSolo(A.t
 $('ahome').onclick = () => { $('fire').classList.remove('hidden'); goHome(); };
 $('packs').onclick = e => { const b = e.target.closest('button'); if (b) buyGems(b.dataset.pack); };
 $('wsvg').onclick = spinWheel; $('wsvg').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spinWheel(); } };
-$('wgo').onclick = spinWheel; $('pok').onclick = collectPrize; $('wback').onclick = () => (W.from === 'home' ? goHome() : showShop(false));
-$('wheelbtn').onclick = () => { W.from = 'home'; openWheel('home'); }; $('spin2').onclick = () => { W.from = 'shop'; openWheel('shop'); };
+$('wgo').onclick = spinWheel; $('pok').onclick = collectPrize; $('wback').onclick = () => goHome();
+
 $('mini').onclick = openTeam; $('clubline').onclick = openTeam;
 $('packrow').onclick = e => { const b = e.target.closest('button'); if (b) packSheet(b.dataset.pk); };
 $('sheetgo').onclick = () => openPack(PK.sel); $('sheetx').onclick = () => $('sheet').classList.add('hidden');

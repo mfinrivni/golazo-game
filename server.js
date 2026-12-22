@@ -24,6 +24,8 @@ const qOf = (p, lang) => (lang === 'ru' && p.q_ru) || (lang === 'uz' && p.q_uz) 
 const db = store.ready ? store.db : store.openSync();
 share.init(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const save = () => store.save();
+let NOTIFY = null, STATS = null;   // the daily message (notify.js) and the admin's numbers (stats.js)
+const tell = (uid, kind, text, o) => NOTIFY?.news(String(uid), kind, text, o);   // news that waits for the player's one message a day
 db.scores ||= {}; db.counts ||= {}; db.profile ||= {}; db.teams ||= {}; db.wallet ||= {}; db.premium ||= {}; db.free ||= {}; db.payments ||= []; db.redeemed ||= {}; db.seen ||= {}; db.leagues ||= {}; db.weekPaid ||= {};
 
 // Telegram Stars buy GEMS. Everything in the game is then paid with gems (or coins earned by playing).
@@ -72,7 +74,7 @@ function touchStreak(id) {
     if (rp) {
       rp.invites = (rp.invites || 0) + 1; track(p.ref, 'invite'); wallet(p.ref).coins += 50;
       const msg = { en: `🎉 ${p.name || 'Your friend'} has played 3 days. +50 coins for inviting them!`, ru: `🎉 ${p.name || 'Твой друг'} сыграл 3 дня. +50 монет за приглашение!`, uz: `🎉 ${p.name || 'Do‘stingiz'} 3 kun o‘ynadi. Taklif uchun +50 tanga!` };
-      if (rp.chat) bot.api.sendMessage(p.ref, msg[rp.lang] || msg.en).catch(() => {});
+      tell(p.ref, 'fr', msg[rp.lang] || msg.en);
     }
   }
 }
@@ -220,6 +222,7 @@ app.use((req, res, next) => {
   if (how) res.setHeader('Content-Encoding', how);
   res.setHeader('Content-Length', body.length); res.end(req.method === 'HEAD' ? undefined : body);
 });
+STATS = require('./stats')({ app, db, save, userFrom, profile, today, daysBetween, isAdminId: id => isAdminId(id) });
 if (DEV_MODE === 'true') app.post('/api/dev/verify', (req, res) => res.json(store.verify()));   // tests only: is everything in memory saved?
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -267,6 +270,7 @@ app.post('/api/answer', (req, res) => {
   if (typed && !ans && left >= 3 && !ANS.known(typed) && ((me.sp ||= {})[p.id] || 0) < 2) { me.sp[p.id] = (me.sp[p.id] || 0) + 1; save(); return res.json({ retry: true, left }); }
   const r = ans ? { ...rate(p, ans), answer: ANS.country(ans, profile(u.id).lang || 'en') } : { points: 0, label: late ? 'Too slow' : typed ? 'Miss' : 'Skipped', answer: null };
   const sq = ans && squadBoost(u.id, r.label); if (sq) { r.points += sq.add; r.squad = sq; }
+  if (r.answer && r.points > (me.best?.p || 0)) me.best = { a: r.answer, l: r.label, p: r.points };
   me.answered[p.id] = true; me.marks = (me.marks || '') + ({ 'Top corner': 'T', Screamer: 'S', Volley: 'V', 'Tap-in': 'P' }[r.label] || 'M');
   if (ans) { track(u.id, 'goal'); if (r.label === 'Top corner') track(u.id, 'top'); }
   if (Object.keys(me.answered).length >= 7) track(u.id, 'daily_done');
@@ -660,7 +664,7 @@ app.post('/api/admin', (req, res) => {
     week, teams: store.count('teams'), leagues: Object.keys(db.leagues).length,
     packs: (db.packLog || []).length, payments: db.payments.length, stars, gems,
     reports: (db.reports || []).filter(r => !r.done).slice(-40).reverse(),
-    server: store.stats(),
+    server: store.stats(), stats: STATS.report(),
   });
 });
 app.post('/api/admin/report', (req, res) => {
@@ -739,7 +743,7 @@ function settleLastWeek() {
   const top = Object.entries(weekTotals(prev)).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
   top.forEach(([uid, pts], i) => {
     wallet(uid).gems += WEEK_PRIZES[i];
-    bot.api.sendMessage(uid, `🏆 You finished #${i + 1} in last week's global table with ${pts} points. +${WEEK_PRIZES[i]} gems!`).catch(() => {});
+    tell(uid, 'res', sayTo(uid, 'week_prize', { i: i + 1, p: pts, g: WEEK_PRIZES[i] }));
   });
   save();
 }
@@ -802,7 +806,7 @@ app.post('/api/friends/add', (req, res) => {
   const them = profile(id); them.freq ||= [];
   if (!them.freq.some(r => r.id === String(u.id))) {
     them.freq.unshift({ id: String(u.id), at: Date.now() }); them.freq = them.freq.slice(0, 50);
-    if (them.chat) bot.api.sendMessage(id, sayTo(id, 'friend_ask', { n: me.name || sayTo(id, 'player') }), { reply_markup: new InlineKeyboard().webApp(sayTo(id, 'b_request'), `${WEBAPP_URL}?friends=1`) }).catch(() => {});
+    tell(id, 'fr', sayTo(id, 'friend_ask', { n: me.name || sayTo(id, 'player') }), { btn: sayTo(id, 'b_request'), url: `${WEBAPP_URL}?friends=1`, key: 'ask:' + u.id });
   }
   save(); res.json({ ok: true, sent: true, name: them.name || 'Player' });
 });
@@ -812,7 +816,7 @@ app.post('/api/friends/answer', (req, res) => {
   const id = String(req.body.id || ''), me = profile(u.id);
   if (!(me.freq || []).some(r => r.id === id)) return res.json({ error: 'request' });
   me.freq = me.freq.filter(r => r.id !== id);
-  if (req.body.ok) { makeFriends(u.id, id); if (db.profile[id]?.chat) bot.api.sendMessage(id, sayTo(id, 'friend_yes', { n: me.name || sayTo(id, 'player') })).catch(() => {}); }
+  if (req.body.ok) { makeFriends(u.id, id); tell(id, 'fr', sayTo(id, 'friend_yes', { n: me.name || sayTo(id, 'player') })); }
   save(); res.json({ ok: true });
 });
 app.post('/api/friends/remove', (req, res) => {
@@ -1053,7 +1057,7 @@ app.post('/api/home', (req, res) => {
     const away = daysBetween(p.seen, d), coins = away >= 14 ? 300 : away >= 7 ? 200 : 100, gems = away >= 14 ? 10 : away >= 7 ? 5 : 0;
     w.coins += coins; w.gems += gems; back = { away, coins, gems };
   }
-  if (p.seen !== d) { p.seen = d; save(); }
+  if (p.seen !== d) { STATS.opened(p); p.seen = d; save(); }
   res.json({
     uid: u.id, bot: BOT_USERNAME, looking: ROOM.looking(u.id), lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
@@ -1097,18 +1101,33 @@ app.post('/api/freeze/buy', (req, res) => {
   w.gems -= FREEZE_GEMS; p.freeze = (p.freeze || 0) + 1; save();
   res.json({ ok: true, freeze: p.freeze, gems: w.gems });
 });
-app.post('/api/reward/claim', (req, res) => {
-  const u = userFrom(req.body.initData);
-  if (!u) return res.status(401).json({ error: 'auth' });
-  const p = profile(u.id);
-  if (p.cal?.last === today()) return res.status(409).json({ error: 'claimed' });
-  const day = calDay(p), rw = CALENDAR[day], w = wallet(u.id), t = db.teams[u.id];
+function claimCal(id) {   // today's reward from the 7-day calendar
+  const p = profile(id), day = calDay(p), rw = CALENDAR[day], w = wallet(id), t = db.teams[id];
   p.cal = { day: (day + 1) % 7, last: today() }; p.lastClaim = today();
   let got = null, coins = rw.coins || 0;
   if (rw.gems) w.gems += rw.gems;
-  if (rw.pack) { if (t) got = rollPack(u.id, t, PACKS[rw.pack], 'cal:' + rw.pack); else coins = PACK_COINS[rw.pack]; }
-  w.coins += coins; save();
-  res.json({ day, reward: rw, got, pack: got ? rw.pack : null, amount: coins, coins: w.coins, gems: w.gems, team: t || null, cal: calView(p) });
+  if (rw.pack) { if (t) got = rollPack(id, t, PACKS[rw.pack], 'cal:' + rw.pack); else coins = PACK_COINS[rw.pack]; }
+  w.coins += coins; return { day, reward: rw, got, pack: got ? rw.pack : null, amount: coins };
+}
+app.post('/api/reward/claim', (req, res) => {
+  const u = userFrom(req.body.initData);
+  if (!u) return res.status(401).json({ error: 'auth' });
+  const p = profile(u.id), w = wallet(u.id);
+  if (p.cal?.last === today()) return res.status(409).json({ error: 'claimed' });
+  const r = claimCal(u.id); save();
+  res.json({ ...r, coins: w.coins, gems: w.gems, team: db.teams[u.id] || null, cal: calView(p) });
+});
+app.post('/api/today/collect', (req, res) => {   // everything that is ready, with one tap: daily reward, missions, today's list, achievements
+  const u = userFrom(req.body.initData);
+  if (!u) return res.status(401).json({ error: 'auth' });
+  const id = u.id, p = profile(id), w = wallet(id), d = today(), c0 = w.coins, g0 = w.gems; let packet = 0, n = 0, cal = null, list = false;
+  if (p.cal?.last !== d) { cal = claimCal(id); n++; }
+  const m = p.mis?.date === d ? p.mis : (p.mis = { date: d, prog: {}, claimed: [], bonus: false }), ms = missionsToday();
+  for (const x of ms) if (!m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal) { m.claimed.push(x.id); w.coins += x.coins; n++; }
+  if (!m.bonus && ms.every(x => m.claimed.includes(x.id))) { m.bonus = true; w.gems += MISSION_BONUS_GEMS; n++; }
+  if (p.chk !== d && checklist(id).all) { p.chk = d; w.coins += CHECK_BONUS.coins; w.gems += CHECK_BONUS.gems; albumGift(id); track(id, 'checklist'); packet = 1; n++; list = true; }
+  for (const a of ACHIEVEMENTS) if (!(p.ach ||= []).includes(a.id) && achProgress(p, a) >= a.goal) { p.ach.push(a.id); w.coins += a.coins || 0; w.gems += a.gems || 0; n++; }
+  save(); res.json({ n, list, got: { coins: w.coins - c0, gems: w.gems - g0, packet }, cal, coins: w.coins, gems: w.gems, team: db.teams[id] || null, check: checklist(id), calv: calView(p) });
 });
 app.post('/api/remind', (req, res) => {
   const u = userFrom(req.body.initData);
@@ -1263,7 +1282,7 @@ app.post('/api/battle/dive', (req, res) => {
   const p = plays(u.id), rewarded = p.bat < BATTLE_REWARDED; p.bat++;
   const coins = rewarded ? (win ? 30 : 5) : 0; wallet(u.id).coins += coins;
   const pr = profile(u.id); if (win) { pr.bw = (pr.bw || 0) + 1; track(u.id, 'battle_win'); } else pr.bl = (pr.bl || 0) + 1;
-  if (s.challengerId) bot.api.sendMessage(s.challengerId, sayTo(s.challengerId, 'battle_shoot', { n: s.myName, c: s.opp.name, a: s.me, b: s.them, r: sayTo(s.challengerId, win ? 'they_won' : 'you_won') })).catch(() => {});
+  if (s.challengerId) tell(s.challengerId, 'res', sayTo(s.challengerId, 'battle_shoot', { n: s.myName, c: s.opp.name, a: s.me, b: s.them, r: sayTo(s.challengerId, win ? 'they_won' : 'you_won') }));
   delete GS[u.id]; save();
   res.json({ ...out, win, tie, coins });
 });
@@ -1383,7 +1402,7 @@ async function settleSeason() {   // pay last month's season once: a prize by fi
   for (const [i, [uid, r]] of rows.entries()) {
     const tier = TIER_OF(divOfPts(r.pts)), pz = SEASON_PRIZE[tier], top = i < 3 && r.pts >= DIVS[6] ? [100, 60, 30][i] : 0, w = wallet(uid);
     w.coins += pz.coins; w.gems += pz.gems + top; save();
-    if (db.profile[uid]?.chat) { bot.api.sendMessage(uid, sayTo(uid, 'season', { k: key, t: sayList(langOf(uid), 'tiers')[tier], o: top ? sayTo(uid, 'overall', { n: i + 1 }) : '', c: pz.coins, g: pz.gems + top ? sayTo(uid, 'plus_gems', { n: pz.gems + top }) : '' })).catch(() => {}); await new Promise(r => setTimeout(r, 60)); }
+    { tell(uid, 'res', sayTo(uid, 'season', { k: key, t: sayList(langOf(uid), 'tiers')[tier], o: top ? sayTo(uid, 'overall', { n: i + 1 }) : '', c: pz.coins, g: pz.gems + top ? sayTo(uid, 'plus_gems', { n: pz.gems + top }) : '' })); }
   }
 }
 setInterval(() => { if (new Date().getUTCDate() <= 3) settleSeason().catch(e => console.error('Season:', e.message)); }, 10 * 60e3).unref();
@@ -1415,7 +1434,7 @@ app.post('/api/battle/match', (req, res) => {
   const p = plays(u.id), rewarded = p.bat < BATTLE_REWARDED; p.bat++;
   const coins = rewarded ? (m.win ? 30 : 5) : 0; wallet(u.id).coins += coins;
   const pr = profile(u.id); if (m.win) { pr.bw = (pr.bw || 0) + 1; track(u.id, 'battle_win'); } else pr.bl = (pr.bl || 0) + 1;
-  if (challengerId) bot.api.sendMessage(challengerId, sayTo(challengerId, 'battle_match', { n: u.first_name || sayTo(challengerId, 'friend'), c: opp.name, a: m.me, b: m.them, p: m.pens ? sayTo(challengerId, 'pens', { a: m.pens[0], b: m.pens[1] }) : '', r: sayTo(challengerId, m.win ? 'they_won' : 'you_won') })).catch(() => {});
+  if (challengerId) tell(challengerId, 'res', sayTo(challengerId, 'battle_match', { n: u.first_name || sayTo(challengerId, 'friend'), c: opp.name, a: m.me, b: m.them, p: m.pens ? sayTo(challengerId, 'pens', { a: m.pens[0], b: m.pens[1] }) : '', r: sayTo(challengerId, m.win ? 'they_won' : 'you_won') }));
   save();
   res.json({ ...m, my, home, tactic, opp: { name: opp.name, rating: opp.rating, color: opp.color, kit: opp.kit || null, crest: opp.crest || null }, myName: t.name, myColor: t.color || 0, myKit: t.kit || null, myCrest: t.crest || null, coins, wallet: wallet(u.id).coins, left: Math.max(0, BATTLE_REWARDED - p.bat), ranked });
 });
@@ -1468,7 +1487,7 @@ function cupPrize(cup, ci, stage) {
   const c = cup.clubs[ci]; if (c.bot || !db.teams[c.id]) return;
   const pz = CUP_PRIZE[stage], w = wallet(c.id); w.coins += pz.coins || 0; w.gems += pz.gems || 0;
   const t = db.teams[c.id]; t.cupLog = [{ wk: cup.wk, cup: cup.name, stage }, ...(t.cupLog || [])].slice(0, 10); if (stage === 'champion') { t.cupWins = (t.cupWins || 0) + 1; lastResult(c.id, 'cup', { champion: true, me: clubSide(t), cup: cup.name }); }
-  bot.api.sendMessage(c.id, sayTo(c.id, 'cup_end', { m: sayTo(c.id, 'cup_' + stage), k: cup.name, z: pz.gems ? sayTo(c.id, 'gems', { n: pz.gems }) : sayTo(c.id, 'coins', { n: pz.coins || 0 }) }), { reply_markup: new InlineKeyboard().webApp(sayTo(c.id, 'b_cup'), `${WEBAPP_URL}?cup=1`) }).then(() => stage === 'champion' && typeof sendGolo === 'function' && sendGolo(c.id, 'champs')).catch(() => {});
+  tell(c.id, 'res', sayTo(c.id, 'cup_end', { m: sayTo(c.id, 'cup_' + stage), k: cup.name, z: pz.gems ? sayTo(c.id, 'gems', { n: pz.gems }) : sayTo(c.id, 'coins', { n: pz.coins || 0 }) }), { btn: sayTo(c.id, 'b_cup'), url: `${WEBAPP_URL}?cup=1`, key: 'cupend' });
 }
 function cupPlayRound(cup) {
   const r = cup.round; if (r >= CUP_ROUNDS.length || cup.done) return;
@@ -1496,14 +1515,14 @@ function cupPlayRound(cup) {
   for (const f of cup.fixtures.filter(x => x.r === r)) for (const [ci, oi, hg, ag] of [[f.h, f.a, f.res.hg, f.res.ag], [f.a, f.h, f.res.ag, f.res.hg]]) {   // tell each real club how it went
     const c = cup.clubs[ci]; if (c.bot) continue;
     const l = langOf(c.id), next = cup.done ? '' : say(l, 'cup_next', { t: tkt(cup.times[cup.round], l) });
-    bot.api.sendMessage(c.id, say(l, 'cup_match', { k: cup.name, r: sayList(l, 'rounds')[r], h: c.name, a: hg, b: ag, o: cup.clubs[oi].name, p: f.res.pens ? say(l, 'cup_pens') : '', x: next }), { reply_markup: new InlineKeyboard().webApp(say(l, 'b_watch'), `${WEBAPP_URL}?cup=1`) }).catch(() => {});
+    tell(c.id, 'res', say(l, 'cup_match', { k: cup.name, r: sayList(l, 'rounds')[r], h: c.name, a: hg, b: ag, o: cup.clubs[oi].name, p: f.res.pens ? say(l, 'cup_pens') : '', x: next }), { btn: say(l, 'b_watch'), url: `${WEBAPP_URL}?cup=1`, key: 'cup' });
   }
   save();
 }
 function cupDrawNews(cups) {
   for (const cup of cups) cup.groups.forEach((G, g) => G.forEach(ci => { const c = cup.clubs[ci]; if (c.bot) return;
     const others = G.filter(x => x !== ci).map(x => cup.clubs[x].name).join(', ');
-    bot.api.sendMessage(c.id, sayTo(c.id, 'cup_draw', { k: cup.name, c: c.name, g: 'ABCDEFGH'[g], o: others, t: tkt(cup.times[0], langOf(c.id)) }), { reply_markup: new InlineKeyboard().webApp(sayTo(c.id, 'b_group'), `${WEBAPP_URL}?cup=1`) }).catch(() => {}); }));
+    tell(c.id, 'res', sayTo(c.id, 'cup_draw', { k: cup.name, c: c.name, g: 'ABCDEFGH'[g], o: others, t: tkt(cup.times[0], langOf(c.id)) }), { btn: sayTo(c.id, 'b_group'), url: `${WEBAPP_URL}?cup=1`, key: 'cup' }); }));
 }
 function cupTick() {
   const now = Date.now(), wk = wkOf(now);
@@ -1652,7 +1671,7 @@ const keeperOf = uid => { const t = db.teams[uid], gk = t?.cards?.[t.slots?.[0]]
 const duelTxt = (uid, m) => m[db.profile[uid]?.lang] || m.en;
 function duelTell(uid, m, d) {
   if (!db.profile[uid]?.chat) return;
-  bot.api.sendMessage(uid, duelTxt(uid, m), { reply_markup: new InlineKeyboard().webApp(duelTxt(uid, { en: 'Open the duel', ru: 'Открыть дуэль', uz: 'Duelni ochish' }), `${WEBAPP_URL}?duel=${d.id}`) }).catch(() => {});
+  tell(uid, 'fr', duelTxt(uid, m), { btn: duelTxt(uid, { en: 'Open the duel', ru: 'Открыть дуэль', uz: 'Duelni ochish' }), url: `${WEBAPP_URL}?duel=${d.id}`, key: 'duel:' + d.id });
 }
 function duelSettle(d) {
   d.step = 4; d.end = Date.now();
@@ -1670,7 +1689,6 @@ function duelSettle(d) {
     ru: `⚽ Дуэль с ${them} окончена: ${mg}–${tg}. ${mg > tg ? `Ты победил! +${DUEL_PRIZE.win} монет` : mg < tg ? `В этот раз победа за соперником. +${DUEL_PRIZE.loss} монет` : `Ничья! +${DUEL_PRIZE.draw} монет`}`,
     uz: `⚽ ${them} bilan duel tugadi: ${mg}–${tg}. ${mg > tg ? `Siz yutdingiz! +${DUEL_PRIZE.win} tanga` : mg < tg ? `Bu safar raqib yutdi. +${DUEL_PRIZE.loss} tanga` : `Durang! +${DUEL_PRIZE.draw} tanga`}` });
   duelTell(d.b, msg(d.b, na, gb, ga), d);   // the challenger has just finished and sees it on screen
-  if (d.win === d.b) setTimeout(() => sendGolo(d.b, 'golazo'), 800);
 }
 function duelTick(d) {   // turns that waited too long: what is missing counts against whoever stopped
   if (d.step >= 4 || d.status) return;
@@ -1896,7 +1914,7 @@ function settleClans() {
   if (db.clanPaid[key]) return; db.clanPaid[key] = true;
   clanScores(prev).filter(c => c.points > 0).slice(0, 3).forEach((c, i) => db.clans[c.code].members.forEach(uid => {
     wallet(uid).gems += CLAN_PRIZES[i];
-    bot.api.sendMessage(uid, `🛡️ Your clan "${c.name}" finished #${i + 1} last week. +${CLAN_PRIZES[i]} gems!`).catch(() => {});
+    tell(uid, 'res', sayTo(uid, 'clan_prize', { n: c.name, i: i + 1, g: CLAN_PRIZES[i] }));
   }));
   save();
 }
@@ -2437,7 +2455,7 @@ async function sendWelcome(ctx, p, first) {
   try { return await ctx.replyWithPhoto(new InputFile(path.join(__dirname, 'assets', `welcome-${lang}.jpg`)), { caption: W.cap.replace('{name}', name), parse_mode: 'HTML', reply_markup: kb }); }
   catch (e) { console.log('Welcome picture:', e.message); return ctx.reply(W.cap.replace('{name}', name), { parse_mode: 'HTML', reply_markup: kb }); }
 }
-const GROUP = require('./groupgame')({ bot, db, save, profile, ROOM, ANS, tgLang, username: BOT_USERNAME, today });   // games inside Telegram groups; must stay above every other bot handler
+const GROUP = require('./groupgame')({ bot, db, save, profile, ROOM, ANS, tgLang, username: BOT_USERNAME, today, TRIVIA: require('./trivia.json'), wallet, count: (k, n) => STATS.count(k, n) });   // games inside Telegram groups; must stay above every other bot handler
 bot.command('start', ctx => {
   const uid = ctx.from.id, isNew = !db.profile[uid] || !!db.profile[uid].grp, p = profile(uid), m = String(ctx.match || '');   // grp: known only from a game in a group so far
   delete p.grp;
@@ -2449,7 +2467,7 @@ bot.command('start', ctx => {
       if (isNew) { p.ref = rid; p.refWait = true; wallet(uid).coins += 25; }   // the inviter is rewarded once this friend has played on 3 days (see touchStreak)
       if (!areFriends(uid, rid) && makeFriends(uid, rid)) {
         ctx.reply(say(p.lang, 'friends_now', { n: db.profile[rid].name || say(p.lang, 'friend') })).catch(() => {});
-        if (db.profile[rid].chat) bot.api.sendMessage(rid, sayTo(rid, 'friend_link', { n: p.name })).catch(() => {});
+        tell(rid, 'fr', sayTo(rid, 'friend_link', { n: p.name }));
       }
     }
   }
@@ -2479,61 +2497,21 @@ bot.command('start', ctx => {
 });
 
 // ---------- Daily reminders from the bot ----------
-// Once a day at REMIND_HOUR_UTC (default 9 = 14:00 in Tashkent) the bot nudges players who haven't played yet.
-// Only people who started the bot and opened the game in the last 14 days. /stop turns it off, /remind turns it on.
+// Once a day at REMIND_HOUR_UTC (default 9 = 14:00 in Tashkent): one message with everything (notify.js).
 const REMIND_HOUR = Number(process.env.REMIND_HOUR_UTC ?? 9);
-const REMIND2_HOUR = Number(process.env.REMIND2_HOUR_UTC ?? 17);   // the streak's last call (22:00 in Tashkent; the day ends at 00:00 UTC = 05:00 Tashkent)
-const RTXT = {
-  en: { last: '🚨 Last call! Your {n}-day streak ends in {h} hours. One quick match keeps it alive.', lastF: '🚨 Your {n}-day streak ends in {h} hours. A streak freeze will save it, but playing keeps your freeze for another day.', daily: '⚽ Today’s 7 football prompts are waiting. Can you find the rare answers?', streak: '🔥 Day {m} of your streak is waiting! Play today’s match to keep your {n}-day streak going.', btn: '▶ Play today', off: 'Reminders are off. Send /remind to turn them back on.', on: 'Reminders are on. You’ll get one message a day if you haven’t played yet.' },
-  ru: { last: '🚨 Последний шанс! Твоя серия из {n} дн. сгорит через {h} ч. Один быстрый матч спасёт её.', lastF: '🚨 Твоя серия из {n} дн. сгорит через {h} ч. Заморозка спасёт её, но если сыграешь, заморозка останется на другой день.', daily: '⚽ 7 футбольных вопросов дня ждут тебя. Найдёшь редкие ответы?', streak: '🔥 День {m} твоей серии ждёт! Сыграй матч дня, чтобы серия из {n} дн. продолжилась.', btn: '▶ Играть', off: 'Напоминания выключены. Отправь /remind, чтобы включить.', on: 'Напоминания включены: одно сообщение в день, если ты ещё не играл.' },
-  uz: { last: '🚨 Oxirgi imkoniyat! {n} kunlik seriyangiz {h} soatdan keyin tugaydi. Bitta tezkor o‘yin uni saqlab qoladi.', lastF: '🚨 {n} kunlik seriyangiz {h} soatdan keyin tugaydi. Muzlatish uni saqlaydi, lekin o‘ynasangiz muzlatish boshqa kunga qoladi.', daily: '⚽ Bugungi 7 ta futbol savoli sizni kutmoqda. Noyob javoblarni topa olasizmi?', streak: '🔥 Seriyangizning {m}-kuni kutmoqda! {n} kunlik seriyani davom ettirish uchun kun o‘yinini o‘ynang.', btn: '▶ O‘ynash', off: 'Eslatmalar o‘chirildi. Yoqish uchun /remind yuboring.', on: 'Eslatmalar yoqildi: hali o‘ynamagan bo‘lsangiz, kuniga bitta xabar.' },
-};
-let reminding = false;
-async function sendReminders(force) {
-  const d = today();
-  if (reminding || (!force && db.reminded === d)) return 0;
-  reminding = true; db.reminded = d; save();
-  const cutoff = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
-  const list = []; store.scan('profile', (id, p) => { if (p.chat && !p.noRemind && p.last !== d && !db.scores[d]?.[id] && (p.seen || p.last || '') >= cutoff) list.push([id, { lang: p.lang, last: p.last, streak: p.streak, freeze: p.freeze }]); });
-  let sent = 0;
-  for (const [id, p] of list) {
-    const L = RTXT[p.lang] || RTXT.en, st = streakNow(p);
-    try { await bot.api.sendMessage(id, st >= 2 ? L.streak.replace('{n}', st).replace('{m}', st + 1) : L.daily, { reply_markup: new InlineKeyboard().webApp(L.btn, WEBAPP_URL) }); sent++; }
-    catch (e) { if (e.error_code === 403 && db.profile[id]) { db.profile[id].chat = false; save(); } }   // they blocked the bot: stop messaging them
-    await new Promise(r => setTimeout(r, 60));               // stay well under Telegram's limit
-  }
-  reminding = false; save();
-  console.log(`Reminders sent: ${sent}/${list.length}`);
-  return sent;
-}
-// In the evening: anyone with a streak of 2+ days who still hasn't played today gets a last call
-let lastCalling = false;
-async function sendLastCall(force) {
-  const d = today();
-  if (lastCalling || (!force && db.reminded2 === d)) return 0;
-  lastCalling = true; db.reminded2 = d; save();
-  const h = Math.max(1, Math.round((Date.parse(d + 'T00:00:00Z') + 864e5 - Date.now()) / 3600e3));
-  const list = []; store.scan('profile', (id, p) => { if (p.chat && !p.noRemind && p.last !== d && streakNow(p) >= 2) list.push([id, { lang: p.lang, last: p.last, streak: p.streak, freeze: p.freeze }]); });
-  let sent = 0;
-  for (const [id, p] of list) {
-    const L = RTXT[p.lang] || RTXT.en, st = streakNow(p), covered = p.last !== yesterday();   // a freeze is already being used
-    if (covered) continue;
-    try { await bot.api.sendMessage(id, (p.freeze > 0 ? L.lastF : L.last).replace('{n}', st).replace('{h}', h), { reply_markup: new InlineKeyboard().webApp(L.btn, WEBAPP_URL) }); sent++; }
-    catch (e) { if (e.error_code === 403 && db.profile[id]) { db.profile[id].chat = false; save(); } }
-    await new Promise(r => setTimeout(r, 60));
-  }
-  lastCalling = false; save();
-  console.log(`Streak last calls sent: ${sent}/${list.length}`);
-  return sent;
-}
-setInterval(() => { if (new Date().getUTCHours() === REMIND2_HOUR) sendLastCall().catch(e => { lastCalling = false; console.error('Last call:', e.message); }); }, 10 * 60 * 1000);
-setInterval(() => { if (new Date().getUTCHours() === REMIND_HOUR) sendReminders().catch(e => { reminding = false; console.error('Reminders:', e.message); }); }, 10 * 60 * 1000);
+NOTIFY = require('./notify')({ bot, db, store, save, profile, InlineKeyboard, WEBAPP_URL, today, streakNow, tgLang, share, weekInput: (uid, last) => shareInput(uid, 'week', last), HOUR: REMIND_HOUR,
+  valid: (uid, x) => {   // still worth telling? (a request that was answered in the meantime is not)
+    const [k, id] = String(x.key || '').split(':'), p = db.profile[uid] || {};
+    if (k === 'ask') return (p.freq || []).some(r => String(r.id) === id);
+    if (k === 'swap') return (p.swapIn || []).some(o => String(o.from) === id);
+    if (k === 'duel') { const d = db.duels[id]; return !!d && (d.step >= 4 || d.status || String(duelWho(d, d.step)) === String(uid)); }
+    return true;
+  } });
+STATS.command(bot);
 bot.command('whoami', ctx => ctx.reply(`Your Telegram ID: ${ctx.from.id}\nAdmin ID this server loaded: ${!ADMIN ? '(none, ADMIN_ID is empty)' : isAdminId(ctx.from.id) ? ADMIN : 'set, ends in …' + ADMIN.slice(-2)}\nYou are admin here: ${isAdminId(ctx.from.id) ? 'YES ✅' : 'NO ❌'}\nServer started: ${STARTED}`));
-bot.command('stop', ctx => { const p = profile(ctx.from.id); p.noRemind = true; save(); ctx.reply((RTXT[p.lang] || RTXT.en).off); });
-bot.command('remind', ctx => { const p = profile(ctx.from.id); p.noRemind = false; p.chat = true; save(); ctx.reply((RTXT[p.lang] || RTXT.en).on); });
-bot.command('remindnow', async ctx => {   // admin only: send today's reminders right now (for testing)
-  if (!isAdminId(ctx.from.id)) return ctx.reply(`This command is only for the admin. Your Telegram ID is ${ctx.from.id}. Put it in .env as ADMIN_ID=${ctx.from.id} and restart the server.`);
-  const n = await sendReminders(true), n2 = await sendLastCall(true); ctx.reply(`Sent ${n} daily reminders and ${n2} streak last calls.`);
+bot.command('remindnow', async ctx => {   // admin only: see today's message as you would get it (nobody else gets anything)
+  if (!isAdminId(ctx.from.id)) return;
+  const m = NOTIFY.compose(String(ctx.from.id), profile(ctx.from.id)); return m ? NOTIFY.send(ctx.from.id, m) : ctx.reply('Nothing for you today: you have played, and there is no news. Players in the same situation get no message.');
 });
 
 // ---------- Terms, privacy, payment support, deleting your data ----------
@@ -2670,7 +2648,7 @@ app.post('/api/album/offer', (req, res) => {   // swap one of my spares for one 
   const tp = profile(to); tp.swapIn = (tp.swapIn || []).filter(o => o.from !== me);
   if (tp.swapIn.length >= 10) return res.json({ error: 'full' });
   tp.swapIn.unshift({ id: crypto.randomBytes(4).toString('hex'), from: me, give, want, at: Date.now() });
-  if (db.profile[to]?.chat) bot.api.sendMessage(to, sayTo(to, 'swap_ask', { n: db.profile[me]?.name || sayTo(to, 'friend') }), { reply_markup: new InlineKeyboard().webApp(sayTo(to, 'b_swap'), `${WEBAPP_URL}?album=1`) }).catch(() => {});
+  tell(to, 'fr', sayTo(to, 'swap_ask', { n: db.profile[me]?.name || sayTo(to, 'friend') }), { btn: sayTo(to, 'b_swap'), url: `${WEBAPP_URL}?album=1`, key: 'swap:' + me });
   save(); res.json({ ok: true });
 });
 app.post('/api/album/answer', (req, res) => {
@@ -2682,7 +2660,7 @@ app.post('/api/album/answer', (req, res) => {
     const A = albumOf(o.from).have, M = albumOf(me).have;
     if (!(A[o.give] >= 2) || !(M[o.want] >= 2)) { save(); return res.json({ error: 'spare', ...albumView(me) }); }
     A[o.give]--; M[o.give] = (M[o.give] || 0) + 1; M[o.want]--; A[o.want] = (A[o.want] || 0) + 1; done = true;
-    if (db.profile[o.from]?.chat) bot.api.sendMessage(o.from, sayTo(o.from, 'swap_yes', { n: db.profile[me]?.name || sayTo(o.from, 'friend') }), { reply_markup: new InlineKeyboard().webApp(sayTo(o.from, 'b_album'), `${WEBAPP_URL}?album=1`) }).catch(() => {});
+    tell(o.from, 'fr', sayTo(o.from, 'swap_yes', { n: db.profile[me]?.name || sayTo(o.from, 'friend') }), { btn: sayTo(o.from, 'b_album'), url: `${WEBAPP_URL}?album=1`, key: 'swapy:' + me });
   }
   save(); res.json({ ok: true, swapped: done, ...albumView(me) });
 });
@@ -2736,7 +2714,7 @@ app.post('/api/sticker/send', (req, res) => {
   pl.stick = (pl.stick || 0) + 1;
   const tp = profile(to); tp.inbox = [{ from: me, s, at: Date.now() }, ...(tp.inbox || [])].slice(0, 20);
   const from = db.profile[me]?.name || 'A friend';
-  sendGolo(to, s, { reply_markup: new InlineKeyboard().webApp(`${from} → reply`.slice(0, 60), `${WEBAPP_URL}?friends=1`) });
+  tell(to, 'fr', sayTo(to, 'sticker', { n: from }), { btn: sayTo(to, 'b_request2'), url: `${WEBAPP_URL}?friends=1`, key: 'st:' + me });
   save(); res.json({ ok: true, left: STICK_PER_DAY - pl.stick });
 });
 app.post('/api/sticker/inbox', (req, res) => {   // stickers friends sent since you last looked
@@ -2762,7 +2740,7 @@ const clanWall = c => (c.wall || []).map(x => ({ name: db.profile[x.from]?.name 
 // shares it: to any chat with a "Play" button under it (a prepared message), to a story, or saved to the phone.
 const SHARE_PER_DAY = 40, PREP = new Map();   // "player:picture" → the prepared Telegram message for it
 setInterval(() => { const now = Date.now() / 1000; for (const [k, v] of PREP) if (v.exp < now) PREP.delete(k); }, 3600e3).unref();
-function shareInput(uid, kind) {
+function shareInput(uid, kind, last) {   // last: the week picture shows last week (also on Mondays, when the new week has just begun)
   const p = profile(uid), d = today(), lang = ['en', 'ru', 'uz'].includes(p.lang) ? p.lang : 'en', S = share.L[lang];
   const st = streakNow(p) ? p.streak || 0 : 0, club = db.teams[uid]?.name;
   const me = { name: share.cleanName(p.name || 'Player'), seed: seedOf(uid), sub: st >= 2 ? S.streak.replace('{n}', st) : club || '' };
@@ -2779,6 +2757,16 @@ function shareInput(uid, kind) {
     const g = gridDay(d).users[uid]; if (!g || !g.cells.some(Boolean) && !g.done) return null;
     I.title = `${S.grid} #${dayNo(d) - WORDLE_START + 1}`;
     I.d = { cells: g.cells.map(c => c || null) };
+  } else if (kind === 'week') {
+    const mon = new Date().getUTCDay() === 1, st0 = last || mon ? new Date(weekStart().getTime() - 7 * 864e5) : weekStart();
+    let W = null; for (const s0 of last ? [st0] : [st0, weekStart()]) {
+      const D = weekDates(s0), days = D.map(x => db.scores[x]?.[uid]?.total || 0); if (days.some(Boolean)) { W = { D, days, s0 }; break; }
+    }
+    if (!W) return null; const tot = weekTotals(W.s0), mine = W.days.reduce((a, b) => a + b, 0), fr = (p.friends || []).map(String);
+    let best = null; for (const x of W.D) { const b = db.scores[x]?.[uid]?.best; if (b && b.p > (best?.p || 0)) best = b; }
+    if (!best) { const mk = W.D.map(x => db.scores[x]?.[uid]?.marks || '').join(''), k = ['T', 'S', 'V', 'P'].find(c => mk.includes(c)); if (k) best = { a: null, l: { T: 'Top corner', S: 'Screamer', V: 'Volley', P: 'Tap-in' }[k] }; }
+    const all = Object.values(tot).filter(x => x > 0);
+    I.date = W.D[6]; I.from = W.D[0]; I.d = { total: mine, days: W.days, n: W.days.filter(Boolean).length, best: best && { a: best.a ? share.cleanName(best.a) : null, l: best.l }, fr: fr.length ? { r: 1 + fr.filter(f => (tot[f] || 0) > mine).length, n: fr.length + 1 } : null, all: { r: 1 + all.filter(x => x > mine).length, n: all.length } };
   } else {
     const r = p.lastRes?.[kind]; if (!r) return null;
     I.date = r.d || d; I.d = { ...r }; delete I.d.d;
@@ -2827,12 +2815,13 @@ app.get('/s/:name', async (req, res) => {
   res.type('jpg').sendFile(f);
 });
 // ---------- Golazo Fantasy (European nights): see fantasy.js ----------
-const FAN = require('./fantasy')({ app, bot, db, store, save, auth, profile, nameOf, who, isAdminId, InlineKeyboard, WEBAPP_URL, BOT_USERNAME, DEV: DEV_MODE === 'true', PLAYERS });
+const FAN = require('./fantasy')({ app, bot, tell, db, store, save, auth, profile, nameOf, who, isAdminId, InlineKeyboard, WEBAPP_URL, BOT_USERNAME, DEV: DEV_MODE === 'true', PLAYERS });
 // league tables of the top five leagues (football-data.org, the predictor's key)
 const TABLES = require('./tables')({ app, auth, db, save, kitOf: FAN.kitOf });
 // My team: follow one club, opt-in messages about its matches
-const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME });
+const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME, tell });
 if (MYT.fd) GPOOL.start(MYT.fd);   // current squads for Football Grid and tic-tac-toe
+NOTIFY.EXTRA.club = MYT.todayLine; NOTIFY.EXTRA.fan = FAN.dailyLine;
 bot.command('myteam', ctx => { const p = profile(ctx.from.id), W = WTXT[p.lang] || WTXT.en; p.chat = true; save(); ctx.reply({ en: '⭐ Pick your team and choose what I send you about it.', ru: '⭐ Выбери свою команду и что мне о ней присылать.', uz: '⭐ Jamoangizni tanlang va u haqida nimalarni yuborishimni belgilang.' }[p.lang] || '⭐ Pick your team and choose what I send you about it.', { reply_markup: new InlineKeyboard().webApp('⭐ My team', `${WEBAPP_URL}?myteam=1`) }); });
 // Inline mode (needed by Telegram for sharing to chats): typing @bot in any chat offers an invite to the game
 bot.on('message', async (ctx, next) => {
@@ -2864,8 +2853,8 @@ if (BASE) {   // hosted: Telegram sends updates to us (works with hosts that sle
   const secretToken = crypto.createHash('sha256').update('hook:' + BOT_TOKEN).digest('hex').slice(0, 48);   // Telegram sends this back with every update
   app.post(hook, webhookCallback(bot, 'express', { secretToken }));
   bot.init().then(() => bot.api.setWebhook(BASE + hook, { allowed_updates: BOT_UPDATES, secret_token: secretToken }))
-    .then(() => { console.log('Bot webhook set'); syncMenu(); GROUP.setCommands(); }, e => console.error('Webhook error:', e.message));
+    .then(() => { console.log('Bot webhook set'); syncMenu(); GROUP.setCommands(); NOTIFY.setCommands(); }, e => console.error('Webhook error:', e.message));
 } else {
-  bot.start({ allowed_updates: BOT_UPDATES, onStart: () => { console.log('Bot is listening for /start'); syncMenu(); GROUP.setCommands(); } })
+  bot.start({ allowed_updates: BOT_UPDATES, onStart: () => { console.log('Bot is listening for /start'); syncMenu(); GROUP.setCommands(); NOTIFY.setCommands(); } })
     .catch(e => { console.error(/409|Conflict/i.test(e.message) ? '\n❌ Another copy of this bot is already running (another terminal, another folder, or a server like Render).\n   Only one copy can run at a time. Stop the other one, then npm start again.\n' : 'Bot stopped: ' + e.message); process.exit(1); });
 }

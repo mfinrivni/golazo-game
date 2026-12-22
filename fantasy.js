@@ -25,7 +25,7 @@ const HIT = 4;
 const POSES = ['GK', 'DEF', 'MID', 'FWD'];
 
 module.exports = function fantasy(ctx) {
-  const { app, bot, db, store, save, auth, profile, nameOf, who, isAdminId, InlineKeyboard, WEBAPP_URL, BOT_USERNAME, DEV, PLAYERS } = ctx;
+  const { app, bot, tell, db, store, save, auth, profile, nameOf, who, isAdminId, InlineKeyboard, WEBAPP_URL, BOT_USERNAME, DEV, PLAYERS } = ctx;
   const FDKEY = (process.env.FOOTBALL_DATA_KEY || '').trim(), HLKEY = (process.env.HIGHLIGHTLY_API_KEY || '').trim();
   const CHOICE = (process.env.FANTASY_SOURCE || '').trim();
   const KIND = CHOICE || (HLKEY ? 'hl' : FDKEY ? 'fd' : DEV ? 'fake' : 'none');
@@ -432,40 +432,22 @@ module.exports = function fantasy(ctx) {
     uz: { L: '{n}-tur', PO: 'Pley-off, {l}-o‘yin', R16: '1/8 final, {l}-o‘yin', QF: '1/4 final, {l}-o‘yin', SF: 'Yarim final, {l}-o‘yin', F: 'Final' } };
   const rname = (r, lang) => (RNAME[lang] || RNAME.en)[r.st].replace('{n}', r.n).replace('{l}', r.leg);
   const link = () => `${WEBAPP_URL}?fantasy=1`;
-  async function sendAll(ids, make, btn = 'btn') {
-    let sent = 0;
+  async function notifyRound(r, ids) {   // the round's points wait for each player's daily message
+    let n = 0;
     for (const id of ids) {
-      const p = db.profile[id]; if (!p?.chat || p.noRemind) continue;
-      const L = TXT[p.lang] || TXT.en, msg = make(L, p.lang || 'en', id); if (!msg) continue;
-      try { await bot.api.sendMessage(id, msg, { reply_markup: new InlineKeyboard().webApp(L[btn], link()) }); sent++; }
-      catch (e) { if (e.error_code === 403 && db.profile[id]) { db.profile[id].chat = false; save(); } }
-      await new Promise(r => setTimeout(r, 60));
-    }
-    return sent;
-  }
-  async function notifyRound(r, ids) {
-    const sent = await sendAll(ids, (L, lang, id) => {
-      const u = db.fteam[id], rp = u?.rp?.[r.id]; if (!rp) return null;
+      const u = db.fteam[id], rp = u?.rp?.[r.id], p = db.profile[id]; if (!rp || !p?.chat) continue; const L = TXT[p.lang] || TXT.en;
       const d = u.prank && u.rank ? (u.prank > u.rank ? ` (↑${u.prank - u.rank})` : u.prank < u.rank ? ` (↓${u.rank - u.prank})` : '') : '';
-      return L.res.replace('{r}', rname(r, lang)).replace('{p}', rp.p - (rp.hit || 0)).replace('{k}', u.rank).replace('{d}', d);
-    });
-    console.log(`Fantasy: results for ${r.id} sent to ${sent}`);
+      if (tell(id, 'fan', L.res.replace('{r}', rname(r, p.lang || 'en')).replace('{p}', rp.p - (rp.hit || 0)).replace('{k}', u.rank).replace('{d}', d), { btn: L.btn, url: link(), key: 'fan:' + r.id })) n++;
+    }
+    console.log(`Fantasy: results for ${r.id} queued for ${n}`);
   }
-  async function remindDeadline(r) {
-    const ids = []; store.scan('fteam', (id, u) => { if ((u.sq || []).length === 15) ids.push(id); });
-    const sent = await sendAll(ids, (L, lang) => L.dl.replace('{r}', rname(r, lang)));
-    console.log(`Fantasy: deadline reminder for ${r.id} sent to ${sent}`);
-  }
-  // a day before each deadline: managers get a heads-up; active players without a team get an invite (at most every 2 weeks)
-  async function remindDeadline24(r) {
-    const mgr = new Set(); store.scan('fteam', (id, u) => { if ((u.sq || []).length === 15) mgr.add(String(id)); });
-    let sent = await sendAll([...mgr], (L, lang) => L.dl24.replace('{r}', rname(r, lang)));
-    const cutoff = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), inv = [];
-    store.scan('profile', (id, p) => { if (!mgr.has(String(id)) && p.chat && !p.noRemind && (p.seen || p.last || '') >= cutoff && !(p.fanInv > Date.now() - 14 * 864e5)) inv.push(id); });
-    for (const id of inv) db.profile[id].fanInv = Date.now();
-    save();
-    sent += await sendAll(inv, (L, lang) => L.inv.replace('{r}', rname(r, lang)), 'ibtn');
-    console.log(`Fantasy: 24-hour reminder for ${r.id} sent to ${sent} (${inv.length} invites)`);
+  // the line about the next deadline, when it is less than 28 hours away (so everyone hears about it in time)
+  const DLT = { en: ['⏰ Golazo Fantasy: {r} closes {d} at {t}. Check your team and captain.', 'today', 'tomorrow', '🌟 Golazo Fantasy: pick 15 Champions League players for free. {r} closes {d} at {t}.'], ru: ['⏰ Golazo Fantasy: «{r}» закрывается {d} в {t}. Проверь состав и капитана.', 'сегодня', 'завтра', '🌟 Golazo Fantasy: собери бесплатно 15 игроков Лиги чемпионов. «{r}» закрывается {d} в {t}.'], uz: ['⏰ Golazo Fantasy: {r} {d} soat {t} da yopiladi. Tarkib va sardorni tekshiring.', 'bugun', 'ertaga', '🌟 Golazo Fantasy: Chempionlar ligasining 15 futbolchisini bepul tanlang. {r} {d} soat {t} da yopiladi.'] };
+  function dailyLine(uid, p) {
+    const nx = F.ready ? nextRound() : null; if (!nx || nx.dl - now() > 28 * 3600e3 || nx.dl - now() < 10 * 60e3) return null;
+    const has = (db.fteam[uid]?.sq || []).length === 15; if (!has) { if (p.fanInv > Date.now() - 14 * 864e5) return null; p.fanInv = Date.now(); }
+    const D = DLT[p.lang] || DLT.en, z = (Number.isFinite(p.fav?.z) ? p.fav.z : 300) * 60e3, a = new Date(nx.dl + z), b = new Date(now() + z), L = TXT[p.lang] || TXT.en;
+    return { t: D[has ? 0 : 3].replace('{r}', rname(nx, p.lang || 'en')).replace('{d}', D[a.getUTCDate() === b.getUTCDate() ? 1 : 2]).replace('{t}', a.toISOString().slice(11, 16)), b: has ? L.btn : L.ibtn, u: link() };
   }
 
   // ---------- the clock: sync, lock, score, remind ----------
@@ -494,8 +476,6 @@ module.exports = function fantasy(ctx) {
       F.ready = nPlayers >= 150 && gks >= 15 && F.rounds.length > 0 && !!nextRound();
       if (F.ready && !F.priced && !F.mgr && !anyLocked()) repriceAll();   // prices are set once, from this season's form, before anyone picks
       const nx = nextRound();
-      if (F.ready && nx && !nx.reminded24 && !nx.reminded && nx.dl - now() < 24 * 3600e3 && nx.dl - now() > 4 * 3600e3) { nx.reminded24 = Date.now(); save(); remindDeadline24(nx).catch(e => console.log('Fantasy remind:', e.message)); }
-      if (F.ready && nx && !nx.reminded && nx.dl - now() < 3 * 3600e3 && nx.dl - now() > 20 * 60e3) { nx.reminded = Date.now(); save(); remindDeadline(nx).catch(e => console.log('Fantasy remind:', e.message)); }
       F.meta.err = F.ready ? null : nPlayers < 150 ? `Collecting players from this season's matches (${nPlayers} so far).` : 'Waiting for the next fixtures.';
       save();
     } catch (e) { F.meta.err = e.message; console.log('⚠️  Fantasy:', e.message); save(); }
@@ -744,5 +724,5 @@ module.exports = function fantasy(ctx) {
 
   // Highlightly access for other parts of the game (My team line-ups); same daily limit as Fantasy
   const hl = HLKEY ? (SRC?.get ? { get: SRC.get, left: SRC.left } : (() => { const h = hlSource(); return { get: h.get, left: h.left }; })()) : null;
-  return { joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl };
+  return { joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl, dailyLine };
 };

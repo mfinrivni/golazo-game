@@ -32,11 +32,11 @@ const C = { pitch: '#1d5c36', stripe: '#22683d', chalk: '#f4f7f2', gold: '#ffd23
 const VERSION = 5;   // change this when the design changes, so old pictures are drawn again
 
 const L = {
-  en: { daily: 'Daily match', wordle: 'Footballer Wordle', grid: 'Football Grid', pen: 'Penalties', fk: 'Free kicks', pen3d: 'Penalty 3D', fk3d: 'Free kick 3D', gk: 'Goalkeeper', gk3d: 'Goalkeeper 3D', keepy: 'Keepie-uppie', battle: 'Club battle', ranked: 'Ranked battle', draft: 'Draft cup', cup: 'Golazo Cup', duel: 'Penalty duel',
+  en: { week: 'My week', wbest: 'Best goal:', wfr: 'Among friends:', wall: 'Among all players:', wof: '#{r} of {n}', wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], fin: { 'Tap-in': 'Tap-in', Volley: 'Volley', Screamer: 'Screamer', 'Top corner': 'Top corner' }, daily: 'Daily match', wordle: 'Footballer Wordle', grid: 'Football Grid', pen: 'Penalties', fk: 'Free kicks', pen3d: 'Penalty 3D', fk3d: 'Free kick 3D', gk: 'Goalkeeper', gk3d: 'Goalkeeper 3D', keepy: 'Keepie-uppie', battle: 'Club battle', ranked: 'Ranked battle', draft: 'Draft cup', cup: 'Golazo Cup', duel: 'Penalty duel',
     pts: ['pt', 'pts'], goals: ['goal', 'goals'], saves: ['save', 'saves'], touches: ['touch', 'touches'], cta: 'Can you beat me?', win: 'WIN', draw: 'DRAW', loss: 'LOSS', champs: 'CHAMPIONS', best: 'New best!', bestN: 'Best: {n}', streak: '{n}-day streak', rank: '#{r} today out of {n} players', motm: 'Man of the match: {n}', pens: '{a}–{b} on penalties', solved: 'Solved in {n}', lost: 'Not today', perfect: 'Perfect grid!', draftW: 'Won {w} of {n}', free: 'Free football games in Telegram, every day', play: 'Play Golazo Daily', months: 'en-GB' },
-  ru: { daily: 'Матч дня', wordle: 'Футбольный Wordle', grid: 'Футбольная сетка', pen: 'Пенальти', fk: 'Штрафные', pen3d: 'Пенальти 3D', fk3d: 'Штрафной 3D', gk: 'Вратарь', gk3d: 'Вратарь 3D', keepy: 'Чеканка', battle: 'Битва клубов', ranked: 'Рейтинговая битва', draft: 'Кубок драфта', cup: 'Кубок Golazo', duel: 'Дуэль пенальти',
+  ru: { week: 'Моя неделя', wbest: 'Лучший гол:', wfr: 'Среди друзей:', wall: 'Среди всех:', wof: '{r} место из {n}', wd: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], fin: { 'Tap-in': 'Добивание', Volley: 'С лёта', Screamer: 'Пушка', 'Top corner': 'В девятку' }, daily: 'Матч дня', wordle: 'Футбольный Wordle', grid: 'Футбольная сетка', pen: 'Пенальти', fk: 'Штрафные', pen3d: 'Пенальти 3D', fk3d: 'Штрафной 3D', gk: 'Вратарь', gk3d: 'Вратарь 3D', keepy: 'Чеканка', battle: 'Битва клубов', ranked: 'Рейтинговая битва', draft: 'Кубок драфта', cup: 'Кубок Golazo', duel: 'Дуэль пенальти',
     pts: ['очко', 'очка', 'очков'], goals: ['гол', 'гола', 'голов'], saves: ['сейв', 'сейва', 'сейвов'], touches: ['касание', 'касания', 'касаний'], cta: 'Сможешь лучше?', win: 'ПОБЕДА', draw: 'НИЧЬЯ', loss: 'ПОРАЖЕНИЕ', champs: 'ЧЕМПИОНЫ', best: 'Новый рекорд!', bestN: 'Рекорд: {n}', streak: 'Серия: {n} дн.', rank: '#{r} сегодня из {n}', motm: 'Игрок матча: {n}', pens: '{a}–{b} по пенальти', solved: 'С {n}-й попытки', lost: 'Не сегодня', perfect: 'Вся сетка!', draftW: 'Побед: {w} из {n}', free: 'Бесплатные футбольные игры в Telegram каждый день', play: 'Играть в Golazo Daily', months: 'ru' },
-  uz: { daily: 'Kun o‘yini', wordle: 'Futbol Wordle', grid: 'Futbol to‘ri', pen: 'Penaltilar', fk: 'Jarima zarbalari', pen3d: 'Penalti 3D', fk3d: 'Jarima zarbasi 3D', gk: 'Darvozabon', gk3d: 'Darvozabon 3D', keepy: 'Jonglyor', battle: 'Klublar jangi', ranked: 'Reyting jangi', draft: 'Draft kubogi', cup: 'Golazo kubogi', duel: 'Penalti dueli',
+  uz: { week: 'Mening haftam', wbest: 'Eng zo‘r gol:', wfr: 'Do‘stlar orasida:', wall: 'Hamma orasida:', wof: '{n} tadan {r}-o‘rin', wd: ['Du', 'Se', 'Cho', 'Pay', 'Ju', 'Sha', 'Yak'], fin: { 'Tap-in': 'Yaqindan', Volley: 'Havodan', Screamer: 'Kuchli zarba', 'Top corner': 'To‘qqizlik' }, daily: 'Kun o‘yini', wordle: 'Futbol Wordle', grid: 'Futbol to‘ri', pen: 'Penaltilar', fk: 'Jarima zarbalari', pen3d: 'Penalti 3D', fk3d: 'Jarima zarbasi 3D', gk: 'Darvozabon', gk3d: 'Darvozabon 3D', keepy: 'Jonglyor', battle: 'Klublar jangi', ranked: 'Reyting jangi', draft: 'Draft kubogi', cup: 'Golazo kubogi', duel: 'Penalti dueli',
     pts: ['ochko'], goals: ['gol'], saves: ['seyv'], touches: ['zarba'], cta: 'Mendan o‘zib ketasanmi?', win: 'G‘ALABA', draw: 'DURANG', loss: 'MAG‘LUBIYAT', champs: 'CHEMPIONLAR', best: 'Yangi rekord!', bestN: 'Rekord: {n}', streak: '{n} kunlik seriya', rank: 'Bugun {n} kishidan #{r}', motm: 'Match o‘yinchisi: {n}', pens: 'Penaltilarda {a}–{b}', solved: '{n}-urinishda', lost: 'Bugun emas', perfect: 'To‘liq to‘r!', draftW: '{n} tadan {w} g‘alaba', free: 'Har kuni Telegram’da bepul futbol o‘yinlari', play: 'Golazo Daily o‘ynash', months: 'uz-Latn' },
 };
 const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
@@ -243,6 +243,20 @@ const HERO = {
     s += ball(752, 820, 22, 0.45) + ball(846, 520, 32, 0.7) + ball(936, 318, 46);
     return { svg: s, pose: d.newBest ? 'fire' : d.score >= 30 ? 'golazo' : 'thumbs' };
   },
+  week(d, S, I) {   // the week: points, a bar for every day, the best goal and the place among friends
+    let s = bigScore(String(d.total), unit(S.pts, d.total), 510, 240, S), y = 586;
+    const gold = (a, b) => { s += text(a, 62, y, { size: 42, f: 'Barlow', w: 600, fill: C.dim }) + text(b, 62 + tw(a, 42, 'Barlow', 600) + 16, y, { size: 46, fill: C.chalk, max: 900 - tw(a, 42, 'Barlow', 600) }); y += 58; };
+    if (d.best) gold(S.wbest, d.best.a ? `${d.best.a} (${S.fin[d.best.l] || d.best.l})` : S.fin[d.best.l] || d.best.l);
+    if (d.fr) gold(S.wfr, fill(S.wof, d.fr)); else if (d.all.n > 1) gold(S.wall, fill(S.wof, d.all));
+    const top = Math.max(...d.days, 1), bw = 104, gap = (960 - 7 * bw) / 6, y0 = 836, hh = 112, bi = d.days.indexOf(top);
+    d.days.forEach((v, i) => {
+      const x = 60 + i * (bw + gap), h = v ? Math.max(14, v / top * hh) : 8;
+      s += `<rect x="${x}" y="${y0 - h}" width="${bw}" height="${h}" rx="${Math.min(12, h / 2)}" fill="${!v ? C.night : i === bi ? C.gold : C.chalk}" fill-opacity="${!v ? 0.5 : i === bi ? 1 : 0.85}"/>`;
+      if (v) s += text(v, x + bw / 2, y0 - h - 10, { size: 36, anchor: 'middle', fill: i === bi ? C.gold : C.chalk });
+      s += text(S.wd[i], x + bw / 2, y0 + 38, { size: 32, f: 'Barlow', w: 600, anchor: 'middle', fill: C.dim });
+    });
+    return { svg: s, pose: d.fr?.r === 1 || d.n >= 5 ? 'golazo' : d.n >= 3 ? 'thumbs' : 'wave' };
+  },
   match(d, S, I) {   // battle, draft, cup, duel: two badges (or two faces) and the score
     if (d.champion) {
       let s = `<g transform="translate(${540 - 130} 296)">${crestDraw(crestOf(d.me), 260)}</g>`;
@@ -263,7 +277,7 @@ const HERO = {
     return { svg: s, pose: res === 'win' ? 'golazo' : res === 'loss' ? 'sad' : 'gg' };
   },
 };
-const KIND = { daily: 'daily', wordle: 'wordle', grid: 'grid', pen: 'shots', fk: 'shots', pen3d: 'shots', fk3d: 'shots', gk: 'saves', gk3d: 'saves', keepy: 'keepy', battle: 'match', draft: 'match', cup: 'match', duel: 'match' };
+const KIND = { week: 'week', daily: 'daily', wordle: 'wordle', grid: 'grid', pen: 'shots', fk: 'shots', pen3d: 'shots', fk3d: 'shots', gk: 'saves', gk3d: 'saves', keepy: 'keepy', battle: 'match', draft: 'match', cup: 'match', duel: 'match' };
 const SHIRTS = ['#2f7de1', '#e8453c', '#2fbf71', '#ffd23f', '#8a5cff', '#ff8a1f'];
 const hashOf = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);   // the game's own hash, so faces get the same shirt colours as in the app
 const shirtOf = seed => SHIRTS[hashOf(seed) % SHIRTS.length];
@@ -286,7 +300,7 @@ function svgCard(I, story) {
 <g transform="translate(0 ${dy})">
   <circle cx="540" cy="610" r="330" fill="none" stroke="${C.chalk}" stroke-opacity=".08" stroke-width="8"/>
   ${ball(86, 94, 26)}${text('GOLAZO', 124, 114, { size: 58 })}${text('DAILY', 124 + tw('GOLAZO ', 58), 114, { size: 58, fill: C.gold })}
-  ${text(dateLabel(I.date, S), 1020, 110, { size: 38, f: 'Barlow', w: 600, fill: C.dim, anchor: 'end' })}
+  ${text((I.from ? dateLabel(I.from, S) + ' – ' : '') + dateLabel(I.date, S), 1020, 110, { size: 38, f: 'Barlow', w: 600, fill: C.dim, anchor: 'end' })}
   ${text(title, 60, 254, { size: 112, fill: C.gold, max: 960 })}
   ${hero.svg}
   ${avatarDisc(152, 1018, 88, me.seed, me.shirt || shirtOf(me.seed), 'me')}
@@ -357,19 +371,19 @@ function init(dataDir) {
 
 // ---------- the words under the picture in the chat ----------
 const CAP = {
-  en: { daily: 'I scored {n} {u} in today’s Daily match ⚽', wordleW: 'I solved today’s {t} in {n}/{m} 🟩', wordleL: 'Today’s {t} beat me 😅', grid: 'I filled {n} of 9 in today’s {t} 🟩',
+  en: { week: 'My week in Golazo: {n} {u}{f} 📸', weekF: ', #{r} of {n} among friends', daily: 'I scored {n} {u} in today’s Daily match ⚽', wordleW: 'I solved today’s {t} in {n}/{m} 🟩', wordleL: 'Today’s {t} beat me 😅', grid: 'I filled {n} of 9 in today’s {t} 🟩',
     shots: 'I scored {n} of {m} in {t} 🥅', saves: 'I saved {n} of {m} shots in {t} 🧤', keepy: '{n} {u} in a row in Keepie-uppie ⚽', keepyBest: 'New record: {n} {u} in a row in Keepie-uppie ⚽',
     matchW: '{me} beat {opp} {a}–{b}{p} ⚔️', matchL: '{me} lost {a}–{b}{p} to {opp}. Revenge next time ⚔️', matchD: '{me} {a}–{b}{p} {opp} ⚔️',
     duelW: 'I beat {opp} {a}–{b} in a penalty duel 🧤', duelL: '{opp} beat me {b}–{a} in a penalty duel. Rematch? 😤', duelD: '{a}–{b} with {opp} in a penalty duel 🤝',
     draft: 'My team won {w} of {n} matches in the Draft cup 🏆', draftC: 'I won the Draft cup 🏆', champ: '{me} are Golazo Cup champions! 🏆',
     pitch: '⚽ Golazo Daily: free football games in Telegram every day. Quiz, Wordle, penalties, club battles and more.' },
-  ru: { daily: 'Мой результат в Матче дня: {n} {u} ⚽', wordleW: '{t}: угадано с {n}-й попытки из {m} 🟩', wordleL: '{t} сегодня оказался сильнее 😅', grid: '{t}: {n} из 9 🟩',
+  ru: { week: 'Моя неделя в Golazo: {n} {u}{f} 📸', weekF: ', {r} место из {n} среди друзей', daily: 'Мой результат в Матче дня: {n} {u} ⚽', wordleW: '{t}: угадано с {n}-й попытки из {m} 🟩', wordleL: '{t} сегодня оказался сильнее 😅', grid: '{t}: {n} из 9 🟩',
     shots: '{t}: {n} из {m} в сетке 🥅', saves: '{t}: отбито {n} из {m} 🧤', keepy: 'Чеканка: {n} {u} подряд ⚽', keepyBest: 'Новый рекорд в чеканке: {n} {u} подряд ⚽',
     matchW: '{me} — {opp}: {a}–{b}{p}, победа! ⚔️', matchL: '{me} — {opp}: {a}–{b}{p}. Отыграемся! ⚔️', matchD: '{me} — {opp}: {a}–{b}{p}, ничья ⚔️',
     duelW: 'Дуэль пенальти с {opp}: {a}–{b}, победа! 🧤', duelL: 'Дуэль пенальти с {opp}: {a}–{b}. Реванш? 😤', duelD: 'Дуэль пенальти с {opp}: {a}–{b}, ничья 🤝',
     draft: 'Кубок драфта: побед {w} из {n} 🏆', draftC: 'Кубок драфта мой! 🏆', champ: '{me} — чемпионы Кубка Golazo! 🏆',
     pitch: '⚽ Golazo Daily — бесплатные футбольные игры в Telegram каждый день: викторина, Wordle, пенальти, битвы клубов и многое другое.' },
-  uz: { daily: 'Bugungi Kun o‘yinida {n} {u} to‘pladim ⚽', wordleW: '{t}: {n}-urinishda topdim 🟩', wordleL: '{t}: bugun topa olmadim 😅', grid: '{t}: 9 tadan {n} 🟩',
+  uz: { week: 'Golazo’dagi haftam: {n} {u}{f} 📸', weekF: ', do‘stlar orasida {n} tadan {r}-o‘rin', daily: 'Bugungi Kun o‘yinida {n} {u} to‘pladim ⚽', wordleW: '{t}: {n}-urinishda topdim 🟩', wordleL: '{t}: bugun topa olmadim 😅', grid: '{t}: 9 tadan {n} 🟩',
     shots: '{t}: {m} tadan {n} gol 🥅', saves: '{t}: {m} tadan {n} seyv 🧤', keepy: 'Jonglyor: ketma-ket {n} {u} ⚽', keepyBest: 'Jonglyorda yangi rekord: ketma-ket {n} {u} ⚽',
     matchW: '{me} — {opp}: {a}–{b}{p}, g‘alaba! ⚔️', matchL: '{me} — {opp}: {a}–{b}{p}. Keyingi safar qasos olamiz! ⚔️', matchD: '{me} — {opp}: {a}–{b}{p}, durang ⚔️',
     duelW: '{opp} bilan penalti dueli: {a}–{b}, g‘alaba! 🧤', duelL: '{opp} bilan penalti dueli: {a}–{b}. Revansh? 😤', duelD: '{opp} bilan penalti dueli: {a}–{b}, durang 🤝',
@@ -381,6 +395,7 @@ function caption(I) {
   const S = L[I.lang] || L.en, K = CAP[I.lang] || CAP.en, d = I.d, t = I.title || S[I.kind] || I.kind;
   let line = '';
   switch (KIND[I.kind]) {
+    case 'week': line = fill(K.week, { n: d.total, u: unit(S.pts, d.total), f: d.fr ? fill(K.weekF, d.fr) : '' }); break;
     case 'daily': line = fill(K.daily, { n: d.total, u: unit(S.pts, d.total) }); break;
     case 'wordle': line = d.won ? fill(K.wordleW, { t, n: d.rows.length, m: d.tries }) : fill(K.wordleL, { t }); break;
     case 'grid': line = fill(K.grid, { t, n: d.cells.filter(Boolean).length }); break;

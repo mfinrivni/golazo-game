@@ -1,6 +1,7 @@
 // The bot's messages to players in English, Russian and Uzbek. {x} are filled in by say(lang, key, {x: …}).
 const T = {
   en: {
+    week_prize: '🏆 You finished #{i} in last week’s global table with {p} points. +{g} gems!', clan_prize: '🛡️ Your clan “{n}” finished #{i} last week. +{g} gems!', sticker: '💬 {n} sent you a sticker.', b_request2: 'Open friends',
     friends_now: '🤝 You and {n} are now friends in Golazo Daily.', friend_link: '🤝 {n} opened your link. You’re now friends in Golazo Daily.', friend_ask: '👋 {n} wants to be your friend in Golazo Daily.', friend_yes: '🤝 {n} accepted your friend request.', b_request: 'See request',
     imp: '🕵️ You’re invited to a game of Imposter! Join the room before it starts.', b_room: 'Join the room',
     clan_in: '🛡️ You’re in the clan “{n}”. Your daily match points now count for it every week.', b_clan: 'Open my clan', clan_already: 'You are already in a clan. Leave it first (Friends → Clans), then open the invite again.', clan_full: 'That clan is full.', clan_bad: 'That clan link is not valid any more.',
@@ -17,6 +18,7 @@ const T = {
     delete_ask: 'This deletes your club, cards, coins, gems, scores and leagues for good. Gems you bought cannot be restored. To go ahead, send:\n/deleteme confirm', deleted: 'Your data has been deleted. Payment records Telegram keeps are not affected. Thanks for playing.',
   },
   ru: {
+    week_prize: '🏆 Ты занял(а) #{i} место в общей таблице прошлой недели: {p} очк. +{g} кристаллов!', clan_prize: '🛡️ Твой клан «{n}» занял #{i} место на прошлой неделе. +{g} кристаллов!', sticker: '💬 {n} прислал(а) тебе стикер.', b_request2: 'Открыть друзей',
     friends_now: '🤝 Теперь вы с {n} друзья в Golazo Daily.', friend_link: '🤝 {n} открыл(а) твою ссылку. Теперь вы друзья в Golazo Daily.', friend_ask: '👋 {n} хочет добавить тебя в друзья в Golazo Daily.', friend_yes: '🤝 {n} принял(а) твою заявку в друзья.', b_request: 'Открыть заявку',
     imp: '🕵️ Тебя зовут в игру «Самозванец»! Заходи в комнату до начала.', b_room: 'Войти в комнату',
     clan_in: '🛡️ Ты в клане «{n}». Твои очки матча дня теперь идут клану каждую неделю.', b_clan: 'Открыть клан', clan_already: 'Ты уже в клане. Сначала выйди из него (Друзья → Кланы), затем открой приглашение снова.', clan_full: 'Этот клан заполнен.', clan_bad: 'Эта ссылка на клан больше не работает.',
@@ -33,6 +35,7 @@ const T = {
     delete_ask: 'Это навсегда удалит твой клуб, карточки, монеты, кристаллы, очки и лиги. Купленные кристаллы вернуть нельзя. Чтобы продолжить, отправь:\n/deleteme confirm', deleted: 'Твои данные удалены. Записи об оплате, которые хранит Telegram, не затронуты. Спасибо за игру!',
   },
   uz: {
+    week_prize: '🏆 O‘tgan haftaning umumiy jadvalida #{i} o‘rin: {p} ochko. +{g} kristall!', clan_prize: '🛡️ «{n}» klaningiz o‘tgan hafta #{i} o‘rinni oldi. +{g} kristall!', sticker: '💬 {n} sizga stiker yubordi.', b_request2: 'Do‘stlarni ochish',
     friends_now: '🤝 Siz va {n} endi Golazo Daily’da do‘stsiz.', friend_link: '🤝 {n} havolangizni ochdi. Endi Golazo Daily’da do‘stsiz.', friend_ask: '👋 {n} Golazo Daily’da siz bilan do‘st bo‘lmoqchi.', friend_yes: '🤝 {n} do‘stlik so‘rovingizni qabul qildi.', b_request: 'So‘rovni ko‘rish',
     imp: '🕵️ Sizni «Josus» o‘yiniga taklif qilishdi! Boshlanishidan oldin xonaga kiring.', b_room: 'Xonaga kirish',
     clan_in: '🛡️ Siz «{n}» klanidasiz. Kun o‘yini ochkolaringiz endi har hafta klanga qo‘shiladi.', b_clan: 'Klanni ochish', clan_already: 'Siz allaqachon klandasiz. Avval undan chiqing (Do‘stlar → Klanlar), keyin taklifni qayta oching.', clan_full: 'Bu klan to‘lgan.', clan_bad: 'Bu klan havolasi endi ishlamaydi.',

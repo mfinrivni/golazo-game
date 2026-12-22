@@ -7,7 +7,7 @@
 // Fixtures, scores and tables come from football-data.org (free plan: no daily limit, scores a few minutes behind).
 // Each match is fetched once and shared by every fan, so the cost doesn't grow with the number of players.
 const { InputFile } = require('grammy'), card = require('./lineupcard');
-module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT }) {
+module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT, tell }) {
   const save = () => { void db.mt; saveAll(); };   // reading db.mt marks the row as changed for the store
   const KEY = (process.env.FOOTBALL_DATA_KEY || '').trim();
   const URL_ = (process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4').replace(/\/$/, '');
@@ -154,11 +154,6 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
       for (const m of Object.values(M.m)) {
         if (!followed(m)) continue;
         const S = (M.sent[m.id] ||= {}), t = now();
-        // an hour before
-        if (!S.n && t >= m.ko - 62 * 60e3 && t < m.ko - 5 * 60e3 && ['TIMED', 'SCHEDULED'].includes(m.s)) {
-          S.n = 1; save();
-          for (const [uid, p] of fansOf(m, 'n')) { await send(uid, fill(L(p).next, { h: m.h.n, a: m.a.n, c: CN[m.c] || '', t: clock(m.ko, p.fav.z) }), p); await pause(); }
-        }
         // line-ups: tried from 50 minutes before, every 7 minutes, up to 6 times
         if (!S.l && hl && t >= m.ko - 50 * 60e3 && t < m.ko + 20 * 60e3 && (S.lt || 0) < 6 && now() - (S.la || 0) > 7 * 60e3 && fansOf(m, 'l').length && hl.left() > LU_RESERVE) {
           S.la = now(); S.lt = (S.lt || 0) + 1; save();
@@ -194,13 +189,13 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
             for (const [uid, p, mine] of fansOf(m, 'f')) {
               const l = L(p), r = row(mine), name = +mine === +m.h.id ? m.h.n : m.a.n;
               const pos = r && (m.st === 'LEAGUE_STAGE' || m.st === 'REGULAR_SEASON') ? '\n' + fill(l.pos, { t: name, p: l.ord(r[0]), c: CN[m.c], pts: r[9] }) : '';
-              await send(uid, fill(l.ft, { c: CN[m.c] || '', h: m.h.n, a: m.a.n, sh: m.sh ?? 0, sa: m.sa ?? 0 }) + pos, p); await pause();
+              tell(uid, 'club', fill(l.ft, { c: CN[m.c] || '', h: m.h.n, a: m.a.n, sh: m.sh ?? 0, sa: m.sa ?? 0 }) + pos, { key: 'ft:' + m.id });   // in the next daily message
             }
           }
         }
         // remember games played before kick-off, to know when the table has caught up
         if (!S.pg && t < m.ko && tables && db.tables?.[m.c]?.rows) { S.pg = {}; for (const id of [m.h.id, m.a.id]) { const r = db.tables[m.c].rows.find(x => x[12] === +id); if (r) S.pg[id] = r[3]; } }
-        if (!S.p && m.s === 'POSTPONED') { S.p = 1; save(); for (const [uid, p] of fansOf(m, 'n')) { await send(uid, fill(L(p).post, { h: m.h.n, a: m.a.n }), p); await pause(); } }
+        if (!S.p && m.s === 'POSTPONED') { S.p = 1; save(); for (const [uid, p] of fansOf(m, 'n')) tell(uid, 'club', fill(L(p).post, { h: m.h.n, a: m.a.n }), { key: 'post:' + m.id }); }
       }
       save();
     } catch (e) { console.log('⚠️  My team:', e.message); }
@@ -304,5 +299,10 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     if (req.body.reset) { M.sent = {}; M.live = {}; M.tm = {}; HLC.clear(); }
     await tick(true); res.json({ ok: true, now: now(), teams: Object.keys(M.teams).length, fans: [...fans].map(([k, v]) => [k, v.size]), m: Object.keys(M.m).length });
   });
-  return { tick, fd: KEY ? fd : null };
+  // the club's next match, when it starts in the next 24 hours (for the daily message)
+  function todayLine(uid, p) {
+    const id = +p.fav?.t, m = Object.values(M.m).filter(x => (+x.h.id === id || +x.a.id === id) && x.ko > now() && x.ko < now() + 24 * 3600e3 && ['TIMED', 'SCHEDULED'].includes(x.s)).sort((a, b) => a.ko - b.ko)[0];
+    return m ? { h: m.h.n, a: m.a.n, c: CN[m.c] || '', t: clock(m.ko, p.fav.z) } : null;
+  }
+  return { tick, todayLine, fd: KEY ? fd : null };
 };
