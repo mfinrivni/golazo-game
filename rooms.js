@@ -1,4 +1,5 @@
 // Live games with friends in a private room: "Last one standing" (los, 2–8 players) and "Football tic-tac-toe" (ttt, 2 players).
+// Three ways in: a private room by invite, a random opponent (open rooms), or the computer. Telegram groups (groupgame.js) use the same rules.
 // Rooms live in memory, like Imposter: a server restart closes them. Only coins and the daily reward count are saved.
 module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today }) {
   const crypto = require('crypto');
@@ -16,15 +17,15 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
   const clean = s => { const x = norm(latin(s)); return BLOCK.some(b => x.includes(b)) || /ху[йяеё]|пизд|[её]бан|бля/i.test(s) ? '***' : s; };
 
   // ---------- rooms ----------
-  const S = String, bump = r => { r.v++; r.at = Date.now(); };
+  const S = String, bump = r => { r.v++; r.at = Date.now(); r.hook?.(r); cpuTurn(r); };
   const stop = r => { clearTimeout(r.timer); r.timer = null; r.deadline = 0; };
   function plan(r, ms, fn, grace = GRACE) { stop(r); r.deadline = Date.now() + ms; r.timer = setTimeout(() => { r.timer = null; fn(); }, ms + grace); }
   const P = (r, id) => r.players.find(p => S(p.id) === S(id));
-  const seat = u => ({ id: S(u.id), name: S(u.first_name || 'Player').slice(0, 20), ...who(u.id) });
+  const seat = u => ({ seen: Date.now(), id: S(u.id), name: S(u.first_name || 'Player').slice(0, 20), ...who(u.id) });
   function pay(r, coinsOf) {   // up to 5 rewarded games a day for each game
     r.coins = {};
     for (const p of r.players) {
-      const c = coinsOf(p); if (!c) continue;
+      const c = p.cpu ? 0 : Math.round(coinsOf(p) / (r.cpu ? 2 : 1)); if (!c) continue;   // half the coins against the computer
       const pr = profile(p.id), d = (pr.roomDay = pr.roomDay?.date === today() ? pr.roomDay : { date: today() });
       if ((d[r.g] || 0) >= REWARDED_PER_DAY) continue;
       d[r.g] = (d[r.g] || 0) + 1; wallet(p.id).coins += c; r.coins[p.id] = c;
@@ -32,6 +33,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     save();
   }
   function start(r) {
+    if (r.open) { r.open = false; r.rnd = true; }
     r.state = 'play'; r.last = null; r.coins = {}; r.winner = null; r.why = null; r.turns = 0; r.line = null;
     if (r.g === 'los') { for (const p of r.players) { p.lives = LIVES; p.n = 0; p.place = 0; } r.order = shuffle(r.players.map(p => p.id)); r.i = -1; r.qn = 0; question(r); } else tttStart(r);
   }
@@ -43,9 +45,10 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     const need = Math.max(8, alive(r).length * 2);
     let pool = LISTS.filter(q => !r.seen.includes(q.id) && q.answers.length >= need);
     if (!pool.length) { r.seen = r.seen.slice(-1); pool = LISTS.filter(q => !r.seen.includes(q.id) && q.answers.length >= need); }
-    r.q = pool[rnd(pool.length)]; r.seen.push(r.q.id); r.used = []; r.qn++; r.state = 'play'; r.last = null; turn(r, TURN_FIRST);
+    if (r.easy) { const e = pool.filter(q => q.pack !== 'niche'); if (e.length) pool = e; }   // groups: well-known questions first
+    r.q = pool[rnd(pool.length)]; r.seen.push(r.q.id); r.used = []; r.qn++; r.state = 'play'; r.last = null; turn(r, r.ms?.first || TURN_FIRST);
   }
-  function turn(r, ms = TURN) {
+  function turn(r, ms = r.ms?.turn || TURN) {
     for (let k = 0; k < r.order.length; k++) { r.i = (r.i + 1) % r.order.length; if (P(r, r.order[r.i])?.lives > 0) break; }
     r.turn = r.order[r.i]; plan(r, ms, () => miss(r, 'time', '')); bump(r);
   }
@@ -55,7 +58,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     r.last = { why, id: p.id, text: clean(text), out: p.lives <= 0, could: rest(r).slice(0, 4) };
     if (p.lives <= 0) p.place = alive(r).length + 1;
     if (alive(r).length <= 1) return losEnd(r);
-    r.state = 'pause'; plan(r, PAUSE, () => question(r), 0); bump(r);
+    r.state = 'pause'; plan(r, r.ms?.pause || PAUSE, () => question(r), 0); bump(r);
   }
   function losEnd(r, left) {
     stop(r); const w = alive(r)[0] || null; r.state = 'end'; r.winner = w; r.why = left ? 'left' : null; r.turn = null; if (w) P(r, w).place = 1;
@@ -70,7 +73,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     if (!hits.length) { if (!ANS.known(text)) return 'spell'; miss(r, 'wrong', text); return; }   // not a name we know: fix the spelling while the clock runs
     if (!a) return 'used';
     r.used.push({ n: a, id: uid }); P(r, uid).n++; r.turns++;
-    if (!rest(r).length || r.used.length >= 20) { r.last = { why: 'all', left: rest(r).length }; r.state = 'pause'; plan(r, PAUSE, () => question(r), 0); bump(r); } else turn(r);
+    if (!rest(r).length || r.used.length >= 20) { r.last = { why: 'all', left: rest(r).length }; r.state = 'pause'; plan(r, r.ms?.pause || PAUSE, () => question(r), 0); bump(r); } else turn(r);
   }
 
   // ---------- Football tic-tac-toe ----------
@@ -111,19 +114,41 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     r.turn = other(r); tttTurn(r);
   }
 
+  // ---------- the computer: plays when nobody else is looking for a game ----------
+  const CPU = { en: 'Computer', ru: 'Компьютер', uz: 'Kompyuter' }, one = a => a[rnd(a.length)];
+  function cpuTurn(r) {
+    if (!r.cpu || r.state !== 'play' || r.turn !== 'cpu') return;
+    const v = r.v; clearTimeout(r.ct); r.ct = setTimeout(() => { if (r.v === v && ROOMS[r.code] === r) (r.g === 'los' ? cpuLos : cpuTtt)(r); }, 2500 + rnd(4500));
+  }
+  function cpuLos(r) {
+    const left = rest(r), sure = Math.max(50, 94 - r.used.length * 5);
+    if (left.length && rnd(100) < sure && !answer(r, 'cpu', left[Math.floor(left.length * (rnd(1000) / 1000) ** 2)])) return;   // the best known ones first
+    if (r.state !== 'play' || r.turn !== 'cpu') return;
+    const type = q => (ANS.isPeople(q) ? 'person' : q.answers.every(a => country(a[0], 'ru') !== a[0]) ? 'country' : q.id.includes('stadium') ? 'place' : 'club');   // a believable mistake: a wrong club for a club question
+    const wrong = shuffle(LISTS.filter(q => q !== r.q && q.pack !== 'niche' && type(q) === type(r.q)).flatMap(q => q.answers.map(a => a[0]))).find(n => !find(r.q, n).length);
+    miss(r, wrong ? 'wrong' : 'time', wrong ? country(wrong, profile(r.host).lang || 'en') : '');
+  }
+  function cpuTtt(r) {
+    const free = r.cells.flatMap((c, i) => (c ? [] : [i])), two = id => WIN.map(l => [l.filter(i => r.cells[i]?.id === id).length, l.filter(i => !r.cells[i])]).filter(([n, e]) => n === 2 && e.length === 1).map(([, e]) => e[0]);
+    const win = two('cpu'), block = two(r.host), i = win.length && rnd(10) < 9 ? one(win) : block.length && rnd(10) < 7 ? one(block) : !r.cells[4] && rnd(2) ? 4 : one(free);
+    const row = r.b.rows[Math.floor(i / 3)], col = r.b.cols[i % 3];
+    const pick = rnd(100) < 76 ? one(gridAnswers(row, col)) : one(gridAnswers(row, row).filter(p => !gridFits(p, col))) || one(gridAnswers(row, col));
+    if (move(r, 'cpu', i, pick.id)) { r.turn = other(r); tttTurn(r); }
+  }
+
   // ---------- what one player sees ----------
   const cat = c => ({ t: c.t, v: c.v, name: c.t === 'club' ? CLUB_NAMES[c.v] : c.v });
   const link = r => `https://t.me/${bot}?start=rm_${r.code}`;
   function view(r, uid) {
-    const l = profile(uid).lang || 'en', d = n => country(n, l), on = r.state !== 'lobby';
-    const v = { g: r.g, code: r.code, link: link(r), v: r.v, now: Date.now(), state: r.state, host: r.host === uid, me: uid, min: G[r.g].min, max: G[r.g].max, turn: on ? r.turn : null, deadline: r.deadline,
-      players: r.players.map(p => ({ id: p.id, name: p.name, ph: p.ph, k: p.k, host: p.id === r.host, me: p.id === uid, lives: p.lives, n: p.n, place: p.place })), last: on ? r.last : null };
+    const l = profile(uid).lang || 'en', d = n => country(n, l), on = r.state !== 'lobby', nm = p => (p?.cpu ? CPU[l] || CPU.en : p?.name);
+    const v = { g: r.g, code: r.code, link: link(r), v: r.v, now: Date.now(), state: r.state, host: r.host === uid, me: uid, min: G[r.g].min, max: G[r.g].max, turn: on ? r.turn : null, deadline: r.deadline, open: !!r.open, rnd: !!r.rnd, cpu: !!r.cpu,
+      players: r.players.map(p => ({ id: p.id, name: nm(p), cpu: p.cpu, ph: p.ph, k: p.k, host: p.id === r.host, me: p.id === uid, lives: p.lives, n: p.n, place: p.place })), last: on ? r.last : null };
     if (on && r.g === 'los') {
       Object.assign(v, { lives: LIVES, qn: r.qn, q: r.q['q_' + l] || r.q.q, total: r.q.answers.length, used: r.used.map(x => ({ n: d(x.n), id: x.id })), order: r.order.filter(id => P(r, id)) });
       if (r.last?.could) v.last = { ...r.last, could: r.last.could.map(d) };
     }
     if (on && r.g === 'ttt') Object.assign(v, { rows: r.b.rows.map(cat), cols: r.b.cols.map(cat), n: r.b.n, cells: r.cells, first: r.first, line: r.line });
-    if (r.state === 'end') v.result = { winner: r.winner, name: P(r, r.winner)?.name || null, why: r.why, coins: r.coins?.[uid] || 0 };
+    if (r.state === 'end') v.result = { winner: r.winner, name: nm(P(r, r.winner)) || null, why: r.why, coins: r.coins?.[uid] || 0 };
     return v;
   }
 
@@ -131,13 +156,15 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
   const room = (req, res) => {
     const u = auth(req, res); if (!u) return {};
     const r = ROOMS[S(req.body.code || '').toUpperCase()]; if (!r) { res.status(404).json({ error: 'room' }); return {}; }
-    return { uid: S(u.id), u, r, me: P(r, u.id) };
+    const me = P(r, u.id); if (me) me.seen = Date.now();
+    return { uid: S(u.id), u, r, me };
   };
-  function close(r) { stop(r); delete ROOMS[r.code]; }
+  function close(r) { stop(r); clearTimeout(r.ct); delete ROOMS[r.code]; }
   function leave(r, uid) {
     const me = P(r, uid); if (!me) return;
     const mine = r.turn === uid; r.players = r.players.filter(p => p !== me);
-    if (!r.players.length) return close(r);
+    if (!r.players.some(p => !p.cpu)) return close(r);
+    if (r.open && r.players.length < 2) stop(r);   // keep searching
     if (r.host === uid) r.host = r.players[0].id;
     if (['play', 'pause'].includes(r.state)) {
       if (r.g === 'ttt') return tttEnd(r, r.players[0].id, 'left');
@@ -146,13 +173,36 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     }
     bump(r);
   }
-  app.post('/api/room/create', (req, res) => {
-    const u = auth(req, res); if (!u) return; const g = req.body.g; if (!Object.hasOwn(G, g)) return res.status(400).json({ error: 'game' });
+  function make(u, g) {
     for (const r of Object.values(ROOMS)) if (P(r, u.id)) leave(r, S(u.id));   // one room at a time
     let code; do code = Array.from({ length: 5 }, () => CODE_ABC[rnd(CODE_ABC.length)]).join(''); while (ROOMS[code]);
-    const r = ROOMS[code] = { g, code, host: S(u.id), players: [seat(u)], state: 'lobby', v: 1, at: Date.now(), deadline: 0 };
-    res.json(view(r, S(u.id)));
+    return ROOMS[code] = { g, code, host: S(u.id), players: [seat(u)], state: 'lobby', v: 1, at: Date.now(), deadline: 0 };
+  }
+  const player = (req, res) => { const u = auth(req, res); if (!u) return {}; const g = req.body.g; if (!Object.hasOwn(G, g)) { res.status(400).json({ error: 'game' }); return {}; } return { u, g }; };
+  app.post('/api/room/create', (req, res) => { const { u, g } = player(req, res); if (u) res.json(view(make(u, g), S(u.id))); });
+
+  // a random opponent: join someone who is searching now, or start searching. Tic-tac-toe starts at once; Last one standing waits a few seconds for up to 4 players
+  const OPEN_MAX = { los: 4, ttt: 2 }, fresh = (r, ms = 9000) => r.players.every(p => p.cpu || Date.now() - p.seen < ms);
+  const searching = (g, uid) => Object.values(ROOMS).filter(r => r.open && r.g === g && r.state === 'lobby' && r.players.length < OPEN_MAX[g] && !P(r, uid) && fresh(r));
+  function joined(r) {
+    if (!r.open || r.players.length < 2) return; const full = r.players.length >= OPEN_MAX[r.g];
+    if (full || !r.timer) plan(r, full ? 2500 : 9000, () => { if (r.state === 'lobby' && r.players.length >= G[r.g].min) start(r); }, 0);
+  }
+  app.post('/api/room/random', (req, res) => {
+    const { u, g } = player(req, res); if (!u) return; const uid = S(u.id);
+    const r = searching(g, uid).sort((a, b) => b.players.length - a.players.length || a.at - b.at)[0];
+    if (!r) { const x = make(u, g); x.open = true; return res.json(view(x, uid)); }
+    for (const x of Object.values(ROOMS)) if (P(x, uid)) leave(x, uid);
+    r.players.push(seat(u)); joined(r); bump(r); res.json(view(r, uid));
   });
+  app.post('/api/room/cpu', (req, res) => {
+    const { u, g } = player(req, res); if (!u) return;
+    const r = make(u, g); r.cpu = true; r.players.push({ id: 'cpu', cpu: true, name: CPU.en, ph: null, k: 'c0c0c0c0c0' }); start(r); res.json(view(r, S(u.id)));
+  });
+  const looking = uid => ({ los: searching('los', uid).length, ttt: searching('ttt', uid).length });
+  setInterval(() => {   // strangers who closed the game: free the seat, so nobody waits for them
+    for (const r of Object.values(ROOMS)) if (r.open || r.rnd) for (const p of [...r.players]) if (!p.cpu && Date.now() - p.seen > (r.open ? 9000 : 30000)) leave(r, p.id);
+  }, 3000).unref?.();
   app.post('/api/room/join', (req, res) => {   // back: only return to a room this player is already in
     const { u, uid, r, me } = room(req, res); if (!r) return;
     if (!me) {
@@ -161,7 +211,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
       if (['play', 'pause'].includes(r.state) || (r.state === 'end' && r.g === 'los')) return res.status(409).json({ error: 'started' });
       for (const x of Object.values(ROOMS)) if (x !== r && P(x, uid)) leave(x, uid);
       if (r.state === 'end') r.state = 'lobby';
-      r.players.push(seat(u)); bump(r);
+      r.players.push(seat(u)); joined(r); bump(r);
     }
     res.json(view(r, uid));
   });
@@ -194,5 +244,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     ru: { los: '🏆 Тебя зовут в игру «Последний герой»! Заходи в комнату до начала.', ttt: '⭕ Тебя зовут в футбольные крестики-нолики! Заходи в комнату.', b: 'Войти в комнату', no: 'Эта комната закрыта. Создай новую в игре: Главная → С друзьями.', p: '▶ Открыть игру' },
     uz: { los: '🏆 Sizni «Oxirgi qahramon» o‘yiniga taklif qilishdi! Boshlanishidan oldin xonaga kiring.', ttt: '⭕ Sizni futbol «X-O» o‘yiniga taklif qilishdi! Xonaga kiring.', b: 'Xonaga kirish', no: 'Bu xona yopilgan. O‘yinda yangisini oching: Bosh sahifa → Do‘stlar bilan.', p: '▶ O‘yinni ochish' } };
   const invite = (code, lang) => { const l = INV[lang] || INV.en, r = ROOMS[S(code).toUpperCase()]; return r ? { text: l[r.g], btn: l.b, q: `?room=${r.code}` } : { text: l.no, btn: l.p, q: '' }; };
-  return { invite, find, LISTS, ROOMS, country };
+  // for games in Telegram groups (groupgame.js): the same rules, shown as chat messages. retime: the clock (r.clock) starts when the message has arrived
+  const engine = { start, answer, leave, P, alive, rest, stop, clean, seat, retime: (r, v) => { if (r.v === v && r.state === 'play') plan(r, r.used.length ? r.clock.turn : r.clock.first, () => miss(r, 'time', '')); } };
+  return { invite, find, LISTS, ROOMS, country, looking, engine };
 };

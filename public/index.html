@@ -181,6 +181,12 @@ nav::after{content:"";position:absolute;top:0;left:0;width:var(--iw,0);height:3p
 nav.slid::after{transition:transform .38s cubic-bezier(.3,1.35,.5,1),width .38s}
 nav button.on svg{animation:tabhop .42s cubic-bezier(.3,1.6,.5,1)}@keyframes tabhop{40%{transform:translateY(-4px) scale(1.12)}}
 @media (prefers-reduced-motion:reduce){nav.slid::after{transition:none}nav button.on svg{animation:none}}
+.rmopt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 8px;padding:13px 14px;background:rgba(6,23,13,.6);color:var(--chalk);border:1px solid rgba(244,247,242,.14);border-radius:14px}
+.rmopt svg{width:28px;height:28px;flex:none;color:var(--card)}.rmopt span{flex:1;min-width:0}.rmopt b{display:block;font:800 1.25rem/1.15 "Barlow Condensed",sans-serif}.rmopt small{display:block;font-size:13px;font-weight:500;color:var(--dim);line-height:1.3;margin-top:2px}
+.rmopt i{font:700 12px/1 Inter,sans-serif;background:var(--ok);color:#06170d;border-radius:99px;padding:5px 8px;white-space:nowrap}
+.rmopt.main{background:var(--card);color:var(--ink);border-color:var(--card)}.rmopt.main svg,.rmopt.main small{color:var(--ink)}
+.av.cpu{display:inline-grid;place-items:center;background:#16324a;color:#8fd3ff;border-radius:50%}.av.cpu svg{width:74%;height:74%;color:#8fd3ff}
+.pslot.srch .av{animation:srch 1.4s ease-in-out infinite}@keyframes srch{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.pslot.srch .av{animation:none}}
 .shophead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;margin-bottom:6px}
 .shophead h2{margin:0;font-size:1.8rem;min-width:0;overflow-wrap:anywhere}
 .shophead .pill{max-width:100%}
@@ -2177,21 +2183,24 @@ Object.assign(I18N.uz, { tab_fan: 'Fentezi', fn_sub: 'Yevropa kechalari', fn_soo
   fn_p1: 'Maydonga tushdi: 1, 60 daqiqa va undan ko‘p: +1', fn_p2: 'Gol: darvozabon va himoyachi 6, yarim himoyachi 5, hujumchi 4', fn_p3: 'Golli pas: 3',
   fn_p4: 'Quruq o‘yin (60 daqiqa): darvozabon va himoyachi 4, yarim himoyachi 1', fn_p5: 'Har 3 ta seyv: darvozabon +1', fn_p6: 'Har 2 ta o‘tkazilgan gol: darvozabon va himoyachi −1', fn_p7: 'Sariq −1, qizil −3, o‘z darvozasiga −2, o‘tkazib yuborilgan penalti −2' });
 // Last one standing and Football tic-tac-toe
-Object.assign(I18N.en, { spell: 'We don’t know that name. Check the spelling and try again.', los: 'Last one standing', los_tile: '2–8 friends', los_1: 'You get a football question with many right answers, like “Name a club that won the Champions League”.', los_2: 'Take turns giving one answer in {s} seconds. No repeats.', los_3: 'A wrong or late answer costs a life. Everyone has {l}.', los_4: 'The last player with a life wins.',
+Object.assign(I18N.en, { spell: 'We don’t know that name. Check the spelling and try again.', los: 'Last one standing', los_tile: '2–8 players', los_1: 'You get a football question with many right answers, like “Name a club that won the Champions League”.', los_2: 'Take turns giving one answer in {s} seconds. No repeats.', los_3: 'A wrong or late answer costs a life. Everyone has {l}.', los_4: 'The last player with a life wins.',
   los_your: 'Your turn!', los_ph: 'Type one answer', los_go: 'Send', los_used: 'That one was already said. Try another!', los_short: 'Write at least 2 letters.', los_qn: 'Question {n}', los_cnt: '{a} of {b} found', los_wrong: '{n}: “{t}” is not on the list', los_time: '{n} ran out of time', los_out: '{n} is out!', los_life: '{n} loses a life', los_could: 'You could say: {l}', los_all: 'All answers found!', los_most: 'Great round! New question', los_next: 'Next question in {s}…', los_win: '{n} wins!', los_ans: '{n} right',
-  ttt: 'Football tic-tac-toe', ttt_tile: '2 friends', ttt_1: 'Every square has a club or country on its row and on its column.', ttt_2: 'On your turn, tap a square and name a player who fits both. The same player can be used again.', ttt_3: 'Right: the square is yours. Wrong or late: your friend’s turn.', ttt_4: 'Three in a row wins.',
+  ttt: 'Football tic-tac-toe', ttt_tile: '2 players', ttt_1: 'Every square has a club or country on its row and on its column.', ttt_2: 'On your turn, tap a square and name a player who fits both. The same player can be used again.', ttt_3: 'Right: the square is yours. Wrong or late: your friend’s turn.', ttt_4: 'Three in a row wins.',
   ttt_your: 'Your turn: tap a square', ttt_wait: '{n} is choosing…', ttt_ok: '{n} took a square with {p}', ttt_wrong: '{p} doesn’t fit. {n} loses the turn', ttt_time: '{n} ran out of time', ttt_draw: 'Draw', ttt_drawp: 'Nobody can make three in a row any more.', ttt_idle: '{n} stopped playing.',
   rm_left: 'The other players left.', rm_need: 'You need at least {n} players.', rm_lobby: 'Let more friends join', rm_inv: { los: 'Play Last one standing with me on Golazo! Room', ttt: 'Play Football tic-tac-toe with me on Golazo! Room' }, rm_conn: 'No connection. Trying again…' });
-Object.assign(I18N.ru, { spell: 'Не знаем такого имени. Проверь написание и попробуй ещё раз.', los: 'Последний герой', los_tile: '2–8 друзей', los_1: 'Вам дают футбольный вопрос, у которого много верных ответов: «Назови клуб, выигравший Лигу чемпионов».', los_2: 'По очереди называйте один ответ за {s} секунд. Повторять нельзя.', los_3: 'Неверный или поздний ответ отнимает жизнь. У каждого их {l}.', los_4: 'Побеждает последний, у кого остались жизни.',
+Object.assign(I18N.ru, { spell: 'Не знаем такого имени. Проверь написание и попробуй ещё раз.', los: 'Последний герой', los_tile: '2–8 игроков', los_1: 'Вам дают футбольный вопрос, у которого много верных ответов: «Назови клуб, выигравший Лигу чемпионов».', los_2: 'По очереди называйте один ответ за {s} секунд. Повторять нельзя.', los_3: 'Неверный или поздний ответ отнимает жизнь. У каждого их {l}.', los_4: 'Побеждает последний, у кого остались жизни.',
   los_your: 'Твой ход!', los_ph: 'Напиши один ответ', los_go: 'Ответить', los_used: 'Это уже называли. Попробуй другой!', los_short: 'Напиши хотя бы 2 буквы.', los_qn: 'Вопрос {n}', los_cnt: 'Названо {a} из {b}', los_wrong: '{n}: «{t}» нет в списке', los_time: '{n}: время вышло', los_out: '{n} выбывает!', los_life: '{n} теряет жизнь', los_could: 'Можно было назвать: {l}', los_all: 'Все ответы названы!', los_most: 'Отличный раунд! Новый вопрос', los_next: 'Следующий вопрос через {s}…', los_win: 'Победа: {n}!', los_ans: 'верных: {n}',
-  ttt: 'Футбольные крестики-нолики', ttt_tile: '2 друга', ttt_1: 'У каждой клетки есть клуб или страна в строке и в столбце.', ttt_2: 'В свой ход нажми клетку и назови игрока, который подходит к обоим. Игроков можно повторять.', ttt_3: 'Верно: клетка твоя. Ошибка или время вышло: ходит друг.', ttt_4: 'Три в ряд приносят победу.',
+  ttt: 'Футбольные крестики-нолики', ttt_tile: '2 игрока', ttt_1: 'У каждой клетки есть клуб или страна в строке и в столбце.', ttt_2: 'В свой ход нажми клетку и назови игрока, который подходит к обоим. Игроков можно повторять.', ttt_3: 'Верно: клетка твоя. Ошибка или время вышло: ходит друг.', ttt_4: 'Три в ряд приносят победу.',
   ttt_your: 'Твой ход: нажми клетку', ttt_wait: '{n} выбирает…', ttt_ok: '{n} берёт клетку: {p}', ttt_wrong: '{p} не подходит. {n} теряет ход', ttt_time: '{n}: время вышло', ttt_draw: 'Ничья', ttt_drawp: 'Три в ряд уже никто не соберёт.', ttt_idle: '{n} больше не играет.',
   rm_left: 'Остальные игроки вышли.', rm_need: 'Нужно хотя бы {n} игрока.', rm_lobby: 'Позвать ещё друзей', rm_inv: { los: 'Сыграй со мной в «Последнего героя» в Golazo! Комната', ttt: 'Сыграй со мной в футбольные крестики-нолики в Golazo! Комната' }, rm_conn: 'Нет связи. Пробуем снова…' });
-Object.assign(I18N.uz, { spell: 'Bunday nomni topmadik. Yozilishini tekshirib, yana urinib ko‘ring.', los: 'Oxirgi qahramon', los_tile: '2–8 do‘st', los_1: 'Ko‘p to‘g‘ri javobi bor futbol savoli beriladi: “Chempionlar ligasini yutgan klubni ayting”.', los_2: 'Navbat bilan {s} soniyada bitta javob ayting. Takrorlash mumkin emas.', los_3: 'Noto‘g‘ri yoki kech javob bitta jonni oladi. Har kimda {l} ta jon bor.', los_4: 'Joni qolgan oxirgi o‘yinchi g‘olib bo‘ladi.',
+Object.assign(I18N.uz, { spell: 'Bunday nomni topmadik. Yozilishini tekshirib, yana urinib ko‘ring.', los: 'Oxirgi qahramon', los_tile: '2–8 o‘yinchi', los_1: 'Ko‘p to‘g‘ri javobi bor futbol savoli beriladi: “Chempionlar ligasini yutgan klubni ayting”.', los_2: 'Navbat bilan {s} soniyada bitta javob ayting. Takrorlash mumkin emas.', los_3: 'Noto‘g‘ri yoki kech javob bitta jonni oladi. Har kimda {l} ta jon bor.', los_4: 'Joni qolgan oxirgi o‘yinchi g‘olib bo‘ladi.',
   los_your: 'Sizning navbatingiz!', los_ph: 'Bitta javob yozing', los_go: 'Yuborish', los_used: 'Bu aytilgan. Boshqasini ayting!', los_short: 'Kamida 2 ta harf yozing.', los_qn: '{n}-savol', los_cnt: '{b} tadan {a} tasi topildi', los_wrong: '{n}: “{t}” ro‘yxatda yo‘q', los_time: '{n}: vaqt tugadi', los_out: '{n} o‘yindan chiqdi!', los_life: '{n} bitta jon yo‘qotdi', los_could: 'Aytish mumkin edi: {l}', los_all: 'Hamma javoblar topildi!', los_most: 'Zo‘r raund! Yangi savol', los_next: 'Keyingi savol {s} soniyadan keyin…', los_win: '{n} g‘olib!', los_ans: '{n} ta to‘g‘ri',
-  ttt: 'Futbol X-O', ttt_tile: '2 do‘st', ttt_1: 'Har bir katakning qatori va ustunida klub yoki davlat bor.', ttt_2: 'Navbatingizda katakni bosing va ikkalasiga mos futbolchini ayting. Futbolchini qayta ishlatish mumkin.', ttt_3: 'To‘g‘ri: katak sizniki. Xato yoki kech: navbat do‘stingizga o‘tadi.', ttt_4: 'Qatorda uchta katak g‘alaba keltiradi.',
+  ttt: 'Futbol X-O', ttt_tile: '2 o‘yinchi', ttt_1: 'Har bir katakning qatori va ustunida klub yoki davlat bor.', ttt_2: 'Navbatingizda katakni bosing va ikkalasiga mos futbolchini ayting. Futbolchini qayta ishlatish mumkin.', ttt_3: 'To‘g‘ri: katak sizniki. Xato yoki kech: navbat do‘stingizga o‘tadi.', ttt_4: 'Qatorda uchta katak g‘alaba keltiradi.',
   ttt_your: 'Sizning navbatingiz: katakni bosing', ttt_wait: '{n} tanlayapti…', ttt_ok: '{n} katakni oldi: {p}', ttt_wrong: '{p} mos emas. {n} navbatini yo‘qotdi', ttt_time: '{n}: vaqt tugadi', ttt_draw: 'Durang', ttt_drawp: 'Endi hech kim uchta katakni yig‘a olmaydi.', ttt_idle: '{n} o‘ynamay qo‘ydi.',
   rm_left: 'Boshqa o‘yinchilar chiqib ketdi.', rm_need: 'Kamida {n} o‘yinchi kerak.', rm_lobby: 'Yana do‘st chaqirish', rm_inv: { los: 'Golazo’da men bilan «Oxirgi qahramon» o‘ynang! Xona', ttt: 'Golazo’da men bilan futbol X-O o‘ynang! Xona' }, rm_conn: 'Aloqa yo‘q. Qayta urinyapmiz…' });
+Object.assign(I18N.en, { rm_who: 'Who do you want to play with?', rm_w_rnd: 'Random opponent', rm_w_rnds: 'Anyone who is online now', rm_w_fr: 'Friends', rm_w_frs: 'Send them a link', rm_w_cpu: 'The computer', rm_cpugo: 'Play the computer', rm_w_cpus: 'Start right away, half the coins', rm_w_grp: 'A Telegram group', rm_w_grps: 'The whole game runs in the group chat', rm_srch: 'Looking for an opponent…', rm_srch2: 'Stay on this screen. The game starts by itself when someone joins.', rm_nobody: 'Nobody is searching right now. You can keep waiting, or play the computer.', rm_found: 'Opponent found! Starting in {s}…', rm_more: 'Found! Waiting for more players: {s}…', rm_look: 'waiting: {n}', rm_again: 'New opponent', rm_wait2: 'The other player can start a new game.' });
+Object.assign(I18N.ru, { rm_who: 'С кем хочешь сыграть?', rm_w_rnd: 'Случайный соперник', rm_w_rnds: 'Любой, кто сейчас онлайн', rm_w_fr: 'Друзья', rm_w_frs: 'Отправь им ссылку', rm_w_cpu: 'Компьютер', rm_cpugo: 'Сыграть с компьютером', rm_w_cpus: 'Начать сразу, половина монет', rm_w_grp: 'Группа в Telegram', rm_w_grps: 'Вся игра идёт прямо в чате группы', rm_srch: 'Ищем соперника…', rm_srch2: 'Не уходи с этого экрана. Игра начнётся сама, когда кто-то найдётся.', rm_nobody: 'Сейчас никто не ищет игру. Можно подождать ещё или сыграть с компьютером.', rm_found: 'Соперник найден! Начало через {s}…', rm_more: 'Нашли! Ждём ещё игроков: {s}…', rm_look: 'ждут: {n}', rm_again: 'Новый соперник', rm_wait2: 'Другой игрок может начать новую игру.' });
+Object.assign(I18N.uz, { rm_who: 'Kim bilan o‘ynaysiz?', rm_w_rnd: 'Tasodifiy raqib', rm_w_rnds: 'Hozir onlayn bo‘lgan har kim', rm_w_fr: 'Do‘stlar', rm_w_frs: 'Ularga havola yuboring', rm_w_cpu: 'Kompyuter', rm_cpugo: 'Kompyuter bilan o‘ynash', rm_w_cpus: 'Darhol boshlanadi, tangalar yarmi', rm_w_grp: 'Telegram guruhi', rm_w_grps: 'O‘yin guruh chatining o‘zida bo‘ladi', rm_srch: 'Raqib qidiryapmiz…', rm_srch2: 'Shu ekranda qoling. Kimdir topilsa, o‘yin o‘zi boshlanadi.', rm_nobody: 'Hozir hech kim o‘yin qidirmayapti. Kutishingiz yoki kompyuter bilan o‘ynashingiz mumkin.', rm_found: 'Raqib topildi! Boshlanishiga {s}…', rm_more: 'Topildi! Yana o‘yinchilarni kutyapmiz: {s}…', rm_look: 'kutmoqda: {n}', rm_again: 'Yangi raqib', rm_wait2: 'Boshqa o‘yinchi yangi o‘yin boshlashi mumkin.' });
 // Home categories, daily score, Club and Matches tabs
 Object.assign(I18N.en, { tab_home: 'Home', tab_club2: 'Club', tab_matches: 'Matches', tab_friends: 'Friends', sec_3d: '3D & arcade', sec_friends: 'With friends', sec_squad: 'My squad', sq_title: 'Squad',
   ds_today: 'Today', ds_match: "Today's match", ds_note: 'Every daily game adds to your score',
@@ -3434,7 +3443,7 @@ const dt = (ms, o) => {
   const day = [o.weekday && (o.weekday === 'long' ? UZD : UZDS)[d.getDay()], o.day && `${d.getDate()}-${o.month === 'long' ? UZM[d.getMonth()] : UZM[d.getMonth()].slice(0, 3)}`].filter(Boolean).join(', ');
   return [day, o.hour && `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`].filter(Boolean).join(o.day ? ', ' : ' ');
 };
-const DUR = { en: { d: 'd', h: 'h', m: 'm' }, ru: { d: ' д', h: ' ч', m: ' мин' }, uz: { d: ' kun', h: ' soat', m: ' daq' } }, dur = (n, u) => n + (DUR[LANG] || DUR.en)[u];   // 5d 8h, 5 д 8 ч, 5 kun 8 soat
+const DUR = { en: { d: 'd', h: 'h', m: 'm', s: 's' }, ru: { d: ' д', h: ' ч', m: ' мин', s: ' с' }, uz: { d: ' kun', h: ' soat', m: ' daq', s: ' s' } }, dur = (n, u) => n + (DUR[LANG] || DUR.en)[u];   // 5d 8h, 5 д 8 ч, 5 kun 8 soat
 const timeLeft = ms => { const d = Math.max(0, ms - Date.now()); const dd = Math.floor(d / 864e5), h = Math.floor(d % 864e5 / 36e5), m = Math.floor(d % 36e5 / 6e4); return dd ? dur(dd, 'd') + ' ' + dur(h, 'h') : dur(h, 'h') + ' ' + dur(m, 'm'); };
 const rowHtml = (r, prizes) => `<div class="lrow${r.me ? ' me' : ''}${prizes ? ' pz' : ''}${prizes && r.rank <= 3 ? ' top' + r.rank : ''}">${prizes ? (r.rank <= prizes.length ? `<span class="lprize">${ic('gem', 13)}<b>${prizes[r.rank - 1]}</b></span>` : '<span></span>') : ''}<span class="rk">${r.rank <= 3 ? ART.medal(r.rank - 1) : r.rank}</span><span class="nm">${avatar(r)}<span class="nmt">${esc(r.name)}${r.me ? ` <i>${esc(t('you'))}</i>` : ''}</span></span><b>${r.points}</b></div>`;
 async function openLeagues(view) {
@@ -3597,7 +3606,8 @@ const IM = { code: null, v: 0, data: null, poll: null, tick: null, off: 0, key: 
 const AVC = ['#e8453c', '#2f7de1', '#ffd23f', '#3ddc84', '#9b5de5', '#ff8c42'];
 // a player's picture: their Telegram profile photo, or a drawn face of their own when they have none (or it fails to load)
 const AVSH = ['#2f7de1', '#e8453c', '#2fbf71', '#ffd23f', '#8a5cff', '#ff8a1f'];
-const avatar = (p, i) => { const seed = p.k || p.id || p.name || '?'; return `<span class="av ava">${window.GolazoArt ? GolazoArt.faceSVG(seed, AVSH[hashOf(seed) % 6], 40) : ''}${p.ph ? `<img src="${esc(p.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`; };
+const avatar = (p, i) => {
+  if (p.cpu) return `<span class="av cpu">${rmIc('cpu')}</span>`; const seed = p.k || p.id || p.name || '?'; return `<span class="av ava">${window.GolazoArt ? GolazoArt.faceSVG(seed, AVSH[hashOf(seed) % 6], 40) : ''}${p.ph ? `<img src="${esc(p.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`; };
 ART.imp = () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><path d="M28 4c-12 0-20 9-20 21v24h40V25C48 13 40 4 28 4z" fill="#10261a" stroke="#f4f7f2" stroke-width="2"/><path d="M15 27c0-8 6-13 13-13s13 5 13 13v4H15z" fill="#06170d"/><rect x="13" y="24" width="30" height="8" rx="4" fill="#e8453c"/><circle cx="21" cy="28" r="2.4" fill="#fff"/><circle cx="35" cy="28" r="2.4" fill="#fff"/><text x="44" y="16" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="18" fill="#ffd23f">?</text></svg>`;
 async function impCreate() { const r = await api('/api/imp/create'); if (!r.error) impEnter(r); }
 async function impJoin(code) {
@@ -3721,6 +3731,20 @@ ART.los = () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><path d
 ART.ttt = () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><path d="M21 7v42M35 7v42M7 21h42M7 35h42" stroke="#f4f7f2" stroke-width="2.500" stroke-linecap="round" opacity=".7"/><path d="M10 10l8 8M18 10l-8 8M38 38l8 8M46 38l-8 8" stroke="#ffd23f" stroke-width="3.500" stroke-linecap="round"/><circle cx="28" cy="28" r="4.800" fill="none" stroke="#5cc8ff" stroke-width="3.500"/><circle cx="42" cy="14" r="4.800" fill="none" stroke="#5cc8ff" stroke-width="3.500"/></svg>`;
 const rf = (k, o) => Object.entries(o).reduce((s, [a, b]) => s.replace('{' + a + '}', () => b), t(k));
 async function rmCreate(g) { if (RM.busy) return; RM.busy = true; const r = await api('/api/room/create', { g }).catch(() => ({ error: 1 })); RM.busy = false; if (r.error) return toast(t('noserver')); rmEnter(r); }
+// ----- who to play with: a random opponent, friends, the computer or a Telegram group -----
+const RMI = { rnd: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>', fr: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 5a3.500 3.500 0 010 6.600M18 14.500c2.200.8 3.500 2.800 3.500 5.500"/>', cpu: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13v1.500M15 13v1.500M2 12.500v3M22 12.500v3"/>', grp: '<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9.500h8M8 12.500h5"/>' };
+const rmIc = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RMI[k]}</svg>`;
+function rmPick(g) {
+  rmClose(); show('room'); const n = H?.looking?.[g] || 0, opt = (k, on) => `<button class="rmopt${on ? ' main' : ''}" data-rmgo="${k}" data-g="${g}">${rmIc(k)}<span><b>${esc(t('rm_w_' + k))}</b><small>${esc(t(`rm_w_${k}s`))}</small></span>${k === 'rnd' && n ? `<i>${esc(rf('rm_look', { n }))}</i>` : ''}</button>`;
+  $('roombody').innerHTML = `<div class="shophead"><h2>${esc(t(g))}</h2></div><p class="fine" style="margin:0 0 10px">${esc(t('rm_who'))}</p>${opt('rnd', 1)}${opt('fr')}${g === 'los' ? opt('grp') : ''}${opt('cpu')}
+    <div class="imprules" style="margin-top:14px"><b>${esc(t('imphow'))}</b><ol>${[1, 2, 3, 4].map(i => `<li>${esc(rf(`${g}_${i}`, g === 'los' ? { s: 20, l: 2 } : {}))}</li>`).join('')}</ol></div>`;
+}
+async function rmGo(k, g) {
+  if (k === 'fr') return rmCreate(g);
+  if (k === 'grp') { const l = `https://t.me/${H.bot}?startgroup=play`; return tg?.openTelegramLink ? tg.openTelegramLink(l) : window.open(l); }
+  if (RM.busy) return; RM.busy = true; const r = await api(k === 'cpu' ? '/api/room/cpu' : '/api/room/random', { g }).catch(() => ({ error: 1 })); RM.busy = false;
+  if (r.error) return toast(t('noserver')); RM.since = Date.now(); rmEnter(r);
+}
 async function rmJoin(code) {
   const r = await api('/api/room/join', { code });
   if (r.error) return toast(t(r.error === 'full' ? 'impfull' : r.error === 'started' ? 'impstarted' : 'impnoroom'));
@@ -3766,15 +3790,26 @@ function rmApply(r) {
   rmRender(p);
 }
 function rmTick() {
+  if (RM.d?.open && RM.d.state === 'lobby') {
+    const d = RM.d, w = $('rmsrch'); if (!w) return; const s = Math.floor((Date.now() - RM.since) / 1000), left = Math.max(0, Math.ceil((d.deadline - (Date.now() + RM.off)) / 1000));
+    w.textContent = d.players.length > 1 ? rf(d.players.length < (d.g === 'los' ? 4 : 2) ? 'rm_more' : 'rm_found', { s: left }) : `${t('rm_srch')} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const n = $('rmnote'); if (n && d.players.length < 2) n.textContent = t(s >= 15 ? 'rm_nobody' : 'rm_srch2'); return;
+  }
   const d = RM.d; if (!d || !d.deadline) return; const ms = Math.max(0, d.deadline - (Date.now() + RM.off)), left = Math.ceil(ms / 1000), el = $('rmtimer');
-  if (el) { el.textContent = left + 's'; el.classList.toggle('crit', left <= 5); }
+  if (el) { el.textContent = dur(left, 's'); el.classList.toggle('crit', left <= 5); }
   const nx = $('rmnext'); if (nx) nx.textContent = t('los_next').replace('{s}', left);
   const b = $('rmbar'); if (b) { b.firstChild.style.width = Math.min(100, ms / (d.g === 'ttt' ? 450 : 200)) + '%'; b.classList.toggle('crit', left <= 5); }
 }
 function rmRender(prev) {
   const d = RM.d, host = d.players.find(p => p.me)?.host, el = $('roombody');
-  const head = `<div class="shophead"><h2>${esc(t(d.g))}</h2>${d.state === 'lobby' ? `<span class="pill">${esc(t('room'))} <b style="letter-spacing:2px;margin-left:4px">${esc(d.code)}</b></span>` : d.state !== 'play' ? '' : `<span id="rmtimer" class="itimer"></span>`}</div>`;
+  const head = `<div class="shophead"><h2>${esc(t(d.g))}</h2>${d.state === 'lobby' && d.open ? '' : d.state === 'lobby' ? `<span class="pill">${esc(t('room'))} <b style="letter-spacing:2px;margin-left:4px">${esc(d.code)}</b></span>` : d.state !== 'play' ? '' : `<span id="rmtimer" class="itimer"></span>`}</div>`;
   const leave = `<button data-rm="leave" class="text">${esc(t('impleave'))}</button>`;
+  if (d.state === 'lobby' && d.open) {   // searching for a random opponent
+    const n = d.g === 'ttt' ? 2 : Math.min(4, Math.max(2, d.players.length + 1));
+    el.innerHTML = `${head}<div class="pslots" style="grid-template-columns:1fr 1fr">${Array.from({ length: n }, (_, i) => { const p = d.players[i]; return p ? `<div class="pslot">${avatar(p)}<b>${esc(p.name)}</b></div>` : `<div class="pslot empty srch"><span class="av">?</span><small>${esc(t('waiting'))}</small></div>`; }).join('')}</div>
+      <p class="waitturn" id="rmsrch" role="status" style="color:var(--card);font-weight:700"></p>${d.players.length < 2 ? `<p class="fine" id="rmnote" style="text-align:center">${esc(t('rm_srch2'))}</p><button class="alt" data-rmgo="cpu" data-g="${d.g}">${esc(t('rm_cpugo'))}</button>` : ''}${leave}`;
+    return rmTick();
+  }
   if (d.state === 'lobby') {
     const n = Math.min(d.max, Math.max(d.g === 'ttt' ? 2 : 3, d.players.length + 1)), r = d.g === 'los' ? { s: 20, l: 2 } : {};
     el.innerHTML = `${head}<div class="imprules"><b>${esc(t('imphow'))}</b><ol>${[1, 2, 3, 4].map(i => `<li>${esc(rf(`${d.g}_${i}`, r))}</li>`).join('')}</ol></div>
@@ -3834,10 +3869,11 @@ function rmEnd(head, host, leave) {
   const rows = d.g === 'los' ? `<div class="losres">${[...d.players].sort((a, b) => (a.place || 99) - (b.place || 99)).map(p => `<div${p.me ? ' class="me"' : ''}><span>${p.place || '–'}</span>${avatar(p)}<b>${esc(p.name)}</b><em>${esc(rf('los_ans', { n: p.n || 0 }))}</em></div>`).join('')}</div>` : tttVs(d) + tttBoard(d, false);
   const L = d.last, tail = d.g === 'los' && L && ['wrong', 'time'].includes(L.why) && R.why !== 'left' ? `<p class="fine" style="text-align:center">${esc(L.why === 'time' ? rf('los_time', { n: rmName(L.id) }) : rf('los_wrong', { n: rmName(L.id), t: L.text }))}${L.could?.length ? '<br>' + esc(rf('los_could', { l: L.could.join(', ') })) : ''}</p>` : '';
   $('roombody').innerHTML = `${head}${box}${tail}${R.coins ? `<p class="impcoins">+${R.coins} ${ic('coin', 20)}</p>` : ''}${rows}
-    ${host ? (d.players.length >= d.min ? `<button data-rm="start">${esc(t('playagain'))}</button>` : '') + (d.players.length < d.max ? `<button data-rm="lobby" class="alt">${esc(t('rm_lobby'))}</button>` : '') : `<p class="fine" style="text-align:center">${esc(t('impwaitagain'))}</p>`}${leave}`;
+    ${d.cpu || d.rnd ? `${d.cpu ? `<button data-rm="start">${esc(t('playagain'))}</button>` : host && d.players.length >= d.min ? `<button data-rm="start">${esc(t('playagain'))}</button>` : d.players.length >= d.min ? `<p class="fine" style="text-align:center">${esc(t('rm_wait2'))}</p>` : ''}<button data-rmgo="rnd" data-g="${d.g}" class="alt">${esc(t('rm_again'))}</button>` : host ? (d.players.length >= d.min ? `<button data-rm="start">${esc(t('playagain'))}</button>` : '') + (d.players.length < d.max ? `<button data-rm="lobby" class="alt">${esc(t('rm_lobby'))}</button>` : '') : `<p class="fine" style="text-align:center">${esc(t('impwaitagain'))}</p>`}${leave}`;
 }
 $('roombody').addEventListener('click', e => {
   const c = e.target.closest('[data-tcell]'); if (c && !c.disabled) return tttPick(+c.dataset.tcell);
+  const go = e.target.closest('[data-rmgo]'); if (go) return rmGo(go.dataset.rmgo, go.dataset.g);
   const b = e.target.closest('[data-rm]'); if (!b || b.disabled) return; const k = b.dataset.rm;
   if (k === 'invite') return shareLink(RM.d.link, `${RM.d.g === 'los' ? '🏆' : '⭕'} ${t('rm_inv')[RM.d.g]} ${RM.d.code}`);
   if (k === 'start') return rmAct('/api/room/start'); if (k === 'lobby') return rmAct('/api/room/lobby');
@@ -4015,8 +4051,9 @@ function renderHome() {
   $('wordtile').innerHTML = `${ART.wordle()}<b>${esc(t('wordle'))}</b><small>${wdl.done ? (wdl.won ? `✓ ${wdl.tries}/6 · ${esc(t('wback'))}` : esc(t('wback'))) : `<span class="live">${esc(t('wnew'))}</span>`}</small>`;
   $('triv').innerHTML = `${ART.trivia()}<b>${esc(t('trivia'))}</b><small>${esc(t('triviatile'))}</small>`;
   $('bat').innerHTML = `${art3d('battle')}<b>${esc(t('battle'))}</b><small>${tm ? `${esc(t('rating'))} ${tm.rating}` : esc(t('nocl'))}</small>`;
-  $('lostile').innerHTML = `${ART.los()}<b>${esc(t('los'))}</b><small>${esc(t('los_tile'))}</small>`;
-  $('ttttile').innerHTML = `${ART.ttt()}<b>${esc(t('ttt'))}</b><small>${esc(t('ttt_tile'))}</small>`;
+  const lk = g => (H.looking?.[g] ? `<i class="newb">${H.looking[g]}</i>` : '');   // people searching for an opponent now
+  $('lostile').innerHTML = `${lk('los')}${ART.los()}<b>${esc(t('los'))}</b><small>${esc(t('los_tile'))}</small>`;
+  $('ttttile').innerHTML = `${lk('ttt')}${ART.ttt()}<b>${esc(t('ttt'))}</b><small>${esc(t('ttt_tile'))}</small>`;
   $('imptile').innerHTML = `${ART.imp()}<b>${esc(t('imposter'))}</b><small>${esc(t('imptile'))}</small>`;
   $('wheelbtn').innerHTML = `${ART.wheel()}<b>${esc(t('spin'))}</b><small>${H.spinReady ? `<span class="live">${esc(t('ready'))}</span>` : `${esc(t('nextspin'))} ${countdown()}`}</small>`;
   $('inv').innerHTML = `${ART.invite()}<span>${esc(t('invite2'))}<small>${esc(t('invite_rule'))}</small></span>`;
@@ -4829,7 +4866,7 @@ $('adbody').onclick = async e => {
     $('adbmsg').textContent = r.started ? t('ad_sending') : r.error === 'busy' ? t('ad_busy') : t('ad_short');
   }
 };
-$('imptile').onclick = impCreate; $('lostile').onclick = () => rmCreate('los'); $('ttttile').onclick = () => rmCreate('ttt');
+$('imptile').onclick = impCreate; $('lostile').onclick = () => rmPick('los'); $('ttttile').onclick = () => rmPick('ttt');
 $('impbody').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'impinvite') return shareLink(IM.data.link, `🕵️ ${t('impinvitetxt')} ${IM.data.code}`);

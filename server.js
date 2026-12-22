@@ -1055,7 +1055,7 @@ app.post('/api/home', (req, res) => {
   }
   if (p.seen !== d) { p.seen = d; save(); }
   res.json({
-    uid: u.id, bot: BOT_USERNAME, lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
+    uid: u.id, bot: BOT_USERNAME, looking: ROOM.looking(u.id), lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
     coins: w.coins, gems: w.gems, invites: p.invites || 0, games: gamesLeft(u.id), spinReady: p.lastSpin !== d,
     check: checklist(u.id), friends: (p.friends || []).length, freq: (p.freq || []).length, album: (() => { const a = albumOf(u.id); return { n: albumCount(a), of: ALBUM_IDS.length, packets: a.packets, free: a.free !== d, swaps: (p.swapIn || []).length }; })(), duelTurn: typeof duelTurns === 'function' ? duelTurns(u.id) : 0, freeze: p.freeze || 0, freezeMax: FREEZE_MAX, freezeGems: FREEZE_GEMS, saved: p.saved?.day === d ? p.saved : null, back,
@@ -2437,8 +2437,10 @@ async function sendWelcome(ctx, p, first) {
   try { return await ctx.replyWithPhoto(new InputFile(path.join(__dirname, 'assets', `welcome-${lang}.jpg`)), { caption: W.cap.replace('{name}', name), parse_mode: 'HTML', reply_markup: kb }); }
   catch (e) { console.log('Welcome picture:', e.message); return ctx.reply(W.cap.replace('{name}', name), { parse_mode: 'HTML', reply_markup: kb }); }
 }
+const GROUP = require('./groupgame')({ bot, db, save, profile, ROOM, ANS, tgLang, username: BOT_USERNAME, today });   // games inside Telegram groups; must stay above every other bot handler
 bot.command('start', ctx => {
-  const uid = ctx.from.id, isNew = !db.profile[uid], p = profile(uid), m = String(ctx.match || '');
+  const uid = ctx.from.id, isNew = !db.profile[uid] || !!db.profile[uid].grp, p = profile(uid), m = String(ctx.match || '');   // grp: known only from a game in a group so far
+  delete p.grp;
   p.name = String(ctx.from.first_name || p.name || 'Player').slice(0, 32); p.chat = true;
   if (isNew) p.lang = tgLang(ctx.from.language_code);
   if (m.startsWith('ref_')) {
@@ -2571,6 +2573,7 @@ bot.command('deleteme', ctx => {
   store.purgeUser(id);
   for (const lg of Object.values(db.leagues)) lg.members = lg.members.filter(m => String(m) !== id);
   for (const [c, lg] of Object.entries(db.leagues)) if (!lg.members.length) delete db.leagues[c];
+  GROUP.purge(id);
   delete db.profile[id]; save();
   ctx.reply(say(lang, 'deleted'));
 });
@@ -2855,14 +2858,14 @@ bot.catch(err => console.error('Bot error:', err.message));
 const syncMenu = () => (/^https:\/\//.test(WEBAPP_URL || '') ? bot.api.setChatMenuButton({ menu_button: { type: 'web_app', text: 'Play', web_app: { url: WEBAPP_URL } } })
   .then(() => console.log('Menu button opens', WEBAPP_URL), e => console.error('Menu button:', e.message)) : null);
 const BASE = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL;
-const BOT_UPDATES = ['message', 'pre_checkout_query', 'callback_query', 'inline_query'];   // inline_query: typing @bot in a chat, and sharing pictures
+const BOT_UPDATES = ['message', 'pre_checkout_query', 'callback_query', 'inline_query', 'my_chat_member'];   // inline_query: typing @bot in a chat, and sharing pictures
 if (BASE) {   // hosted: Telegram sends updates to us (works with hosts that sleep)
   const hook = '/tg/' + crypto.createHash('sha256').update(BOT_TOKEN).digest('hex').slice(0, 24);
   const secretToken = crypto.createHash('sha256').update('hook:' + BOT_TOKEN).digest('hex').slice(0, 48);   // Telegram sends this back with every update
   app.post(hook, webhookCallback(bot, 'express', { secretToken }));
   bot.init().then(() => bot.api.setWebhook(BASE + hook, { allowed_updates: BOT_UPDATES, secret_token: secretToken }))
-    .then(() => { console.log('Bot webhook set'); syncMenu(); }, e => console.error('Webhook error:', e.message));
+    .then(() => { console.log('Bot webhook set'); syncMenu(); GROUP.setCommands(); }, e => console.error('Webhook error:', e.message));
 } else {
-  bot.start({ allowed_updates: BOT_UPDATES, onStart: () => { console.log('Bot is listening for /start'); syncMenu(); } })
+  bot.start({ allowed_updates: BOT_UPDATES, onStart: () => { console.log('Bot is listening for /start'); syncMenu(); GROUP.setCommands(); } })
     .catch(e => { console.error(/409|Conflict/i.test(e.message) ? '\n❌ Another copy of this bot is already running (another terminal, another folder, or a server like Render).\n   Only one copy can run at a time. Stop the other one, then npm start again.\n' : 'Bot stopped: ' + e.message); process.exit(1); });
 }
