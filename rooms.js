@@ -1,6 +1,6 @@
 // Live games with friends in a private room: "Last one standing" (los, 2–8 players) and "Football tic-tac-toe" (ttt, 2 players).
 // Rooms live in memory, like Imposter: a server restart closes them. Only coins and the daily reward count are saved.
-module.exports = function ({ app, auth, save, wallet, profile, who, bot, PLAYERS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, lev, BLOCK, CODE_ABC, today }) {
+module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, lev, BLOCK, CODE_ABC, today }) {
   const crypto = require('crypto');
   const ROOMS = {}, REWARDED_PER_DAY = 5, rnd = n => crypto.randomInt(n);
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -128,19 +128,19 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, PLAYERS
 
   // ---------- Football tic-tac-toe ----------
   const WIN = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-  function board() {   // every square has at least 4 possible players
+  function board() {   // every square has at least 5 possible players
     const clubs = Object.keys(CLUB_NAMES);
     for (let k = 0; k < 5000; k++) {
       const c = shuffle(clubs), rows = c.slice(0, 3).map(v => ({ t: 'club', v })), nn = 1 + rnd(2);
       const cols = shuffle([...shuffle(GRID_NATS).slice(0, nn).map(v => ({ t: 'nat', v })), ...c.slice(3, 6 - nn).map(v => ({ t: 'club', v }))]);
       const n = rows.flatMap(a => cols.map(b => gridAnswers(a, b).length));
-      if (n.every(x => x >= 4)) return { rows, cols, n };
+      if (n.every(x => x >= 5)) return { rows, cols, n };
     }
     const rows = ['RMA', 'BAR', 'JUV'].map(v => ({ t: 'club', v })), cols = [{ t: 'nat', v: 'FRA' }, { t: 'nat', v: 'BRA' }, { t: 'club', v: 'MIL' }];
     return { rows, cols, n: rows.flatMap(a => cols.map(b => gridAnswers(a, b).length)) };
   }
   function tttStart(r) {
-    r.b = board(); r.cells = Array(9).fill(null); r.pids = []; r.idle = {};
+    r.b = board(); r.cells = Array(9).fill(null); r.idle = {};
     r.first = r.first && P(r, r.first) ? r.players.find(p => p.id !== r.first).id : r.players[rnd(2)].id;   // rematch: the other one starts
     r.turn = r.first; tttTurn(r);
   }
@@ -153,12 +153,11 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, PLAYERS
   }
   function move(r, uid, i, pid) {
     if (r.state !== 'play' || r.turn !== uid) return 'turn';
-    const p = PLAYERS.find(x => x.id === pid); if (!Number.isInteger(i) || i < 0 || i > 8 || r.cells[i] || !p) return 'cell';
-    if (r.pids.includes(pid)) return 'used';
+    const p = GPOOL.get(pid); if (!Number.isInteger(i) || i < 0 || i > 8 || r.cells[i] || !p) return 'cell';
     const row = r.b.rows[Math.floor(i / 3)], col = r.b.cols[i % 3], fr = gridFits(p, row), fc = gridFits(p, col), nm = p.short || p.name;
     r.idle[uid] = 0; r.turns++;
     if (fr && fc) {
-      r.cells[i] = { id: uid, name: nm, nat: p.nat }; r.pids.push(pid); r.last = { why: 'ok', id: uid, cell: i, name: nm };
+      r.cells[i] = { id: uid, name: nm, nat: p.nat }; r.last = { why: 'ok', id: uid, cell: i, name: nm };
       const line = WIN.find(l => l.every(c => r.cells[c]?.id === uid)); if (line) { r.line = line; return tttEnd(r, uid, 'line'); }
       if (!WIN.some(l => new Set(l.map(c => r.cells[c]?.id).filter(Boolean)).size < 2)) return tttEnd(r, null, 'draw');   // nobody can make a line any more
     } else r.last = { why: 'wrong', id: uid, cell: i, name: nm, miss: fr ? 'col' : fc ? 'row' : 'both' };
@@ -176,7 +175,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, PLAYERS
       Object.assign(v, { lives: LIVES, qn: r.qn, q: r.q['q_' + l] || r.q.q, total: r.q.answers.length, used: r.used.map(x => ({ n: d(x.n), id: x.id })), order: r.order.filter(id => P(r, id)) });
       if (r.last?.could) v.last = { ...r.last, could: r.last.could.map(d) };
     }
-    if (on && r.g === 'ttt') Object.assign(v, { rows: r.b.rows.map(cat), cols: r.b.cols.map(cat), n: r.b.n, cells: r.cells, first: r.first, line: r.line, pids: r.pids });
+    if (on && r.g === 'ttt') Object.assign(v, { rows: r.b.rows.map(cat), cols: r.b.cols.map(cat), n: r.b.n, cells: r.cells, first: r.first, line: r.line });
     if (r.state === 'end') v.result = { winner: r.winner, name: P(r, r.winner)?.name || null, why: r.why, coins: r.coins?.[uid] || 0 };
     return v;
   }
@@ -240,7 +239,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, PLAYERS
     r.state = 'lobby'; r.last = null; bump(r); res.json(view(r, uid));
   });
   app.post('/api/room/leave', (req, res) => { const { uid, r } = room(req, res); if (!r) return; leave(r, uid); res.json({ ok: true }); });
-  app.post('/api/room/names', (req, res) => { const u = auth(req, res); if (!u) return; res.json({ names: PLAYERS.map(p => [p.id, p.name, p.nat, p.short || '']) }); });
+  app.post('/api/room/names', (req, res) => { const u = auth(req, res); if (!u) return; res.json({ names: GPOOL.names() }); });
   setInterval(() => { const cut = Date.now() - 30 * 60e3; for (const r of Object.values(ROOMS)) if (r.at < cut) close(r); }, 60e3).unref?.();
 
   // the bot's answer when a friend opens the invite link

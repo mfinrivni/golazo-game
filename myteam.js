@@ -304,5 +304,5 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     if (req.body.reset) { M.sent = {}; M.live = {}; M.tm = {}; HLC.clear(); }
     await tick(true); res.json({ ok: true, now: now(), teams: Object.keys(M.teams).length, fans: [...fans].map(([k, v]) => [k, v.size]), m: Object.keys(M.m).length });
   });
-  return { tick };
+  return { tick, fd: KEY ? fd : null };
 };

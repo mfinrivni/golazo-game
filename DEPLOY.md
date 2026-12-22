@@ -249,4 +249,5 @@ Home > With friends. The host opens a room and sends the invite link; friends jo
 - Football tic-tac-toe (2 players): 45 seconds for each move. Win 50 coins, draw 25, loss 10.
 - Coins are paid for up to 5 games a day in each game.
 - Questions are in lists.json (plus the complete lists from prompts.json). Only add a list when you have EVERY right answer: a missing one costs a player a life. The AI questions are not used here for that reason.
+- Players for tic-tac-toe and Football Grid: clubs.json and gridplayers.json (every club a player has played for), plus the current squads of the 15 clubs, which the server reads from football-data.org every 3 days (needs FOOTBALL_DATA_KEY). Admin can refresh them at once with /squads.
 - Rooms are kept in memory. If the server restarts or goes to sleep, open rooms close.

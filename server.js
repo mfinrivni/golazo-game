@@ -2015,13 +2015,12 @@ app.post('/api/pred/pick', (req, res) => {
 });
 
 // ---------- Football Grid: 3×3. Each square is a row and a column (a club or a country); name a player who fits both ----------
-// Club data lives in clubs.json (player id → the big clubs he played for). Fix a wrong entry there and restart.
-const CLUBS = JSON.parse(fs.readFileSync(path.join(__dirname, 'clubs.json'), 'utf8'));
+// Players and their clubs: gridpool.js (clubs.json, gridplayers.json and the clubs' current squads). Fix a wrong entry in those files and restart.
+const GPOOL = require('./gridpool')({ PLAYERS, db, save });
 const CLUB_NAMES = { RMA: 'Real Madrid', BAR: 'Barcelona', ATM: 'Atlético Madrid', MUN: 'Man United', LIV: 'Liverpool', ARS: 'Arsenal', CHE: 'Chelsea', MCI: 'Man City', TOT: 'Tottenham', JUV: 'Juventus', MIL: 'AC Milan', INT: 'Inter', BAY: 'Bayern', BVB: 'Dortmund', PSG: 'PSG' };
 const GRID_NATS = ['ENG', 'ESP', 'FRA', 'BRA', 'GER', 'ITA', 'NED', 'ARG', 'POR'];
 const GRID_GUESSES = 15, GRID_HINTS = 3, GRID_COINS = 15, GRID_BONUS = 50;   // 9 squares, 15 guesses (6 spare) and 3 free hints a day
-const gridFits = (p, c) => (c.t === 'club' ? (CLUBS[p.id] || '').split(' ').includes(c.v) : p.nat === c.v);
-const gridAnswers = (r, c) => PLAYERS.filter(p => gridFits(p, r) && gridFits(p, c));
+const gridFits = GPOOL.fits, gridAnswers = GPOOL.answers;
 function gridOf(d) {
   db.gridDef ||= {}; if (db.gridDef[d]) return db.gridDef[d];
   let seed = [...('grid' + d)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
@@ -2030,7 +2029,7 @@ function gridOf(d) {
   for (let k = 0; k < 3000; k++) {
     const rows = pick(clubs, 3).map(v => ({ t: 'club', v })), nNat = 1 + Math.floor(rnd() * 2);
     const cols = [...pick(GRID_NATS, nNat).map(v => ({ t: 'nat', v })), ...pick(clubs.filter(c => !rows.some(r => r.v === c)), 3 - nNat).map(v => ({ t: 'club', v }))].sort(() => rnd() - 0.5);
-    if (rows.every(r => cols.every(c => gridAnswers(r, c).length >= 3))) {
+    if (rows.every(r => cols.every(c => gridAnswers(r, c).length >= 5))) {
       for (const k2 of Object.keys(db.gridDef)) if (k2 < ymd(new Date(Date.now() - 8 * 864e5))) delete db.gridDef[k2];
       return (db.gridDef[d] = { rows, cols });
     }
@@ -2045,13 +2044,14 @@ function gridView(uid, withNames) {
   const cells = me.cells.map((pid, i) => {
     const tot = Object.values(day.picks[i]).reduce((a, n) => a + n, 0), r = g.rows[Math.floor(i / 3)], c = g.cols[i % 3];
     const out = { n: gridAnswers(r, c).length };
-    if (pid) { const p = PLAYERS.find(x => x.id === pid); Object.assign(out, { pid, name: p.name, short: p.short, nat: p.nat, pct: Math.round((day.picks[i][pid] || 0) / Math.max(1, tot) * 100) }); }
+    const got = pid && GPOOL.get(pid);
+    if (got) { const p = got; Object.assign(out, { pid, name: p.name, short: p.short, nat: p.nat, pct: Math.round((day.picks[i][pid] || 0) / Math.max(1, tot) * 100) }); }
     else if (me.done) out.examples = gridAnswers(r, c).sort((a, b) => b.cap - a.cap).slice(0, 2).map(p => p.short || p.name);
-    else if (me.hints?.[i]) { const p = PLAYERS.find(x => x.id === me.hints[i]); if (p) out.hint = gridHint(p); }
+    else if (me.hints?.[i]) { const p = GPOOL.get(me.hints[i]); if (p) out.hint = gridHint(p); }
     return out;
   });
   const v = { no: dayNo(d) - WORDLE_START + 1, rows: g.rows.map(cat), cols: g.cols.map(cat), cells, left: me.left, total: GRID_GUESSES, hints: GRID_HINTS - Object.keys(me.hints || {}).length, done: !!me.done, earned: me.earned || 0, coins: GRID_COINS, bonus: GRID_BONUS };
-  if (withNames) v.names = PLAYERS.map(p => [p.id, p.name, p.nat, p.short || '']);
+  if (withNames) v.names = GPOOL.names();
   return v;
 }
 // A grid started on the old 9-guess rule gets the extra guesses too.
@@ -2061,11 +2061,10 @@ const gridHint = p => ({ ini: p.name.split(/\s+/).filter(Boolean).map(w => w[0].
 app.post('/api/grid', (req, res) => { const u = auth(req, res); if (!u) return; res.json(gridView(u.id, !!req.body.names)); });
 app.post('/api/grid/guess', (req, res) => {
   const u = auth(req, res); if (!u) return;
-  const d = today(), g = gridOf(d), day = gridDay(d), i = parseInt(req.body.cell), p = PLAYERS.find(x => x.id === req.body.pid);
+  const d = today(), g = gridOf(d), day = gridDay(d), i = parseInt(req.body.cell), p = GPOOL.get(req.body.pid);
   const me = gridMe(day.users[u.id] ||= { left: GRID_GUESSES, cells: Array(9).fill(null), earned: 0, v2: 1 });
   if (me.done || me.left <= 0) return res.status(409).json({ error: 'done' });
   if (!(i >= 0 && i < 9) || me.cells[i] || !p) return res.status(400).json({ error: 'cell' });
-  if (me.cells.includes(p.id)) return res.status(400).json({ error: 'used' });
   me.left--;
   const fitR = gridFits(p, g.rows[Math.floor(i / 3)]), fitC = gridFits(p, g.cols[i % 3]), ok = fitR && fitC;
   let coins = 0;
@@ -2414,7 +2413,7 @@ app.post('/api/imp/leave', (req, res) => {
 setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [c, r] of Object.entries(IMP)) if (r.at < cut) { impClear(r); delete IMP[c]; } }, 60 * 1000);
 
 // ---------- Last one standing and Football tic-tac-toe ----------
-const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, PLAYERS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, lev, BLOCK, CODE_ABC, today });
+const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, lev, BLOCK, CODE_ABC, today });
 
 const STARTED = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 app.listen(PORT, () => { console.log(`Game running at http://localhost:${PORT}`); console.log(`Admin ID: ${ADMIN || '(not set, add ADMIN_ID to .env)'}`); })
@@ -2564,6 +2563,11 @@ bot.callbackQuery(/^ai:(pub|regen|skip):(\d{4}-\d{2}-\d{2})$/, async ctx => {
   if (act === 'skip') { if (db.ai[date]) { db.ai[date].status = 'skipped'; save(); } await ctx.answerCallbackQuery({ text: 'Skipped. The normal pool will be used.' }); return ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {}); }
   await ctx.answerCallbackQuery({ text: 'Writing a new set… this can take a few minutes' }); ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {});
   aiGenerate(date);
+});
+bot.command('squads', async ctx => {   // admin: refresh the squads used by Football Grid and tic-tac-toe now
+  if (!isAdminId(ctx.from.id)) return; if (!MYT.fd) return ctx.reply('Add FOOTBALL_DATA_KEY first.');
+  await ctx.reply('Reading the squads of 15 clubs. This takes about 2 minutes.');
+  GPOOL.sync(MYT.fd).then(n => ctx.reply(n === undefined ? 'Already running.' : `✅ ${n} of 15 clubs read. ${GPOOL.all().length} players in Football Grid and tic-tac-toe.`)).catch(() => {});
 });
 bot.command('aitomorrow', ctx => { if (!isAdminId(ctx.from.id)) return ctx.reply(`This command is only for the admin. Your Telegram ID is ${ctx.from.id}. Put it in .env as ADMIN_ID=${ctx.from.id} and restart the server.`); if (!AI_KEY) return ctx.reply('Add ANTHROPIC_API_KEY to your settings first.'); ctx.reply('Writing tomorrow’s content… this can take a few minutes.'); aiGenerate(tomorrow()); });
 bot.on('pre_checkout_query', ctx => ctx.answerPreCheckoutQuery(true));
@@ -2806,6 +2810,7 @@ const FAN = require('./fantasy')({ app, bot, db, store, save, auth, profile, nam
 const TABLES = require('./tables')({ app, auth, db, save, kitOf: FAN.kitOf });
 // My team: follow one club, opt-in messages about its matches
 const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME });
+if (MYT.fd) GPOOL.start(MYT.fd);   // current squads for Football Grid and tic-tac-toe
 bot.command('myteam', ctx => { const p = profile(ctx.from.id), W = WTXT[p.lang] || WTXT.en; p.chat = true; save(); ctx.reply({ en: '⭐ Pick your team and choose what I send you about it.', ru: '⭐ Выбери свою команду и что мне о ней присылать.', uz: '⭐ Jamoangizni tanlang va u haqida nimalarni yuborishimni belgilang.' }[p.lang] || '⭐ Pick your team and choose what I send you about it.', { reply_markup: new InlineKeyboard().webApp('⭐ My team', `${WEBAPP_URL}?myteam=1`) }); });
 // Inline mode (needed by Telegram for sharing to chats): typing @bot in any chat offers an invite to the game
 bot.on('inline_query', ctx => {
