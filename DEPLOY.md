@@ -243,3 +243,10 @@ The **Tables** tile on Home (and the Tables button in Fantasy) opens league tabl
   (5 requests). Without that key the league tables say "coming soon".
 - New file: `tables.js`. Clubs are shown with shirts in their colours, not their badges (badges are trademarks).
 
+## Games with friends: Last one standing and Football tic-tac-toe
+Home > With friends. The host opens a room and sends the invite link; friends join from the bot.
+- Last one standing (2-8 players): 20 seconds for each answer, 2 lives. The winner gets 40 coins + 10 for each player, the others 15.
+- Football tic-tac-toe (2 players): 45 seconds for each move. Win 50 coins, draw 25, loss 10.
+- Coins are paid for up to 5 games a day in each game.
+- Questions are in lists.json (plus the complete lists from prompts.json). Only add a list when you have EVERY right answer: a missing one costs a player a life. The AI questions are not used here for that reason.
+- Rooms are kept in memory. If the server restarts or goes to sleep, open rooms close.

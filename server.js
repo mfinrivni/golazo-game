@@ -2413,6 +2413,9 @@ app.post('/api/imp/leave', (req, res) => {
 });
 setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [c, r] of Object.entries(IMP)) if (r.at < cut) { impClear(r); delete IMP[c]; } }, 60 * 1000);
 
+// ---------- Last one standing and Football tic-tac-toe ----------
+const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, PLAYERS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, lev, BLOCK, CODE_ABC, today });
+
 const STARTED = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 app.listen(PORT, () => { console.log(`Game running at http://localhost:${PORT}`); console.log(`Admin ID: ${ADMIN || '(not set, add ADMIN_ID to .env)'}`); })
   .on('error', e => { console.error(e.code === 'EADDRINUSE' ? `\n❌ Port ${PORT} is already used by another copy of the game. Stop it first (run: lsof -ti tcp:${PORT} | xargs kill), then npm start again.\n` : e.message); process.exit(1); });
@@ -2450,6 +2453,7 @@ bot.command('start', ctx => {
   }
   save();
   if (m.startsWith('imp_')) return ctx.reply('🕵️ You’re invited to a game of Imposter! Join the room before it starts.', { reply_markup: new InlineKeyboard().webApp('Join the room', `${WEBAPP_URL}?imp=${m.slice(4)}`) });
+  if (m.startsWith('rm_')) { const i = ROOM.invite(m.slice(3), p.lang); return ctx.reply(i.text, { reply_markup: new InlineKeyboard().webApp(i.btn, WEBAPP_URL + i.q) }); }
   if (m.startsWith('clan_')) {
     const r = joinClan(uid, m.slice(5));
     if (r.c) return ctx.reply(`🛡️ You're in the clan "${r.c.name}". Your daily match points now count for it every week.`, { reply_markup: new InlineKeyboard().webApp('Open my clan', `${WEBAPP_URL}?clan=${r.c.code}`) });

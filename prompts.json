@@ -775,7 +775,7 @@
    [
     "IFK Goteborg",
     "Gothenburg"
-   ]
+   ], ["PSV Eindhoven", "PSV"], ["Schalke 04", "Schalke"], ["CSKA Moscow", "CSKA"], ["Ipswich Town", "Ipswich"]
   ]
  },
  {
@@ -822,7 +822,7 @@
     "Cologne",
     "Koln",
     "FC Koln"
-   ]
+   ], ["Nuremberg", "Nurnberg", "FC Nurnberg"], ["1860 Munich", "TSV 1860", "Munich 1860"], ["Eintracht Braunschweig", "Braunschweig"]
   ]
  },
  {
@@ -1436,7 +1436,7 @@
    ],
    [
     "Argentinos Juniors"
-   ]
+   ], ["Vasco da Gama", "Vasco"], ["San Lorenzo"]
   ]
  },
  {
@@ -1568,7 +1568,7 @@
    ],
    [
     "Sweden"
-   ]
+   ], ["Canada"]
   ]
  }
 ]
