@@ -1,7 +1,7 @@
-// "Last one standing" inside a Telegram group. /play (or a button) opens the sign-up, people tap Join, and the bot runs the game in the chat.
+// Games inside a Telegram group: "Last one standing" (here) and "Imposter" (groupimp.js). /play (or a button) opens the sign-up, people tap Join, and the bot runs the game in the chat.
 // The player whose turn it is answers by REPLYING to the bot: replies reach a bot in every group, so it needs no admin rights.
 // Rules and questions come from rooms.js (ROOM.engine). Running games live in memory; the group's language and winners' table are saved in db.groups.
-module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username, today, TRIVIA = [], wallet, count = () => {} }) {
+module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username, today, TRIVIA = [], wallet, count = () => {}, IMPO }) {
   const E = ROOM.engine, S = String, GAMES = new Map(), MIN = 2, MAX = 10, WAIT = 90e3, GAP = 3100;   // Telegram allows about 20 messages a minute in a group
   const MS = { turn: 30000, first: 40000, pause: 7000 };
   db.groups ||= {};
@@ -47,6 +47,8 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
       running: '🏆 Guruhda o‘yin ketyapti. Avval uni tugating yoki /stopgame yuboring.', stopno: 'O‘yinni uni boshlagan odam yoki guruh admini to‘xtata oladi.', nogame: 'Hozir o‘yin yo‘q. Boshlash uchun /play yuboring.', bye: '👋 {p} o‘yindan chiqdi.',
       top: '🏆 <b>Guruhning eng yaxshilari</b>', top0: 'Bu yerda hali hech kim yutmagan. /play yuboring!', wins: 'g‘alaba: {w} · o‘yin: {g}', priv: 'Bu guruhlarda ishlaydi. Meni tugma orqali guruhingizga qo‘shing va u yerda /play yuboring.' },
   };
+  const HI2 = { en: ['Let’s play football games right here in the group.', '🏆 <b>Last one standing</b>: take turns naming players, clubs or countries. The last one left wins!\n🕵️ <b>Imposter</b>: everyone knows the secret footballer, except one of you. Find him!'], ru: ['Давайте играть в футбольные игры прямо в группе.', '🏆 <b>Последний герой</b>: по очереди называйте игроков, клубы или страны. Побеждает последний оставшийся!\n🕵️ <b>Самозванец</b>: все знают секретного футболиста, кроме одного из вас. Найдите его!'], uz: ['Keling, futbol o‘yinlarini shu guruhning o‘zida o‘ynaymiz.', '🏆 <b>Oxirgi qahramon</b>: navbat bilan futbolchi, klub yoki davlat nomini ayting. Oxirgi qolgan yutadi!\n🕵️ <b>Josus</b>: yashirin futbolchini hamma biladi, faqat bittangiz bilmaydi. Uni toping!'] };
+  for (const l of Object.keys(T)) T[l].hi = `${T[l].hi.split('</b>.')[0]}</b>. ${HI2[l].join('\n\n')}`;
   const tr = (l, k, v = {}) => (T[l]?.[k] ?? T.en[k]).replace(/\{(\w+)\}/g, (m, x) => v[x] ?? m);
   const h = s => S(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const nm = p => `<b>${h(E.clean(p.name))}</b>`, tag = p => (p.un ? `@${h(p.un)}` : `<a href="tg://user?id=${p.id}">${h(E.clean(p.name))}</a>`);   // tag: Telegram notifies them and opens the reply box
@@ -76,19 +78,23 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
   }
   const say = (g, text, extra = {}) => queue(g.chat, () => bot.api.sendMessage(g.chat, text, { parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...(g.thread ? { message_thread_id: g.thread } : {}), ...extra }));
   const edit = (g, text, markup) => g.msg && queue(g.chat, () => bot.api.editMessageText(g.chat, g.msg, text, { parse_mode: 'HTML', ...(markup ? { reply_markup: markup } : {}) }));
-  function drop(chat) { const g = GAMES.get(chat); if (!g) return; clearTimeout(g.timer); clearTimeout(g.et); if (g.r) { g.r.hook = null; E.stop(g.r); } GAMES.delete(chat); }
+  function drop(chat) { const g = GAMES.get(chat); if (!g) return; clearTimeout(g.timer); clearTimeout(g.et); if (g.r && g.kind === 'imp') IG.stop(g.r); else if (g.r) { g.r.hook = null; E.stop(g.r); } GAMES.delete(chat); }
   function moved(from, to) { from = S(from); to = S(to); drop(from); if (db.groups[from]) { db.groups[to] ||= db.groups[from]; delete db.groups[from]; save(); } }
 
+  const IG = require('./groupimp')({ GAMES, tr, h, nm, tag, say, edit, btns, group, save, count, clean: E.clean, today, openUrl, IMPO });
+  for (const l of Object.keys(T)) Object.assign(T[l], IG.T[l]);
+  const isImp = g => g.kind === 'imp', minOf = g => (isImp(g) ? IG.MIN : MIN);
+
   // ---------- sign-up ----------
-  const lobbyText = g => tr(g.lang, 'lob', { s: MS.turn / 1000, n: g.players.length, m: MAX, l: g.players.map(nm).join(', ') || tr(g.lang, 'none') });
+  const lobbyText = g => tr(g.lang, isImp(g) ? 'i_lob' : 'lob', { s: MS.turn / 1000, n: g.players.length, m: MAX, l: g.players.map(nm).join(', ') || tr(g.lang, 'none') });
   const lobbyBtns = g => btns([{ text: `${tr(g.lang, 'b_join')} (${g.players.length})`, callback_data: 'g:join' }, { text: tr(g.lang, 'b_go'), callback_data: 'g:go' }],
     ['en', 'ru', 'uz'].map(l => ({ text: (l === g.lang ? '• ' : '') + { en: 'English', ru: 'Русский', uz: 'O‘zbek' }[l], callback_data: 'g:l:' + l })));
   const hostLine = g => { const p = g.players.find(x => x.id === g.host); return p ? tr(g.lang, 'starts', { h: nm(p) }) : tr(g.lang, 'starts0'); };
   function refresh(g) { if (g.et) return; g.et = setTimeout(() => { g.et = null; if (GAMES.get(g.chat) === g && !g.r) edit(g, lobbyText(g) + hostLine(g), lobbyBtns(g)); }, 1500); }   // several joins → one edit
   const person = u => { const isNew = !db.profile[u.id], p = profile(u.id); if (isNew) { p.lang = tgLang(u.language_code); p.grp = true; p.src = 'grp'; } if (!p.name) p.name = S(u.first_name || 'Player').slice(0, 32); return { ...E.seat(u), un: u.username || '' }; };
-  function open(chat, from, thread) {
+  function open(chat, from, thread, kind = 'los') {
     chat = S(chat); const old = GAMES.get(chat); if (old) return old.r ? 'on' : 'lobby';
-    const g = { chat, thread, lang: langFor(chat, from), players: [], host: null, state: 'lobby' }; GAMES.set(chat, g);
+    const g = { chat, thread, kind, lang: langFor(chat, from), players: [], host: null, state: 'lobby' }; GAMES.set(chat, g);
     if (from && !from.is_bot && !db.profile[from.id]?.banned) { g.players.push(person(from)); g.host = S(from.id); }
     g.timer = setTimeout(() => begin(g), WAIT); save();
     say(g, lobbyText(g) + hostLine(g), { reply_markup: lobbyBtns(g) }).then(m => { if (m) g.msg = m.message_id; else if (GAMES.get(chat) === g && !g.r) drop(chat); });
@@ -96,9 +102,10 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
   }
   function begin(g) {
     if (GAMES.get(g.chat) !== g || g.r) return; clearTimeout(g.timer); clearTimeout(g.et); g.et = null;
-    if (g.players.length < MIN) { GAMES.delete(g.chat); return edit(g, tr(g.lang, 'few'), btns([{ text: tr(g.lang, 'b_again'), callback_data: 'g:new' }])); }
+    if (g.players.length < minOf(g)) { GAMES.delete(g.chat); return edit(g, tr(g.lang, isImp(g) ? 'i_few' : 'few'), btns([{ text: tr(g.lang, 'b_again'), callback_data: isImp(g) ? 'g:new:imp' : 'g:new' }])); }
     edit(g, lobbyText(g) + tr(g.lang, 'on'));
     const G = group(g.chat); G.lang = g.lang; G.games++; G.last = today(); delete G.idle; if (g.thread) G.thread = g.thread; count('ggame'); count('gplay', g.players.length); save();
+    if (isImp(g)) return IG.begin(g);
     g.qn = 0; g.shown = 0;
     g.r = { g: 'los', code: 'group' + g.chat, players: g.players, host: g.host, state: 'lobby', v: 0, ms: { turn: 12e4, first: 12e4, pause: MS.pause }, clock: MS, easy: true, seen: (SEEN.get(g.chat) || []).slice(-12), hook: r => show(g, r) };
     E.start(g.r);
@@ -134,9 +141,10 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
       const ids = Object.keys(t); if (ids.length > 200) for (const id of ids.sort((a, b) => t[a].w - t[b].w || t[a].g - t[b].g).slice(0, ids.length - 200)) delete t[id];
       save();
     }
-    say(g, out.join('\n'), { reply_markup: btns([{ text: tr(l, 'b_again'), callback_data: 'g:new' }], [{ text: tr(l, 'b_open'), url: openUrl }]) });
+    say(g, out.join('\n'), { reply_markup: btns([{ text: tr(l, 'b_again'), callback_data: 'g:new' }, { text: tr(l, 'b_imp'), callback_data: 'g:new:imp' }], [{ text: tr(l, 'b_open'), url: openUrl }]) });
   }
   function answered(g, from, text, asked) {   // asked: they replied to the bot or used /a, so tell them when something is off
+    if (isImp(g)) return asked ? IG.text(g, from, text) : undefined;
     const r = g.r, uid = S(from.id); if (!r || r.state !== 'play' || r.turn !== uid) return;
     text = S(text || '').trim().replace(/^[«"“'(]+|[»"”').!?]+$/g, '').slice(0, 40);
     if (!asked && !ANS.known(text) && !ANS.find(r.q, text).length) return;   // ordinary chat, not an answer
@@ -190,16 +198,19 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
   const HI = new Map();
   function greet(chat, from, thread) {
     chat = S(chat); if (Date.now() - (HI.get(chat) || 0) < 20e3) return; HI.set(chat, Date.now());   // being added and "/start" arrive together
-    const l = langFor(chat, from); const G = group(chat); delete G.out; G.lang ||= l; if (thread) G.thread = thread; save(); say({ chat, thread }, tr(l, 'hi') + (G.qoff ? '' : tr(l, 'hi2')), { reply_markup: btns([{ text: tr(l, 'b_new'), callback_data: 'g:new' }]) });
+    const l = langFor(chat, from); const G = group(chat); delete G.out; G.lang ||= l; if (thread) G.thread = thread; save(); say({ chat, thread }, tr(l, 'hi') + (G.qoff ? '' : tr(l, 'hi2')), { reply_markup: pickKb(l) });
   }
+  const pickKb = l => btns([{ text: tr(l, 'b_los'), callback_data: 'g:new' }], [{ text: tr(l, 'b_imp'), callback_data: 'g:new:imp' }]);
   const isBoss = async (g, id, as) => S(id) === g.host || S(as) === g.chat ||   // as: an admin who writes in the group's name
     ['creator', 'administrator'].includes((await bot.api.getChatMember(g.chat, +id).catch(() => null))?.status);
   async function button(ctx) {
     const chat = S(ctx.chat.id), data = ctx.callbackQuery.data || '', from = ctx.from, uid = S(from.id), g = GAMES.get(chat), l = g?.lang || langFor(chat, from), toast = (k, alert) => ctx.answerCallbackQuery({ text: tr(l, k), show_alert: !!alert }).catch(() => {});
-    if (data === 'g:new') {
+    if (g?.r && isImp(g) && (data === 'g:w' || data.startsWith('g:v:'))) return ctx.answerCallbackQuery({ text: data === 'g:w' ? IG.word(g, uid) : IG.choose(g, uid, data.slice(4)), show_alert: data === 'g:w' }).catch(() => {});
+    if (data === 'g:w' || data.startsWith('g:v:')) return toast('a_gone', true);
+    if (data === 'g:new' || data === 'g:new:imp') {
       if (db.profile[uid]?.banned) return toast('a_ban'); if (g?.r) return toast('a_late');
       if (g) return join(g, from, toast);   // someone was faster: just join theirs
-      open(chat, from, ctx.callbackQuery.message?.message_thread_id && ctx.callbackQuery.message.is_topic_message ? ctx.callbackQuery.message.message_thread_id : undefined); return toast('a_in');
+      open(chat, from, ctx.callbackQuery.message?.message_thread_id && ctx.callbackQuery.message.is_topic_message ? ctx.callbackQuery.message.message_thread_id : undefined, data === 'g:new:imp' ? 'imp' : 'los'); return toast('a_in');
     }
     if (data.startsWith('q:')) return quiz(ctx, chat, from, data);
     if (data.startsWith('gs:')) {
@@ -211,7 +222,7 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
     if (!g) return toast('a_gone', true); if (g.r) return toast('a_late');
     if (data === 'g:join') return join(g, from, toast);
     if (g.host && uid !== g.host) return toast('a_host');
-    if (data === 'g:go') { if (g.players.length < MIN) return toast('a_need'); ctx.answerCallbackQuery().catch(() => {}); return begin(g); }
+    if (data === 'g:go') { if (g.players.length < minOf(g)) return toast(isImp(g) ? 'i_need' : 'a_need'); ctx.answerCallbackQuery().catch(() => {}); return begin(g); }
     const nl = data.slice(4); if (T[nl] && data.startsWith('g:l:') && nl !== g.lang) { g.lang = nl; group(chat).lang = nl; save(); refresh(g); }
     return ctx.answerCallbackQuery().catch(() => {});
   }
@@ -227,18 +238,21 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
     if (!c) { if (g?.r) answered(g, from, text, m.reply_to_message?.from?.id === bot.botInfo?.id); return; }
     if (c[2] && c[2].toLowerCase() !== username.toLowerCase()) return;   // meant for another bot
     const cmd = c[1].toLowerCase(), l = g?.lang || langFor(chat, from), at = { chat, thread };
+    if (cmd === 'start' && /^imp/.test(c[3]) && !g && !db.profile[from.id]?.banned) { greet(chat, from, thread); open(chat, from, thread, 'imp'); return; }   // added from the Imposter screen of the app
     if (cmd === 'start' || cmd === 'help') return greet(chat, from, thread);
     if (cmd === 'settings') { group(chat).lang ||= l; save(); const [t, o] = setPanel(chat); return say(at, t, o); }
-    if (cmd === 'play' || cmd === 'game') { if (db.profile[from.id]?.banned) return; const e = open(chat, from, thread); if (e === 'on') say(at, tr(l, 'running')); else if (e === 'lobby') join(g, from, () => {}); return; }
+    if ((cmd === 'play' || cmd === 'game') && !g) return db.profile[from.id]?.banned ? undefined : say(at, tr(l, 'pick'), { reply_markup: pickKb(l) });
+    if (['play', 'game', 'imposter', 'last'].includes(cmd)) { if (db.profile[from.id]?.banned) return; const e = open(chat, from, thread, cmd === 'imposter' ? 'imp' : 'los'); if (e === 'on') say(at, tr(l, 'running')); else if (e === 'lobby') join(g, from, () => {}); return; }
     if (cmd === 'a') { if (g?.r) answered(g, from, c[3], true); return; }
     if (cmd === 'top') {
       const t = Object.values(db.groups[chat]?.t || {}).sort((a, b) => b.w - a.w || (b.q || 0) - (a.q || 0) || a.g - b.g).slice(0, 10);
-      return say(at, t.length ? tr(l, 'top') + '\n\n' + t.map((x, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`} ${h(x.n)} · ${tr(l, 'wins', { w: x.w, g: x.g })}${x.q ? ` · ⚡ ${x.q}` : ''}`).join('\n') : tr(l, 'top0'), { reply_markup: btns([{ text: tr(l, 'b_new'), callback_data: 'g:new' }]) });
+      return say(at, t.length ? tr(l, 'top') + '\n\n' + t.map((x, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`} ${h(x.n)} · ${tr(l, 'wins', { w: x.w, g: x.g })}${x.q ? ` · ⚡ ${x.q}` : ''}`).join('\n') : tr(l, 'top0'), { reply_markup: pickKb(l) });
     }
-    if (cmd === 'stopgame' || cmd === 'stop') { if (!g) return say(at, tr(l, 'nogame')); if (!(await isBoss(g, from.id, m.sender_chat?.id))) return say(at, tr(l, 'stopno')); if (GAMES.get(chat) !== g) return; drop(chat); return say(at, tr(l, 'off'), { reply_markup: btns([{ text: tr(l, 'b_again'), callback_data: 'g:new' }]) }); }
+    if (cmd === 'stopgame' || cmd === 'stop') { if (!g) return say(at, tr(l, 'nogame')); if (!(await isBoss(g, from.id, m.sender_chat?.id))) return say(at, tr(l, 'stopno')); if (GAMES.get(chat) !== g) return; drop(chat); return say(at, tr(l, 'off'), { reply_markup: pickKb(l) }); }
     if (cmd === 'leave' && g) {
-      const uid = S(from.id), p = g.players.find(x => x.id === uid) || (g.r && E.P(g.r, uid)); if (!p) return;
+      const uid = S(from.id), p = g.players.find(x => x.id === uid) || (g.r && !isImp(g) && E.P(g.r, uid)); if (!p) return;
       if (!g.r) { g.players = g.players.filter(x => x !== p); if (g.host === uid) g.host = g.players[0]?.id || null; return refresh(g); }
+      if (isImp(g)) return IG.leave(g, uid);
       if (p.lives > 0) { say(g, tr(l, 'bye', { p: nm(p) })); E.leave(g.r, uid); }
     }
   }
@@ -254,10 +268,10 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
     if (!is) { drop(id); if (db.groups[id]) { db.groups[id].out = today(); save(); } } else if (!was) { count('gnew'); greet(ctx.chat.id, ctx.from); }
   });
   // the same commands in a private chat: show how to add the bot to a group
-  bot.command(['play', 'game', 'group'], ctx => { const l = db.profile[ctx.from.id]?.lang || tgLang(ctx.from.language_code); return ctx.reply(tr(l, 'priv'), { reply_markup: btns([{ text: tr(l, 'b_group'), url: addUrl }]) }); });
+  bot.command(['play', 'game', 'group', 'imposter', 'last'], ctx => { const l = db.profile[ctx.from.id]?.lang || tgLang(ctx.from.language_code); return ctx.reply(tr(l, 'priv'), { reply_markup: btns([{ text: tr(l, 'b_group'), url: addUrl }]) }); });
 
-  const CMD = { en: ['Start a game in this group', 'Best players in this group', 'Stop the game', 'Leave the game', 'Question of the day, language'], ru: ['Начать игру в группе', 'Лучшие игроки группы', 'Остановить игру', 'Выйти из игры', 'Вопрос дня и язык'], uz: ['Guruhda o‘yin boshlash', 'Guruhning eng yaxshi o‘yinchilari', 'O‘yinni to‘xtatish', 'O‘yindan chiqish', 'Kun savoli va til'] };
-  const setCommands = () => Promise.all(Object.entries(CMD).map(([l, d]) => bot.api.setMyCommands(['play', 'top', 'stopgame', 'leave', 'settings'].map((c, i) => ({ command: c, description: d[i] })), { scope: { type: 'all_group_chats' }, ...(l === 'en' ? {} : { language_code: l }) }))).catch(e => console.error('Group commands:', e.message));
+  const CMD = { en: ['Start a game in this group', 'Play Imposter', 'Best players in this group', 'Stop the game', 'Leave the game', 'Question of the day, language'], ru: ['Начать игру в группе', 'Играть в «Самозванца»', 'Лучшие игроки группы', 'Остановить игру', 'Выйти из игры', 'Вопрос дня и язык'], uz: ['Guruhda o‘yin boshlash', '«Josus» o‘ynash', 'Guruhning eng yaxshi o‘yinchilari', 'O‘yinni to‘xtatish', 'O‘yindan chiqish', 'Kun savoli va til'] };
+  const setCommands = () => Promise.all(Object.entries(CMD).map(([l, d]) => bot.api.setMyCommands(['play', 'imposter', 'top', 'stopgame', 'leave', 'settings'].map((c, i) => ({ command: c, description: d[i] })), { scope: { type: 'all_group_chats' }, ...(l === 'en' ? {} : { language_code: l }) }))).catch(e => console.error('Group commands:', e.message));
   const purge = uid => { for (const G of Object.values(db.groups)) { if (G.t) delete G.t[uid]; if (G.qd?.u) delete G.qd.u[uid]; } };
-  return { setCommands, purge, askAll, GAMES, T, addUrl };
+  return { setCommands, purge, askAll, GAMES, T, addUrl, IG };
 };

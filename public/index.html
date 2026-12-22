@@ -666,14 +666,14 @@ button.stkbtn{width:auto;min-height:36px;padding:4px 8px;background:rgba(244,247
 #dsini{width:100%;font:800 24px 'Barlow Condensed',sans-serif;letter-spacing:6px;text-transform:uppercase;text-align:center;padding:10px;border-radius:12px;border:1.5px solid rgba(244,247,242,.2);background:rgba(6,23,13,.6);color:var(--chalk)}
 .dsact{display:flex;gap:10px;margin:18px 0 8px}.dsact button{flex:1}
 .lkbtn .lkface{width:74px;height:74px;flex:none;margin:-4px 0 0 6px;object-fit:cover;object-position:50% 20%}
-.lkhost{position:sticky;top:0;z-index:4;height:min(46vh,400px);margin:0 -4px;border-radius:0 0 22px 22px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2b7a4b 0,#164a2c 55%,#0b2617 100%);border:1px solid rgba(244,247,242,.12);border-top:0}
-.lkhost .backbtn{position:absolute;top:calc(10px + var(--st));left:10px;z-index:3;margin:0}
+.lkhost{position:sticky;top:var(--st);z-index:4;height:min(46vh,400px);margin:0 -4px;border-radius:0 0 22px 22px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2b7a4b 0,#164a2c 55%,#0b2617 100%);border:1px solid rgba(244,247,242,.12);border-top:0}
+.lkhost .backbtn{position:absolute;top:10px;left:10px;z-index:3;margin:0}
 .lkhost .p3load{background:none}
-.lkrole{position:absolute;top:calc(10px + var(--st));right:10px;z-index:3;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(6,23,13,.6)}
+.lkrole{position:absolute;top:10px;right:10px;z-index:3;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(6,23,13,.6)}
 .lkrole button{width:auto;min-height:38px;padding:0 13px;border-radius:999px;background:none;color:var(--chalk);font-size:1rem}
 .lkrole button.on{background:var(--chalk);color:var(--ink)}
 .lktip{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;font-size:12px;font-weight:600;color:var(--chalk);opacity:.85;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-.lktabs{position:sticky;top:min(46vh,400px);z-index:3;margin:0 -4px;padding:12px 4px 8px;background:linear-gradient(#17502f 80%,transparent)}
+.lktabs{position:sticky;top:calc(min(46vh,400px) + var(--st));z-index:3;margin:0 -4px;padding:12px 4px 8px;background:linear-gradient(#17502f 80%,transparent)}
 .lktabs button{padding:11px 2px;font-size:1.08rem;min-height:46px}
 #colors{display:block}
 .lkpics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -686,9 +686,11 @@ button.stkbtn{width:auto;min-height:36px;padding:4px 8px;background:rgba(244,247
 .lknum{display:flex;align-items:center;gap:12px}.lknum button{width:52px;min-height:48px;padding:0;font-size:1.5rem;background:rgba(6,23,13,.55);color:var(--chalk);border:1px solid rgba(244,247,242,.16)}
 .lknum input{width:92px;margin:0;text-align:center;font:800 1.7rem "Barlow Condensed",sans-serif}
 .lkact button{margin:0;min-height:54px}
+.imptwo{display:flex;gap:8px;margin:10px 0 8px}.imptwo button{flex:1;margin:0;padding:10px 6px;font-size:1.08rem;line-height:1.1}
+.tgback #cuphero,.tgback #pfbody{margin-top:30px}
 #look{padding-top:0}
-.lkact{position:sticky;bottom:0;z-index:3;margin:14px -4px 0;padding:10px 4px calc(10px + var(--sb));background:linear-gradient(transparent,rgba(6,23,13,.92) 28%)}
-@media (max-height:640px){.lkhost{height:40vh}.lktabs{top:40vh}}
+.lkact{position:sticky;bottom:0;z-index:3;margin:14px -4px 0;padding:10px 4px calc(10px + var(--sb));background:linear-gradient(transparent,#06170d 28%)}
+@media (max-height:640px){.lkhost{height:40vh}.lktabs{top:calc(40vh + var(--st))}}
 .dsbtn .dsmini{display:flex;align-items:flex-end;gap:5px;padding:8px 4px 6px 12px;flex:none}
 #start.st3d{aspect-ratio:360/214;background:#050b10;position:relative;overflow:hidden;cursor:grab}
 #start.st3d canvas{position:absolute;inset:0}
@@ -2281,6 +2283,7 @@ Object.assign(I18N.uz, { pr_rate: 'Reyting', pr_rpts: 'Haftalik ochkolaringiz', 
 Object.assign(I18N.en, { tab_games: 'Games', tab_team: 'Team', sec_squad: 'My team', tab_club2: 'Club I follow', td_all: 'Collect all', td_packet: '1 sticker packet', shoptile: 'Packs, gems', wk_btn: 'My week', td_match: 'Match', td_reward: 'Reward', td_battle: 'Battle', mt_np: 'In the daily message, when your club plays that day', mt_fp: 'The score and place in the table, in the next daily message', remon: 'At most one message a day. Send /settings to the bot to choose what it includes' });
 Object.assign(I18N.ru, { tab_games: 'Игры', tab_team: 'Команда', sec_squad: 'Моя команда', tab_club2: 'Мой клуб', td_all: 'Забрать всё', td_packet: '1 пакетик наклеек', shoptile: 'Паки и кристаллы', wk_btn: 'Моя неделя', td_reward: 'Награда', td_battle: 'Битва', mt_np: 'В сообщении дня, если клуб сегодня играет', mt_fp: 'Счёт и место в таблице, в следующем сообщении дня', remon: 'Не больше одного сообщения в день. Что в нём будет, выбирай в боте: /settings' });
 Object.assign(I18N.uz, { tab_games: 'O‘yinlar', tab_team: 'Jamoam', sec_squad: 'Mening jamoam', tab_club2: 'Kuzatayotgan klubim', tab_matches: 'Matchlar', td_all: 'Hammasini olish', td_packet: '1 stiker paketi', shoptile: 'Paketlar va kristallar', wk_btn: 'Haftam', td_reward: 'Mukofot', td_battle: 'Jang', mt_np: 'Klubingiz o‘ynaydigan kuni, kunlik xabarda', mt_fp: 'Hisob va jadvaldagi o‘rin, keyingi kunlik xabarda', remon: 'Kuniga ko‘pi bilan bitta xabar. Unda nima bo‘lishini botda tanlang: /settings' });
+Object.assign(I18N.en, { impgroup: 'Play in a Telegram group' }); Object.assign(I18N.ru, { impgroup: 'Играть в группе Telegram' }); Object.assign(I18N.uz, { impgroup: 'Telegram guruhida o‘ynash' });
 Object.assign(I18N.en, { lk_title: 'My player', lk_sub: 'Choose his face, hair, boots and number', lk_tip: 'Drag to turn. Tap to see a move.', lk_field: 'Player', lk_gk: 'Goalkeeper', lk_t0: 'Face', lk_t1: 'Hair', lk_t2: 'Body', lk_t3: 'Gear', lk_f: 'Face', lk_s: 'Skin', lk_b: 'Beard', lk_h: 'Hairstyle', lk_c: 'Hair and beard colour', lk_w: 'Build', lk_w0: 'Slim', lk_w1: 'Normal', lk_w2: 'Strong', lk_tt: 'Height', lk_o: 'Boots', lk_v: 'Sleeves', lk_v0: 'Short', lk_v1: 'Long', lk_k: 'Socks', lk_k0: 'High', lk_k1: 'Low', lk_g: 'Keeper gloves', lk_j: 'In goal he wears', lk_j0: 'Shorts', lk_j1: 'Long trousers', lk_x: 'Extras', lk_x1: 'Headband', lk_x2: 'Tattoos', lk_x4: 'Winter gloves', lk_x8: 'Captain’s armband', lk_x16: 'Tights', lk_l: 'Kicks with', lk_l0: 'Right foot', lk_l1: 'Left foot', lk_n: 'Number', lk_saved: 'Saved. You will see him in every 3D game.' });
 Object.assign(I18N.ru, { lk_title: 'Мой игрок', lk_sub: 'Выбери лицо, причёску, бутсы и номер', lk_tip: 'Проведи — повернуть, нажми — движение.', lk_field: 'Игрок', lk_gk: 'Вратарь', lk_t0: 'Лицо', lk_t1: 'Волосы', lk_t2: 'Тело', lk_t3: 'Форма', lk_f: 'Лицо', lk_s: 'Кожа', lk_b: 'Борода', lk_h: 'Причёска', lk_c: 'Цвет волос и бороды', lk_w: 'Телосложение', lk_w0: 'Худой', lk_w1: 'Обычный', lk_w2: 'Крепкий', lk_tt: 'Рост', lk_o: 'Бутсы', lk_v: 'Рукава', lk_v0: 'Короткие', lk_v1: 'Длинные', lk_k: 'Гетры', lk_k0: 'Высокие', lk_k1: 'Низкие', lk_g: 'Вратарские перчатки', lk_j: 'В воротах он носит', lk_j0: 'Шорты', lk_j1: 'Длинные штаны', lk_x: 'Дополнительно', lk_x1: 'Повязка на голову', lk_x2: 'Татуировки', lk_x4: 'Тёплые перчатки', lk_x8: 'Капитанская повязка', lk_x16: 'Термобельё', lk_l: 'Бьёт', lk_l0: 'Правой', lk_l1: 'Левой', lk_n: 'Номер', lk_saved: 'Сохранено. Он появится во всех 3D-играх.' });
 Object.assign(I18N.uz, { lk_title: 'Mening futbolchim', lk_sub: 'Yuzi, sochi, butsasi va raqamini tanlang', lk_tip: 'Aylantirish uchun suring. Harakatini ko‘rish uchun bosing.', lk_field: 'Futbolchi', lk_gk: 'Darvozabon', lk_t0: 'Yuz', lk_t1: 'Soch', lk_t2: 'Gavda', lk_t3: 'Kiyim', lk_f: 'Yuz', lk_s: 'Teri rangi', lk_b: 'Soqol', lk_h: 'Soch turmagi', lk_c: 'Soch va soqol rangi', lk_w: 'Gavda tuzilishi', lk_w0: 'Ozg‘in', lk_w1: 'Oddiy', lk_w2: 'Baquvvat', lk_tt: 'Bo‘yi', lk_o: 'Butsa', lk_v: 'Yeng', lk_v0: 'Kalta', lk_v1: 'Uzun', lk_k: 'Getra', lk_k0: 'Baland', lk_k1: 'Past', lk_g: 'Darvozabon qo‘lqopi', lk_j: 'Darvozada kiyadi', lk_j0: 'Shorti', lk_j1: 'Uzun shim', lk_x: 'Qo‘shimcha', lk_x1: 'Bosh bog‘ichi', lk_x2: 'Tatuirovka', lk_x4: 'Qishki qo‘lqop', lk_x8: 'Sardor bog‘ichi', lk_x16: 'Termo kiyim', lk_l: 'Zarba oyog‘i', lk_l0: 'O‘ng', lk_l1: 'Chap', lk_n: 'Raqam', lk_saved: 'Saqlandi. U barcha 3D o‘yinlarda chiqadi.' });
@@ -3679,6 +3682,8 @@ const AVSH = ['#2f7de1', '#e8453c', '#2fbf71', '#ffd23f', '#8a5cff', '#ff8a1f'];
 const avatar = (p, i) => {
   if (p.cpu) return `<span class="av cpu">${rmIc('cpu')}</span>`; const seed = p.k || p.id || p.name || '?'; return `<span class="av ava">${window.GolazoArt ? GolazoArt.faceSVG(seed, AVSH[hashOf(seed) % 6], 40) : ''}${p.ph ? `<img src="${esc(p.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`; };
 ART.imp = () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><path d="M28 4c-12 0-20 9-20 21v24h40V25C48 13 40 4 28 4z" fill="#10261a" stroke="#f4f7f2" stroke-width="2"/><path d="M15 27c0-8 6-13 13-13s13 5 13 13v4H15z" fill="#06170d"/><rect x="13" y="24" width="30" height="8" rx="4" fill="#e8453c"/><circle cx="21" cy="28" r="2.4" fill="#fff"/><circle cx="35" cy="28" r="2.4" fill="#fff"/><text x="44" y="16" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="18" fill="#ffd23f">?</text></svg>`;
+try { IM.back = localStorage.getItem('golazo.imp'); } catch {}
+const imKeep = c => { try { c ? localStorage.setItem('golazo.imp', c) : localStorage.removeItem('golazo.imp'); } catch {} };
 async function impCreate() { const r = await api('/api/imp/create'); if (!r.error) impEnter(r); }
 async function impJoin(code) {
   const r = await api('/api/imp/join', { code });
@@ -3686,14 +3691,14 @@ async function impJoin(code) {
   impEnter(r);
 }
 function impEnter(r) {
-  IM.code = r.code; IM.key = ''; impApply(r); show('imp');
+  IM.code = r.code; IM.key = ''; imKeep(r.code); impApply(r); show('imp');
   clearInterval(IM.poll); IM.poll = setInterval(impPoll, 1200);
   clearInterval(IM.tick); IM.tick = setInterval(impTick, 250);
 }
 async function impPoll() {
   if (!IM.code || CUR !== 'imp') return;
   let r; try { r = await api('/api/imp/state', { code: IM.code, v: IM.v }); } catch { return; }
-  if (r.error) { clearInterval(IM.poll); IM.code = null; toast(t('impnoroom')); return goHome(); }
+  if (r.error) { clearInterval(IM.poll); IM.code = null; imKeep(null); toast(t('impnoroom')); return goHome(); }
   IM.off = r.now - Date.now();
   if (!r.same) impApply(r);
 }
@@ -3712,7 +3717,7 @@ function impTick() {
   const left = Math.max(0, Math.ceil((d.deadline - (Date.now() + IM.off)) / 1000));
   el.textContent = d.deadline ? left + 's' : ''; el.classList.toggle('crit', d.deadline && left <= 10);
 }
-async function impLeave() { clearInterval(IM.poll); clearInterval(IM.tick); const c = IM.code; IM.code = null; IM.data = null; if (c) await api('/api/imp/leave', { code: c }); goHome(); }
+async function impLeave() { clearInterval(IM.poll); clearInterval(IM.tick); const c = IM.code; IM.code = null; IM.data = null; imKeep(null); if (c) await api('/api/imp/leave', { code: c }); goHome(); }
 async function impAct(path, body) {
   const r = await api(path, { code: IM.code, ...body });
   if (r.error) { const m = { giveaway: t('impgive'), short: t('impshort'), bad: t('impbad'), players: t('impneed') }[r.error]; if (m) { $('impmsg') && ($('impmsg').textContent = m); beep(false); } return; }
@@ -3744,7 +3749,7 @@ function impRender() {
     const slots = Array.from({ length: d.max }, (_, i) => d.players[i] ? `<div class="pslot">${avatar(d.players[i])}<b>${esc(d.players[i].name)}</b>${d.players[i].host ? `<small>${esc(t('host'))}</small>` : ''}</div>` : `<div class="pslot empty"><span class="av">+</span><small>${esc(t('waiting'))}</small></div>`).join('');
     $('impbody').innerHTML = `${head}<div class="imprules"><b>${esc(t('imphow'))}</b><ol><li>${esc(t('imp1'))}</li><li>${esc(t('imp2'))}</li><li>${esc(t('imp3'))}</li><li>${esc(t('imp4'))}</li></ol></div>
       <div class="pslots">${slots}</div>
-      <button id="impinvite" class="alt">${esc(t('impinvite'))}</button>
+      <div class="imptwo"><button id="impinvite" class="alt">${esc(t('impinvite'))}</button><button id="impgroup" class="alt">${esc(t('impgroup'))}</button></div>
       ${d.host ? `<button id="impstart"${d.players.length < d.min ? ' disabled' : ''}>${esc(t('impstart'))} (${d.players.length}/${d.min}+)</button>` : `<p class="fine" style="text-align:center;margin-top:10px">${esc(t('impwait'))}</p>`}
       <p id="impmsg" class="fine" style="color:var(--card)"></p><button id="impleave" class="text">${esc(t('impleave'))}</button>`;
     return;
@@ -3833,7 +3838,7 @@ function rmClose() { clearInterval(RM.poll); clearInterval(RM.tick); RM.code = n
 async function rmLeave() { const c = RM.code; rmClose(); if (c) api('/api/room/leave', { code: c }).catch(() => {}); goHome(); }
 async function rmPoll() {
   if (!RM.code || RM.polling) return;
-  if (CUR !== 'room') return rmClose();   // they went to another page: stop asking (the server passes their turn when time runs out)
+  if (CUR !== 'room') { const l = { code: RM.code, g: RM.d?.g }; rmClose(); if (l.g) { RM.last = l; rmKeep(l.code); } return; }   // they went to another page: stop asking (the server passes their turn when time runs out)
   RM.polling = true; let r; try { r = await api('/api/room/state', { code: RM.code, v: RM.v }); } catch { return; } finally { RM.polling = false; }
   if (!RM.code) return;
   if (r.error === 'toofast') return;
@@ -4078,6 +4083,7 @@ async function loadHome() {
     $('status').textContent = ''; applyLang(); renderHome(); show(homeId()); loadMissions(); maybeGuide();
     if (RM.pending) { const c = RM.pending; RM.pending = null; return rmJoin(c); }
     if (RM.back) { const c = RM.back; RM.back = null; const r = await api('/api/room/join', { code: c, back: 1 }); if (!r.error && ['play', 'pause'].includes(r.state)) return rmEnter(r); rmKeep(null); }
+    if (IM.back && !IM.pending) { const c = IM.back; IM.back = null; const r = await api('/api/imp/state', { code: c, v: -1 }); if (!r.error && r.state && r.state !== 'end') return impEnter(r); imKeep(null); }
     if (IM.pending) { const c = IM.pending; IM.pending = null; return impJoin(c); }
     if (DU.pending) { const id = DU.pending; DU.pending = null; return openDuel(id); }
     if (AL.pending) { AL.pending = false; return openAlbum(); }
@@ -4942,9 +4948,16 @@ $('adbody').onclick = async e => {
     $('adbmsg').textContent = r.started ? t('ad_sending') : r.error === 'busy' ? t('ad_busy') : t('ad_short');
   }
 };
-$('imptile').onclick = impCreate; $('lostile').onclick = () => rmPick('los'); $('ttttile').onclick = () => rmPick('ttt');
+$('imptile').onclick = () => { if (IM.code && IM.data) { IM.key = ''; show('imp'); impRender(); return impPoll(); } impCreate(); };   // still in a game: go back to it
+const rmTile = async g => {   // a game they walked away from is still on: go back to it
+  const l = RM.code && RM.d ? { code: RM.code, g: RM.d.g } : RM.last; RM.last = null;
+  if (l?.g === g) { const r = await api('/api/room/join', { code: l.code, back: 1 }); if (!r.error && ['play', 'pause'].includes(r.state)) return rmEnter(r); }
+  rmPick(g);
+};
+$('lostile').onclick = () => rmTile('los'); $('ttttile').onclick = () => rmTile('ttt');
 $('impbody').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'impgroup') { const l = `https://t.me/${H.bot}?startgroup=imposter`; return tg?.openTelegramLink ? tg.openTelegramLink(l) : window.open(l); }
   if (b.id === 'impinvite') return shareLink(IM.data.link, `🕵️ ${t('impinvitetxt')} ${IM.data.code}`);
   if (b.id === 'impstart') return impAct('/api/imp/start');
   if (b.id === 'impsend') return impAct('/api/imp/clue', { text: $('impclue').value });

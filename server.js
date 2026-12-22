@@ -2298,12 +2298,26 @@ const IMP_CLUBS = ['Real Madrid', 'Barcelona', 'Manchester United', 'Manchester 
   'Flamengo', 'Santos', 'Al-Nassr', 'Inter Miami', 'LA Galaxy', 'Pakhtakor', 'Nasaf', 'Bunyodkor', 'Leicester City', 'Zenit'];
 function impSecret() {
   if (crypto.randomInt(10) < 6) {
-    const pool = PLAYERS.filter(p => p.cap >= 80), p = pool[crypto.randomInt(pool.length)];
+    const pool = PLAYERS.filter(p => p.cap >= 84), p = pool[crypto.randomInt(pool.length)];   // names most fans know
     return { kind: 'player', text: p.name, names: [...new Set([p.name, p.short, p.name.split(' ').pop()])] };
   }
   const c = IMP_CLUBS[crypto.randomInt(IMP_CLUBS.length)];
   return { kind: 'club', text: c, names: [c] };
 }
+// Does this clue give the secret away? Whole words of the name, or the name inside a longer word; Russian letters count too.
+function impGives(secret, text) {
+  const cut = s => ANS.latin(String(s)).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), W = cut(text), all = W.join('');
+  const own = [...new Set(secret.names.flatMap(cut))].filter(w => w.length >= 3 && !['van', 'von', 'der', 'den', 'dos', 'del', 'jr', 'junior'].includes(w));
+  if (own.some(n => W.includes(n) || (n.length >= 5 && all.includes(n)))) return true;
+  const q = { answers: [secret.names], people: secret.kind === 'player' }; if (secret.names.map(n => norm(n)).some(n => n.length >= 3 && n === all)) return true;
+  return ANS.isCyr(text) && [text, ...String(text).split(/[^\p{L}]+/u).filter(w => w.length >= 4)].some(w => ANS.find(q, w).length > 0);
+}
+function impPay(id, asImposter) {   // coins for a win, a few times a day; the same count in the app and in groups
+  const pr = profile(id); pr.impDay = pr.impDay?.date === today() ? pr.impDay : { date: today(), n: 0 };
+  if (pr.impDay.n >= IMP_REWARDED_PER_DAY) return 0;
+  pr.impDay.n++; const c = asImposter ? IMP_REWARD.imposter : IMP_REWARD.crew; wallet(id).coins += c; return c;
+}
+const impRude = s => ROOM.engine.clean(s) !== s;
 const impCode = () => { let c; do { c = Array.from({ length: 4 }, () => CODE_ABC[crypto.randomInt(CODE_ABC.length)]).join(''); } while (IMP[c]); return c; };
 const impLink = code => `https://t.me/${BOT_USERNAME}?start=imp_${code}`;
 const impBump = r => { r.v++; r.at = Date.now(); };
@@ -2313,7 +2327,8 @@ function impNextTurn(r) {
   r.turn++;
   if (r.turn >= r.order.length) { r.turn = 0; r.round++; }
   if (r.round > IMP_ROUNDS) return impStartVote(r);
-  impSchedule(r, TURN_MS, () => { r.clues.push({ id: r.order[r.turn], round: r.round, text: '', skipped: true }); impNextTurn(r); });
+  const away = r.clues.filter(c => c.id === r.order[r.turn]).at(-1)?.skipped;   // missed his last turn: the others do not wait the full time again
+  impSchedule(r, away ? 15000 : TURN_MS, () => { r.clues.push({ id: r.order[r.turn], round: r.round, text: '', skipped: true }); impNextTurn(r); });
   impBump(r);
 }
 function impStartVote(r) { r.state = 'vote'; r.votes = {}; impSchedule(r, VOTE_MS, () => impTally(r)); impBump(r); }
@@ -2331,9 +2346,7 @@ function impEnd(r, winner, why) {
   if (winner) for (const p of r.players) {
     const won = winner === 'imposter' ? String(p.id) === String(r.imposter) : String(p.id) !== String(r.imposter);
     if (!won) continue;
-    const pr = profile(p.id); pr.impDay = pr.impDay?.date === today() ? pr.impDay : { date: today(), n: 0 };
-    if (pr.impDay.n >= IMP_REWARDED_PER_DAY) continue;
-    pr.impDay.n++; const c = winner === 'imposter' ? IMP_REWARD.imposter : IMP_REWARD.crew; wallet(p.id).coins += c; r.coins[p.id] = c;
+    const c = impPay(p.id, winner === 'imposter'); if (c) r.coins[p.id] = c;
   }
   save(); impBump(r);
 }
@@ -2383,7 +2396,7 @@ app.post('/api/imp/start', (req, res) => {
   const { u, r } = impRoom(req, res); if (!u) return;
   if (String(r.host) !== String(u.id)) return res.status(403).json({ error: 'host' });
   if (r.state !== 'lobby' || r.players.length < IMP_MIN) return res.status(400).json({ error: 'players' });
-  r.secret = impSecret(); r.imposter = r.players[crypto.randomInt(r.players.length)].id;
+  r.seen = (r.seen || []).slice(-15); for (let i = 0; i < 20; i++) { r.secret = impSecret(); if (!r.seen.includes(r.secret.text)) break; } r.seen.push(r.secret.text); r.imposter = r.players[crypto.randomInt(r.players.length)].id;
   r.order = r.players.map(p => p.id).sort(() => Math.random() - 0.5);
   r.state = 'clues'; r.round = 1; r.turn = -1; r.clues = []; r.votes = {}; r.count = null; r.guess = null; r.winner = null;
   impNextTurn(r); res.json(impView(r, u.id));
@@ -2393,10 +2406,9 @@ app.post('/api/imp/clue', (req, res) => {
   if (r.state !== 'clues' || String(r.order[r.turn]) !== String(u.id)) return res.status(409).json({ error: 'turn' });
   const text = String(req.body.text || '').trim().replace(/\s+/g, ' ').slice(0, 40);
   if (text.length < 2) return res.status(400).json({ error: 'short' });
-  if (BLOCK.some(b => norm(text).includes(b))) return res.status(400).json({ error: 'bad' });
-  const t = norm(text);
-  if (r.secret.names.some(n => { const x = norm(n); return x.length >= 3 && (t.includes(x) || n.split(' ').some(w => norm(w).length >= 4 && t.includes(norm(w)))); }))
-    return res.status(400).json({ error: 'giveaway' });
+  if (impRude(text)) return res.status(400).json({ error: 'bad' });
+  // never told to the imposter: a refused name would tell him the secret
+  if (String(u.id) !== String(r.imposter) && impGives(r.secret, text)) return res.status(400).json({ error: 'giveaway' });
   r.clues.push({ id: u.id, round: r.round, text }); impNextTurn(r);
   res.json(impView(r, u.id));
 });
@@ -2411,7 +2423,7 @@ app.post('/api/imp/vote', (req, res) => {
 app.post('/api/imp/guess', (req, res) => {
   const { u, r } = impRoom(req, res); if (!u) return;
   if (r.state !== 'guess' || String(u.id) !== String(r.imposter)) return res.status(409).json({ error: 'guess' });
-  r.guess = String(req.body.text || '').slice(0, 40);
+  r.guess = ROOM.engine.clean(String(req.body.text || '').trim().slice(0, 40));
   const ok = !!match({ answers: [r.secret.names], people: r.secret.kind === 'player' }, r.guess);
   impEnd(r, ok ? 'imposter' : 'crew', ok ? 'stole' : 'caught');
   res.json(impView(r, u.id));
@@ -2466,7 +2478,7 @@ async function sendWelcome(ctx, p, first) {
   try { return await ctx.replyWithPhoto(new InputFile(path.join(__dirname, 'assets', `welcome-${lang}.jpg`)), { caption: W.cap.replace('{name}', name), parse_mode: 'HTML', reply_markup: kb }); }
   catch (e) { console.log('Welcome picture:', e.message); return ctx.reply(W.cap.replace('{name}', name), { parse_mode: 'HTML', reply_markup: kb }); }
 }
-const GROUP = require('./groupgame')({ bot, db, save, profile, ROOM, ANS, tgLang, username: BOT_USERNAME, today, TRIVIA: require('./trivia.json'), wallet, count: (k, n) => STATS.count(k, n) });   // games inside Telegram groups; must stay above every other bot handler
+const GROUP = require('./groupgame')({ bot, db, save, profile, ROOM, ANS, tgLang, username: BOT_USERNAME, today, TRIVIA: require('./trivia.json'), wallet, count: (k, n) => STATS.count(k, n), IMPO: { secret: impSecret, gives: impGives, pay: impPay, guess: (s, t) => !!match({ answers: [s.names], people: s.kind === 'player' }, t) } });   // games inside Telegram groups; must stay above every other bot handler
 bot.command('start', ctx => {
   const uid = ctx.from.id, isNew = !db.profile[uid] || !!db.profile[uid].grp, p = profile(uid), m = String(ctx.match || '');   // grp: known only from a game in a group so far
   delete p.grp;
