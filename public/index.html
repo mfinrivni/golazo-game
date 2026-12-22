@@ -1435,16 +1435,7 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 @media (max-width:360px){.fan-tr{grid-template-columns:22px 20px minmax(0,1fr) 20px 0 0 0 28px 28px;gap:3px}.fan-tr>.fan-wdl{visibility:hidden}}
 
 
-/* ---------- Home: news card, daily score ---------- */
-.newscard{margin:12px 0 0;background:rgba(6,23,13,.6);border:1px solid rgba(244,247,242,.12);border-radius:16px;padding:10px 12px}
-.newscard:empty{display:none}
-.nwhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-.nwhead b{font:800 1.15rem "Barlow Condensed",sans-serif;letter-spacing:.3px}
-.nwhead button{width:auto;margin:0;padding:5px 10px;font-size:.85rem;background:rgba(244,247,242,.1);color:var(--chalk);border-radius:999px}
-.nwi{display:block;width:100%;margin:0;padding:9px 0;background:none;border:0;border-top:1px solid rgba(244,247,242,.08);border-radius:0;color:var(--chalk);text-align:left;font:600 .95rem/1.3 Barlow,sans-serif}
-.nwi:first-of-type{border-top:0}
-.nwi small{display:block;margin-top:3px;color:var(--dim);font-weight:500;font-size:.78rem}
-.nwi .nwtr{display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:var(--card);color:var(--ink);font:800 .72rem "Barlow Condensed",sans-serif;vertical-align:1px}
+/* ---------- Home: daily score ---------- */
 .dshead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dshead .hsech{margin:0}
 .dscore{width:auto;margin:0;padding:6px 12px;border-radius:999px;background:rgba(255,210,63,.14);border:1px solid rgba(255,210,63,.5);color:var(--card);font:800 1rem "Barlow Condensed",sans-serif}
@@ -1477,7 +1468,7 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 .clsq .ph{padding:8px 12px 4px;font:800 .85rem "Barlow Condensed",sans-serif;letter-spacing:.6px;color:var(--card);text-transform:uppercase;background:rgba(6,23,13,.45)}
 .clp{display:grid;grid-template-columns:1fr 34px 28px 28px;gap:6px;align-items:center;padding:8px 12px;border-top:1px solid rgba(244,247,242,.06)}
 .clp b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.clp small{display:block;color:var(--dim);font-size:.75rem}
-.clp i{font-style:normal;text-align:center;font:700 1rem "Barlow Condensed",sans-serif}.clp i.z{color:rgba(207,226,214,.4)}
+.clp i{font-style:normal;text-align:center;font:700 1rem "Barlow Condensed",sans-serif}.clp i.z{color:rgba(207,226,214,.4)}.clp i.nog{grid-column:span 3;font:500 .78rem Barlow,sans-serif;text-align:right}
 .clp.hd{padding-top:6px;padding-bottom:6px}.clp.hd i{font-size:.75rem;color:var(--dim);font-family:Barlow,sans-serif}
 .clsort{display:flex;gap:6px;margin:0 0 8px}.clsort button{flex:1;margin:0;padding:7px;font-size:.85rem;background:rgba(244,247,242,.08);color:var(--chalk);border-radius:10px}.clsort button.on{background:var(--card);color:var(--ink)}
 .clload{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:.85rem;margin:10px 2px}
@@ -1531,7 +1522,6 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
     <button class="minipitch hidden" id="mini"></button>
     <div class="boosts" id="hboost"></div>
     <button id="claim" class="gift hidden"></button>
-    <div class="newscard" id="newscard"></div>
     <div class="catgrid">
       <button class="catc cat-daily" data-cat="daily" id="cat_daily"></button>
       <button class="catc cat-3d" data-cat="3d" id="cat_3d"></button>
@@ -1876,13 +1866,6 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
   <div class="shophead"><h2 data-i="tab_matches"></h2></div>
   <div id="mxbody"></div>
 </section>
-<section id="news" class="hidden">
-  <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
-  <h2 data-i="news_title"></h2>
-  <div class="seg" id="nwseg"><button data-v="top" data-i="news_top"></button><button data-v="transfers" data-i="news_tr"></button><button data-v="club" data-i="news_club"></button></div>
-  <div id="nwbody"></div>
-  <p class="fine" data-i="news_src" style="margin-top:12px"></p>
-</section>
 </main>
 <div id="fsheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Golazo Fantasy"><div class="sheetin fan-sheet"><div id="fsbody"></div></div></div>
 <nav id="tabs">
@@ -2069,7 +2052,7 @@ const I18N = {
 Object.assign(I18N.en, { tab_fan: 'Fantasy', fn_sub: 'European nights', fn_soon: 'Opening soon', fn_soonp: 'Golazo Fantasy follows the real Champions League. It opens as soon as this season’s players and fixtures are in.',
   fn_welcome: 'Build your squad', fn_welcomep: '15 real Champions League players, {b} to spend. Your 11 starters score points from their real matches.', fn_build: 'Pick your squad',
   fn_locks: 'Locks in', fn_livenow: 'Live now. Transfers open after the last game.', fn_over: 'The season is over. See you next season!', fn_total: 'Total points', fn_rank: 'Overall rank', fn_of: 'of {n}',
-  fn_deadline: 'Deadline', fn_at: '{d} at {t}', fn_h1: 'H', fn_a1: 'A', fn_average: 'Average', fn_highest: 'Highest', fn_points: 'Points', fn_pickteam: 'Pick Team', fn_transfers: 'Transfers', fn_fixtures: 'Fixtures', mt_title: 'My team', mt_nolast: 'No games in the last 4 weeks', mt_choose: 'Choose your team', mt_choosep: 'Reminders, line-ups and live scores for your club', mt_alerts: '{n} of 4 alerts on', mt_first: 'Choose a team first, then switch on the alerts you want.', mt_wait: 'Loading the clubs. Try again in a minute.', mt_err: 'Couldn’t save. Try again.', mt_nores: 'No clubs found.', mt_tile: 'Your club’s games and news', mt_pick: 'Pick your team', mt_pickp: 'Choose one club. Then switch on what you want the bot to send you about it. Nothing is sent until you do.', mt_search: 'Search clubs', mt_all: 'All', mt_n: 'Next match', mt_np: 'A reminder an hour before kick-off', mt_l: 'Line-ups', mt_lp: 'Both teams’ line-ups when they’re announced', mt_v: 'Live score', mt_vp: 'One message that updates with goals and the score', mt_f: 'Full time', mt_fp: 'The final score and your team’s place in the table', mt_allon: 'Turn all on', mt_change: 'Change team', mt_stop: 'Stop following', mt_saved: 'Saved', mt_next: 'Next match', mt_last: 'Last result', mt_none: 'Nothing in the next 4 weeks', mt_home: 'home', mt_away: 'away', mt_pos: '{p} in {c} · {pts} pts', mt_delay: 'Live scores can be a few minutes behind the TV.', mt_soon: 'My team is coming soon.', mt_lunone: 'Line-ups aren’t available on this server yet.', mt_send: 'The bot sends these messages in this chat.', mt_off: 'Bot messages are off (/stop). Send /remind to the bot to turn them back on.', fn_tables: 'Tables', fn_tbtile: 'UCL and top 5 leagues', fn_ucl: 'Champions League', fn_ko: 'Knockouts', fn_tclub: 'Club', fn_tp: 'P', fn_tw: 'W', fn_td: 'D', fn_tl: 'L', fn_tgd: 'GD', fn_tpts: 'Pts', fn_z_r16: '1–8: round of 16', fn_z_po: '9–24: knockout play-offs', fn_z_out: '25–36: out', fn_z_cl: 'Champions League', fn_z_eu: 'Europa / Conference League', fn_z_rpo: 'Relegation play-off', fn_z_rel: 'Relegation', fn_z_note: 'European places can shift with the cup winners.', fn_tbl_none: 'The table appears after the first matches.', fn_tbl_wait: 'The table is on its way. Try again in a minute.', fn_tbl_soon: 'League tables are coming soon.', fn_updated: 'Updated {t}', fn_tleft: 'League phase matches left: {n}', fn_k_po: 'Knockout play-offs', fn_k_r16: 'Round of 16', fn_k_qf: 'Quarter-finals', fn_k_sf: 'Semi-finals', fn_k_f: 'Final', fn_k_draw: 'The pairs appear after the draw.', fn_k_po0: 'Clubs 9th to 24th play here after matchday 8. The pairs appear after the draw.', fn_leg1: '1st leg', fn_leg2: '2nd leg', fn_aet: 'a.e.t.', fn_pens: 'pens', fn_live1: 'live', fn_thru: 'through', fn_leagues: 'Leagues',
+  fn_deadline: 'Deadline', fn_at: '{d} at {t}', fn_h1: 'H', fn_a1: 'A', fn_average: 'Average', fn_highest: 'Highest', fn_points: 'Points', fn_pickteam: 'Pick Team', fn_transfers: 'Transfers', fn_fixtures: 'Fixtures', mt_title: 'My team', mt_nolast: 'No games in the last 4 weeks', mt_choose: 'Choose your team', mt_choosep: 'Reminders, line-ups and live scores for your club', mt_alerts: '{n} of 4 alerts on', mt_first: 'Choose a team first, then switch on the alerts you want.', mt_wait: 'Loading the clubs. Try again in a minute.', mt_err: 'Couldn’t save. Try again.', mt_nores: 'No clubs found.', mt_tile: 'Your club’s games and alerts', mt_pick: 'Pick your team', mt_pickp: 'Choose one club. Then switch on what you want the bot to send you about it. Nothing is sent until you do.', mt_search: 'Search clubs', mt_all: 'All', mt_n: 'Next match', mt_np: 'A reminder an hour before kick-off', mt_l: 'Line-ups', mt_lp: 'Both teams’ line-ups when they’re announced', mt_v: 'Live score', mt_vp: 'One message that updates with goals and the score', mt_f: 'Full time', mt_fp: 'The final score and your team’s place in the table', mt_allon: 'Turn all on', mt_change: 'Change team', mt_stop: 'Stop following', mt_saved: 'Saved', mt_next: 'Next match', mt_last: 'Last result', mt_none: 'Nothing in the next 4 weeks', mt_home: 'home', mt_away: 'away', mt_pos: '{p} in {c} · {pts} pts', mt_delay: 'Live scores can be a few minutes behind the TV.', mt_soon: 'My team is coming soon.', mt_lunone: 'Line-ups aren’t available on this server yet.', mt_send: 'The bot sends these messages in this chat.', mt_off: 'Bot messages are off (/stop). Send /remind to the bot to turn them back on.', fn_tables: 'Tables', fn_tbtile: 'UCL and top 5 leagues', fn_ucl: 'Champions League', fn_ko: 'Knockouts', fn_tclub: 'Club', fn_tp: 'P', fn_tw: 'W', fn_td: 'D', fn_tl: 'L', fn_tgd: 'GD', fn_tpts: 'Pts', fn_z_r16: '1–8: round of 16', fn_z_po: '9–24: knockout play-offs', fn_z_out: '25–36: out', fn_z_cl: 'Champions League', fn_z_eu: 'Europa / Conference League', fn_z_rpo: 'Relegation play-off', fn_z_rel: 'Relegation', fn_z_note: 'European places can shift with the cup winners.', fn_tbl_none: 'The table appears after the first matches.', fn_tbl_wait: 'The table is on its way. Try again in a minute.', fn_tbl_soon: 'League tables are coming soon.', fn_updated: 'Updated {t}', fn_tleft: 'League phase matches left: {n}', fn_k_po: 'Knockout play-offs', fn_k_r16: 'Round of 16', fn_k_qf: 'Quarter-finals', fn_k_sf: 'Semi-finals', fn_k_f: 'Final', fn_k_draw: 'The pairs appear after the draw.', fn_k_po0: 'Clubs 9th to 24th play here after matchday 8. The pairs appear after the draw.', fn_leg1: '1st leg', fn_leg2: '2nd leg', fn_aet: 'a.e.t.', fn_pens: 'pens', fn_live1: 'live', fn_thru: 'through', fn_leagues: 'Leagues',
   fn_money: 'Money left', fn_free: 'Free transfers', fn_cost: 'Cost', fn_unl: 'Unlimited', fn_pts: 'pts', fn_toomany: 'Max {n} players from one club: {c}',
   fn_save: 'Save squad', fn_saved: 'Squad saved', fn_savepick: 'Save your team', fn_savedpick: 'Team saved', fn_need: 'Pick {n} more', fn_maketr: 'Make transfers',
   fn_confirmcost: 'Confirm (−{n} pts)', fn_costask: 'You’re over your free transfers. This costs {n} points from your total. Go ahead?', fn_reset: 'Undo changes',
@@ -2106,7 +2089,7 @@ Object.assign(I18N.en, { tab_fan: 'Fantasy', fn_sub: 'European nights', fn_soon:
 Object.assign(I18N.ru, { tab_fan: 'Фэнтези', fn_sub: 'Европейские вечера', fn_soon: 'Скоро откроется', fn_soonp: 'Golazo Fantasy следит за настоящей Лигой чемпионов. Откроется, как только появятся игроки и матчи этого сезона.',
   fn_welcome: 'Собери состав', fn_welcomep: '15 настоящих игроков Лиги чемпионов, бюджет {b}. Твои 11 в старте приносят очки за свои реальные матчи.', fn_build: 'Собрать состав',
   fn_locks: 'Закрытие через', fn_livenow: 'Тур идёт. Замены откроются после последнего матча.', fn_over: 'Сезон окончен. До встречи в следующем!', fn_total: 'Всего очков', fn_rank: 'Общее место', fn_of: 'из {n}',
-  fn_deadline: 'Дедлайн', fn_at: '{d} в {t}', fn_h1: 'Д', fn_a1: 'Г', fn_average: 'Среднее', fn_highest: 'Лучший', fn_points: 'Очки', fn_pickteam: 'Состав', fn_transfers: 'Трансферы', fn_fixtures: 'Матчи', mt_title: 'Моя команда', mt_nolast: 'За последние 4 недели матчей не было', mt_choose: 'Выбрать команду', mt_choosep: 'Напоминания, составы и live-счёт твоего клуба', mt_alerts: 'Включено уведомлений: {n} из 4', mt_first: 'Сначала выбери команду, потом включи нужные уведомления.', mt_wait: 'Загружаем клубы. Попробуй через минуту.', mt_err: 'Не удалось сохранить. Попробуй ещё раз.', mt_nores: 'Клубы не найдены.', mt_tile: 'Матчи и новости твоего клуба', mt_pick: 'Выбери свою команду', mt_pickp: 'Выбери один клуб, затем включи, что бот будет о нём присылать. Пока не включишь, бот ничего не пришлёт.', mt_search: 'Поиск клуба', mt_all: 'Все', mt_n: 'Следующий матч', mt_np: 'Напоминание за час до начала', mt_l: 'Составы', mt_lp: 'Составы обеих команд, когда их объявят', mt_v: 'Live-счёт', mt_vp: 'Одно сообщение, которое обновляется с голами и счётом', mt_f: 'Итог матча', mt_fp: 'Финальный счёт и место команды в таблице', mt_allon: 'Включить всё', mt_change: 'Сменить команду', mt_stop: 'Не следить', mt_saved: 'Сохранено', mt_next: 'Следующий матч', mt_last: 'Последний матч', mt_none: 'В ближайшие 4 недели матчей нет', mt_home: 'дома', mt_away: 'в гостях', mt_pos: '{p}-е место · {c} · {pts} очк.', mt_delay: 'Live-счёт может отставать от трансляции на несколько минут.', mt_soon: 'Скоро появится.', mt_lunone: 'Составы на этом сервере пока недоступны.', mt_send: 'Бот присылает эти сообщения в этот чат.', mt_off: 'Сообщения бота выключены (/stop). Отправь боту /remind, чтобы включить.', fn_tables: 'Таблицы', fn_tbtile: 'ЛЧ и топ-5 лиг', fn_ucl: 'Лига чемпионов', fn_ko: 'Плей-офф', fn_tclub: 'Клуб', fn_tp: 'И', fn_tw: 'В', fn_td: 'Н', fn_tl: 'П', fn_tgd: 'РМ', fn_tpts: 'О', fn_z_r16: '1–8: 1/8 финала', fn_z_po: '9–24: стыковые матчи', fn_z_out: '25–36: выбывают', fn_z_cl: 'Лига чемпионов', fn_z_eu: 'Лига Европы / Лига конференций', fn_z_rpo: 'Стыки за место в лиге', fn_z_rel: 'Вылет', fn_z_note: 'Еврокубковые места могут сдвинуться из-за победителей кубков.', fn_tbl_none: 'Таблица появится после первых матчей.', fn_tbl_wait: 'Таблица загружается. Попробуйте через минуту.', fn_tbl_soon: 'Таблицы лиг скоро появятся.', fn_updated: 'Обновлено в {t}', fn_tleft: 'Осталось матчей общего этапа: {n}', fn_k_po: 'Стыковые матчи', fn_k_r16: '1/8 финала', fn_k_qf: '1/4 финала', fn_k_sf: '1/2 финала', fn_k_f: 'Финал', fn_k_draw: 'Пары появятся после жеребьёвки.', fn_k_po0: 'Здесь сыграют клубы с 9-го по 24-е место после 8-го тура. Пары появятся после жеребьёвки.', fn_leg1: '1-й матч', fn_leg2: '2-й матч', fn_aet: 'д. в.', fn_pens: 'пен.', fn_live1: 'идёт', fn_thru: 'прошёл', fn_leagues: 'Лиги',
+  fn_deadline: 'Дедлайн', fn_at: '{d} в {t}', fn_h1: 'Д', fn_a1: 'Г', fn_average: 'Среднее', fn_highest: 'Лучший', fn_points: 'Очки', fn_pickteam: 'Состав', fn_transfers: 'Трансферы', fn_fixtures: 'Матчи', mt_title: 'Моя команда', mt_nolast: 'За последние 4 недели матчей не было', mt_choose: 'Выбрать команду', mt_choosep: 'Напоминания, составы и live-счёт твоего клуба', mt_alerts: 'Включено уведомлений: {n} из 4', mt_first: 'Сначала выбери команду, потом включи нужные уведомления.', mt_wait: 'Загружаем клубы. Попробуй через минуту.', mt_err: 'Не удалось сохранить. Попробуй ещё раз.', mt_nores: 'Клубы не найдены.', mt_tile: 'Матчи и уведомления твоего клуба', mt_pick: 'Выбери свою команду', mt_pickp: 'Выбери один клуб, затем включи, что бот будет о нём присылать. Пока не включишь, бот ничего не пришлёт.', mt_search: 'Поиск клуба', mt_all: 'Все', mt_n: 'Следующий матч', mt_np: 'Напоминание за час до начала', mt_l: 'Составы', mt_lp: 'Составы обеих команд, когда их объявят', mt_v: 'Live-счёт', mt_vp: 'Одно сообщение, которое обновляется с голами и счётом', mt_f: 'Итог матча', mt_fp: 'Финальный счёт и место команды в таблице', mt_allon: 'Включить всё', mt_change: 'Сменить команду', mt_stop: 'Не следить', mt_saved: 'Сохранено', mt_next: 'Следующий матч', mt_last: 'Последний матч', mt_none: 'В ближайшие 4 недели матчей нет', mt_home: 'дома', mt_away: 'в гостях', mt_pos: '{p}-е место · {c} · {pts} очк.', mt_delay: 'Live-счёт может отставать от трансляции на несколько минут.', mt_soon: 'Скоро появится.', mt_lunone: 'Составы на этом сервере пока недоступны.', mt_send: 'Бот присылает эти сообщения в этот чат.', mt_off: 'Сообщения бота выключены (/stop). Отправь боту /remind, чтобы включить.', fn_tables: 'Таблицы', fn_tbtile: 'ЛЧ и топ-5 лиг', fn_ucl: 'Лига чемпионов', fn_ko: 'Плей-офф', fn_tclub: 'Клуб', fn_tp: 'И', fn_tw: 'В', fn_td: 'Н', fn_tl: 'П', fn_tgd: 'РМ', fn_tpts: 'О', fn_z_r16: '1–8: 1/8 финала', fn_z_po: '9–24: стыковые матчи', fn_z_out: '25–36: выбывают', fn_z_cl: 'Лига чемпионов', fn_z_eu: 'Лига Европы / Лига конференций', fn_z_rpo: 'Стыки за место в лиге', fn_z_rel: 'Вылет', fn_z_note: 'Еврокубковые места могут сдвинуться из-за победителей кубков.', fn_tbl_none: 'Таблица появится после первых матчей.', fn_tbl_wait: 'Таблица загружается. Попробуйте через минуту.', fn_tbl_soon: 'Таблицы лиг скоро появятся.', fn_updated: 'Обновлено в {t}', fn_tleft: 'Осталось матчей общего этапа: {n}', fn_k_po: 'Стыковые матчи', fn_k_r16: '1/8 финала', fn_k_qf: '1/4 финала', fn_k_sf: '1/2 финала', fn_k_f: 'Финал', fn_k_draw: 'Пары появятся после жеребьёвки.', fn_k_po0: 'Здесь сыграют клубы с 9-го по 24-е место после 8-го тура. Пары появятся после жеребьёвки.', fn_leg1: '1-й матч', fn_leg2: '2-й матч', fn_aet: 'д. в.', fn_pens: 'пен.', fn_live1: 'идёт', fn_thru: 'прошёл', fn_leagues: 'Лиги',
   fn_money: 'Осталось денег', fn_free: 'Бесплатные замены', fn_cost: 'Цена', fn_unl: 'Без лимита', fn_pts: 'очк.', fn_toomany: 'Не больше {n} игроков из одного клуба: {c}',
   fn_save: 'Сохранить состав', fn_saved: 'Состав сохранён', fn_savepick: 'Сохранить команду', fn_savedpick: 'Команда сохранена', fn_need: 'Выбери ещё {n}', fn_maketr: 'Сделать трансферы',
   fn_confirmcost: 'Подтвердить (−{n} очк.)', fn_costask: 'Бесплатные замены закончились. Это будет стоить {n} очков из общего счёта. Продолжить?', fn_reset: 'Отменить изменения',
@@ -2143,7 +2126,7 @@ Object.assign(I18N.ru, { tab_fan: 'Фэнтези', fn_sub: 'Европейск�
 Object.assign(I18N.uz, { tab_fan: 'Fentezi', fn_sub: 'Yevropa kechalari', fn_soon: 'Tez orada ochiladi', fn_soonp: 'Golazo Fantasy haqiqiy Chempionlar ligasi bo‘yicha o‘ynaladi. Bu mavsum futbolchilari va o‘yinlari kelishi bilan ochiladi.',
   fn_welcome: 'Tarkibingizni tuzing', fn_welcomep: 'Chempionlar ligasining 15 ta haqiqiy futbolchisi, byudjet {b}. Asosiy 11 talik real o‘yinlaridan ochko to‘playdi.', fn_build: 'Tarkib tuzish',
   fn_locks: 'Yopilishiga', fn_livenow: 'Tur davom etmoqda. Transferlar oxirgi o‘yindan keyin ochiladi.', fn_over: 'Mavsum tugadi. Keyingi mavsumda ko‘rishguncha!', fn_total: 'Jami ochko', fn_rank: 'Umumiy o‘rin', fn_of: '{n} tadan',
-  fn_deadline: 'Muddat', fn_at: '{d}, {t}', fn_h1: 'U', fn_a1: 'M', fn_average: 'O‘rtacha', fn_highest: 'Eng yuqori', fn_points: 'Ochko', fn_pickteam: 'Tarkib', fn_transfers: 'Transferlar', fn_fixtures: 'O‘yinlar', mt_title: 'Mening jamoam', mt_nolast: 'So‘nggi 4 haftada o‘yin bo‘lmagan', mt_choose: 'Jamoani tanlash', mt_choosep: 'Klubingiz uchun eslatmalar, tarkiblar va jonli hisob', mt_alerts: '4 tadan {n} ta bildirishnoma yoqilgan', mt_first: 'Avval jamoani tanlang, so‘ng kerakli bildirishnomalarni yoqing.', mt_wait: 'Klublar yuklanmoqda. Bir daqiqadan keyin urinib ko‘ring.', mt_err: 'Saqlab bo‘lmadi. Qayta urinib ko‘ring.', mt_nores: 'Klub topilmadi.', mt_tile: 'Klubingiz o‘yinlari va yangiliklari', mt_pick: 'Jamoangizni tanlang', mt_pickp: 'Bitta klub tanlang, so‘ng bot u haqida nimalarni yuborishini yoqing. Yoqmaguningizcha bot hech narsa yubormaydi.', mt_search: 'Klub qidirish', mt_all: 'Hammasi', mt_n: 'Keyingi o‘yin', mt_np: 'Boshlanishidan bir soat oldin eslatma', mt_l: 'Tarkiblar', mt_lp: 'E’lon qilinganda ikkala jamoa tarkibi', mt_v: 'Jonli hisob', mt_vp: 'Gollar va hisob bilan yangilanadigan bitta xabar', mt_f: 'O‘yin yakuni', mt_fp: 'Yakuniy hisob va jamoaning jadvaldagi o‘rni', mt_allon: 'Hammasini yoqish', mt_change: 'Jamoani almashtirish', mt_stop: 'Kuzatishni to‘xtatish', mt_saved: 'Saqlandi', mt_next: 'Keyingi o‘yin', mt_last: 'Oxirgi natija', mt_none: 'Keyingi 4 haftada o‘yin yo‘q', mt_home: 'uyda', mt_away: 'mehmonda', mt_pos: '{c}: {p}-o‘rin · {pts} ochko', mt_delay: 'Jonli hisob translyatsiyadan bir necha daqiqa orqada qolishi mumkin.', mt_soon: 'Tez orada.', mt_lunone: 'Bu serverda tarkiblar hali mavjud emas.', mt_send: 'Bot bu xabarlarni shu chatga yuboradi.', mt_off: 'Bot xabarlari o‘chirilgan (/stop). Yoqish uchun botga /remind yuboring.', fn_tables: 'Jadvallar', fn_tbtile: 'ChL va top-5 liga', fn_ucl: 'Chempionlar ligasi', fn_ko: 'Pley-off', fn_tclub: 'Klub', fn_tp: 'O', fn_tw: 'G', fn_td: 'D', fn_tl: 'M', fn_tgd: 'TF', fn_tpts: 'Och', fn_z_r16: '1–8: 1/8 final', fn_z_po: '9–24: saralash pley-offi', fn_z_out: '25–36: chiqib ketadi', fn_z_cl: 'Chempionlar ligasi', fn_z_eu: 'Yevropa / Konferensiya ligasi', fn_z_rpo: 'Ligada qolish uchun pley-off', fn_z_rel: 'Quyi ligaga tushish', fn_z_note: 'Kubok g‘oliblari sababli Yevropa o‘rinlari o‘zgarishi mumkin.', fn_tbl_none: 'Jadval birinchi o‘yinlardan keyin chiqadi.', fn_tbl_wait: 'Jadval yuklanmoqda. Bir daqiqadan keyin urinib ko‘ring.', fn_tbl_soon: 'Liga jadvallari tez orada.', fn_updated: 'Yangilandi: {t}', fn_tleft: 'Umumiy bosqichda qolgan o‘yinlar: {n}', fn_k_po: 'Saralash pley-offi', fn_k_r16: '1/8 final', fn_k_qf: '1/4 final', fn_k_sf: 'Yarim final', fn_k_f: 'Final', fn_k_draw: 'Juftliklar qur’adan keyin chiqadi.', fn_k_po0: '9–24-o‘rindagi klublar 8-turdan keyin shu yerda o‘ynaydi. Juftliklar qur’adan keyin chiqadi.', fn_leg1: '1-o‘yin', fn_leg2: '2-o‘yin', fn_aet: 'q. v.', fn_pens: 'pen.', fn_live1: 'jonli', fn_thru: 'o‘tdi', fn_leagues: 'Ligalar',
+  fn_deadline: 'Muddat', fn_at: '{d}, {t}', fn_h1: 'U', fn_a1: 'M', fn_average: 'O‘rtacha', fn_highest: 'Eng yuqori', fn_points: 'Ochko', fn_pickteam: 'Tarkib', fn_transfers: 'Transferlar', fn_fixtures: 'O‘yinlar', mt_title: 'Mening jamoam', mt_nolast: 'So‘nggi 4 haftada o‘yin bo‘lmagan', mt_choose: 'Jamoani tanlash', mt_choosep: 'Klubingiz uchun eslatmalar, tarkiblar va jonli hisob', mt_alerts: '4 tadan {n} ta bildirishnoma yoqilgan', mt_first: 'Avval jamoani tanlang, so‘ng kerakli bildirishnomalarni yoqing.', mt_wait: 'Klublar yuklanmoqda. Bir daqiqadan keyin urinib ko‘ring.', mt_err: 'Saqlab bo‘lmadi. Qayta urinib ko‘ring.', mt_nores: 'Klub topilmadi.', mt_tile: 'Klubingiz o‘yinlari va xabarlari', mt_pick: 'Jamoangizni tanlang', mt_pickp: 'Bitta klub tanlang, so‘ng bot u haqida nimalarni yuborishini yoqing. Yoqmaguningizcha bot hech narsa yubormaydi.', mt_search: 'Klub qidirish', mt_all: 'Hammasi', mt_n: 'Keyingi o‘yin', mt_np: 'Boshlanishidan bir soat oldin eslatma', mt_l: 'Tarkiblar', mt_lp: 'E’lon qilinganda ikkala jamoa tarkibi', mt_v: 'Jonli hisob', mt_vp: 'Gollar va hisob bilan yangilanadigan bitta xabar', mt_f: 'O‘yin yakuni', mt_fp: 'Yakuniy hisob va jamoaning jadvaldagi o‘rni', mt_allon: 'Hammasini yoqish', mt_change: 'Jamoani almashtirish', mt_stop: 'Kuzatishni to‘xtatish', mt_saved: 'Saqlandi', mt_next: 'Keyingi o‘yin', mt_last: 'Oxirgi natija', mt_none: 'Keyingi 4 haftada o‘yin yo‘q', mt_home: 'uyda', mt_away: 'mehmonda', mt_pos: '{c}: {p}-o‘rin · {pts} ochko', mt_delay: 'Jonli hisob translyatsiyadan bir necha daqiqa orqada qolishi mumkin.', mt_soon: 'Tez orada.', mt_lunone: 'Bu serverda tarkiblar hali mavjud emas.', mt_send: 'Bot bu xabarlarni shu chatga yuboradi.', mt_off: 'Bot xabarlari o‘chirilgan (/stop). Yoqish uchun botga /remind yuboring.', fn_tables: 'Jadvallar', fn_tbtile: 'ChL va top-5 liga', fn_ucl: 'Chempionlar ligasi', fn_ko: 'Pley-off', fn_tclub: 'Klub', fn_tp: 'O', fn_tw: 'G', fn_td: 'D', fn_tl: 'M', fn_tgd: 'TF', fn_tpts: 'Och', fn_z_r16: '1–8: 1/8 final', fn_z_po: '9–24: saralash pley-offi', fn_z_out: '25–36: chiqib ketadi', fn_z_cl: 'Chempionlar ligasi', fn_z_eu: 'Yevropa / Konferensiya ligasi', fn_z_rpo: 'Ligada qolish uchun pley-off', fn_z_rel: 'Quyi ligaga tushish', fn_z_note: 'Kubok g‘oliblari sababli Yevropa o‘rinlari o‘zgarishi mumkin.', fn_tbl_none: 'Jadval birinchi o‘yinlardan keyin chiqadi.', fn_tbl_wait: 'Jadval yuklanmoqda. Bir daqiqadan keyin urinib ko‘ring.', fn_tbl_soon: 'Liga jadvallari tez orada.', fn_updated: 'Yangilandi: {t}', fn_tleft: 'Umumiy bosqichda qolgan o‘yinlar: {n}', fn_k_po: 'Saralash pley-offi', fn_k_r16: '1/8 final', fn_k_qf: '1/4 final', fn_k_sf: 'Yarim final', fn_k_f: 'Final', fn_k_draw: 'Juftliklar qur’adan keyin chiqadi.', fn_k_po0: '9–24-o‘rindagi klublar 8-turdan keyin shu yerda o‘ynaydi. Juftliklar qur’adan keyin chiqadi.', fn_leg1: '1-o‘yin', fn_leg2: '2-o‘yin', fn_aet: 'q. v.', fn_pens: 'pen.', fn_live1: 'jonli', fn_thru: 'o‘tdi', fn_leagues: 'Ligalar',
   fn_money: 'Qolgan pul', fn_free: 'Bepul transferlar', fn_cost: 'Narx', fn_unl: 'Cheksiz', fn_pts: 'ochko', fn_toomany: 'Bir klubdan ko‘pi bilan {n} futbolchi: {c}',
   fn_save: 'Tarkibni saqlash', fn_saved: 'Tarkib saqlandi', fn_savepick: 'Jamoani saqlash', fn_savedpick: 'Jamoa saqlandi', fn_need: 'Yana {n} ta tanlang', fn_maketr: 'Transferlarni tasdiqlash',
   fn_confirmcost: 'Tasdiqlash (−{n} ochko)', fn_costask: 'Bepul transferlar tugadi. Bu umumiy hisobingizdan {n} ochko oladi. Davom etasizmi?', fn_reset: 'O‘zgarishlarni bekor qilish',
@@ -2180,31 +2163,31 @@ Object.assign(I18N.uz, { tab_fan: 'Fentezi', fn_sub: 'Yevropa kechalari', fn_soo
 // Home categories, daily score, news, Club and Matches tabs
 Object.assign(I18N.en, { tab_home: 'Home', tab_club2: 'Club', tab_matches: 'Matches', tab_friends: 'Friends', sec_3d: '3D & arcade', sec_friends: 'With friends', sec_squad: 'My squad', sq_title: 'Squad',
   ds_today: 'Today', ds_match: "Today's match", ds_note: 'Every daily game adds to your score',
-  news_title: 'Football news', news_all: 'All ›', news_top: 'Top', news_tr: 'Transfers', news_club: 'My club', news_trb: 'TRANSFER', news_none: 'No news right now.', news_wait: 'Loading news…',
-  news_src: 'Headlines from Google News. Tap one to read it on the site.', news_pick: 'Choose your club to see its news and transfers.', news_m: '{n} min ago', news_h: '{n} h ago', news_d: '{n} d ago',
-  cl_pick: 'Choose your club', cl_pickp: 'Results, upcoming games, players and news of your club.', cl_alerts: 'Alerts', cl_fix: 'Upcoming games', cl_res: 'Last results', cl_squad: 'Players',
+  
+  
+  cl_pick: 'Choose your club', cl_pickp: 'Results, upcoming games and players of your club.', cl_alerts: 'Alerts', cl_fix: 'Upcoming games', cl_res: 'Last results', cl_squad: 'Players',
   cl_loading: 'Getting the latest data…', cl_nores: 'No results yet.', cl_nofix: 'No games scheduled yet.', cl_nosquad: 'No squad list yet.', cl_h: 'H', cl_a: 'A', cl_W: 'W', cl_D: 'D', cl_L: 'L',
   cl_pl: 'Played', cl_wdl: 'W-D-L', cl_goals: 'Goals', cl_pts: 'Points', cl_apps: 'Apps', cl_bypos: 'Position', cl_byg: 'Goals', cl_bya: 'Assists', cl_age: '{n} y',
   cl_pGK: 'GK', cl_pDEF: 'DEF', cl_pMID: 'MID', cl_pFWD: 'FWD', cl_PGK: 'Goalkeepers', cl_PDEF: 'Defenders', cl_PMID: 'Midfielders', cl_PFWD: 'Forwards',
-  cl_note: 'Goals, assists and games this season in the league and Champions League, from the competitions’ scorer lists.', mx_club: 'Results, games and players', mx_fan: 'Champions League fantasy' });
+  cl_nog: 'No goals yet', cl_note: 'Games, goals and assists this season in the league and Champions League. Players who have not scored yet are not in the competitions’ scorer lists, so their games and assists are not shown.', mx_club: 'Results, games and players', mx_fan: 'Champions League fantasy' });
 Object.assign(I18N.ru, { tab_home: 'Главная', tab_club2: 'Клуб', tab_matches: 'Матчи', tab_friends: 'Друзья', sec_3d: '3D и аркады', sec_friends: 'С друзьями', sec_squad: 'Мой состав', sq_title: 'Состав',
   ds_today: 'Сегодня', ds_match: 'Матч дня', ds_note: 'Все ежедневные игры идут в общий счёт',
-  news_title: 'Новости футбола', news_all: 'Все ›', news_top: 'Главное', news_tr: 'Трансферы', news_club: 'Мой клуб', news_trb: 'ТРАНСФЕР', news_none: 'Пока новостей нет.', news_wait: 'Загружаем новости…',
-  news_src: 'Заголовки из Google Новостей. Нажмите, чтобы прочитать на сайте.', news_pick: 'Выберите клуб, чтобы видеть его новости и трансферы.', news_m: '{n} мин назад', news_h: '{n} ч назад', news_d: '{n} дн назад',
-  cl_pick: 'Выбрать клуб', cl_pickp: 'Результаты, ближайшие матчи, игроки и новости вашего клуба.', cl_alerts: 'Уведомления', cl_fix: 'Ближайшие матчи', cl_res: 'Последние результаты', cl_squad: 'Игроки',
+  
+  
+  cl_pick: 'Выбрать клуб', cl_pickp: 'Результаты, ближайшие матчи и игроки вашего клуба.', cl_alerts: 'Уведомления', cl_fix: 'Ближайшие матчи', cl_res: 'Последние результаты', cl_squad: 'Игроки',
   cl_loading: 'Загружаем свежие данные…', cl_nores: 'Результатов пока нет.', cl_nofix: 'Матчей пока не назначено.', cl_nosquad: 'Состава пока нет.', cl_h: 'Д', cl_a: 'Г', cl_W: 'В', cl_D: 'Н', cl_L: 'П',
   cl_pl: 'Игры', cl_wdl: 'В-Н-П', cl_goals: 'Голы', cl_pts: 'Очки', cl_apps: 'Игры', cl_bypos: 'Позиция', cl_byg: 'Голы', cl_bya: 'Передачи', cl_age: '{n} лет',
   cl_pGK: 'ВРТ', cl_pDEF: 'ЗАЩ', cl_pMID: 'ПЗ', cl_pFWD: 'НАП', cl_PGK: 'Вратари', cl_PDEF: 'Защитники', cl_PMID: 'Полузащитники', cl_PFWD: 'Нападающие',
-  cl_note: 'Голы, передачи и матчи в этом сезоне в чемпионате и Лиге чемпионов, по спискам бомбардиров турниров.', mx_club: 'Результаты, матчи и игроки', mx_fan: 'Фэнтези Лиги чемпионов' });
+  cl_nog: 'Голов пока нет', cl_note: 'Матчи, голы и передачи в этом сезоне в чемпионате и Лиге чемпионов. Игроков без голов нет в списках бомбардиров, поэтому их матчи и передачи не показаны.', mx_club: 'Результаты, матчи и игроки', mx_fan: 'Фэнтези Лиги чемпионов' });
 Object.assign(I18N.uz, { tab_home: 'Asosiy', tab_club2: 'Klub', tab_matches: 'O‘yinlar', tab_friends: 'Do‘stlar', sec_3d: '3D va arkada', sec_friends: 'Do‘stlar bilan', sec_squad: 'Mening tarkibim', sq_title: 'Tarkib',
   ds_today: 'Bugun', ds_match: 'Kun o‘yini', ds_note: 'Barcha kundalik o‘yinlar umumiy hisobga qo‘shiladi',
-  news_title: 'Futbol yangiliklari', news_all: 'Barchasi ›', news_top: 'Asosiy', news_tr: 'Transferlar', news_club: 'Mening klubim', news_trb: 'TRANSFER', news_none: 'Hozircha yangilik yo‘q.', news_wait: 'Yangiliklar yuklanmoqda…',
-  news_src: 'Sarlavhalar Google News’dan. O‘qish uchun bosing (rus tilida).', news_pick: 'Yangilik va transferlarni ko‘rish uchun klubingizni tanlang.', news_m: '{n} daqiqa oldin', news_h: '{n} soat oldin', news_d: '{n} kun oldin',
-  cl_pick: 'Klubni tanlash', cl_pickp: 'Klubingiz natijalari, yaqin o‘yinlari, futbolchilari va yangiliklari.', cl_alerts: 'Xabarlar', cl_fix: 'Yaqin o‘yinlar', cl_res: 'So‘nggi natijalar', cl_squad: 'Futbolchilar',
+  
+  
+  cl_pick: 'Klubni tanlash', cl_pickp: 'Klubingiz natijalari, yaqin o‘yinlari va futbolchilari.', cl_alerts: 'Xabarlar', cl_fix: 'Yaqin o‘yinlar', cl_res: 'So‘nggi natijalar', cl_squad: 'Futbolchilar',
   cl_loading: 'Yangi ma’lumotlar yuklanmoqda…', cl_nores: 'Hozircha natija yo‘q.', cl_nofix: 'Hozircha o‘yin belgilanmagan.', cl_nosquad: 'Tarkib hali yo‘q.', cl_h: 'U', cl_a: 'M', cl_W: 'G', cl_D: 'D', cl_L: 'M',
   cl_pl: 'O‘yin', cl_wdl: 'G-D-M', cl_goals: 'Gollar', cl_pts: 'Ochko', cl_apps: 'O‘yin', cl_bypos: 'Pozitsiya', cl_byg: 'Gollar', cl_bya: 'Assistlar', cl_age: '{n} yosh',
   cl_pGK: 'DR', cl_pDEF: 'HIM', cl_pMID: 'YH', cl_pFWD: 'HUJ', cl_PGK: 'Darvozabonlar', cl_PDEF: 'Himoyachilar', cl_PMID: 'Yarim himoyachilar', cl_PFWD: 'Hujumchilar',
-  cl_note: 'Bu mavsum chempionat va Chempionlar ligasidagi gollar, assistlar va o‘yinlar (to‘purarlar ro‘yxatidan).', mx_club: 'Natijalar, o‘yinlar va futbolchilar', mx_fan: 'Chempionlar ligasi fentezisi' });
+  cl_nog: 'Hali gol yo‘q', cl_note: 'Bu mavsum chempionat va Chempionlar ligasidagi o‘yinlar, gollar va assistlar. Gol urmagan futbolchilar to‘purarlar ro‘yxatida yo‘q, shuning uchun ularning o‘yinlari va assistlari ko‘rsatilmaydi.', mx_club: 'Natijalar, o‘yinlar va futbolchilar', mx_fan: 'Chempionlar ligasi fentezisi' });
 Object.assign(I18N.en, { cat_dleft: '{n} of 7 left in today’s match', cat_dgames: 'Career, Trivia, Wordle, Grid', cat_3d: '{n} shots left today', cat_fr: 'Imposter, duels, friends', cat_frturn: '{n} waiting for you' });
 Object.assign(I18N.ru, { cat_dleft: 'В матче дня осталось {n} из 7', cat_dgames: 'Карьера, Викторина, Wordle, Сетка', cat_3d: 'Ударов на сегодня: {n}', cat_fr: 'Самозванец, дуэли, друзья', cat_frturn: 'Ждут вас: {n}' });
 Object.assign(I18N.uz, { cat_dleft: 'Kun o‘yinida 7 tadan {n} ta qoldi', cat_dgames: 'Karyera, Viktorina, Wordle, To‘r', cat_3d: 'Bugun {n} ta zarba qoldi', cat_fr: 'Josus, duellar, do‘stlar', cat_frturn: 'Sizni kutmoqda: {n}' });
@@ -2247,8 +2230,8 @@ async function api(path, body = {}) {
     return await r.json();
   } finally { if (mine) loadEnd(); }
 }
-const SECTIONS = ['gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'news', 'fan', 'album', 'duels', 'profile', 'design', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'admin', 'achv', 'home', 'play', 'packsel', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
-const TABOF = { gdaily: 'home', g3d: 'home', gfriends: 'home', gsquad: 'home', club: 'club', matches: 'matches', news: 'home', fan: 'matches', album: 'home', duels: 'home', profile: 'leagues', design: 'home', pen3d: 'home', cupsec: 'home', cstats: 'home', bmatch: 'home', grid: 'home', pred: 'matches', keepy: 'home', gk: 'home', draft: 'home', sbc: 'home', stad: 'home', wordle: 'home', imp: 'home', wheel: 'shop', packsel: 'home', trivia: 'home', home: 'home', end: 'home', bmenu: 'home', arena: 'home', career: 'home', team: 'home', newteam: 'home', leagues: 'leagues', shop: 'shop' };
+const SECTIONS = ['gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'admin', 'achv', 'home', 'play', 'packsel', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
+const TABOF = { gdaily: 'home', g3d: 'home', gfriends: 'home', gsquad: 'home', club: 'club', matches: 'matches', fan: 'matches', album: 'home', duels: 'home', profile: 'leagues', design: 'home', pen3d: 'home', cupsec: 'home', cstats: 'home', bmatch: 'home', grid: 'home', pred: 'matches', keepy: 'home', gk: 'home', draft: 'home', sbc: 'home', stad: 'home', wordle: 'home', imp: 'home', wheel: 'shop', packsel: 'home', trivia: 'home', home: 'home', end: 'home', bmenu: 'home', arena: 'home', career: 'home', team: 'home', newteam: 'home', leagues: 'leagues', shop: 'shop' };
 let CUR = 'home';
 const BACK = {
   album: () => (AL.view === 'swap' ? (AL.view = 'album', AL.swap = null, renderAlbum()) : goHome()),
@@ -2260,7 +2243,7 @@ const BACK = {
   trivia: () => { clearInterval(S.timer); if (TV) cancelAnimationFrame(TV.raf); TV = null; goHome(); },
   career: () => { clearTimeout(C?.timer); goHome(); },
   arena: () => { if (A) A.idleId = null; goHome(); },
-  pred: () => openMatches(), news: () => goHome(), grid: () => goHome(), cstats: () => openTeam(), cupsec: () => goHome(), pen3d: () => { const md = P3?.mode; p3Stop(); md === 'duel' ? openDuels() : md === 'replay' ? show('bmatch') : goHome(); }, bmatch: () => { BT.run++; if (BT.fromCup) { BT.fromCup = false; return openCup(); } renderTactics(); show('bmenu'); },
+  pred: () => openMatches(), grid: () => goHome(), cstats: () => openTeam(), cupsec: () => goHome(), pen3d: () => { const md = P3?.mode; p3Stop(); md === 'duel' ? openDuels() : md === 'replay' ? show('bmatch') : goHome(); }, bmatch: () => { BT.run++; if (BT.fromCup) { BT.fromCup = false; return openCup(); } renderTactics(); show('bmenu'); },
   keepy: () => { cancelAnimationFrame(KP?.raf); KP = null; goHome(); }, gk: () => { if (GK) { cancelAnimationFrame(GK.idle); GK.armed = false; } GK = null; goHome(); }, draft: () => goHome(),
   sbc: () => { if (SB?.cur) { SB.cur = null; renderSbc(); } else openTeam(); },
   stad: () => (ST?.from === 'team' ? openTeam() : goHome()), wordle: () => goHome(), bmenu: () => goHome(), packsel: () => goHome(), end: () => goHome(), achv: () => goHome(), admin: () => goHome(), newteam: () => goHome(),
@@ -3699,79 +3682,27 @@ function renderCats() {
   $('cat_squad').innerHTML = `${shieldSVG(tm, 58).replace('<svg', '<svg style="position:absolute;top:12px;right:12px"')}<b>${esc(t('sec_squad'))}</b><small>${tm ? `${esc(t('rating'))} ${tm.rating}` : esc(t('nocl'))}</small>`;
   if (todo && left) $('cat_daily').setAttribute('aria-label', t('sec_daily'));
 }
-// ---------- Home: daily score, squad tile, news card ----------
+// ---------- Home: daily score, squad tile ----------
 const DPARTS = [['match', 'ds_match'], ['career', 'career'], ['trivia', 'trivia'], ['wordle', 'wordle'], ['grid', 'grid']];
 function renderHomeExtra() {
   const tm = H.team, dp = H.dayParts || {};
   $('dscore').innerHTML = `${esc(t('ds_today'))}<b>${fmtN(H.dayScore || 0)}</b>`;
   $('dparts').innerHTML = DPARTS.map(([k, l]) => `<span>${esc(t(l))}<b>${fmtN(dp[k] || 0)}</b></span>`).join('') + `<span style="border:0;background:none">${esc(t('ds_note'))}</span>`;
   $('sqtile').innerHTML = `<span class="tdsg">${shieldSVG(tm, 40)}</span><b>${esc(t('sq_title'))}</b><small>${tm ? `${esc(t('rating'))} ${tm.rating}` : esc(t('nocl'))}</small>`;
-  renderCats(); loadNewsCard();
+  renderCats();
 }
 $('dscore').onclick = () => $('dparts').classList.toggle('hidden');
 $('sqtile').onclick = () => openTeam();
-const NW = { view: 'top', data: {}, card: null, cardAt: 0 };
-function nwAgo(at) {
-  if (!at) return '';
-  const m = Math.max(1, Math.round((Date.now() - at) / 60e3));
-  return m < 60 ? t('news_m').replace('{n}', m) : m < 1440 ? t('news_h').replace('{n}', Math.round(m / 60)) : t('news_d').replace('{n}', Math.round(m / 1440));
-}
-const nwItem = (x, tr) => `<button class="nwi" data-nwu="${esc(x.u)}">${tr ? `<i class="nwtr">${esc(t('news_trb'))}</i>` : ''}${esc(x.t)}<small>${esc(x.s)}${x.at ? ' · ' + esc(nwAgo(x.at)) : ''}</small></button>`;
-async function loadNewsCard() {
-  if (NW.card && Date.now() - NW.cardAt < 10 * 60e3) return drawNewsCard();
-  drawNewsCard();
-  const [a, c] = await Promise.all([api('/api/news', { kind: 'top', n: 3 }), H?.fav ? api('/api/news', { kind: 'club', n: 2 }) : Promise.resolve(null)]);
-  if (a?.error) return;
-  NW.card = { top: a.items || [], club: c && !c.error ? c : null }; NW.cardAt = Date.now(); drawNewsCard();
-}
-function drawNewsCard() {
-  const c = NW.card;
-  let h = `<div class="nwhead"><b>📰 ${esc(t('news_title'))}</b><button data-nwall>${esc(t('news_all'))}</button></div>`;
-  if (!c) h += `<div class="clload">${esc(t('news_wait'))}</div>`;
-  else {
-    const club = c.club, tr = club?.transfers?.[0], mine = club?.items?.[0];
-    const list = [...(mine ? [[mine, false]] : []), ...(tr && tr.u !== mine?.u ? [[tr, true]] : []), ...c.top.map(x => [x, false])].slice(0, 4);
-    h += list.length ? list.map(([x, isTr]) => nwItem(x, isTr)).join('') : `<p class="fine">${esc(t('news_none'))}</p>`;
-  }
-  $('newscard').innerHTML = h;
-}
 function openUrl(u) { if (!/^https:\/\//.test(u)) return; tg?.openLink ? tg.openLink(u) : window.open(u, '_blank', 'noopener'); }
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-nwu]'); if (b) return openUrl(b.dataset.nwu);
-  if (e.target.closest('[data-nwall]')) openNews(H?.fav && NW.card?.club ? 'club' : 'top');
-});
-// ---------- News page ----------
-async function openNews(view = NW.view) {
-  NW.view = view; show('news'); renderNews();
-  if (!NW.data[view] || Date.now() - NW.data[view].at > 10 * 60e3) {
-    const r = await api('/api/news', { kind: view }); if (r.error) return;
-    NW.data[view] = { at: Date.now(), ...r }; if (NW.view === view) renderNews();
-  }
-}
-function renderNews() {
-  $('nwseg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === NW.view));
-  $('nwseg').style.gridTemplateColumns = '1fr 1fr 1fr';
-  const d = NW.data[NW.view];
-  if (!d) { $('nwbody').innerHTML = `<div class="clload">${esc(t('news_wait'))}</div>`; return; }
-  if (NW.view === 'club') {
-    if (!d.club) { $('nwbody').innerHTML = `<div class="clempty"><p>${esc(t('news_pick'))}</p><button data-clpick>${esc(t('cl_pick'))}</button></div>`; return; }
-    $('nwbody').innerHTML = `<h3 class="clh">${esc(d.club.n)} · ${esc(t('news_tr'))}</h3><div class="newscard">${d.transfers.length ? d.transfers.map(x => nwItem(x, true)).join('') : `<p class="fine">${esc(t('news_none'))}</p>`}</div>
-      <h3 class="clh">${esc(d.club.n)} · ${esc(t('news_title'))}</h3><div class="newscard">${d.items.length ? d.items.map(x => nwItem(x)).join('') : `<p class="fine">${esc(t('news_none'))}</p>`}</div>`;
-    return;
-  }
-  $('nwbody').innerHTML = `<div class="newscard">${d.items.length ? d.items.map(x => nwItem(x, NW.view === 'transfers')).join('') : `<p class="fine">${esc(t('news_none'))}</p>`}</div>`;
-}
-$('nwseg').onclick = e => { const b = e.target.closest('[data-v]'); if (b) openNews(b.dataset.v); };
 // ---------- Club tab: the real club the player follows ----------
-const CLB = { d: null, sort: 'pos', tries: 0, timer: 0, news: null };
+const CLB = { d: null, sort: 'pos', tries: 0, timer: 0 };
 const CLN = { PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', BL1: 'Bundesliga', FL1: 'Ligue 1', CL: 'Champions League' };
 async function openClub(quiet) {
   clearTimeout(CLB.timer);
   const r = await api('/api/myteam/club'); if (r.error) return toast(t('noserver'));
-  CLB.d = r; if (!quiet) { CLB.tries = 0; CLB.news = null; }
+  CLB.d = r; if (!quiet) CLB.tries = 0;
   if (!quiet || CUR !== 'club') show('club');
   renderClub();
-  if (r.team && !CLB.news) api('/api/news', { kind: 'club', n: 6 }).then(n => { if (!n.error) { CLB.news = n; if (CUR === 'club') renderClub(); } });
   if (r.loading && CLB.tries < 8) { CLB.tries++; CLB.timer = setTimeout(() => { if (CUR === 'club') openClub(true); }, 7000); }
 }
 const clRes = (m, id) => { const me = +m.h.id === +id ? m.sh : m.sa, op = +m.h.id === +id ? m.sa : m.sh; return me > op ? 'W' : me < op ? 'L' : 'D'; };
@@ -3800,19 +3731,13 @@ function renderClub() {
   if (r.res?.length) h += r.res.map(m => { const w = clRes(m, id), home = +m.h.id === +id;
     return `<div class="clm"><span class="r ${w}">${esc(clLetter(w))}</span><span style="min-width:0"><b>${esc(home ? m.a.n : m.h.n)} <small style="display:inline">(${esc(t(home ? 'cl_h' : 'cl_a'))})</small></b><small>${esc(CLN[m.c] || '')} · ${esc(new Date(m.ko).toLocaleDateString(fLoc(), { day: 'numeric', month: 'short' }))}</small></span><em>${m.sh ?? 0}–${m.sa ?? 0}</em></div>`; }).join('');
   else if (r.res) h += `<p class="fine">${esc(t('cl_nores'))}</p>`;
-  // news and transfers
-  const n = CLB.news;
-  if (n?.club && (n.transfers.length || n.items.length)) {
-    h += `<h3 class="clh">${esc(t('news_tr'))} & ${esc(t('news_title'))}<button class="text" style="width:auto;margin:0;padding:0;font-size:.85rem" data-nwclub>${esc(t('news_all'))}</button></h3><div class="newscard">`;
-    h += [...n.transfers.slice(0, 2).map(x => nwItem(x, true)), ...n.items.filter(x => !n.transfers.slice(0, 2).some(y => y.u === x.u)).slice(0, 3).map(x => nwItem(x))].join('') + '</div>';
-  }
   // squad
   if (r.squad?.length) {
     const POS = ['GK', 'DEF', 'MID', 'FWD'], by = CLB.sort;
     h += `<h3 class="clh">${esc(t('cl_squad'))}<small>${r.squad.length}</small></h3>`;
     h += `<div class="clsort">${[['pos', 'cl_bypos'], ['g', 'cl_byg'], ['a', 'cl_bya']].map(([k, l]) => `<button data-clsort="${k}" class="${by === k ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div>`;
     const head = `<div class="clp hd"><span></span><i>${esc(t('cl_apps'))}</i><i>⚽</i><i>🅰️</i></div>`;
-    const row = x => `<div class="clp"><span style="min-width:0"><b>${esc(x.n)}</b><small>${esc(t('cl_p' + x.pos))}${x.age ? ' · ' + esc(t('cl_age').replace('{n}', x.age)) : ''}${x.nat ? ' · ' + esc(x.nat) : ''}</small></span><i class="${x.mp ? '' : 'z'}">${x.mp ?? '–'}</i><i class="${x.g ? '' : 'z'}">${x.g}</i><i class="${x.a ? '' : 'z'}">${x.a}</i></div>`;
+    const row = x => `<div class="clp"><span style="min-width:0"><b>${esc(x.n)}</b><small>${esc(t('cl_p' + x.pos))}${x.age ? ' · ' + esc(t('cl_age').replace('{n}', x.age)) : ''}${x.nat ? ' · ' + esc(x.nat) : ''}</small></span>${x.s ? `<i class="${x.mp ? '' : 'z'}">${x.mp ?? ''}</i><i class="${x.g ? '' : 'z'}">${x.g}</i><i class="${x.a ? '' : 'z'}">${x.a}</i>` : `<i class="z nog">${esc(t('cl_nog'))}</i>`}</div>`;
     h += '<div class="clsq">';
     if (by === 'pos') for (const ps of POS) { const L = r.squad.filter(x => x.pos === ps).sort((a, b) => b.g + b.a - a.g - a.a || a.n.localeCompare(b.n)); if (L.length) h += `<div class="ph">${esc(t('cl_P' + ps))}</div>${head}${L.map(row).join('')}`; }
     else h += head + [...r.squad].sort((a, b) => (b[by] - a[by]) || (b.g + b.a - a.g - a.a) || a.n.localeCompare(b.n)).map(row).join('');
@@ -3824,9 +3749,8 @@ $('clbody').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.clsort) { CLB.sort = b.dataset.clsort; return renderClub(); }
   if ('clalerts' in b.dataset) return openFantasy('myteam', null, 'club');
-  if ('nwclub' in b.dataset) return openNews('club');
 };
-document.addEventListener('click', async e => {   // "Choose your club" (Club tab and News page)
+document.addEventListener('click', async e => {   // "Choose your club" (Club tab)
   if (!e.target.closest('[data-clpick]')) return;
   await openFantasy('myteam', null, 'club'); FN.mtPick = true; FN.mtQ = ''; FN.mtL = ''; if (!FN.mtTeams?.length) await mtLoad(true); renderFan();
 });
@@ -5537,7 +5461,7 @@ function mtListHTML() {
 async function mtSave(fav) {
   const r = await api('/api/myteam/set', fav ? { t: fav.t, o: fav.o, z: -new Date().getTimezoneOffset() } : { t: null });
   if (r.error) { toast(t('mt_err')); return false; }
-  NW.cardAt = 0; delete NW.data.club; CLB.news = null; if (H) H.fav = fav?.t || null;
+  if (H) H.fav = fav?.t || null;
   tg?.HapticFeedback?.selectionChanged?.();
   return true;
 }

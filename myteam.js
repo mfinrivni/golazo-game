@@ -236,7 +236,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
       save();
     });
     for (const c of t.c) if (Date.now() - (M.sc[c]?.at || 0) > 6 * 3600e3) once('sc' + c, async () => {
-      const j = await fd(`/competitions/${c}/scorers?limit=100`), by = {};
+      const j = await fd(`/competitions/${c}/scorers?limit=500`), by = {};
       for (const s of j.scorers || []) if (s.player?.id) by[s.player.id] = [s.goals || 0, s.assists || 0, s.playedMatches || 0, s.penalties || 0];
       M.sc[c] = { at: Date.now(), by }; save();
     });
@@ -248,8 +248,8 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     });
     const sq = M.sq[id], cm = M.cm[id];
     const squad = sq ? sq.list.map(p => {
-      const st = [0, 0, 0, 0]; for (const c of t.c) { const x = M.sc[c]?.by?.[p.id]; if (x) for (let i = 0; i < 4; i++) st[i] += x[i]; }
-      return { ...p, g: st[0], a: st[1], mp: st[2] || null, pen: st[3] };
+      const st = [0, 0, 0, 0]; let seen = 0; for (const c of t.c) { const x = M.sc[c]?.by?.[p.id]; if (x) { seen = 1; for (let i = 0; i < 4; i++) st[i] += x[i]; } }
+      return { ...p, g: st[0], a: st[1], mp: st[2] || null, pen: st[3], s: seen };   // s: 1 = he is in a scorer list, so games and assists are known
     }) : null;
     const lg = t.c.find(c => c !== 'CL'), r = lg && db.tables?.[lg]?.rows?.find(x => x[12] === +id);
     return {
