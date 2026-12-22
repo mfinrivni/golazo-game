@@ -153,7 +153,7 @@ button.tile::after{content:"";position:absolute;right:-20px;top:-20px;width:40px
 button.tile svg.art{width:54px;height:54px;margin-bottom:6px}
 button.tile.has3d{justify-content:flex-start;padding-bottom:10px}button.tile.has3d>*:not(.t3d){position:relative;z-index:1}button.tile.has3d small{max-width:58%;text-shadow:0 1px 3px rgba(0,0,0,.85)}
 .t3d{position:absolute;right:-4px;bottom:-2px;width:auto;pointer-events:none;z-index:0;filter:drop-shadow(0 5px 6px rgba(0,0,0,.45));transition:transform .25s}
-.t3-pen3d{height:116px;right:-8px}.t3-fk3d{height:108px;right:-14px}.t3-gk3d{height:80px;right:-12px;bottom:2px}.t3-duel{height:86px;right:-8px}.t3-battle{height:126px;right:0;bottom:-22px}
+.t3-pen3d{height:116px;right:-8px}.t3-fk3d{height:92px;right:-18px}.t3-gk3d{height:80px;right:-12px;bottom:2px}.t3-duel{height:86px;right:-8px}.t3-battle{height:126px;right:0;bottom:-22px}
 button.tile.has3d::after{content:"";position:absolute;right:-30px;bottom:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,251,224,.2),transparent 65%);z-index:0;pointer-events:none}
 button.tile.has3d:active .t3d{transform:scale(1.05)}
 
@@ -665,6 +665,30 @@ button.stkbtn{width:auto;min-height:36px;padding:4px 8px;background:rgba(244,247
 .dsnone{font-size:22px;color:var(--dim)}
 #dsini{width:100%;font:800 24px 'Barlow Condensed',sans-serif;letter-spacing:6px;text-transform:uppercase;text-align:center;padding:10px;border-radius:12px;border:1.5px solid rgba(244,247,242,.2);background:rgba(6,23,13,.6);color:var(--chalk)}
 .dsact{display:flex;gap:10px;margin:18px 0 8px}.dsact button{flex:1}
+.lkbtn .lkface{width:74px;height:74px;flex:none;margin:-4px 0 0 6px;object-fit:cover;object-position:50% 20%}
+.lkhost{position:sticky;top:0;z-index:4;height:min(46vh,400px);margin:0 -4px;border-radius:0 0 22px 22px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2b7a4b 0,#164a2c 55%,#0b2617 100%);border:1px solid rgba(244,247,242,.12);border-top:0}
+.lkhost .backbtn{position:absolute;top:calc(10px + var(--st));left:10px;z-index:3;margin:0}
+.lkhost .p3load{background:none}
+.lkrole{position:absolute;top:calc(10px + var(--st));right:10px;z-index:3;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(6,23,13,.6)}
+.lkrole button{width:auto;min-height:38px;padding:0 13px;border-radius:999px;background:none;color:var(--chalk);font-size:1rem}
+.lkrole button.on{background:var(--chalk);color:var(--ink)}
+.lktip{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;font-size:12px;font-weight:600;color:var(--chalk);opacity:.85;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.lktabs{position:sticky;top:min(46vh,400px);z-index:3;margin:0 -4px;padding:12px 4px 8px;background:linear-gradient(#17502f 80%,transparent)}
+.lktabs button{padding:11px 2px;font-size:1.08rem;min-height:46px}
+#colors{display:block}
+.lkpics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lkpics.six{grid-template-columns:repeat(6,1fr);gap:6px}
+.lkpic{position:relative;aspect-ratio:1;min-height:0;padding:0;border-radius:14px;overflow:hidden;border:2px solid rgba(244,247,242,.14);background:rgba(6,23,13,.5)}
+.lkpic i{position:absolute;inset:0;background:url(/3d/p/opts.webp?v=1) 0 0/500% 500%}
+.lkpic.on,.lkch.on{border-color:var(--card);background:rgba(255,210,63,.16)}
+.lkchs{display:flex;flex-wrap:wrap;gap:8px}
+.lkch{width:auto;flex:1 1 auto;min-height:46px;padding:0 14px;border-radius:12px;border:2px solid rgba(244,247,242,.14);background:rgba(6,23,13,.5);color:var(--chalk);font-size:1.05rem}
+.lknum{display:flex;align-items:center;gap:12px}.lknum button{width:52px;min-height:48px;padding:0;font-size:1.5rem;background:rgba(6,23,13,.55);color:var(--chalk);border:1px solid rgba(244,247,242,.16)}
+.lknum input{width:92px;margin:0;text-align:center;font:800 1.7rem "Barlow Condensed",sans-serif}
+.lkact button{margin:0;min-height:54px}
+#look{padding-top:0}
+.lkact{position:sticky;bottom:0;z-index:3;margin:14px -4px 0;padding:10px 4px calc(10px + var(--sb));background:linear-gradient(transparent,rgba(6,23,13,.92) 28%)}
+@media (max-height:640px){.lkhost{height:40vh}.lktabs{top:40vh}}
 .dsbtn .dsmini{display:flex;align-items:flex-end;gap:5px;padding:8px 4px 6px 12px;flex:none}
 #start.st3d{aspect-ratio:360/214;background:#050b10;position:relative;overflow:hidden;cursor:grab}
 #start.st3d canvas{position:absolute;inset:0}
@@ -1803,6 +1827,17 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
     <div id="dubody"></div>
   </section>
 
+  <section id="look" class="hidden">
+    <div class="lkhost" id="lkhost">
+      <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
+      <div class="lkrole" id="lkrole"></div>
+      <div id="lkload" class="p3load"></div>
+      <p class="lktip" id="lktip" data-i="lk_tip"></p>
+    </div>
+    <div class="dstabs lktabs" id="lktabs"></div>
+    <div id="lkbody"></div>
+    <div class="dsact lkact"><button class="alt" id="lkrand" data-i="ds_random"></button><button id="lksave" data-i="sh_save"></button></div>
+  </section>
   <section id="design" class="hidden">
     <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
     <h2 data-i="ds_title"></h2>
@@ -1860,6 +1895,7 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 <section id="g3d" class="hidden">
   <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
   <h2 data-i="sec_3d"></h2>
+  <button class="stbtn lkbtn" id="looktile"></button>
   <div class="ggrid" id="playrow">
     <button id="pen3dtile" class="tile"></button><button id="fk3dtile" class="tile"></button><button id="gk3dtile" class="tile"></button><button id="keepytile" class="tile"></button>
   </div>
@@ -2245,6 +2281,9 @@ Object.assign(I18N.uz, { pr_rate: 'Reyting', pr_rpts: 'Haftalik ochkolaringiz', 
 Object.assign(I18N.en, { tab_games: 'Games', tab_team: 'Team', sec_squad: 'My team', tab_club2: 'Club I follow', td_all: 'Collect all', td_packet: '1 sticker packet', shoptile: 'Packs, gems', wk_btn: 'My week', td_match: 'Match', td_reward: 'Reward', td_battle: 'Battle', mt_np: 'In the daily message, when your club plays that day', mt_fp: 'The score and place in the table, in the next daily message', remon: 'At most one message a day. Send /settings to the bot to choose what it includes' });
 Object.assign(I18N.ru, { tab_games: 'Игры', tab_team: 'Команда', sec_squad: 'Моя команда', tab_club2: 'Мой клуб', td_all: 'Забрать всё', td_packet: '1 пакетик наклеек', shoptile: 'Паки и кристаллы', wk_btn: 'Моя неделя', td_reward: 'Награда', td_battle: 'Битва', mt_np: 'В сообщении дня, если клуб сегодня играет', mt_fp: 'Счёт и место в таблице, в следующем сообщении дня', remon: 'Не больше одного сообщения в день. Что в нём будет, выбирай в боте: /settings' });
 Object.assign(I18N.uz, { tab_games: 'O‘yinlar', tab_team: 'Jamoam', sec_squad: 'Mening jamoam', tab_club2: 'Kuzatayotgan klubim', tab_matches: 'Matchlar', td_all: 'Hammasini olish', td_packet: '1 stiker paketi', shoptile: 'Paketlar va kristallar', wk_btn: 'Haftam', td_reward: 'Mukofot', td_battle: 'Jang', mt_np: 'Klubingiz o‘ynaydigan kuni, kunlik xabarda', mt_fp: 'Hisob va jadvaldagi o‘rin, keyingi kunlik xabarda', remon: 'Kuniga ko‘pi bilan bitta xabar. Unda nima bo‘lishini botda tanlang: /settings' });
+Object.assign(I18N.en, { lk_title: 'My player', lk_sub: 'Choose his face, hair, boots and number', lk_tip: 'Drag to turn. Tap to see a move.', lk_field: 'Player', lk_gk: 'Goalkeeper', lk_t0: 'Face', lk_t1: 'Hair', lk_t2: 'Body', lk_t3: 'Gear', lk_f: 'Face', lk_s: 'Skin', lk_b: 'Beard', lk_h: 'Hairstyle', lk_c: 'Hair and beard colour', lk_w: 'Build', lk_w0: 'Slim', lk_w1: 'Normal', lk_w2: 'Strong', lk_tt: 'Height', lk_o: 'Boots', lk_v: 'Sleeves', lk_v0: 'Short', lk_v1: 'Long', lk_k: 'Socks', lk_k0: 'High', lk_k1: 'Low', lk_g: 'Keeper gloves', lk_j: 'In goal he wears', lk_j0: 'Shorts', lk_j1: 'Long trousers', lk_x: 'Extras', lk_x1: 'Headband', lk_x2: 'Tattoos', lk_x4: 'Winter gloves', lk_x8: 'Captain’s armband', lk_x16: 'Tights', lk_l: 'Kicks with', lk_l0: 'Right foot', lk_l1: 'Left foot', lk_n: 'Number', lk_saved: 'Saved. You will see him in every 3D game.' });
+Object.assign(I18N.ru, { lk_title: 'Мой игрок', lk_sub: 'Выбери лицо, причёску, бутсы и номер', lk_tip: 'Проведи — повернуть, нажми — движение.', lk_field: 'Игрок', lk_gk: 'Вратарь', lk_t0: 'Лицо', lk_t1: 'Волосы', lk_t2: 'Тело', lk_t3: 'Форма', lk_f: 'Лицо', lk_s: 'Кожа', lk_b: 'Борода', lk_h: 'Причёска', lk_c: 'Цвет волос и бороды', lk_w: 'Телосложение', lk_w0: 'Худой', lk_w1: 'Обычный', lk_w2: 'Крепкий', lk_tt: 'Рост', lk_o: 'Бутсы', lk_v: 'Рукава', lk_v0: 'Короткие', lk_v1: 'Длинные', lk_k: 'Гетры', lk_k0: 'Высокие', lk_k1: 'Низкие', lk_g: 'Вратарские перчатки', lk_j: 'В воротах он носит', lk_j0: 'Шорты', lk_j1: 'Длинные штаны', lk_x: 'Дополнительно', lk_x1: 'Повязка на голову', lk_x2: 'Татуировки', lk_x4: 'Тёплые перчатки', lk_x8: 'Капитанская повязка', lk_x16: 'Термобельё', lk_l: 'Бьёт', lk_l0: 'Правой', lk_l1: 'Левой', lk_n: 'Номер', lk_saved: 'Сохранено. Он появится во всех 3D-играх.' });
+Object.assign(I18N.uz, { lk_title: 'Mening futbolchim', lk_sub: 'Yuzi, sochi, butsasi va raqamini tanlang', lk_tip: 'Aylantirish uchun suring. Harakatini ko‘rish uchun bosing.', lk_field: 'Futbolchi', lk_gk: 'Darvozabon', lk_t0: 'Yuz', lk_t1: 'Soch', lk_t2: 'Gavda', lk_t3: 'Kiyim', lk_f: 'Yuz', lk_s: 'Teri rangi', lk_b: 'Soqol', lk_h: 'Soch turmagi', lk_c: 'Soch va soqol rangi', lk_w: 'Gavda tuzilishi', lk_w0: 'Ozg‘in', lk_w1: 'Oddiy', lk_w2: 'Baquvvat', lk_tt: 'Bo‘yi', lk_o: 'Butsa', lk_v: 'Yeng', lk_v0: 'Kalta', lk_v1: 'Uzun', lk_k: 'Getra', lk_k0: 'Baland', lk_k1: 'Past', lk_g: 'Darvozabon qo‘lqopi', lk_j: 'Darvozada kiyadi', lk_j0: 'Shorti', lk_j1: 'Uzun shim', lk_x: 'Qo‘shimcha', lk_x1: 'Bosh bog‘ichi', lk_x2: 'Tatuirovka', lk_x4: 'Qishki qo‘lqop', lk_x8: 'Sardor bog‘ichi', lk_x16: 'Termo kiyim', lk_l: 'Zarba oyog‘i', lk_l0: 'O‘ng', lk_l1: 'Chap', lk_n: 'Raqam', lk_saved: 'Saqlandi. U barcha 3D o‘yinlarda chiqadi.' });
 const t = k => I18N[LANG]?.[k] ?? I18N.en[k] ?? k;
 function applyLang() {
   document.documentElement.lang = LANG;
@@ -2280,14 +2319,14 @@ async function api(path, body = {}) {
     return await r.json();
   } finally { if (mine) loadEnd(); }
 }
-const SECTIONS = ['games', 'gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'room', 'admin', 'achv', 'home', 'play', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
-const TABOF = { games: 'games', gdaily: 'games', g3d: 'games', gfriends: 'games', duels: 'games', pen3d: 'games', grid: 'games', keepy: 'games', gk: 'games', draft: 'games', wordle: 'games', imp: 'games', room: 'games', trivia: 'games', career: 'games', arena: 'games', end: 'games', play: 'games', gsquad: 'myteam', album: 'myteam', design: 'myteam', cupsec: 'myteam', cstats: 'myteam', bmatch: 'myteam', sbc: 'myteam', stad: 'myteam', bmenu: 'myteam', team: 'myteam', newteam: 'myteam', club: 'matches', matches: 'matches', fan: 'matches', pred: 'matches', profile: 'leagues', leagues: 'leagues', home: 'home', wheel: 'home', achv: 'home', admin: 'home', shop: 'home' };
+const SECTIONS = ['games', 'gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'look', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'room', 'admin', 'achv', 'home', 'play', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
+const TABOF = { games: 'games', gdaily: 'games', g3d: 'games', gfriends: 'games', duels: 'games', pen3d: 'games', grid: 'games', keepy: 'games', gk: 'games', draft: 'games', wordle: 'games', imp: 'games', room: 'games', trivia: 'games', career: 'games', arena: 'games', end: 'games', play: 'games', gsquad: 'myteam', album: 'myteam', design: 'myteam', look: 'myteam', cupsec: 'myteam', cstats: 'myteam', bmatch: 'myteam', sbc: 'myteam', stad: 'myteam', bmenu: 'myteam', team: 'myteam', newteam: 'myteam', club: 'matches', matches: 'matches', fan: 'matches', pred: 'matches', profile: 'leagues', leagues: 'leagues', home: 'home', wheel: 'home', achv: 'home', admin: 'home', shop: 'home' };
 let CUR = 'home';
 const BACK = {
   album: () => (AL.view === 'swap' ? (AL.view = 'album', AL.swap = null, renderAlbum()) : goHome()),
   duels: () => goHome(), team: () => goHome(),
   gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), club: () => openMatches(), shop: () => shopBack(),
-  design: () => openTeam(),
+  design: () => openTeam(), look: () => lookBack(),
   profile: () => (PRF.from === 'home' ? goHome() : openLeagues('friends')),
   play: () => { clearInterval(S.timer); S.busy = false; goHome(); },
   trivia: () => { clearInterval(S.timer); if (TV) cancelAnimationFrame(TV.raf); TV = null; goHome(); },
@@ -2355,11 +2394,12 @@ addEventListener('resize', () => tabMark(TABOF[CUR] || CUR));
 function show(id, tab) {
   if (CUR === 'pen3d' && id !== 'pen3d') p3Stop();   // free the 3D scene when leaving
   if (CUR === 'stad' && id !== 'stad') stadViewStop();
+  if (CUR === 'look' && id !== 'look') lookStop();
   const prev = CUR; CUR = id; window.MUS?.scene(null);
   document.body.classList.toggle('ucl', id === 'fan');   // Golazo Fantasy has its own night-blue colours
   SECTIONS.forEach(s => $(s).classList.toggle('hidden', s !== id));
   window.scrollTo(0, 0);
-  $('tabs').classList.toggle('hidden', ['play', 'arena', 'trivia', 'wordle', 'keepy', 'gk', 'bmatch', 'pen3d'].includes(id));
+  $('tabs').classList.toggle('hidden', ['play', 'arena', 'trivia', 'wordle', 'keepy', 'gk', 'bmatch', 'pen3d', 'look'].includes(id));
   tabMark(tab || TABOF[id] || id);
   if (id !== prev) pageIn($(id), prev, tab || TABOF[id] || id); else NAVDIR = null;   // a page that only re-draws itself doesn't slide again
 }
@@ -3192,7 +3232,8 @@ function renderTeam() {
   const chb = chemOf(tm).bonus, base = Math.round(sl.slice(0, 11).reduce((a, id) => a + tm.cards[id].rating, 0) / 11);
   $('ovr').innerHTML = `<span class="ovr">${Math.min(99, base + chb)}</span>${esc(t('ovr'))}${chb ? ` <small class="chemv">+${chb}</small>` : ''}`;
   $('colors').innerHTML = `<button class="stbtn dsbtn" id="todesign"><span class="dsmini">${shieldSVG(tm, 38)}${kitSVG(clubKit(tm), 30)}</span><span><b>${esc(t('ds_btn'))}</b><small>${esc(t('ds_sub'))}</small></span></button>`;
-  $('todesign').onclick = openDesign;
+  $('colors').insertAdjacentHTML('beforeend', `<button class="stbtn dsbtn lkbtn" id="tolook">${lookBtn()}</button>`);
+  $('todesign').onclick = openDesign; $('tolook').onclick = () => openLook('team');
   { const sd = tm.stadium || { lvl: 1, name: `${tm.name} Arena`, seats: tm.color || 0 };
     $('tostadium').innerHTML = `<span class="mini">${stadiumArt(sd.lvl, sd.seats, false, 118)}</span><span><b>${esc(sd.name)}</b><small>${esc(t('stlevel').replace('{n}', sd.lvl))} · ${esc(t('stopen'))}</small></span>`; }
   $('welcome').classList.toggle('hidden', !T.welcome);
@@ -4082,6 +4123,7 @@ function renderHome() {
   const al = H.album;
   $('albumtile').innerHTML = `<span class="altile">${albumMini()}</span><b>${esc(t('al_title'))}${al?.packets || al?.swaps ? `<i class="newb">${(al.packets || 0) + (al.swaps || 0)}</i>` : ''}</b><small>${al ? `${al.n}/${al.of}${al.packets ? ` · <span class="live">${esc(t('al_tilep').replace('{n}', al.packets))}</span>` : al.free ? ` · <span class="live">${esc(t('al_free'))}</span>` : ''}` : esc(t('al_tile'))}</small>`;
   $('designtile').innerHTML = `<span class="tdsg">${tm ? shieldSVG(H.team, 40) + kitSVG(clubKit(H.team), 32) : shieldSVG(null, 40)}</span><b>${esc(t('ds_title'))}</b><small>${esc(tm ? t('ds_tile') : t('nocl'))}</small>`;
+  $('looktile').innerHTML = lookBtn();
   $('pen3dtile').innerHTML = `${art3d('pen3d')}<span><b>${esc(t('p3'))}<i class="newb">3D</i></b><br><small>${`${g.pen3d ?? 3} ${esc(t('left'))} · ${esc(t('p3tile'))}`}</small></span>`;
   $('fk3dtile').innerHTML = `${art3d('fk3d')}<span><b>${esc(t('fk3'))}<i class="newb">3D</i></b><br><small>${`${g.fk3d ?? 3} ${esc(t('left'))} · ${esc(t('fk3tile'))}`}</small></span>`;
   $('gk3dtile').innerHTML = `${art3d('gk3d')}<span><b>${esc(t('gk3'))}<i class="newb">3D</i></b><br><small>${tm ? `${g.gk3d ?? 3} ${esc(t('left'))} · ${esc(t('gk3tile'))}` : esc(t('nocl'))}</small></span>`;
@@ -5042,18 +5084,36 @@ const p3Skippable = v => $('p3skip').classList.toggle('hidden', !v);
 $('p3skip').onclick = e => { e.stopPropagation(); P3?.ctl?.skip?.(); };
 const p3Progress = k => { if ($('p3bar')) $('p3bar').style.width = `${Math.round(4 + k * 96)}%`; };
 function p3Nudge(k) { $('p3hint').textContent = t(k); $('p3hint').classList.remove('nudge'); void $('p3hint').offsetWidth; $('p3hint').classList.add('nudge'); }
+// ---- who is on the pitch: every 3D player has a look (player3d.js), a full club kit, a name and a number ----
+let P3M = null;   // the player module, loaded with the first 3D game
+const p3Mods = async () => { const [m, pm] = await Promise.all([import('/pen3d.js'), import('/player3d.js')]); P3M = pm; return m; };
+const numOf = seed => 2 + hashOf('n:' + seed) % 22;
+const myLook = () => H?.look || { ...P3M.randomLook('u' + H?.uid), n: numOf(H?.uid) };
+const lookOf = v => v?.look || { ...P3M.randomLook('u' + v?.id), n: numOf(v?.id) };
+const meCast = kit => { const look = myLook(); return { look, kit, name: H?.name || '', num: look.n || 10 }; };
+const cardCast = (pid, kit) => ({ look: P3M.lookFromFace(window.GolazoArt?.faceTraits(pid), pid), kit, num: numOf(pid) });   // same face as on his card; the name is written on the screen, not on the shirt
+const hexGap = (a, b) => [1, 3, 5].reduce((d, i) => d + Math.abs(parseInt(String(a).slice(i, i + 2), 16) - parseInt(String(b).slice(i, i + 2), 16)), 0);
+const GKKITS = [['#ff7a00', '#15181c', '#15181c'], ['#b6e021', '#15181c', '#15181c'], ['#7a4be0', '#f4f7f2', '#3a2374'], ['#19c5d9', '#10324a', '#10324a'], ['#ff5fa2', '#15181c', '#15181c'], ['#ffd23f', '#15181c', '#15181c']];
+function gkKit(seed, ...shirts) {   // a keeper never wears the colour of either team
+  const ok = GKKITS.filter(k => shirts.every(c => hexGap(k[0], c) > 150)), [a, b, sh] = (ok.length ? ok : GKKITS)[hashOf('g:' + seed) % (ok.length || GKKITS.length)];
+  return { a, b, p: 0, s: sh, k: a };
+}
+const RIVALK = [['#e8453c', '#f4f7f2', 1, '#15181c'], ['#f4f7f2', '#15181c', 0, '#15181c'], ['#ffd23f', '#1f6b3e', 4, '#1f6b3e'], ['#8a1c3c', '#8fd3ff', 5, '#f4f7f2'], ['#15181c', '#e8453c', 3, '#15181c'], ['#2f7de1', '#f4f7f2', 2, '#f4f7f2'], ['#1f9d55', '#f4f7f2', 0, '#f4f7f2'], ['#ff8c42', '#15181c', 1, '#15181c']];
+function rivalKit(seed, mine) { const ok = RIVALK.filter(k => hexGap(k[0], mine) > 190), [a, b, p, sh] = ok[hashOf('r:' + seed) % ok.length] || RIVALK[1]; return { a, b, p, s: sh, k: a }; }
+const awayKit = (v, mine) => { const k = clubKit(v), a = duOppHex(v, mine); return k.a === a && hexGap(a, mine) > 90 ? k : rivalKit(v?.name || v?.id || 'x', mine); };   // two teams never look the same
 async function open3d(mode = 'pen') {
   const M = P3MODE[mode], r = await api(M.start);
   if (r.locked) return toast(t(mode === 'gk' ? 'gklocked' : 'penlocked')); if (r.error === 'noteam') return toast(t('needclub')); if (r.error) return;
   p3Stop(); P3 = { left: r.left, mode };
   p3Open(); p3Dots({ res: [], goals: 0, kicks: 0 });
-  const col = teamHex(H?.team);
+  const col = teamHex(H?.team), seed = Date.now() % 99991, kit = clubKit(H?.team), rival = rivalKit(seed, kit.a);
   try {
-    const m = await import('/pen3d.js');
+    const m = await p3Mods();
     const ctl = await m.start($('p3host'), {
       api, t, mode, title: t(M.title), sfx: p3Sfx(), haptic: p3Haptic, onProgress: p3Progress,
-      color: mode === 'gk' ? p3Opp(col) : col, shorts: mode === 'gk' ? '#f2f2f2' : clubKit(H?.team).s,
-      keeperColor: mode === 'gk' ? col : undefined, stadiumColor: col, wallColor: p3Opp(col), seed: Date.now() % 997,
+      color: col, stadiumColor: col, seed,
+      cast: () => (mode === 'gk' ? { shooter: { kit: rival, num: 9 }, keeper: meCast(kit) } : { shooter: meCast(kit), keeper: { kit: gkKit(seed, kit.a, rival.a), num: 1 }, wall: { kit: rival } }),
+      takerCast: mode === 'gk' ? s => cardCast(s.taker.pid || s.taker.name, rival) : null,
       onState: s => { p3Dots(s); if (s.diving) $('p3hint').textContent = t(s.planned ? 'gk3_set' : 'gk3_tap'); else if (s.ready && mode !== 'gk') $('p3hint').textContent = s.kicks ? t(M.next).replace('{n}', s.kicks + 1) : t(M.hint); else if (mode === 'gk' && !s.kicks && !s.ready) $('p3hint').textContent = t('gk3_hint'); },
       onTaker: tk => { $('p3hint').textContent = `${tk.short || tk.name} ${t('gkstepsup')}`; },
       onResult: (res, word, good) => { p3Big(word, good ? 'ok' : 'bad'); if (good && (res === 'goal' || mode === 'gk')) popConfetti(); if (mode === 'gk') $('p3hint').textContent = ''; },
@@ -5074,6 +5134,65 @@ async function open3d(mode = 'pen') {
 }
 const openPen3d = () => open3d('pen');
 
+// ---------- My player: choose how you look in the 3D games ----------
+let LK = null;
+const lookSig = () => JSON.stringify([H?.look || 0, H?.team?.kit || H?.team?.color || 0]);
+function lookBtn() {   // the button, with his own face once it has been drawn on this phone
+  let pic = ''; try { const c = JSON.parse(localStorage.getItem('golazo.me') || 'null'); if (c && c.u === H?.uid && c.k === lookSig()) pic = c.p; } catch {}
+  return `<img class="lkface" src="${pic || '/art/lookbtn.webp'}" alt=""><span><b>${esc(t('lk_title'))}</b><small>${esc(t('lk_sub'))}</small></span>`;
+}
+function lookStop() { const l = LK; LK = null; l?.ctl?.stop(); }
+function lookBack() { if (LK?.from === 'team' && H?.team) return openTeam(); HOMECAT = '3d'; renderHome(); show('g3d', CATFROM ? 'games' : 'home'); }
+const lookKit = () => (LK.role === 'gk' ? gkKit('me', clubKit(H?.team).a) : clubKit(H?.team));
+const lookPush = () => LK?.ctl?.set({ look: LK.look, kit: lookKit(), role: LK.role, name: H?.name || '', num: LK.look.n || 10 });
+async function openLook(from) {
+  lookStop(); const me = LK = { from, tab: 0, role: 'field', look: null, ctl: null };
+  show('look'); $('lkbody').innerHTML = ''; $('lkload').classList.remove('hidden'); $('lkload').innerHTML = `<b>${esc(t('p3_loading'))}</b><div class="stbar"><i id="lkbar" style="width:4%"></i></div>`; $('lktip').classList.add('hidden');
+  try { P3M = await import('/player3d.js'); } catch { if (LK === me) goBack(); return; }
+  if (LK !== me) return;
+  me.look = { ...myLook() }; if (!me.look.n) me.look.n = 10; renderLook();
+  try {
+    const m = await import('/look3d.js'), ctl = await m.startLook($('lkhost'), { look: me.look, kit: lookKit(), role: 'field', name: H?.name || '', num: me.look.n }, { reduced: REDUCED, onProgress: k => { if ($('lkbar')) $('lkbar').style.width = `${Math.round(4 + k * 96)}%`; } });
+    if (LK !== me) return ctl.stop();
+    me.ctl = ctl; window.__lk = ctl; $('lkload').classList.add('hidden'); $('lktip').classList.remove('hidden'); lookPush(); ctl.view(['head', 'head', 'body', 'body'][me.tab]);
+  } catch (e) { console.error(e); if (LK === me) $('lkload').innerHTML = `<b>${esc(t('p3_nogl'))}</b>`; }   // no 3D on this phone: the choices still work
+}
+function renderLook() {
+  const l = LK.look, M = P3M, gk = LK.role === 'gk';
+  $('lkrole').innerHTML = [['field', 'lk_field'], ['gk', 'lk_gk']].map(([r, k]) => `<button data-lkrole="${r}" class="${LK.role === r ? 'on' : ''}">${esc(t(k))}</button>`).join('');
+  $('lktabs').innerHTML = [0, 1, 2, 3].map(i => `<button data-lktab="${i}" class="${LK.tab === i ? 'on' : ''}">${esc(t('lk_t' + i))}</button>`).join('');
+  const row = (k, h) => `<div class="dsrow"><h4>${esc(t(k))}</h4>${h}</div>`;
+  const sw = (k, list) => `<div class="dssw">${list.map((c, i) => `<button class="dsc${l[k] === i ? ' on' : ''}" data-lk="${k}" data-v="${i}" style="--c:${c}" aria-label="${i + 1}" aria-pressed="${l[k] === i}"></button>`).join('')}</div>`;
+  const pics = (k, n, off) => `<div class="lkpics${n === 6 ? ' six' : ''}">${Array.from({ length: n }, (_, i) => { const j = off + i; return `<button class="lkpic${l[k] === i ? ' on' : ''}" data-lk="${k}" data-v="${i}" aria-label="${i + 1}" aria-pressed="${l[k] === i}"><i style="background-position:${j % 5 * 25}% ${Math.floor(j / 5) * 25}%"></i></button>`; }).join('')}</div>`;
+  const chips = (k, names) => `<div class="lkchs">${names.map((nm, i) => `<button class="lkch${l[k] === i ? ' on' : ''}" data-lk="${k}" data-v="${i}" aria-pressed="${l[k] === i}">${esc(nm)}</button>`).join('')}</div>`;
+  const tn = (k, n) => Array.from({ length: n }, (_, i) => t(k + i));
+  const extras = (gk ? [1, 2, 8] : [1, 2, 4, 8, 16]).map(b => `<button class="lkch${l.x & b ? ' on' : ''}" data-lkx="${b}" aria-pressed="${!!(l.x & b)}">${esc(t('lk_x' + b))}</button>`).join('');
+  $('lkbody').innerHTML = [
+    () => row('lk_f', pics('f', 6, 18)) + row('lk_s', sw('s', M.SKIN)) + row('lk_b', pics('b', 6, 12)),
+    () => row('lk_h', pics('h', 12, 0)) + row('lk_c', sw('c', M.HAIRC)),
+    () => row('lk_w', chips('w', tn('lk_w', 3))) + row('lk_tt', chips('t', ['171', '176', '181', '186', '191'])) + row('lk_l', chips('l', tn('lk_l', 2))) + row('lk_n', `<div class="lknum"><button data-lkn="-1" aria-label="-1">−</button><input id="lknum" type="text" inputmode="numeric" maxlength="2" value="${l.n}" aria-label="${esc(t('lk_n'))}"><button data-lkn="1" aria-label="+1">+</button></div>`),
+    () => row('lk_o', sw('o', M.BOOTS)) + (gk ? row('lk_g', sw('g', M.GLOVES)) + row('lk_j', chips('j', tn('lk_j', 2))) : row('lk_v', chips('v', tn('lk_v', 2)))) + (gk && l.j ? '' : row('lk_k', chips('k', tn('lk_k', 2)))) + row('lk_x', `<div class="lkchs">${extras}</div>`),
+  ][LK.tab]();
+}
+$('look').addEventListener('click', e => {
+  if (!LK?.look) return; const b = e.target.closest('button'); if (!b) return; const d = b.dataset, l = LK.look;
+  if (d.lktab) { LK.tab = +d.lktab; renderLook(); LK.ctl?.view(['head', 'head', 'body', 'body'][LK.tab]); window.scrollTo({ top: 0 }); }
+  else if (d.lkrole) { LK.role = d.lkrole; renderLook(); lookPush(); }
+  else if (d.lk) { l[d.lk] = +d.v; renderLook(); lookPush(); if (d.lk === 'o' || d.lk === 'k') LK.ctl?.view('feet'); else if (LK.tab === 3) LK.ctl?.view('body'); p3Haptic('light'); }
+  else if (d.lkx) { l.x ^= +d.lkx; renderLook(); lookPush(); LK.ctl?.view(+d.lkx === 1 ? 'head' : 'body'); p3Haptic('light'); }
+  else if (d.lkn) { l.n = (l.n + +d.lkn + 98) % 99 + 1; if (l.n > 99) l.n = 1; $('lknum').value = l.n; lookPush(); LK.ctl?.spin(Math.PI - .25); }
+  else if (b.id === 'lkrand') { LK.look = { ...P3M.randomLook(Math.random()), n: l.n }; renderLook(); lookPush(); p3Haptic('light'); }
+  else if (b.id === 'lksave') lookSave();
+});
+$('look').addEventListener('input', e => { if (e.target.id !== 'lknum' || !LK?.look) return; const v = parseInt(e.target.value.replace(/\D/g, '')); if (v >= 1 && v <= 99) { LK.look.n = v; lookPush(); LK.ctl?.spin(Math.PI - .25); } });
+$('look').addEventListener('focusout', e => { if (e.target.id === 'lknum' && LK?.look) e.target.value = LK.look.n; });
+async function lookSave() {
+  const me = LK, r = await api('/api/look', { look: me.look }); if (r.error) return toast(t('ds_fail'));
+  if (H) H.look = r.look;
+  if (LK === me && me.ctl) { me.role = 'field'; lookPush(); try { const p = me.ctl.picture(148); if (p.length > 200 && p.length < 60000) localStorage.setItem('golazo.me', JSON.stringify({ u: H?.uid, k: lookSig(), p })); } catch {} }
+  toast(t('lk_saved')); if (LK === me) goBack();
+}
+
 // ---------- 3D replays of the goals in a Battle or Cup match ----------
 function replayScript(r) {   // where each goal was scored from: made up, but the same every time you watch this match
   const goals = r.ev.filter(e => e.type === 'goal');
@@ -5083,7 +5202,7 @@ function replayScript(r) {   // where each goal was scored from: made up, but th
     const type = e.aname ? 'open' : k < 0.2 ? 'pen' : k < 0.5 ? 'fk' : 'open';   // set pieces have no assist
     const dist = type === 'pen' ? 11 : type === 'fk' ? 19 + rnd() * 5 : 9 + rnd() * 10, ang = type === 'pen' ? 0 : (rnd() * 2 - 1) * (type === 'fk' ? 0.4 : 0.62);
     const left = rnd() < 0.5, gx = left ? 0.08 + rnd() * 0.25 : 0.67 + rnd() * 0.25, gy = type === 'fk' ? 0.12 + rnd() * 0.3 : 0.12 + rnd() * 0.75;
-    return { type, dist, ang, x: gx, y: gy, curl: type === 'fk' ? (left ? -0.6 : 0.6) : (rnd() - 0.5) * 0.5, wall: type === 'fk', near: rnd() < 0.4, mine: e.side === 'me', name: e.name || (e.side === 'me' ? r.myName : r.opp.name), aname: e.aname, min: e.min };
+    return { type, dist, ang, x: gx, y: gy, curl: type === 'fk' ? (left ? -0.6 : 0.6) : (rnd() - 0.5) * 0.5, wall: type === 'fk', near: rnd() < 0.4, mine: e.side === 'me', name: e.name || (e.side === 'me' ? r.myName : r.opp.name), pid: e.pid, aname: e.aname, min: e.min };
   });
 }
 async function openReplay(r) {
@@ -5091,16 +5210,16 @@ async function openReplay(r) {
   p3Stop(); P3 = { mode: 'replay', again: () => openReplay(r) };
   p3Open();
   const myT = { color: r.myColor, kit: r.myKit }, opT = { color: r.opp.color, kit: r.opp.kit };
-  const myHex = teamHex(myT), opHex = duOppHex(opT, myHex), mySh = clubKit(myT).s, opSh = clubKit(opT).s;
+  const myK = clubKit(myT), opK = awayKit({ ...opT, name: r.opp.name }, myK.a), myHex = myK.a;
   let me = 0, them = 0;
   const score = () => `${r.myName} ${me} – ${them} ${r.opp.name}`;
   $('p3score').className = 'p3score duel'; $('p3score').textContent = score(); $('p3dots').innerHTML = '';
   try {
-    const m = await import('/pen3d.js');
+    const m = await p3Mods();
     const ctl = await m.start($('p3host'), {
       api, t, mode: 'replay', script, title: t('rp_title'), sfx: p3Sfx(), haptic: p3Haptic, onProgress: p3Progress,
-      color: myHex, shorts: mySh, stadiumColor: myHex, wallColor: opHex,
-      turnInfo: (kind, G) => { const it = G.item; if (!it) return {}; return it.mine ? { shooter: { shirt: myHex, shorts: mySh }, keeper: { shirt: '#ff7a00' }, wall: { shirt: opHex, shorts: opSh } } : { shooter: { shirt: opHex, shorts: opSh }, keeper: { shirt: '#ffd23f' }, wall: { shirt: myHex, shorts: mySh } }; },
+      color: myHex, stadiumColor: myHex, seed: hashOf(r.opp.name + r.myName) % 99991,
+      cast: (kind, G) => { const it = G.item; if (!it) return {}; const [atk, def] = it.mine ? [myK, opK] : [opK, myK]; return { shooter: cardCast(it.pid || it.name, atk), keeper: { look: P3M.randomLook(`gk:${it.mine ? r.opp.name : r.myName}`), kit: gkKit(it.mine ? r.opp.name : r.myName, myK.a, opK.a), num: 1 }, wall: { kit: def } }; },
       scoreText: () => `${me} – ${them}`,
       onItem: it => { if (P3) P3.item = it; $('p3hint').textContent = `${it.min}' ⚽ ${it.name}${it.type !== 'open' ? ` · ${t(it.type === 'pen' ? 'rp_pen' : 'rp_fk')}` : ''}${it.aname ? ` · ${t('ev_assist')}: ${it.aname}` : ''}`; },
       onResult: (res, word, good) => { if (P3?.item?.mine) me++; else them++; $('p3score').textContent = score(); p3Big(word, good ? 'ok' : 'bad'); if (good) popConfetti(); },
@@ -5125,6 +5244,7 @@ $('pen3d').addEventListener('click', e => {
   if (e.target.closest('#p3stk') && P3?.opp) sendSticker(P3.opp.id, P3.opp.name);
   if (id === 'p3classic') { const md = P3?.mode; p3Stop(); md === 'gk' ? openGk() : startSolo(md === 'fk' ? 'fk' : 'pen'); }
 });
+$('looktile').onclick = () => openLook('g3d');
 $('pen3dtile').onclick = () => open3d('pen');
 $('fk3dtile').onclick = () => open3d('fk');
 $('gk3dtile').onclick = () => open3d('gk');
@@ -5895,7 +6015,7 @@ async function openDuel(id) {
   if (!st.myTurn) return openDuels();
   p3Stop(); P3 = { mode: 'duel', id, again: () => openDuels(), opp: st.opp };
   p3Open();
-  const myHex = teamHex(H?.team), opHex = duOppHex(st.opp, myHex), mySh = clubKit(H?.team).s, opSh = clubKit(st.opp).s;
+  const myK = clubKit(H?.team), opK = awayKit(st.opp, myK.a), myHex = myK.a, oppCast = () => { const look = lookOf(st.opp); return { look, kit: opK, name: st.opp.name, num: look.n || 10 }; };
   const D = { v: st };
   const hud = () => {
     const v = D.v, list = v.next === 'keep' ? v.theirs : v.mine;
@@ -5905,15 +6025,15 @@ async function openDuel(id) {
   hud();
   const wrap = fn => async (...a) => { const r = await fn(...a); if (r.view) { D.v = r.view; hud(); } return r; };
   try {
-    const m = await import('/pen3d.js');
+    const m = await p3Mods();
     const ctl = await m.start($('p3host'), {
       api, t, mode: 'duel', title: `${t('du_you')} ${t('cup_vs')} ${st.opp.name}`, sfx: p3Sfx(), haptic: p3Haptic, onProgress: p3Progress,
-      color: myHex, shorts: mySh, stadiumColor: myHex, keeperColor: opHex,
+      color: myHex, stadiumColor: myHex, seed: hashOf(id) % 99991,
       kickFn: wrap((x, y, power) => api('/api/duel/kick', { id, x, y, power })),
       shotFn: wrap(() => api('/api/duel/shot', { id })),
       diveFn: wrap((x, y, rt) => api('/api/duel/dive', { id, x, y, rt })),
       nextKind: G => ((G.pending ? D.v.next : st.next) === 'keep' ? 'gk' : 'pen'),
-      turnInfo: kind => (kind === 'gk' ? { shooter: { shirt: opHex, shorts: opSh }, keeper: { shirt: myHex } } : { shooter: { shirt: myHex, shorts: mySh }, keeper: { shirt: opHex } }),
+      cast: kind => (kind === 'gk' ? { shooter: oppCast(), keeper: meCast(myK) } : { shooter: meCast(myK), keeper: oppCast() }),
       scoreText: () => duScore(D.v),
       onState: s => { hud(); const v = D.v; if (s.diving) $('p3hint').textContent = t(s.planned ? 'gk3_set' : 'gk3_tap'); else if (s.ready && s.kind !== 'gk') $('p3hint').textContent = t('du_shoot').replace('{n}', Math.min(5, v.mine.length + 1)); else if (s.kind === 'gk' && !s.ready) $('p3hint').textContent = t('du_keep').replace('{name}', v.opp.name); },
       onTaker: tk => { $('p3hint').textContent = `${tk.name} ${t('gkstepsup')}`; },

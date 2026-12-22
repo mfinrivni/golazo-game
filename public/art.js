@@ -9,6 +9,8 @@
   const SKIN = ['#f7d7bd', '#efc4a0', '#e2aa82', '#cc8f62', '#ad7048', '#8e5636', '#704027', '#52301c'];
   const HAIRC = ['#17110d', '#2b1d14', '#45301f', '#6a4426', '#9b6a35', '#d4ad66', '#a2431f', '#8e8e8e'];
   const HAIRW = [26, 22, 16, 11, 6, 5, 3, 2];
+  const STYLES = ['buzz', 'crop', 'side', 'quiff', 'afro', 'curls', 'long', 'bun', 'bald', 'mohawk', 'rows', 'fringe', 'crop', 'side', 'buzz'], STYLEW = [9, 11, 9, 7, 5, 6, 4, 3, 4, 2, 3, 5, 0, 0, 0];
+  const BEARDS = ['none', 'stubble', 'beard', 'goatee', 'tache'], BEARDW = [46, 22, 16, 9, 7];
 
   // ---- a player's face: head, hair, eyes, brows, nose, mouth, beard, shoulders in the shirt colour (viewBox 0 0 100 100) ----
   function faceArt(seed, shirt = '#2f7de1', o = {}) {
@@ -16,8 +18,8 @@
     const skin = o.skin || pick(r, SKIN), dark = mix(skin, '#000000', 0.22), deep = mix(skin, '#000000', 0.42);
     const hc = pick(r, HAIRC, HAIRW), hcHi = mix(hc, '#ffffff', 0.18);
     const hw = 19 + r() * 4, jw = 7 + r() * 7, cy = 72 + r() * 3;   // head half-width, jaw width, chin
-    const style = pick(r, ['buzz', 'crop', 'side', 'quiff', 'afro', 'curls', 'long', 'bun', 'bald', 'mohawk', 'rows', 'fringe', 'crop', 'side', 'buzz'], [9, 11, 9, 7, 5, 6, 4, 3, 4, 2, 3, 5, 0, 0, 0]);
-    const beard = pick(r, ['none', 'stubble', 'beard', 'goatee', 'tache'], [46, 22, 16, 9, 7]);
+    const style = pick(r, STYLES, STYLEW);
+    const beard = pick(r, BEARDS, BEARDW);
     const brow = pick(r, ['flat', 'angry', 'up'], [5, 3, 2]), mouth = pick(r, ['smile', 'flat', 'grin', 'smirk'], [5, 3, 2, 2]);
     const band = r() < 0.08, L = 50 - hw, R = 50 + hw;
     const head = `M${f1(L)} 44C${f1(L)} 26 ${f1(50 - hw * 0.62)} 17 50 17S${f1(R)} 26 ${f1(R)} 44C${f1(R)} 56 ${f1(50 + jw + 5)} ${f1(cy - 7)} ${f1(50 + jw)} ${f1(cy - 3)}Q50 ${f1(cy + 2)} ${f1(50 - jw)} ${f1(cy - 3)}C${f1(50 - jw - 5)} ${f1(cy - 7)} ${f1(L)} 56 ${f1(L)} 44Z`;
@@ -60,6 +62,11 @@
 <path d="${head}" fill="${skin}"/><path d="M${f1(R)} 44C${f1(R)} 56 ${f1(50 + jw + 5)} ${f1(cy - 7)} ${f1(50 + jw)} ${f1(cy - 3)}Q50 ${f1(cy + 2)} ${f1(50 - jw * 0.2)} ${f1(cy - 1)}C${f1(56)} ${f1(cy - 6)} ${f1(R - 4)} 58 ${f1(R)} 44Z" fill="#000" opacity=".07"/>
 ${beardP}${eye(50 - gap)}${eye(50 + gap)}${brows}${nose}${mouthP}${top}${band ? `<path d="M${f1(L - 1)} 33Q50 25 ${f1(R + 1)} 33L${f1(R + 1)} 37Q50 29 ${f1(L - 1)} 37Z" fill="${o.accent || '#ffd23f'}"/>` : ''}`;
   }
+  // the same choices as numbers, for the 3D players (keep the order of the r() calls the same as in faceArt)
+  const faceTraits = seed => {
+    const r = rng('f:' + seed), skin = SKIN.indexOf(pick(r, SKIN)), hair = HAIRC.indexOf(pick(r, HAIRC, HAIRW)); r(); r(); r();
+    const style = pick(r, STYLES, STYLEW), beard = pick(r, BEARDS, BEARDW); pick(r, [1]); pick(r, [1]); return { skin, hair, style, beard, band: r() < 0.08 };
+  };
   const faceSVG = (seed, shirt, w = 64, o) => `<svg viewBox="0 0 100 100" width="${w}" height="${w}" aria-hidden="true">${faceArt(seed, shirt, o)}</svg>`;
 
   // ---- Golo, the Golazo mascot: a football with a face, green gloves and yellow boots (viewBox 0 0 200 200) ----
@@ -164,5 +171,5 @@ ${beardP}${eye(50 - gap)}${eye(50 + gap)}${brows}${nose}${mouthP}${top}${band ? 
 <g filter="url(#edge)"><g transform="translate(${txt ? 66 : 46} ${txt ? 6 : 36}) scale(${txt ? 1.9 : 2.1})">${mascotArt(st.pose)}</g>
 ${txt ? `<g transform="rotate(-5 256 440)"><rect x="${256 - bw / 2}" y="${400 - fs * 0.1}" width="${bw}" height="${fs * 1.12}" rx="18" fill="#ffd23f" stroke="#16110d" stroke-width="7"/><text x="256" y="${400 + fs * 0.86}" text-anchor="middle" font-family="Anton, 'Archivo Black', Impact, sans-serif" font-size="${fs}" fill="#16110d" letter-spacing="1">${txt}</text></g>` : ''}</g></svg>`;
   }
-  window.GolazoArt = { faceArt, faceSVG, mascotArt, mascotSVG, POSES: Object.keys(POSES), hashOf, STICKERS, stickerSVG };
+  window.GolazoArt = { faceArt, faceSVG, faceTraits, mascotArt, mascotSVG, POSES: Object.keys(POSES), hashOf, STICKERS, stickerSVG };
 })();

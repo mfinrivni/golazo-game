@@ -847,6 +847,17 @@ app.post('/api/profile/edit', (req, res) => {
   save(); res.json({ ok: true, fav: p.fav, nat: p.nat });
 });
 
+// "My player": how your 3D player looks in every 3D game. Only small whole numbers are kept (the same list as LOOKS in public/player3d.js).
+const LOOK_N = { f: 6, s: 8, h: 12, c: 12, b: 6, w: 3, t: 5, o: 11, v: 2, k: 2, j: 2, x: 32, g: 6, l: 2, n: 100 };
+const cleanLook = l => Object.fromEntries(Object.entries(LOOK_N).map(([k, n]) => [k, Math.max(0, Math.min(n - 1, parseInt(l?.[k]) || 0))]));
+app.post('/api/look', (req, res) => {
+  const u = userFrom(req.body.initData);
+  if (!u) return res.status(401).json({ error: 'auth' });
+  if (!req.body.look || typeof req.body.look !== 'object') return res.status(400).json({ error: 'look' });
+  const p = profile(u.id); p.look = cleanLook(req.body.look);
+  save(); res.json({ ok: true, look: p.look });
+});
+
 app.post('/api/leagues', (req, res) => {
   const u = userFrom(req.body.initData);
   if (!u) return res.status(401).json({ error: 'auth' });
@@ -1062,7 +1073,7 @@ app.post('/api/home', (req, res) => {
     uid: u.id, bot: BOT_USERNAME, looking: ROOM.looking(u.id), lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
     coins: w.coins, gems: w.gems, invites: p.invites || 0, games: gamesLeft(u.id), spinReady: p.lastSpin !== d,
-    check: checklist(u.id), friends: (p.friends || []).length, freq: (p.freq || []).length, album: (() => { const a = albumOf(u.id); return { n: albumCount(a), of: ALBUM_IDS.length, packets: a.packets, free: a.free !== d, swaps: (p.swapIn || []).length }; })(), duelTurn: typeof duelTurns === 'function' ? duelTurns(u.id) : 0, freeze: p.freeze || 0, freezeMax: FREEZE_MAX, freezeGems: FREEZE_GEMS, saved: p.saved?.day === d ? p.saved : null, back,
+    check: checklist(u.id), friends: (p.friends || []).length, freq: (p.freq || []).length, album: (() => { const a = albumOf(u.id); return { n: albumCount(a), of: ALBUM_IDS.length, packets: a.packets, free: a.free !== d, swaps: (p.swapIn || []).length }; })(), duelTurn: typeof duelTurns === 'function' ? duelTurns(u.id) : 0, freeze: p.freeze || 0, freezeMax: FREEZE_MAX, freezeGems: FREEZE_GEMS, saved: p.saved?.day === d ? p.saved : null, back, name: p.name || '', look: p.look || null,
     admin: isAdmin(u), remind: !p.noRemind, wordle: wordleHome(u.id), stadium: stadiumHome(t), grid: gridHome(u.id), cup: cupHome(u.id), squad: squadBoosts(t), missionsReady: (() => { const m = p.mis?.date === d ? p.mis : null; return missionsToday().filter(x => m && !m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal).length; })(),
     team: t ? { name: t.name, color: t.color || 0, kit: t.kit || null, crest: t.crest || null, formation: t.formation || '4-3-3', ratings: t.slots.slice(0, 11).map(id => t.cards[id].rating),
       rating: teamRating(t), base: baseRating(t), chem: chemistry(t) } : null,
@@ -1307,7 +1318,7 @@ function simMatch(my, opp, tactic, mine, theirs, oppTactic = 'balanced', draws =
   const pickBy = (list, f, not) => { const l = list.filter(p => p !== not); if (!l.length) return null; const tot = l.reduce((a, p) => a + f(p), 0); let x = Math.random() * tot; for (const p of l) { x -= f(p); if (x <= 0) return p; } return l[0]; };
   const gkOf = list => list.find(p => p.pos === 'GK')?.name || null;
   const goal = (side, list) => { const sc = pickBy(list, w), as = sc && Math.random() < 0.75 ? pickBy(list, wa, sc) : null;
-    ev.push({ min: 1 + crypto.randomInt(90), side, type: 'goal', name: sc?.name || '', cid: sc?.id, aname: as?.name || '', aid: as?.id }); };
+    ev.push({ min: 1 + crypto.randomInt(90), side, type: 'goal', name: sc?.name || '', cid: sc?.id, pid: sc?.pid, aname: as?.name || '', aid: as?.id }); };
   for (let i = 0; i < gm; i++) goal('me', mine);
   for (let i = 0; i < go; i++) goal('opp', theirs);
   const chances = 3 + crypto.randomInt(5);   // saves and near misses so the feed feels like a match
@@ -1639,7 +1650,7 @@ function gkGame(kind, counter) {   // /api/<kind>/start, /shot, /dive: you are t
     const y = clamp(Math.random() < 0.55 ? 0.62 + Math.random() * 0.3 : 0.12 + Math.random() * 0.4 * (1.1 - corner), 0.1, 0.92);
     const ms = Math.round(clamp(820 - (p.cap - g.r) * 7 - corner * 120, 470, 900));
     g.shot = { x, y, ms, at: Date.now() };
-    res.json({ taker: { name: p.name, short: p.short, nat: p.nat, cap: p.cap, pos: p.pos }, x, y, ms, n: g.n + 1 });
+    res.json({ taker: { pid: p.id, name: p.name, short: p.short, nat: p.nat, cap: p.cap, pos: p.pos }, x, y, ms, n: g.n + 1 });
   });
   app.post(`/api/${kind}/dive`, (req, res) => {
     const u = auth(req, res); if (!u) return;
@@ -1710,7 +1721,7 @@ function duelView(d, uid) {
   const hide = k => (k.res === 'pending' ? 'pending' : k.res);   // where an unsaved shot is going stays secret
   const view = { id: d.id, step: d.step, status: d.status || null, i: d.i, at: d.at, exp: d.exp, end: d.end || null, challenger: me === 'a',
     myTurn: !d.status && d.step < 4 && duelWho(d, d.step) === uid,
-    opp: { id: opp, name: p?.name || 'Player', ...who(opp), club: t?.name || null, color: t?.color ?? 2, ...designOf(t) },
+    opp: { id: opp, name: p?.name || 'Player', ...who(opp), club: t?.name || null, color: t?.color ?? 2, look: p?.look || null, ...designOf(t) },
     mine: mine.map(hide), theirs: theirs.map((k, i) => (d.step >= 4 || d.status || duelFaced(d, me, i) ? hide(k) : 'hidden')),   // their shots stay secret until you have faced them
     score: d.step >= 4 ? { me: duelGoals(mine), them: duelGoals(theirs) } : null };
   view.next = view.myTurn ? (d.step === 0 || d.step === 2 ? 'kick' : 'keep') : null;
