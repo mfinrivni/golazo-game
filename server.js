@@ -77,25 +77,7 @@ function touchStreak(id) {
 
 // ---------- Answer matching (typo tolerant) ----------
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-function lev(a, b) {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++)
-    for (let j = 1; j <= b.length; j++)
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length][b.length];
-}
-function match(prompt, input) {
-  const x = norm(input);
-  if (!x) return null;
-  for (const names of prompt.answers)
-    for (const n of names) {
-      const y = norm(n);
-      const allowed = y.length <= 5 ? 0 : y.length <= 9 ? 1 : 2;
-      if (lev(x, y) <= allowed) return names[0];
-    }
-  return null;
-}
+const match = (q, typed) => ANS.find(q, typed)[0] || null;   // spelling mistakes, surnames, Russian and Uzbek: see answers.js
 
 // ---------- Rarity scoring ----------
 // Early on (few players) we use the order in prompts.json: first answers = most obvious.
@@ -267,6 +249,9 @@ app.post('/api/answer', (req, res) => {
   const late = Date.now() - me.asked[p.id] > ASK_MS;
   const typed = late ? '' : (req.body.answer || '').trim();
   const ans = typed ? match(p, typed) : null;
+  // not a right answer and not any name we know: probably a typing mistake, so let them fix it (twice a question, the clock keeps running)
+  const left = Math.ceil((25000 - (Date.now() - me.asked[p.id])) / 1000);
+  if (typed && !ans && left >= 3 && !ANS.known(typed) && ((me.sp ||= {})[p.id] || 0) < 2) { me.sp[p.id] = (me.sp[p.id] || 0) + 1; save(); return res.json({ retry: true, left }); }
   const r = ans ? { ...rate(p, ans), answer: ans } : { points: 0, label: late ? 'Too slow' : typed ? 'Miss' : 'Skipped', answer: null };
   const sq = ans && squadBoost(u.id, r.label); if (sq) { r.points += sq.add; r.squad = sq; }
   me.answered[p.id] = true; me.marks = (me.marks || '') + ({ 'Top corner': 'T', Screamer: 'S', Volley: 'V', 'Tap-in': 'P' }[r.label] || 'M');
@@ -2093,6 +2078,7 @@ app.post('/api/grid/hint', (req, res) => {
 
 // ---------- Career path: guess the player from his clubs ----------
 const CAREERS = JSON.parse(fs.readFileSync(path.join(__dirname, 'careers.json'), 'utf8'));
+const ANS = require('./answers')({ PROMPTS, LISTS: require('./lists.json'), GPOOL, CAREERS, norm });   // checks typed answers
 const CAR_LEN = 3, HINT_COST = { nat: 15, pos: 10, letter: 20, choices: 30 };
 const CAR_NAMES = [...new Set([...CAREERS.map(c => c.names[0]), ...PLAYERS.map(p => p.name)])].sort();
 const carPoints = (s, p) => Math.max(10, 100 - (s.revealed - 2) * 10 - Object.keys(s.hints).reduce((a, k) => a + HINT_COST[k], 0) - s.wrong * 15);
@@ -2132,7 +2118,7 @@ app.post('/api/career/hint', (req, res) => {
 });
 app.post('/api/career/guess', (req, res) => {
   const { u, s, p } = carState(req, res); if (!s) return;
-  const typed = String(req.body.answer || '').slice(0, 40), ok = typed && match({ answers: [p.names] }, typed);
+  const typed = String(req.body.answer || '').slice(0, 40), ok = typed && match({ answers: [p.names], people: true }, typed);
   if (ok) { const earned = carPoints(s, p); track(u.id, 'career_right'); return res.json({ correct: true, earned, ...carNext(u, s, earned, p) }); }
   s.wrong++;
   if (s.wrong >= 3 || s.hints.choices) return res.json({ correct: false, failed: true, earned: 0, ...carNext(u, s, 0, p) });   // with 4 choices you get one pick
@@ -2382,7 +2368,7 @@ app.post('/api/imp/guess', (req, res) => {
   const { u, r } = impRoom(req, res); if (!u) return;
   if (r.state !== 'guess' || String(u.id) !== String(r.imposter)) return res.status(409).json({ error: 'guess' });
   r.guess = String(req.body.text || '').slice(0, 40);
-  const ok = !!match({ answers: [r.secret.names] }, r.guess);
+  const ok = !!match({ answers: [r.secret.names], people: r.secret.kind === 'player' }, r.guess);
   impEnd(r, ok ? 'imposter' : 'crew', ok ? 'stole' : 'caught');
   res.json(impView(r, u.id));
 });
@@ -2413,7 +2399,7 @@ app.post('/api/imp/leave', (req, res) => {
 setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [c, r] of Object.entries(IMP)) if (r.at < cut) { impClear(r); delete IMP[c]; } }, 60 * 1000);
 
 // ---------- Last one standing and Football tic-tac-toe ----------
-const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, lev, BLOCK, CODE_ABC, today });
+const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today });
 
 const STARTED = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 app.listen(PORT, () => { console.log(`Game running at http://localhost:${PORT}`); console.log(`Admin ID: ${ADMIN || '(not set, add ADMIN_ID to .env)'}`); })

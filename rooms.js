@@ -1,6 +1,6 @@
 // Live games with friends in a private room: "Last one standing" (los, 2–8 players) and "Football tic-tac-toe" (ttt, 2 players).
 // Rooms live in memory, like Imposter: a server restart closes them. Only coins and the daily reward count are saved.
-module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, lev, BLOCK, CODE_ABC, today }) {
+module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today }) {
   const crypto = require('crypto');
   const ROOMS = {}, REWARDED_PER_DAY = 5, rnd = n => crypto.randomInt(n);
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -12,60 +12,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     'ligue1-2000', 'zlatan-clubs', 'pl-managers', 'afcon-winners', 'asian-cup', 'libertadores', 'olympic-gold'];
   const LISTS = [...PROMPTS.filter(p => COMPLETE.includes(p.id)), ...require('./lists.json')];
 
-  // ---------- answers in English, Russian or Uzbek ----------
-  const ISO = { Argentina: 'AR', Brazil: 'BR', France: 'FR', Spain: 'ES', Germany: 'DE', Portugal: 'PT', Netherlands: 'NL', Uzbekistan: 'UZ', 'United States': 'US', Mexico: 'MX', Canada: 'CA', Belgium: 'BE', Croatia: 'HR', Uruguay: 'UY', Colombia: 'CO',
-    Morocco: 'MA', Japan: 'JP', 'South Korea': 'KR', Senegal: 'SN', Switzerland: 'CH', Iran: 'IR', Australia: 'AU', Turkey: 'TR', Norway: 'NO', Sweden: 'SE', Austria: 'AT', Egypt: 'EG', Algeria: 'DZ', 'Ivory Coast': 'CI', Ghana: 'GH', Tunisia: 'TN', Ecuador: 'EC',
-    Paraguay: 'PY', 'Saudi Arabia': 'SA', Qatar: 'QA', Iraq: 'IQ', Jordan: 'JO', 'Czech Republic': 'CZ', 'Bosnia and Herzegovina': 'BA', 'South Africa': 'ZA', 'DR Congo': 'CD', Congo: 'CG', 'Cape Verde': 'CV', Panama: 'PA', Haiti: 'HT', Curacao: 'CW', 'New Zealand': 'NZ',
-    Italy: 'IT', Poland: 'PL', Cameroon: 'CM', Denmark: 'DK', Serbia: 'RS', 'Costa Rica': 'CR', Hungary: 'HU', Georgia: 'GE', Ukraine: 'UA', Romania: 'RO', Slovakia: 'SK', Slovenia: 'SI', Albania: 'AL', Greece: 'GR', Russia: 'RU', Chile: 'CL', Peru: 'PE', Bolivia: 'BO',
-    Nigeria: 'NG', Zambia: 'ZM', Sudan: 'SD', Ethiopia: 'ET', Kuwait: 'KW', Israel: 'IL', 'Great Britain': 'GB' };
-  // [Russian, Uzbek, other spellings…]
-  const EXTRA = { England: ['Англия', 'Angliya'], Scotland: ['Шотландия', 'Shotlandiya'], Wales: ['Уэльс', 'Uels'], 'Soviet Union': ['СССР', 'SSSR', 'Советский Союз', 'Sovet Ittifoqi'], Czechoslovakia: ['Чехословакия', 'Chexoslovakiya'], Yugoslavia: ['Югославия', 'Yugoslaviya'],
-    'East Germany': ['ГДР', 'GDR', 'Восточная Германия', 'Sharqiy Germaniya'], 'United States': ['США', 'AQSH', 'Америка', 'Amerika'], 'South Korea': ['Южная Корея', 'Janubiy Koreya', 'Корея', 'Koreya'], Netherlands: ['Нидерланды', 'Niderlandiya', 'Голландия', 'Gollandiya'],
-    'DR Congo': ['ДР Конго', 'Kongo DR', 'Конго', 'Kongo', 'Заир', 'Zaire'], Congo: ['Конго', 'Kongo'], 'Ivory Coast': ['Кот-д’Ивуар', 'Kot-d’Ivuar', 'Берег Слоновой Кости'], 'Bosnia and Herzegovina': ['Босния и Герцеговина', 'Bosniya va Gersegovina', 'Босния', 'Bosniya'],
-    'Czech Republic': ['Чехия', 'Chexiya'], 'Great Britain': ['Великобритания', 'Buyuk Britaniya', 'Британия', 'United Kingdom', 'UK'], 'South Africa': ['ЮАР', 'Janubiy Afrika', 'Южная Африка', 'JAR'], 'Cape Verde': ['Кабо-Верде', 'Kabo-Verde'], 'Saudi Arabia': ['Саудовская Аравия', 'Saudiya Arabistoni'] };
-  const CLUB_ALT = { 'Bayern Munich': ['Бавария', 'Бавария Мюнхен', 'Bavariya'], 'Liverpool': ['Ливерпуль'], 'Chelsea': ['Челси'], 'Manchester United': ['Манчестер Юнайтед', 'МЮ', 'Ман Юнайтед', 'MU'], 'Manchester City': ['Манчестер Сити', 'Ман Сити', 'MC'], 'Paris Saint-Germain': ['ПСЖ', 'Пари Сен-Жермен', 'Париж', 'PSJ'], 'Juventus': ['Ювентус', 'Юве', 'Yuventus'],
-    'Tottenham': ['Тоттенхэм', 'Тоттенхем'], 'Nottingham Forest': ['Ноттингем Форест', 'Ноттингем'], 'Aston Villa': ['Астон Вилла'], 'Hamburg': ['Гамбург', 'HSV', 'Gamburg'], 'PSV Eindhoven': ['ПСВ', 'ПСВ Эйндховен'], 'Red Star Belgrade': ['Црвена Звезда', 'Crvena Zvezda', 'Red Star', 'Звезда'], 'Steaua Bucharest': ['Стяуа', 'Стяуа Бухарест', 'Steaua', 'FCSB'], 'Marseille': ['Марсель', 'Marsel'],
-    'Ajax': ['Аякс', 'Ayaks'], 'Porto': ['Порту'], 'Feyenoord': ['Фейеноорд', 'Фейенорд'], 'Celtic': ['Селтик', 'Seltik'], 'Benfica': ['Бенфика'], 'Real Madrid': ['Реал', 'Реал Мадрид', 'Real'], 'Barcelona': ['Барселона', 'Барса', 'Barselona'], 'Borussia Dortmund': ['Боруссия Дортмунд', 'Дортмунд', 'Боруссия Д', 'BVB'], 'Borussia Monchengladbach': ['Боруссия Мёнхенгладбах', 'Мёнхенгладбах', 'Gladbach'],
-    'Bayer Leverkusen': ['Байер', 'Байер Леверкузен', 'Леверкузен', 'Bayer'], 'Eintracht Frankfurt': ['Айнтрахт', 'Айнтрахт Франкфурт', 'Франкфурт', 'Eintracht'], 'IFK Goteborg': ['Гётеборг', 'Gothenburg', 'Goteborg'], 'Shakhtar Donetsk': ['Шахтёр', 'Шахтер Донецк', 'Shaxtyor', 'Shakhtar'], 'Galatasaray': ['Галатасарай', 'Galatasaroy'], 'CSKA Moscow': ['ЦСКА', 'ЦСКА Москва'], 'Zenit': ['Зенит', 'Zenit Saint Petersburg'], 'Schalke 04': ['Шальке'], 'Ipswich Town': ['Ипсвич'],
-    'Werder Bremen': ['Вердер', 'Вердер Бремен', 'Werder'], 'Cologne': ['Кёльн', 'Koln', 'FC Koln', 'Kyoln'], 'Stuttgart': ['Штутгарт', 'Shtutgart', 'VfB Stuttgart'], 'Wolfsburg': ['Вольфсбург', 'Volfsburg'], 'Kaiserslautern': ['Кайзерслаутерн'], 'Nuremberg': ['Нюрнберг', 'Nyurnberg'], '1860 Munich': ['Мюнхен 1860', '1860 Мюнхен'], 'Eintracht Braunschweig': ['Айнтрахт Брауншвейг', 'Брауншвейг'], 'Bordeaux': ['Бордо', 'Bordo'], 'Montpellier': ['Монпелье', 'Monpelye'], 'Lyon': ['Лион', 'Lion'], 'Lille': ['Лилль', 'Lill'], 'Nantes': ['Нант', 'Nant'], 'LA Galaxy': ['Лос-Анджелес Гэлакси', 'ЛА Гэлакси', 'Гэлакси', 'Galaxy'],
-    'Malmo': ['Мальмё', 'Malmyo'], 'Newcastle': ['Ньюкасл', 'Nyukasl'], 'West Ham': ['Вест Хэм'], 'Everton': ['Эвертон'], 'Brighton': ['Брайтон', 'Brighton Hove Albion'], 'Crystal Palace': ['Кристал Пэлас'], 'Fulham': ['Фулхэм', 'Фулхем'], 'Leicester City': ['Лестер', 'Лестер Сити'], 'Brentford': ['Брентфорд'], 'Bournemouth': ['Борнмут', 'AFC Bournemouth', 'Bornmut'], 'Wolverhampton': ['Вулверхэмптон', 'Вулвз'], 'Southampton': ['Саутгемптон', 'Sautgempton'], 'Arsenal': ['Арсенал'],
-    'Villarreal': ['Вильярреал', 'Вильяреал'], 'Real Betis': ['Бетис', 'Реал Бетис'], 'Real Sociedad': ['Реал Сосьедад', 'Сосьедад'], 'Athletic Bilbao': ['Атлетик', 'Атлетик Бильбао', 'Бильбао'], 'Girona': ['Жирона', 'Jirona'], 'Celta Vigo': ['Сельта', 'Сельта Виго'], 'Getafe': ['Хетафе', 'Xetafe'], 'Espanyol': ['Эспаньол'], 'Mallorca': ['Мальорка', 'Malyorka'], 'Rayo Vallecano': ['Райо Вальекано', 'Райо'], 'Las Palmas': ['Лас-Пальмас'], 'Leganes': ['Леганес'], 'Real Valladolid': ['Вальядолид', 'Реал Вальядолид'], 'Atletico Madrid': ['Атлетико', 'Атлетико Мадрид'], 'Sevilla': ['Севилья', 'Sevilya'],
-    'Inter Milan': ['Интер', 'Интер Милан'], 'AC Milan': ['Милан'], 'Lazio': ['Лацио', 'Latsio'], 'Genoa': ['Дженоа', 'Djenoa'], 'Lecce': ['Лечче'], 'Hellas Verona': ['Верона', 'Эллас Верона'], 'Venezia': ['Венеция', 'Venetsiya'], 'RB Leipzig': ['РБ Лейпциг', 'Лейпциг', 'Leyptsig'], 'Mainz': ['Майнц', 'Maynts'], 'Freiburg': ['Фрайбург'], 'Hoffenheim': ['Хоффенхайм'], 'Heidenheim': ['Хайденхайм'], 'St Pauli': ['Санкт-Паули'], 'Holstein Kiel': ['Хольштайн Киль', 'Киль'], 'Union Berlin': ['Унион Берлин', 'Унион'],
-    'Nice': ['Ницца', 'Nitsa'], 'Lens': ['Ланс'], 'Rennes': ['Ренн'], 'Strasbourg': ['Страсбург'], 'Toulouse': ['Тулуза', 'Tuluza'], 'Reims': ['Реймс'], 'Saint-Etienne': ['Сент-Этьен'], 'Auxerre': ['Осер'], 'Le Havre': ['Гавр'], 'Angers': ['Анже'], 'Boca Juniors': ['Бока Хуниорс', 'Бока'], 'River Plate': ['Ривер Плейт', 'Ривер'], 'Sao Paulo': ['Сан-Паулу', 'San-Paulu'], 'Penarol': ['Пеньяроль'], 'Nacional': ['Насьональ'], 'Independiente': ['Индепендьенте'], 'Cruzeiro': ['Крузейро'], 'Gremio': ['Гремио'], 'Racing Club': ['Расинг'], 'Corinthians': ['Коринтианс'] };
-  const PLAYER_ALT = { 'Kaka': ['Кака'], 'Michael Owen': ['Оуэн'], 'Ousmane Dembele': ['Дембеле'], 'Luis Figo': ['Фигу'], 'Cristiano Ronaldo': ['Криштиану Роналду', 'Роналду'], 'Ronaldo Nazario': ['Роналдо'], 'Son Heung-min': ['Сон Хын Мин', 'Сон'], 'Erling Haaland': ['Холанд', 'Холанн', 'Xoland'], 'Jamie Vardy': ['Варди'], 'Thierry Henry': ['Анри', 'Тьерри Анри'], 'Harry Kane': ['Кейн', 'Гарри Кейн'], 'Robin van Persie': ['ван Перси'],
-    'Pierre-Emerick Aubameyang': ['Обамеянг'], 'Nicolas Anelka': ['Анелька'], 'Jimmy Floyd Hasselbaink': ['Хассельбайнк'], 'Kevin Phillips': ['Филлипс'], 'Didier Drogba': ['Дрогба'], 'Ruud van Nistelrooy': ['ван Нистелрой', 'Нистелрой'], 'Pep Guardiola': ['Гвардиола', 'Пеп'], 'Jurgen Klopp': ['Клопп'], 'Arsene Wenger': ['Венгер'], 'Jose Mourinho': ['Моуринью', 'Моуриньо'], 'Alex Ferguson': ['Фергюсон'], 'Claudio Ranieri': ['Раньери'], 'Kenny Dalglish': ['Далглиш'], 'Manuel Pellegrini': ['Пеллегрини'], 'Alexis Mac Allister': ['Макаллистер', 'Мак Аллистер'], 'Papu Gomez': ['Папу Гомес', 'Гомес'],
-    'Angel Di Maria': ['Ди Мария'], 'Guido Rodriguez': ['Родригес'], 'Lisandro Martinez': ['Лисандро'], 'Emiliano Martinez': ['Мартинес'], 'Lautaro Martinez': ['Лаутаро', 'Мартинес'], 'Julian Alvarez': ['Альварес'], 'Juan Foyth': ['Фойт'], 'Nahuel Molina': ['Молина'], 'Nicolas Tagliafico': ['Тальяфико'], 'German Pezzella': ['Песселья', 'Пеццелла'], 'Luis Suarez': ['Суарес'], 'Luka Modric': ['Модрич', 'Лука Модрич'], 'Roberto Mancini': ['Манчини'], 'Carlos Tevez': ['Тевес'] };
-  const regions = {}; for (const l of ['en', 'ru', 'uz']) { try { regions[l] = new Intl.DisplayNames([l], { type: 'region' }); } catch {} }
-  const country = (name, l) => { if (l !== 'en' && EXTRA[name]) return EXTRA[name][l === 'ru' ? 0 : 1]; const c = ISO[name]; try { return l !== 'en' && c && regions[l]?.of(c) || name; } catch { return name; } };
-  const CYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 's', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'u', я: 'a', ў: 'o', қ: 'k', ғ: 'g', ҳ: 'h' };
-  const isCyr = s => /[а-яёўқғҳ]/i.test(s);
-  const latin = s => [...String(s).toLowerCase()].map(c => CYR[c] ?? c).join('');
-  // a rough "how it sounds" key, so a name typed in Cyrillic can meet its Latin spelling
-  const fold = s => norm(s).replace(/ph/g, 'f').replace(/sch/g, 'sh').replace(/ck|q/g, 'k').replace(/ou|oo/g, 'u').replace(/ee|ea/g, 'i').replace(/c(?=[eiy])/g, 's').replace(/c(?!h)/g, 'k').replace(/w/g, 'v').replace(/x/g, 'ks').replace(/z/g, 's').replace(/[yj]/g, 'i').replace(/(.)\1+/g, '$1');
-  const KEYS = new Map();
-  function keysOf(a) {   // every accepted spelling of one answer
-    const n = a[0]; let k = KEYS.get(n); if (k) return k;
-    const all = [n, ...a, ...LISTS.flatMap(q => q.answers.filter(b => b[0] === n).flat())];   // spellings from every list
-    if (ISO[n] || EXTRA[n]) all.push(country(n, 'ru'), country(n, 'uz'), ...(EXTRA[n] || [])); if (ISO[n]) for (const l of ['ru', 'uz']) { const x = regions[l]?.of(ISO[n]); if (x) all.push(x); }
-    all.push(...(CLUB_ALT[n] || []), ...(PLAYER_ALT[n] || []));
-    k = { lat: [], cyr: [], fold: [] };
-    for (const x of new Set(all)) { if (isCyr(x)) k.cyr.push(norm(latin(x))); else { k.lat.push(norm(x)); k.fold.push(fold(x)); } }
-    KEYS.set(n, k); return k;
-  }
-  let KNOWN = null;
-  const known = () => { if (!KNOWN) { KNOWN = new Set(); for (const a of [...LISTS.flatMap(q => q.answers), ...Object.keys(ISO).map(n => [n])]) { const k = keysOf(a); for (const x of [...k.lat, ...k.cyr]) KNOWN.add(x); } } return KNOWN; };
-  const slack = n => (n <= 5 ? 0 : n <= 9 ? 1 : 2);
-  // → every answer the typed text could mean, best kind of match first (exact spelling before near misses)
-  function find(list, text) {
-    const cyr = isCyr(text), x = norm(latin(text)), f = fold(latin(text)); if (x.length < 2) return [];
-    const tests = cyr ? [k => k.cyr.includes(x) || k.lat.includes(x), k => k.fold.includes(f), k => k.cyr.some(y => lev(x, y) <= slack(y.length)), k => k.fold.some(y => y.length >= 4 && lev(f, y) <= (y.length <= 4 ? 0 : y.length <= 7 ? 1 : 2))]
-      : [k => k.lat.includes(x), k => k.lat.some(y => lev(x, y) <= slack(y.length))];
-    for (const [i, t] of tests.entries()) {
-      if (i === tests.length - (cyr ? 2 : 1) && known().has(x)) return [];   // a real name that is simply not on this list (Austria is not a typo of Australia)
-      const hit = list.answers.filter(a => t(keysOf(a))); if (hit.length) return hit.map(a => a[0]);
-    }
-    return [];
-  }
+  const { country, latin } = ANS, find = ANS.find;   // answers in English, Russian or Uzbek, with typing mistakes: answers.js
   const clean = s => { const x = norm(latin(s)); return BLOCK.some(b => x.includes(b)) || /ху[йяеё]|пизд|[её]бан|бля/i.test(s) ? '***' : s; };
 
   // ---------- rooms ----------
@@ -120,7 +67,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     if (r.state !== 'play' || r.turn !== uid) return 'turn';
     text = S(text || '').trim().replace(/\s+/g, ' ').slice(0, 40); if (norm(latin(text)).length < 2) return 'short';
     const hits = find(r.q, text), a = hits.find(n => !r.used.some(x => x.n === n));
-    if (!hits.length) { miss(r, 'wrong', text); return; }
+    if (!hits.length) { if (!ANS.known(text)) return 'spell'; miss(r, 'wrong', text); return; }   // not a name we know: fix the spelling while the clock runs
     if (!a) return 'used';
     r.used.push({ n: a, id: uid }); P(r, uid).n++; r.turns++;
     if (!rest(r).length || r.used.length >= 20) { r.last = { why: 'all', left: rest(r).length }; r.state = 'pause'; plan(r, PAUSE, () => question(r), 0); bump(r); } else turn(r);

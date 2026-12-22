@@ -251,3 +251,7 @@ Home > With friends. The host opens a room and sends the invite link; friends jo
 - Questions are in lists.json (plus the complete lists from prompts.json). Only add a list when you have EVERY right answer: a missing one costs a player a life. The AI questions are not used here for that reason.
 - Players for tic-tac-toe and Football Grid: clubs.json and gridplayers.json (every club a player has played for), plus the current squads of the 15 clubs, which the server reads from football-data.org every 3 days (needs FOOTBALL_DATA_KEY). Admin can refresh them at once with /squads.
 - Rooms are kept in memory. If the server restarts or goes to sleep, open rooms close.
+
+## Typed answers (daily match, Career path, Imposter, Last one standing)
+answers.js checks them: typing mistakes, surnames only, "L. Messi", and Russian or Uzbek spellings all work. A word that is not any known country, club, player or coach gets "check the spelling" (twice a question in the daily match) instead of a miss.
+- If a right answer is refused, add it to its question in prompts.json or lists.json. If a Russian or Uzbek spelling is refused, add it to CLUB_ALT or PLAYER_ALT in answers.js.
