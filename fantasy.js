@@ -44,7 +44,7 @@ module.exports = function fantasy(ctx) {
   const today = () => new Date().toISOString().slice(0, 10);
 
   // ---------- helpers ----------
-  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[øłđıßæ]/g, c => ({ ø: 'o', ł: 'l', đ: 'd', ı: 'i', ß: 'ss', æ: 'ae' }[c])).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   const RATING = new Map();
   for (const p of PLAYERS) { if (p.legend) continue; RATING.set(norm(p.name), p.cap); const w = norm(p.name).split(' '); if (w.length > 1) RATING.set(w[0][0] + ' ' + w[w.length - 1], p.cap); }
   const ratingOf = name => { const n = norm(name); if (RATING.has(n)) return RATING.get(n); const w = n.split(' '); return w.length > 1 ? RATING.get(w[0][0] + ' ' + w[w.length - 1]) ?? RATING.get(w[w.length - 1]) : RATING.get(n); };
@@ -89,6 +89,7 @@ module.exports = function fantasy(ctx) {
     ['young boys', '#fcde00', '#15181c', 0, 'YB'], ['slavia', '#f4f7f2', '#e30613', 3, 'SLA'], ['sparta', '#a1192f', '#f4f7f2', 0, 'SPA'], ['plzen', '#d0021b', '#0b2d6e', 3, 'PLZ'], ['kobenhavn', '#f4f7f2', '#0f2e6e', 0, 'FCK'], ['copenhagen', '#f4f7f2', '#0f2e6e', 0, 'FCK'], ['midtjylland', '#15181c', '#e2001a', 0, 'FCM'],
     ['bodo', '#ffdd00', '#15181c', 0, 'BOD'], ['glimt', '#ffdd00', '#15181c', 0, 'BOD'], ['viking', '#1d3f8a', '#f4f7f2', 0, 'VIK'], ['qarabag', '#15181c', '#f4f7f2', 1, 'QAR'], ['sabah', '#f28c00', '#15181c', 0, 'SAB'],
     ['olympiacos', '#e20613', '#f4f7f2', 1, 'OLY'], ['olympiakos', '#e20613', '#f4f7f2', 1, 'OLY'], ['aek', '#ffd700', '#15181c', 0, 'AEK'], ['panathinaikos', '#007a3d', '#f4f7f2', 0, 'PAO'], ['paok', '#15181c', '#f4f7f2', 1, 'PAOK'],
+    ['barca', '#004d98', '#a50044', 1, 'BAR'], ['atleti', '#f4f7f2', '#cb3524', 1, 'ATM'], ['psg', '#004170', '#da291c', 0, 'PSG'], ['m gladbach', '#f4f7f2', '#15181c', 0, 'BMG'], ['hsv', '#f4f7f2', '#0a3f86', 0, 'HSV'],
     ['angers', '#15181c', '#f4f7f2', 1, 'ANG'], ['dinamo zagreb', '#0057a8', '#f4f7f2', 0, 'DZG'], ['slovan', '#6cace4', '#f4f7f2', 0, 'SLO'], ['ferencvaros', '#008f4c', '#f4f7f2', 1, 'FTC'], ['kairat', '#ffd200', '#15181c', 0, 'KAI'], ['pafos', '#0b2d6e', '#f4f7f2', 0, 'PAF'],
   ];
   const PAL = ['#e8453c', '#2f7de1', '#ffd23f', '#1f8a4f', '#9b5de5', '#ff8c42', '#00a6a6', '#7a1f2b', '#13306b', '#c9a227'];
@@ -98,12 +99,20 @@ module.exports = function fantasy(ctx) {
     return { a: PAL[Math.abs(+id || 0) % PAL.length], b: '#f4f7f2', p: 0, t: null };
   }
   function addClub(id, name, tla) {
-    if (id == null) return;
+    if (id == null || F.alias?.[id] != null) return;
     const c = F.clubs[id] ||= { id, str: 0.4 };
     if (name && (!c.name || c.name === '?')) c.name = name; c.name ||= '?';
     const k = kitOf(c.name, id); c.kit = { a: k.a, b: k.b, p: k.p };
     c.tla = tla || c.tla || k.t || norm(name).split(' ').sort((x, y) => y.length - x.length)[0]?.slice(0, 3).toUpperCase() || '???';
   }
+
+  // ---------- one club, one number ----------
+  // The same club can arrive under two numbers: when the data source changes (each has its own numbers and spellings), or
+  // when a source lists it twice. F.alias remembers "this number is really that club".
+  F.alias ||= {};
+  const cid = id => (id == null ? null : F.alias[id] ?? id);
+  const FILL = new Set(['fc', 'cf', 'afc', 'ac', 'as', 'sc', 'sk', 'fk', 'sv', 'ss', 'ssc', 'rc', 'cd', 'ud', 'club', 'de', 'of', 'the', 'and']);
+  const sigOf = name => kitOf(name, 0).t || norm(name).split(' ').filter(w => w && !FILL.has(w) && !/^\d+$/.test(w)).sort().join(' ');
 
   // ---------- data sources: each answers in the same shape ----------
   //  matches(): [{ id, ko, stage, md, h:{id,name}, a:{id,name}, s, sh, sa }]   s = FINISHED / TIMED / IN_PLAY / POSTPONED…
@@ -180,6 +189,9 @@ module.exports = function fantasy(ctx) {
     });
     const STATE = s => /^finished|awarded/i.test(s || '') ? 'FINISHED' : /postponed/i.test(s) ? 'POSTPONED' : /cancel/i.test(s) ? 'CANCELLED' : /not started|to be announced|unknown/i.test(s || '') ? 'TIMED' : 'IN_PLAY';
     const score = s => { const m = String(s || '').match(/(\d+)\s*-\s*(\d+)/); return m ? [+m[1], +m[2]] : [null, null]; };
+    // only this competition: not the women's, youth or qualifying-only ones with nearly the same name
+    const LID = process.env.HIGHLIGHTLY_LEAGUE ? null : '2486';
+    const ours = m => (!LID || m.league?.id == null || String(m.league.id) === LID) && !/\b(women|femen\w*|frauen|youth|u\s?-?\d\d)\b/i.test(m.league?.name || '');
     const mapMatch = m => { const [sh, sa] = score(m.state?.score?.current); return { id: m.id, ko: Date.parse(m.date), stage: m.round, md: +(String(m.round || '').match(/(\d+)\s*$/) || [])[1] || null, h: m.homeTeam ? { id: m.homeTeam.id, name: m.homeTeam.name } : null, a: m.awayTeam ? { id: m.awayTeam.id, name: m.awayTeam.name } : null, s: STATE(m.state?.description), et: /extra|penalt/i.test(m.state?.description || '') || undefined, pen: (([x, y]) => (x == null ? undefined : [x, y]))(score(m.state?.score?.penalties)), sh, sa }; };
     const flat = st => { if (!Array.isArray(st)) return st || {}; const o = {}; for (const x of st) { if (x && typeof x === 'object') { if ('type' in x && 'value' in x) o[x.type] = x.value; else if ('name' in x && 'value' in x) o[x.name] = x.value; else Object.assign(o, x); } } return o; };
     const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
@@ -190,7 +202,7 @@ module.exports = function fantasy(ctx) {
         const out = []; let off = 0;
         for (let k = 0; k < 6; k++) {
           const j = await get(`/matches?leagueName=${encodeURIComponent(LEAGUE)}&season=${SEASON}&limit=100&offset=${off}${date ? `&date=${date}` : ''}`);
-          const data = j.data || []; out.push(...data.map(mapMatch)); off += data.length;
+          const data = j.data || []; out.push(...data.filter(ours).map(mapMatch)); off += data.length;
           if (!data.length || off >= (j.pagination?.totalCount ?? 0)) break;
         }
         return out;
@@ -205,14 +217,14 @@ module.exports = function fantasy(ctx) {
         for (const t of teams) for (const p of t.players || []) {
           const s = flat(p.statistics), pos = posOf(p.position), mins = num(p.minutesPlayed);
           if (!p.id) continue;
-          people.push({ id: p.id, name: p.fullName || p.name, pos, team: t.team?.id });
+          people.push({ id: p.id, name: p.fullName || p.name, pos, team: cid(t.team?.id) });
           on.set(p.id, p.isSubstitute ? [end - mins, end] : [0, mins]);
           if (p.minutesPlayed == null) F.meta.noMinutes = (F.meta.noMinutes || 0) + 1;
-          stats.set(p.id, { m: mins, g: num(s.goalsScored), a: num(s.assists), og: 0, y: num(s.cardsYellow) ? 1 : 0, r: num(s.cardsRed) ? 3 : num(s.cardsSecondYellow) ? 2 : 0, sv: num(s.goalsSaved), pm: num(s.penaltiesMissed), gcGK: num(s.goalsConceded), team: t.team?.id });
+          stats.set(p.id, { m: mins, g: num(s.goalsScored), a: num(s.assists), og: 0, y: num(s.cardsYellow) ? 1 : 0, r: num(s.cardsRed) ? 3 : num(s.cardsSecondYellow) ? 2 : 0, sv: num(s.goalsSaved), pm: num(s.penaltiesMissed), gcGK: num(s.goalsConceded), team: cid(t.team?.id) });
         }
         const goals = (events || []).filter(e => /goal|penalty/i.test(e.type || '') && !/cancel|disallow|miss|var|shootout/i.test(e.type || ''));
         for (const e of goals) {
-          const pid = e.playerId ?? e.player?.id, own = /own/i.test(e.type), x = stats.get(pid), side = x?.team ?? e.team?.id;
+          const pid = e.playerId ?? e.player?.id, own = /own/i.test(e.type), x = stats.get(pid), side = x?.team ?? cid(e.team?.id);
           if (own && x) x.og++;
           e._for = own ? (side == m?.h?.id ? m?.a?.id : m?.h?.id) : side;   // the team that the goal counts for
         }
@@ -241,19 +253,112 @@ module.exports = function fantasy(ctx) {
     if (/FINAL/.test(s)) return 'F';
     return null;
   }
+  // names of players differ between sources ("Kylian Mbappé", "K. Mbappé"): same club, same last name, first letters that agree
+  function samePlayer(a, pool) {
+    const w = norm(a.n).split(' '), hit = pool.filter(b => { const v = norm(b.n).split(' '); return v[v.length - 1] === w[w.length - 1] && (v.length < 2 || w.length < 2 || v[0][0] === w[0][0]); });
+    if (hit.length === 1) return hit[0];
+    if (hit.length > 1) return hit.find(b => norm(b.n) === norm(a.n)) || hit.find(b => b.pos === a.pos) || hit[0];
+    const loose = pool.filter(b => { const v = norm(b.n).split(' '); return v.filter(x => x.length > 3 && w.includes(x)).length; });
+    return loose.length === 1 ? loose[0] : null;
+  }
+  // players left over from an earlier source (p.old) become the same man in the current one; squads keep him
+  function mergePlayers() {
+    const old = Object.values(F.players).filter(p => p.old); if (!old.length) return;
+    const pool = {}; for (const p of Object.values(F.players)) if (!p.old) (pool[p.c] ||= []).push(p);
+    const owned = new Set(), ids = []; store.scan('fteam', id => ids.push(id));
+    const lists = u => [u, u.limBack, ...Object.values(u.rp || {})].filter(Boolean);
+    for (const id of ids) for (const L of lists(db.fteam[id] || {})) for (const p of [...(L.sq || []), ...(L.base || [])]) owned.add(+p);
+    const to = new Map(), taken = new Set();
+    for (const p of old) { const q = samePlayer(p, (pool[p.c] || []).filter(x => !taken.has(x.id))); if (q) { to.set(+p.id, +q.id); taken.add(q.id); } }
+    for (const [a, b] of to) {
+      const p = F.players[a], q = F.players[b];
+      q.n = p.n.length > q.n.length ? p.n : q.n; q.s = shortName(q.n); q.nat ||= p.nat;
+      if (owned.has(a) && !owned.has(b)) { q.pr = p.pr; q.pos = p.pos; }   // whoever owns him bought him at this price, for this place
+      if (F.sel[a]) { F.sel[b] = (F.sel[b] || 0) + F.sel[a]; delete F.sel[a]; }
+      delete F.players[a];
+    }
+    // the rest never played for the club this season; once every past round is in, only the ones somebody owns stay
+    const all = F.rounds.every(r => !finished(r) || now() < r.end + 3 * 3600e3 || r.scored);
+    if (all && KIND === 'hl') for (const p of old) if (F.players[p.id] && !owned.has(+p.id)) delete F.players[p.id];
+    if (to.size) for (const id of ids) {
+      const u = db.fteam[id]; if (!u) continue;
+      const mv = x => to.get(+x) ?? x;
+      for (const L of lists(u)) {
+        for (const k of ['sq', 'xi', 'bench', 'base']) if (Array.isArray(L[k])) L[k] = L[k].map(mv);
+        for (const k of ['cap', 'vc', 'capUsed']) if (L[k]) L[k] = mv(L[k]);
+        if (L.subs) L.subs = L.subs.map(x => (Array.isArray(x) ? x.map(mv) : x));
+      }
+      // he owned both copies of one player: the second place goes to the best player he can have for the same money
+      for (const L of [u, u.limBack].filter(x => x && Array.isArray(x.sq))) for (let i = 0; i < L.sq.length; i++) {
+        const dup = L.sq[i]; if (L.sq.indexOf(dup) === i) continue;
+        const d = F.players[dup], n = c => L.sq.filter((x, k) => k !== i && F.players[x]?.c === c).length;
+        const r = Object.values(F.players).filter(p => !p.old && p.pos === d.pos && p.pr <= d.pr && !L.sq.includes(p.id) && n(p.c) < MAXCLUB.L).sort((x, y) => y.pr - x.pr || y.tp - x.tp)[0];
+        if (!r) continue;
+        L.sq[i] = r.id;
+        const all15 = [...(L.xi || []), ...(L.bench || [])], at = all15.lastIndexOf(dup); if (at >= 0) { all15[at] = r.id; L.xi = all15.slice(0, 11); L.bench = all15.slice(11); }
+        if (L.vc === dup && L.cap === dup) L.vc = L.xi.find(x => x !== L.cap);
+        if (Array.isArray(L.base)) { const k = L.base.lastIndexOf(dup); if (k > L.base.indexOf(dup)) L.base[k] = r.id; }
+      }
+    }
+    PV = null; if (to.size) console.log(`Fantasy: ${to.size} players from the old data source joined with the current ones`);
+  }
+  // clubs and games that the current list doesn't have: joined with the right club, or removed
+  function tidy(kept) {
+    const cur = new Set(kept.flatMap(m => [m.h, m.a]).filter(x => x != null).map(String)), ids = new Set(kept.map(m => String(m.id)));
+    const gone = Object.values(F.matches).filter(m => !ids.has(String(m.id)));
+    if (cur.size < 20 || kept.length < Object.keys(F.matches).length * 0.45) return;   // a short answer: change nothing
+    const left = Object.keys(F.clubs).filter(id => !cur.has(id)); if (!gone.length && !left.length) return;
+    const bySig = new Map([...cur].map(id => [sigOf(F.clubs[id]?.name), +id])), map = new Map();
+    for (const id of left) { const c = bySig.get(sigOf(F.clubs[id].name)); if (c != null) map.set(id, c); }
+    // a spelling nobody knows: the same game (same time, one club already known) tells who it is
+    for (let more = true; more;) {
+      more = false;
+      for (const g of gone) for (const [x, y] of [['h', 'a'], ['a', 'h']]) {
+        const X = String(g[x]), Y = String(g[y]); if (g[x] == null || cur.has(X) || map.has(X)) continue;
+        const k = map.get(Y) ?? (cur.has(Y) ? +Y : null); if (k == null) continue;
+        const same = kept.filter(m => m.st === g.st && m[y] === k && Math.abs(m.ko - g.ko) < 3 * 3600e3); if (same.length === 1 && same[0][x] != null) { map.set(X, same[0][x]); more = true; }
+      }
+    }
+    for (const p of Object.values(F.players)) { const c = map.get(String(p.c)); if (c != null) { p.c = c; p.old = 1; } }
+    for (const m of gone) { delete F.matches[m.id]; delete F.ms[m.id]; }
+    const used = new Set(Object.values(F.players).map(p => String(p.c)));
+    for (const id of left) { if (map.has(id)) { F.alias[id] = map.get(id); delete F.clubs[id]; } else if (!used.has(id)) delete F.clubs[id]; }
+    if (map.size) {   // points of past rounds came from the old source: collect them again from this one
+      for (const r of F.rounds) if (r.scored && !r.m.some(id => F.ms[id])) { delete r.scored; delete r.rescore; delete r.tries; delete r.waitTill; }
+      PV = null; console.log(`Fantasy: ${map.size} clubs were listed twice and are joined, ${gone.length} old games removed`);
+    }
+  }
   function buildRounds(list) {
     const lm = list.filter(m => stageKey(m.stage) === 'L');
     const firstL = Math.min(...lm.map(m => m.ko));
     // league matchdays: from the round's number, or one week apart when the source has no numbers
     const lDates = [...new Set(lm.map(m => m.ko))].sort((a, b) => a - b);
     const mdOf = ko => { let n = 1, prev = lDates[0]; for (const d of lDates) { if (d - prev > 4 * 864e5) n++; prev = d; if (d === ko) return n; } return n; };
-    const groups = new Map();
-    for (const m of list) {
-      const st = stageKey(m.stage);
-      if (!st || !(m.ko >= firstL)) continue;   // qualifying rounds are not part of the game
-      addClub(m.h?.id, m.h?.name); addClub(m.a?.id, m.a?.name);
+    const groups = new Map(), games = list.filter(m => stageKey(m.stage) && m.ko >= firstL);   // qualifying rounds are not part of the game
+    // one club under two numbers inside this list: the number with more games stays
+    const seen = new Map(), by = new Map();
+    for (const m of games) for (const t of [m.h, m.a]) if (t?.id != null) { const x = seen.get(t.id) || seen.set(t.id, { id: t.id, n: 0, name: t.name }).get(t.id); x.n++; }
+    for (const x of seen.values()) { delete F.alias[x.id]; const k = sigOf(x.name); if (k) (by.get(k) || by.set(k, []).get(k)).push(x); }
+    for (const g of by.values()) if (g.length > 1) {
+      g.sort((x, y) => y.n - x.n || x.id - y.id); const main = g[0];
+      for (const x of g.slice(1)) {   // two real clubs with alike names meet each other, or have different opponents at the same time
+        const of = id => games.filter(m => m.h?.id === id || m.a?.id === id), opp = (m, id) => sigOf((m.h?.id === id ? m.a : m.h)?.name);
+        const A = of(main.id), B = of(x.id), clash = B.some(m => A.includes(m)) || B.some(m => A.some(n => Math.abs(n.ko - m.ko) < 36 * 3600e3 && opp(n, main.id) !== opp(m, x.id)));
+        if (!clash) F.alias[x.id] = main.id;
+      }
+    }
+    // the same game listed twice: the played one stays, otherwise the later date
+    const one = new Map(), rank = m => (F.ms[m.id] ? 4 : 0) + (m.s === 'FINISHED' ? 2 : m.s === 'IN_PLAY' ? 1 : 0);
+    for (const m of games) {
+      const h = cid(m.h?.id), a = cid(m.a?.id), st = stageKey(m.stage), k = h != null && a != null ? `${st}${st === 'L' ? m.md || new Date(m.ko).toISOString().slice(0, 10) : ''}|${h}|${a}` : 'm' + m.id, o = one.get(k);
+      if (!o || rank(m) > rank(o) || (rank(m) === rank(o) && m.ko > o.ko)) one.set(k, m);
+    }
+    const kept = [];
+    for (const m of one.values()) {
+      const st = stageKey(m.stage), h = cid(m.h?.id), a = cid(m.a?.id);
+      addClub(h, m.h?.name); addClub(a, m.a?.name);
       const old = F.matches[m.id] || {};
-      F.matches[m.id] = { ...old, id: m.id, st, ko: m.ko, h: m.h?.id ?? null, a: m.a?.id ?? null, s: m.s, sh: m.sh, sa: m.sa, et: m.et, pen: m.pen };
+      kept.push(F.matches[m.id] = { ...old, id: m.id, st, ko: m.ko, h, a, s: m.s, sh: m.sh, sa: m.sa, et: m.et, pen: m.pen });
       const g = st === 'L' ? `L${m.md && m.md <= 8 ? m.md : mdOf(m.ko)}` : st; (groups.get(g) || groups.set(g, []).get(g)).push(F.matches[m.id]);
     }
     const rounds = [];
@@ -271,6 +376,7 @@ module.exports = function fantasy(ctx) {
       for (const m of r.ms) m.r = r.id;
       return { ...o, id: r.id, st: r.st, leg: r.leg, n: r.st === 'L' ? r.leg : STAGE_N[r.st] + r.leg, dl: r.ms[0].ko, end: r.ms[r.ms.length - 1].ko, m: r.ms.map(m => m.id) };
     }).sort((a, b) => a.dl - b.dl);
+    tidy(kept); mergePlayers();
     // club strength (for prices) from the league phase table we can work out ourselves
     const pts = {};
     for (const m of Object.values(F.matches)) if (m.st === 'L' && m.s === 'FINISHED' && m.sh != null) {
@@ -307,8 +413,8 @@ module.exports = function fantasy(ctx) {
     return Math.max(40, Math.min(150, Math.round(pr / 5) * 5));
   }
   function addPlayer(pl, team) {
-    if (!pl.id || !pl.pos || !F.clubs[team]) return;
-    const old = F.players[pl.id];
+    team = cid(team); if (!pl.id || !pl.pos || !F.clubs[team]) return;
+    const old = F.players[pl.id]; if (old) delete old.old;
     if (old) { if (old.c !== team) old.c = team; return; }   // a player who moves club keeps his price and points
     const p = F.players[pl.id] = { id: pl.id, n: pl.name, s: shortName(pl.name), c: team, pos: pl.pos, nat: pl.nat || '', tp: 0, r: {}, st: {} };
     p.pr = priceOf(p); PV = null;
@@ -371,7 +477,7 @@ module.exports = function fantasy(ctx) {
       }
     }
     if (late && !r.scored) { r.tries = (r.tries || 0) + 1; r.waitTill = Date.now() + Math.min(8, 2 ** (r.tries - 1)) * 3600e3; save(); console.log(`Fantasy: ${r.id} waiting for player data of ${late} games`); return; }
-    r.refetch = false;
+    r.refetch = false; mergePlayers();
     for (const p of Object.values(F.players)) {
       if (!seen.has(+p.c)) continue;
       const s = per.get(+p.id) || null;

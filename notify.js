@@ -73,7 +73,6 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
   setInterval(() => { const h = new Date().getUTCHours(); if (h >= HOUR && h < HOUR + 3) sendDaily().catch(e => { busy = false; console.error('Daily messages:', e.message); }); }, 5 * 60 * 1000).unref?.();
 
   // ---------- /settings ----------
-  const langOf = ctx => db.profile[ctx.from.id]?.lang || tgLang(ctx.from.language_code);
   function panel(p) {
     const l = L(p.lang), kb = new InlineKeyboard(), box = on => (on ? '✅ ' : '⬜️ ');
     if (!p.noRemind) {
@@ -84,7 +83,8 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
     kb.row().text(p.noRemind ? l.all : l.none, 's:all');
     return { text: p.noRemind ? l.alloff : l.title + (p.fav?.t ? l.live : ''), kb };
   }
-  bot.command('settings', ctx => { const p = profile(ctx.from.id); p.lang ||= langOf(ctx); p.chat = true; save(); const v = panel(p); return ctx.reply(v.text, { parse_mode: 'HTML', reply_markup: v.kb }); });
+  const mine = ctx => { const isNew = !db.profile[ctx.from.id], p = profile(ctx.from.id); if (isNew || !p.lang) p.lang = tgLang(ctx.from.language_code); return p; };   // a first contact answers in the phone's language
+  bot.command('settings', ctx => { const p = mine(ctx); p.chat = true; save(); const v = panel(p); return ctx.reply(v.text, { parse_mode: 'HTML', reply_markup: v.kb }); });
   bot.callbackQuery(/^s:(\w+)$/, async ctx => {
     const p = profile(ctx.from.id), k = ctx.match[1];
     if (k === 'all') p.noRemind = !p.noRemind;
@@ -94,8 +94,8 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
     save(); const v = panel(p); ctx.answerCallbackQuery({ text: L(p.lang).saved }).catch(() => {});
     return ctx.editMessageText(v.text, { parse_mode: 'HTML', reply_markup: v.kb }).catch(() => {});
   });
-  bot.command('stop', ctx => { const p = profile(ctx.from.id); p.noRemind = true; save(); return ctx.reply(L(p.lang).off); });
-  bot.command('remind', ctx => { const p = profile(ctx.from.id); p.noRemind = false; p.chat = true; save(); return ctx.reply(L(p.lang).on); });
+  bot.command('stop', ctx => { const p = mine(ctx); p.noRemind = true; save(); return ctx.reply(L(p.lang).off); });
+  bot.command('remind', ctx => { const p = mine(ctx); p.noRemind = false; p.chat = true; save(); return ctx.reply(L(p.lang).on); });
   const setCommands = () => Promise.all(Object.entries(T).map(([l, x]) => bot.api.setMyCommands(['start', 'settings', 'support', 'play'].map((c, i) => ({ command: c, description: x.c[i] })), { scope: { type: 'all_private_chats' }, ...(l === 'en' ? {} : { language_code: l }) }))).catch(e => console.error('Commands:', e.message));
-  return { news, compose, send, sendDaily, panel, EXTRA, T, setCommands };
+  return { mine, news, compose, send, sendDaily, panel, EXTRA, T, setCommands };
 };

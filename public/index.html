@@ -8,6 +8,9 @@
 <script src="/art.js"></script>
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/three/addons/"}}</script>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>/* Barlow has no Russian letters: they come from a narrow font of the same height, only when the text needs them */
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(/fonts/cyrillic-condensed-600.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-display:swap;src:url(/fonts/cyrillic-condensed-800.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}</style>
 <style>
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--pitch:#1d5c36;--stripe:#22683d;--chalk:#f4f7f2;--card:#ffd23f;--ink:#10261a;--dim:#cfe2d6}
 *{box-sizing:border-box}
@@ -1571,6 +1574,11 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 .prme{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 0}
 .prbig{padding:12px 14px;border-radius:16px;background:linear-gradient(150deg,rgba(6,23,13,.85),rgba(6,23,13,.5));border:1px solid rgba(255,210,63,.35)}
 .prbig small{display:block;color:var(--dim);font-size:.8rem}.prbig b{display:block;font:800 2.1rem/1.05 "Barlow Condensed",sans-serif;color:var(--card)}
+/* long Russian and Uzbek words */
+.cupsched b{overflow-wrap:normal}html[lang=ru] .cupsched{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pffav{display:inline-flex;align-items:center;gap:6px}.pffav .fan-shirt{flex:none}
+html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
+#dueltile small{max-width:94%}#dueltile .t3d{height:auto;max-width:64%;max-height:56%}#dueltile{min-height:118px}
 </style>
 </head>
 <body>
@@ -1587,7 +1595,7 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
     <div class="today" id="today"><div id="tdtop"></div><div class="mcard" id="mcard"></div></div>
     <button id="inv" class="alt invite"></button>
     <button id="toadmin" class="alt hidden">Admin</button>
-    <p class="legal"><a href="/terms.html" data-legal>Terms</a> · <a href="/privacy.html" data-legal>Privacy</a></p>
+    <p class="legal"><a href="/terms.html" data-legal data-i="lg_terms">Terms</a> · <a href="/privacy.html" data-legal data-i="lg_priv">Privacy</a></p>
     <p id="status" style="margin-top:10px"></p>
   </section>
 
@@ -1613,7 +1621,7 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
     <h3 data-i="buygems"></h3>
     <div class="packs" id="packs"></div>
     <p class="fine" data-i="starsnote"></p>
-    <p class="legal"><span data-i="buyterms"></span> <a href="/terms.html" data-legal>Terms</a> · <a href="/privacy.html" data-legal>Privacy</a></p>
+    <p class="legal"><span data-i="buyterms"></span> <a href="/terms.html" data-legal data-i="lg_terms">Terms</a> · <a href="/privacy.html" data-legal data-i="lg_priv">Privacy</a></p>
   </section>
 
   <section id="wheel" class="hidden">
@@ -1725,6 +1733,7 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
     <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
     <div class="qhead"><b data-i="pred"></b><span class="combo" id="pweek"></span></div>
     <div id="pbody"></div>
+    <p class="fine" style="text-align:center;margin-top:14px">Football data provided by the Football-Data.org API</p>
   </section>
   <section id="keepy" class="hidden">
     <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
@@ -2283,6 +2292,7 @@ Object.assign(I18N.uz, { pr_rate: 'Reyting', pr_rpts: 'Haftalik ochkolaringiz', 
 Object.assign(I18N.en, { tab_games: 'Games', tab_team: 'Team', sec_squad: 'My team', tab_club2: 'Club I follow', td_all: 'Collect all', td_packet: '1 sticker packet', shoptile: 'Packs, gems', wk_btn: 'My week', td_match: 'Match', td_reward: 'Reward', td_battle: 'Battle', mt_np: 'In the daily message, when your club plays that day', mt_fp: 'The score and place in the table, in the next daily message', remon: 'At most one message a day. Send /settings to the bot to choose what it includes' });
 Object.assign(I18N.ru, { tab_games: 'Игры', tab_team: 'Команда', sec_squad: 'Моя команда', tab_club2: 'Мой клуб', td_all: 'Забрать всё', td_packet: '1 пакетик наклеек', shoptile: 'Паки и кристаллы', wk_btn: 'Моя неделя', td_reward: 'Награда', td_battle: 'Битва', mt_np: 'В сообщении дня, если клуб сегодня играет', mt_fp: 'Счёт и место в таблице, в следующем сообщении дня', remon: 'Не больше одного сообщения в день. Что в нём будет, выбирай в боте: /settings' });
 Object.assign(I18N.uz, { tab_games: 'O‘yinlar', tab_team: 'Jamoam', sec_squad: 'Mening jamoam', tab_club2: 'Kuzatayotgan klubim', tab_matches: 'Matchlar', td_all: 'Hammasini olish', td_packet: '1 stiker paketi', shoptile: 'Paketlar va kristallar', wk_btn: 'Haftam', td_reward: 'Mukofot', td_battle: 'Jang', mt_np: 'Klubingiz o‘ynaydigan kuni, kunlik xabarda', mt_fp: 'Hisob va jadvaldagi o‘rin, keyingi kunlik xabarda', remon: 'Kuniga ko‘pi bilan bitta xabar. Unda nima bo‘lishini botda tanlang: /settings' });
+Object.assign(I18N.en, { lg_terms: 'Terms', lg_priv: 'Privacy' }); Object.assign(I18N.ru, { lg_terms: 'Условия', lg_priv: 'Конфиденциальность' }); Object.assign(I18N.uz, { lg_terms: 'Shartlar', lg_priv: 'Maxfiylik' });
 Object.assign(I18N.en, { impgroup: 'Play in a Telegram group' }); Object.assign(I18N.ru, { impgroup: 'Играть в группе Telegram' }); Object.assign(I18N.uz, { impgroup: 'Telegram guruhida o‘ynash' });
 Object.assign(I18N.en, { lk_title: 'My player', lk_sub: 'Choose his face, hair, boots and number', lk_tip: 'Drag to turn. Tap to see a move.', lk_field: 'Player', lk_gk: 'Goalkeeper', lk_t0: 'Face', lk_t1: 'Hair', lk_t2: 'Body', lk_t3: 'Gear', lk_f: 'Face', lk_s: 'Skin', lk_b: 'Beard', lk_h: 'Hairstyle', lk_c: 'Hair and beard colour', lk_w: 'Build', lk_w0: 'Slim', lk_w1: 'Normal', lk_w2: 'Strong', lk_tt: 'Height', lk_o: 'Boots', lk_v: 'Sleeves', lk_v0: 'Short', lk_v1: 'Long', lk_k: 'Socks', lk_k0: 'High', lk_k1: 'Low', lk_g: 'Keeper gloves', lk_j: 'In goal he wears', lk_j0: 'Shorts', lk_j1: 'Long trousers', lk_x: 'Extras', lk_x1: 'Headband', lk_x2: 'Tattoos', lk_x4: 'Winter gloves', lk_x8: 'Captain’s armband', lk_x16: 'Tights', lk_l: 'Kicks with', lk_l0: 'Right foot', lk_l1: 'Left foot', lk_n: 'Number', lk_saved: 'Saved. You will see him in every 3D game.' });
 Object.assign(I18N.ru, { lk_title: 'Мой игрок', lk_sub: 'Выбери лицо, причёску, бутсы и номер', lk_tip: 'Проведи — повернуть, нажми — движение.', lk_field: 'Игрок', lk_gk: 'Вратарь', lk_t0: 'Лицо', lk_t1: 'Волосы', lk_t2: 'Тело', lk_t3: 'Форма', lk_f: 'Лицо', lk_s: 'Кожа', lk_b: 'Борода', lk_h: 'Причёска', lk_c: 'Цвет волос и бороды', lk_w: 'Телосложение', lk_w0: 'Худой', lk_w1: 'Обычный', lk_w2: 'Крепкий', lk_tt: 'Рост', lk_o: 'Бутсы', lk_v: 'Рукава', lk_v0: 'Короткие', lk_v1: 'Длинные', lk_k: 'Гетры', lk_k0: 'Высокие', lk_k1: 'Низкие', lk_g: 'Вратарские перчатки', lk_j: 'В воротах он носит', lk_j0: 'Шорты', lk_j1: 'Длинные штаны', lk_x: 'Дополнительно', lk_x1: 'Повязка на голову', lk_x2: 'Татуировки', lk_x4: 'Тёплые перчатки', lk_x8: 'Капитанская повязка', lk_x16: 'Термобельё', lk_l: 'Бьёт', lk_l0: 'Правой', lk_l1: 'Левой', lk_n: 'Номер', lk_saved: 'Сохранено. Он появится во всех 3D-играх.' });
@@ -2342,7 +2352,7 @@ const BACK = {
   wheel: () => goHome(),
   leagues: () => (LG.code ? openLeagues('mine') : null),
   imp: () => impLeave(), room: () => rmLeave(),
-  fan: () => { if (FN.view === 'myteam' && FN.mtPick) { FN.mtPick = false; return renderFan(); } if (['tables', 'myteam', 'home'].includes(FN.view) && FN.from && FN.from !== 'tables') { const f = FN.from; FN.from = null; return f === 'club' ? openClub() : f === 'matches' ? openMatches() : goHome(); } if (FN.view === 'myteam' && FN.from === 'tables') { FN.from = null; return fanGo('tables'); } const to = FN.view === 'market' ? 'transfers' : FN.view === 'league' ? 'board' : 'home'; FN.slot = null; FN.sel = null; fanGo(to); },
+  fan: () => { if (FN.view === 'myteam' && FN.mtPick) { FN.mtPick = false; return renderFan(); } if (['tables', 'myteam', 'home'].includes(FN.view) && FN.from && FN.from !== 'tables') { const f = FN.from; FN.from = null; return f === 'profile' ? openProfile(undefined, PRF?.from || 'friends') : f === 'club' ? openClub() : f === 'matches' ? openMatches() : goHome(); } if (FN.view === 'myteam' && FN.from === 'tables') { FN.from = null; return fanGo('tables'); } const to = FN.view === 'market' ? 'transfers' : FN.view === 'league' ? 'board' : 'home'; FN.slot = null; FN.sel = null; fanGo(to); },
 };
 const OVERLAYS = ['fsheet', 'shsheet', 'stpick', 'guide', 'notice', 'gsheet', 'calsheet', 'settings', 'rsheet', 'psheet', 'sheet'];
 function canBack() {
@@ -3097,7 +3107,7 @@ function packSVG(id, n, w = 120) {
     <path d="M0 22h120M0 150h120" stroke="${ink}" stroke-opacity=".35" stroke-dasharray="3 3"/>
     ${miniShield(60, 58, 24, 'rgba(0,0,0,.28)').replace('stroke="#06170d"', `stroke="${ink}"`)}
     <use href="#sBall" x="46" y="52" width="28" height="28"/>
-    <text x="60" y="122" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="17" fill="${ink}">${esc(t('pack_' + id))}</text>
+    <text x="60" y="122" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="${Math.min(17, 226 / t('pack_' + id).length).toFixed(1)}" fill="${ink}">${esc(t('pack_' + id))}</text>
     <text x="60" y="140" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="600" font-size="11" fill="${ink}" opacity=".85">${n} ${esc(n > 1 ? t('players') : t('player'))}</text>
   </svg>`;
 }
@@ -3480,7 +3490,7 @@ function renderProfile() {
   $('pfbody').innerHTML = `<div class="pfhero">${c ? `<div class="pfcrest">${shieldSVG(c, 84)}</div>` : ''}<div class="pfwho"><h2>${avatar(r)} ${flagTag(r.nat, 26)} ${esc(r.name)}</h2>${c ? `<b>${esc(c.name)}</b><small>${esc(t('ovr'))} ${c.rating} · ${esc(t('stlevel').replace('{n}', c.stadium))}</small>` : ''}${r.since ? `<small>${esc(t('pf_since').replace('{d}', r.since))}</small>` : ''}</div>${c ? `<div class="pfkit">${kitSVG(clubKit(c), 46)}</div>` : ''}</div>
     ${r.ranked ? `<div class="pfrank">${divBadge(r.ranked.div, 34)}<span><b>${esc(divName(r.ranked.div))}</b><small>${r.ranked.pts} ${esc(t('rk_pts'))}</small></span></div>` : ''}
     <div class="pfstats">${stat(st.days, 'pf_days')}${stat(`${ic('fire', 18)}${st.streak}`, 'pf_streak')}${stat(st.best, 'pf_best')}${stat(`${st.bw}–${st.bl}`, 'pf_battles')}${stat(c ? c.cupWins : 0, 'pf_cups')}${stat(c ? c.cards : 0, 'pf_cards')}${stat(r.friends, 'pf_friends')}${stat(st.week, 'pf_week')}</div>
-    <div class="pfrow"><span>${esc(t('pf_fav'))}</span><b>${r.fav ? favChip(r.fav) : esc(t('pf_none'))}</b>${r.self ? `<button class="text" data-pick="fav">${esc(t('pf_choose'))}</button>` : ''}</div>
+    <div class="pfrow"><span>${esc(t('pf_fav'))}</span><b class="pffav">${r.fav?.t ? fShirtK(r.fav.k, 28) + esc(r.fav.n) : r.fav ? favChip(r.fav) : esc(t('pf_none'))}</b>${r.self ? `<button class="text" ${r.mt ? 'data-pfclub' : 'data-pick="fav"'}>${esc(t('pf_choose'))}</button>` : ''}</div>
     <div class="pfrow"><span>${esc(t('pf_country'))}</span><b>${r.nat ? `${flagTag(r.nat, 22)} ${esc(r.nat)}` : esc(t('pf_none'))}</b>${r.self ? `<button class="text" data-pick="nat">${esc(t('pf_choose'))}</button>` : ''}</div>
     ${pick}
     ${r.ach.length ? `<h3>${esc(t('pf_ach'))}</h3><div class="pfach">${r.ach.map(id => badgeSVG(id, true)).join('')}</div>` : ''}
@@ -3494,6 +3504,7 @@ function renderProfile() {
   });
 }
 $('pfbody').addEventListener('click', async e => {
+  if (e.target.closest('[data-pfclub]')) return pickClub('profile');   // one favourite club everywhere: the one followed in My team
   const pk = e.target.closest('[data-pick]'); if (pk) { PRF.pick = PRF.pick === pk.dataset.pick ? null : pk.dataset.pick; return renderProfile(); }
   const fv = e.target.closest('[data-fav]'), nt = e.target.closest('[data-nat]');
   if (fv || nt) { const body = fv ? { fav: fv.dataset.fav } : { nat: nt.dataset.nat }; const x = await api('/api/profile/edit', body); if (!x.error) { Object.assign(PRF.data, { fav: x.fav, nat: x.nat }); PRF.pick = null; renderProfile(); } }
@@ -4043,6 +4054,7 @@ function renderClub() {
     else h += head + [...r.squad].sort((a, b) => (b[by] - a[by]) || (b.g + b.a - a.g - a.a) || a.n.localeCompare(b.n)).map(row).join('');
     h += `</div><p class="fine" style="margin-top:8px">${esc(t('cl_note'))}</p>`;
   } else if (r.squad) h += `<p class="fine">${esc(t('cl_nosquad'))}</p>`;
+  h += `<p class="fine" style="text-align:center;margin-top:14px">${FDCREDIT}</p>`;
   $('clbody').innerHTML = h;
 }
 $('clbody').onclick = e => {
@@ -4051,9 +4063,11 @@ $('clbody').onclick = e => {
   if ('clalerts' in b.dataset) return openFantasy('myteam', null, 'club');
 };
 document.addEventListener('click', async e => {   // "Choose your club" (Club tab)
-  if (!e.target.closest('[data-clpick]')) return;
-  await openFantasy('myteam', null, 'club'); FN.mtPick = true; FN.mtQ = ''; FN.mtL = ''; if (!FN.mtTeams?.length) await mtLoad(true); renderFan();
+  if (e.target.closest('[data-clpick]')) pickClub('club');
 });
+async function pickClub(from) {
+  await openFantasy('myteam', null, from); FN.mtPick = true; FN.mtQ = ''; FN.mtL = ''; if (!FN.mtTeams?.length) await mtLoad(true); renderFan();
+}
 // ---------- Matches tab: predictor, tables, fantasy ----------
 async function openMatches() {
   show('matches');
@@ -5572,12 +5586,14 @@ async function fanGo(view, arg, quiet) {
   if (view === 'transfers' || view === 'pick') FN.sel = null;
   FN.view = view; renderFan(); if (!quiet) window.scrollTo(0, 0);
 }
+const FDCREDIT = 'Football data provided by the Football-Data.org API';   // their terms ask for this sentence, word for word
 function renderFan() {
   const v = FN.v, html = { home: fanHomeHTML, pick: fanPickHTML, transfers: fanTransHTML, market: fanMarketHTML, points: fanPointsHTML, fixtures: fanFixturesHTML, board: fanBoardHTML, league: fanLeagueHTML, rules: fanRulesHTML, tables: fanTablesHTML, myteam: mtHTML }[FN.view] || fanHomeHTML;
   $('fbody').innerHTML = html();
   $('fbody').classList.remove('fan-in'); void $('fbody').offsetWidth; $('fbody').classList.add('fan-in');
-  $('fsrc').textContent = v?.src === 'fake' ? 'Test data' : v?.src === 'hl' ? t('fn_data_hl') : t('fn_data');
+  $('fsrc').textContent = FN.view === 'myteam' || (FN.view === 'tables' && FTN[FN.tc]) ? FDCREDIT : v?.src === 'fake' ? 'Test data' : v?.src === 'hl' ? t('fn_data_hl') : FDCREDIT;
   if (FN.view === 'market') fanList();
+  for (const r of $('fbody').querySelectorAll('.fan-chips')) { const b = r.querySelector('.on'); if (b && b.offsetLeft + b.offsetWidth > r.clientWidth - 40) r.scrollLeft = b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; }   // the chosen button stays in sight
   syncBack();
 }
 const fanTop = (title, sub) => `<div class="fan-top"><button class="fan-back" data-fback aria-label="${esc(t('fn_back'))}">‹</button><span><h3>${esc(title)}</h3>${sub ? `<small>${sub}</small>` : ''}</span></div>`;
@@ -5593,7 +5609,7 @@ function fanHomeHTML() {
       <button class="fan-wide" data-fgo="transfers">${esc(t('fn_build'))}</button></div>`;
   } else {
     const up = me.prank && me.rank ? me.prank - me.rank : 0;
-    h += `<div class="fan-hero"><div class="fan-hero-top">${fanStars()}<span><b>${esc(me.name)}</b><small>${esc(v.manager)}</small></span><button class="fan-mini" data-fname>${esc(t('fn_rename'))}</button></div>`;
+    h += `<div class="fan-hero"><div class="fan-hero-top">${fanStars()}<span><b>${esc(me.name)}</b><small>${esc(v.manager)}</small></span><button class="fan-mini" data-fname aria-label="${esc(t('fn_rename'))}">✎</button></div>`;
     if (last && me.last) h += `<div class="fan-hr"></div><small class="fan-c">${esc(last.name)}</small>
       <div class="fan-3"><span><b>${last.avg ?? 0}</b><small>${esc(t('fn_average'))}</small></span><button data-fgo="points" data-farg="${last.id}"><b class="fan-big">${me.last.p - me.last.hit}</b><small>${esc(t('fn_points'))} ›</small></button><span><b>${last.max ?? 0}</b><small>${esc(t('fn_highest'))}</small></span></div>`;
     if (nx) h += `<div class="fan-hr"></div><small class="fan-c">${esc(nx.name)}</small><b class="fan-c">${esc(t('fn_deadline'))}: ${esc(fWhen(nx.dl))}</b><small class="fan-c">${esc(t('fn_locks'))} <span id="fleft">${fLeft(nx.dl - fNow())}</span></small>`;
@@ -6094,7 +6110,7 @@ function renderCup() {
   if (inCup && live && next) h += `<div class="stcard"><div class="sthead"><b>${esc(t('tactic'))}</b><span>${esc(t('cup_tacnote'))}</span></div><div class="tactics" id="cuptac">${['defend', 'balanced', 'attack'].map(k => `<button class="tac${c.tactic === k ? ' on' : ''}" data-ctac="${k}"><b>${esc(t('tac_' + k))}</b><small>${esc(t('tac_' + k + '2'))}</small></button>`).join('')}</div></div>`;
   if (!live) {   // sign-up for the next cup
     const md1 = v.reg.closes + 3 * 36e5;
-    h += `<div class="stcard cupreg"><div class="sthead"><b>${esc(t('cup_next'))}</b><span>${v.reg.count} ${esc(t('cup_clubs'))}</span></div>
+    h += `<div class="stcard cupreg"><div class="sthead"><b>${esc(t('cup_next'))}</b><span>${v.reg.count} ${esc(LANG === 'en' && v.reg.count === 1 ? 'club signed up' : t('cup_clubs'))}</span></div>
       <p class="fine">${esc(t('cup_how'))}</p>
       <div class="cupsched">${[0, 1, 2, 3, 4, 5, 6].map(r => `<span><small>${esc(cupWhen(md1 + r * 864e5))}</small><b>${esc(cupRound(r))}</b></span>`).join('')}</div>
       ${v.reg.joined ? `<p class="cupin">✓ ${esc(t('cup_joined').replace('{t}', cupWhen(v.reg.closes)))}</p><button id="cupleave" class="text">${esc(t('cup_leave'))}</button>` : `<button id="cupjoin">${esc(t('cup_join'))}</button>`}</div>
@@ -6767,7 +6783,7 @@ function renderStadium(grow = false) {
     <p class="fine">${esc(full ? t('stfull') : t('stfullin').replace('{t}', timeLeft(s.fullAt)))}</p>`;
   $('sthome').innerHTML = `<div class="sthead"><b>${esc(t('sthome'))}</b><span class="stplus">+${s.home}</span></div><p class="fine">${esc(t('sthomehint').replace('{n}', s.home))}</p>`;
   $('stup').innerHTML = s.next ? `<div class="sthead"><b>${esc(t('stnext'))}: ${esc(t('stlevel').replace('{n}', s.lvl + 1))}</b></div>
-    <div class="stcmp"><span><small>${esc(t('stseats'))}</small><b>${fmtN(s.cap)} → ${fmtN(s.next.cap)}</b></span><span><small>${esc(t('stincome'))}</small><b>${s.perHour} → ${s.next.perHour}/h</b></span><span><small>${esc(t('sthome'))}</small><b>+${s.home} → +${s.next.home}</b></span></div>
+    <div class="stcmp"><span><small>${esc(t('stseats'))}</small><b>${fmtN(s.cap)} → ${fmtN(s.next.cap)}</b></span><span><small>${esc(t('stincome'))}</small><b>${s.perHour} → ${s.next.perHour}</b></span><span><small>${esc(t('sthome'))}</small><b>+${s.home} → +${s.next.home}</b></span></div>
     <button id="stupbtn"${s.coins < s.next.cost ? ' class="alt"' : ''}>${esc(t('stupgrade'))} · ${ic('coin', 18)} ${fmtN(s.next.cost)}</button>
     ${s.coins < s.next.cost ? `<p class="fine">${esc(t('stneed').replace('{n}', fmtN(s.next.cost - s.coins)))}</p>` : ''}` : `<div class="sthead"><b>${esc(t('stmax'))}</b></div>`;
   $('stnamein').value = s.name;

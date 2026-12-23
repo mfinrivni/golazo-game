@@ -33,7 +33,10 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   const fans = new Map();   // team id -> Set of player ids
   const addFan = (uid, t) => { if (t) (fans.get(+t) || fans.set(+t, new Set()).get(+t)).add(String(uid)); };
   const dropFan = (uid, t) => { fans.get(+t)?.delete(String(uid)); };
-  store.scan('profile', (id, p) => { if (p.fav?.t) addFan(id, p.fav.t); });
+  const oldFav = [];
+  store.scan('profile', (id, p) => { if (p.fav?.t) addFan(id, p.fav.t); else if (typeof p.fav === 'string') oldFav.push(id); });
+  for (const id of oldFav) { const p = db.profile[id]; p.fclub = p.fav; delete p.fav; }   // the profile's favourite club used to share this field
+  if (oldFav.length) saveAll();
   const fansOf = (m, k) => { const out = []; for (const t of [m.h.id, m.a.id]) for (const uid of fans.get(+t) || []) { const p = db.profile[uid]; if (p?.chat !== false && !p?.noRemind && p?.fav?.t === +t && p.fav.o?.[k]) out.push([uid, p, +t]); } return out; };
 
   // ---------- clubs and fixtures ----------
@@ -304,5 +307,6 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     const id = +p.fav?.t, m = Object.values(M.m).filter(x => (+x.h.id === id || +x.a.id === id) && x.ko > now() && x.ko < now() + 24 * 3600e3 && ['TIMED', 'SCHEDULED'].includes(x.s)).sort((a, b) => a.ko - b.ko)[0];
     return m ? { h: m.h.n, a: m.a.n, c: CN[m.c] || '', t: clock(m.ko, p.fav.z) } : null;
   }
-  return { tick, todayLine, fd: KEY ? fd : null };
+  const team = id => { const t = M.teams[id]; if (!t) return null; const k = kitOf(t.f, +id); return { t: +id, n: t.n, k: { a: k.a, b: k.b, p: k.p } }; };
+  return { tick, todayLine, team, on: () => !!KEY && Object.keys(M.teams).length > 0, fd: KEY ? fd : null };
 };

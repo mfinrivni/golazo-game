@@ -833,7 +833,7 @@ app.post('/api/profile', (req, res) => {
   if (!self && !areFriends(u.id, id)) return res.status(403).json({ error: 'private' });
   const p = db.profile[id]; if (!p) return res.status(404).json({ error: 'user' });
   const t = db.teams[id];
-  res.json({ self, id, name: p.name || 'Player', ...who(id), fav: p.fav || null, nat: p.nat || null, since: p.since || null,
+  res.json({ self, id, name: p.name || 'Player', ...who(id), fav: (p.fav?.t && MYT.team(p.fav.t)) || p.fclub || null, mt: self && MYT.on(), nat: p.nat || null, since: p.since || null,
     club: t ? { name: t.name, color: t.color || 0, kit: t.kit || null, crest: t.crest || null, rating: teamRating(t), stadium: t.stadium?.lvl || 1, cupWins: t.cupWins || 0, cards: Object.keys(t.cards || {}).length } : null,
     stats: { days: p.days || 0, streak: streakNow(p), best: p.stats?.streak || 0, bw: p.bw || 0, bl: p.bl || 0, invites: p.invites || 0, today: db.scores[today()]?.[id]?.total || 0, week: weekTotals(weekStart())[id] || 0 },
     ach: (p.ach || []).slice(-12), friends: (p.friends || []).length, ranked: typeof rankedOf === 'function' ? rankedOf(id) : null });
@@ -842,9 +842,9 @@ app.post('/api/profile/edit', (req, res) => {
   const u = userFrom(req.body.initData);
   if (!u) return res.status(401).json({ error: 'auth' });
   const p = profile(u.id);
-  if ('fav' in req.body) p.fav = FAV_CLUBS.includes(req.body.fav) ? req.body.fav : null;
+  if ('fav' in req.body) p.fclub = FAV_CLUBS.includes(req.body.fav) ? req.body.fav : null;   // p.fav is the club followed in My team
   if ('nat' in req.body) p.nat = /^[A-Z]{3}$/.test(String(req.body.nat || '')) ? req.body.nat : null;
-  save(); res.json({ ok: true, fav: p.fav, nat: p.nat });
+  save(); res.json({ ok: true, fav: (p.fav?.t && MYT.team(p.fav.t)) || p.fclub || null, nat: p.nat });
 });
 
 // "My player": how your 3D player looks in every 3D game. Only small whole numbers are kept (the same list as LOOKS in public/player3d.js).
@@ -2845,7 +2845,12 @@ const TABLES = require('./tables')({ app, auth, db, save, kitOf: FAN.kitOf });
 const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME, tell });
 if (MYT.fd) GPOOL.start(MYT.fd);   // current squads for Football Grid and tic-tac-toe
 NOTIFY.EXTRA.club = MYT.todayLine; NOTIFY.EXTRA.fan = FAN.dailyLine;
-bot.command('myteam', ctx => { const p = profile(ctx.from.id), W = WTXT[p.lang] || WTXT.en; p.chat = true; save(); ctx.reply({ en: '⭐ Pick your team and choose what I send you about it.', ru: '⭐ Выбери свою команду и что мне о ней присылать.', uz: '⭐ Jamoangizni tanlang va u haqida nimalarni yuborishimni belgilang.' }[p.lang] || '⭐ Pick your team and choose what I send you about it.', { reply_markup: new InlineKeyboard().webApp('⭐ My team', `${WEBAPP_URL}?myteam=1`) }); });
+bot.command('myteam', ctx => { const p = NOTIFY.mine(ctx), W = WTXT[p.lang] || WTXT.en; p.chat = true; save(); ctx.reply({ en: '⭐ Pick your team and choose what I send you about it.', ru: '⭐ Выбери свою команду и что мне о ней присылать.', uz: '⭐ Jamoangizni tanlang va u haqida nimalarni yuborishimni belgilang.' }[p.lang] || '⭐ Pick your team and choose what I send you about it.', { reply_markup: new InlineKeyboard().webApp({ ru: '⭐ Моя команда', uz: '⭐ Mening jamoam' }[p.lang] || '⭐ My team', `${WEBAPP_URL}?myteam=1`) }); });
+const HELP = {
+  en: 'ℹ️ <b>What I can do</b>\n\n/start – open the game\n/myteam – follow your club: next match, line-ups, live score, result\n/settings – choose which messages you get, and the language\n/play – games in your group chat\n/support – write to us\n/stop – no more messages\n/terms · /privacy · /deleteme',
+  ru: 'ℹ️ <b>Что я умею</b>\n\n/start – открыть игру\n/myteam – следить за клубом: следующий матч, составы, живой счёт, результат\n/settings – какие сообщения присылать, и язык\n/play – игры в вашей группе\n/support – написать нам\n/stop – больше не присылать сообщения\n/terms · /privacy · /deleteme',
+  uz: 'ℹ️ <b>Nimalar qila olaman</b>\n\n/start – o‘yinni ochish\n/myteam – klubingizni kuzatish: keyingi o‘yin, tarkiblar, jonli hisob, natija\n/settings – qaysi xabarlar kelishi va til\n/play – guruhingizda o‘yinlar\n/support – bizga yozish\n/stop – xabarlarni to‘xtatish\n/terms · /privacy · /deleteme',
+};
 // Inline mode (needed by Telegram for sharing to chats): typing @bot in any chat offers an invite to the game
 bot.on('message', async (ctx, next) => {
   if (ctx.chat.type !== 'private') return next();
@@ -2857,6 +2862,7 @@ bot.on('message', async (ctx, next) => {
   const p = db.profile[ctx.from.id];
   if (p?.sup && Date.now() - p.sup < 3600e3 && (text || m.photo || m.document) && !text.startsWith('/')) return toSupport(ctx, text.slice(0, 2000));
   if (text && !text.startsWith('/')) { const l = ctxLang(ctx); return ctx.reply(say(l, 'other'), { reply_markup: new InlineKeyboard().webApp(say(l, 'b_open'), WEBAPP_URL) }); }
+  if (text.startsWith('/')) { const l = ctxLang(ctx); return ctx.reply(HELP[l] || HELP.en, { parse_mode: 'HTML', reply_markup: new InlineKeyboard().webApp(say(l, 'b_open'), WEBAPP_URL) }); }   // /help, and any command the bot doesn't have
   return next();
 });
 bot.on('inline_query', ctx => {
