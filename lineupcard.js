@@ -57,4 +57,4 @@ function svg(o) {
   return s + '</svg>';
 }
 const draw = o => share.draw(svg(o), 88);
-module.exports = { svg, draw };
+module.exports = { svg, draw, shirt };

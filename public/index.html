@@ -1581,6 +1581,11 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 [data-ply]{cursor:pointer;-webkit-tap-highlight-color:transparent}.clp[data-ply]:active{background:rgba(244,247,242,.12)}[data-ply]:focus-visible{outline:2px solid var(--card);outline-offset:-2px}
 [data-cteam]{cursor:pointer;-webkit-tap-highlight-color:transparent}.fan-tr[data-cteam]:active,.fan-tt[data-cteam]:active{background:rgba(54,215,255,.2)}.clm[data-cteam]:active{background:rgba(6,23,13,.85)}[data-cteam]:focus-visible{outline:2px solid var(--fcy,#36d7ff);outline-offset:-2px}
 .fan-tap{margin:0 0 8px;font-size:.85rem;color:var(--fsi)}
+.mxn{flex:1;min-width:0}.mxn b,.mxn small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mxr .mxn small{font-weight:500;font-size:.8rem}.mxr[data-ply]:active,.mxr[data-cmid]:active{background:rgba(6,23,13,.9)}.mxr[data-cmid]{cursor:pointer}
+.plbtn,.cmopen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}.plbtn button,.cmopen button{margin:0;padding:10px;font-size:1.05rem;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;overflow:hidden}
+.cmvs{font:800 .95rem/1 "Barlow Condensed",sans-serif;background:var(--card);color:var(--ink);border-radius:6px;padding:4px 6px}.cmtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.cmtop em{font:800 1.4rem "Barlow Condensed",sans-serif;color:var(--card)}.cmslot{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;padding:12px 8px;min-width:0;height:100%;border-radius:16px;background:rgba(6,23,13,.6);border:2px solid rgba(244,247,242,.14);color:var(--chalk);font:inherit;justify-content:center}.cmslot.on{border-color:var(--card)}.cmslot b{font:800 1.2rem/1.1 "Barlow Condensed",sans-serif;text-align:center;overflow-wrap:anywhere}.cmslot small{color:var(--dim);font-size:.8rem}
+#cmpick{margin-top:12px}.cmlead{margin:14px 0 8px;text-align:center;font:800 1.25rem "Barlow Condensed",sans-serif;color:var(--card)}.cmtb{margin-top:10px;border-radius:14px;overflow:hidden;background:rgba(6,23,13,.6);border:1px solid rgba(244,247,242,.1)}.cmlead+.cmtb{margin-top:0}
+.cmr{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;padding:9px 12px 10px;border-top:1px solid rgba(244,247,242,.07);font-variant-numeric:tabular-nums}.cmr:first-child{border-top:0}.cmr b{font:800 1.45rem/1 "Barlow Condensed",sans-serif}.cmr b.w{color:var(--card)}.cmr b:nth-of-type(2){text-align:right}.cmr span{text-align:center;color:var(--dim);font-size:.92rem}.cmr i{grid-column:1/-1;height:4px;margin-top:7px;border-radius:2px;background:linear-gradient(90deg,#36d7ff 0 calc(var(--p) - 1px),transparent calc(var(--p) - 1px) calc(var(--p) + 1px),#ff7a6b calc(var(--p) + 1px))}.cmr i.z{background:rgba(244,247,242,.12)}
 .plh{position:relative;display:flex;align-items:center;gap:14px;padding:16px 14px;border-radius:18px;border:1px solid rgba(244,247,242,.14);background:linear-gradient(150deg,rgba(6,23,13,.88),rgba(6,23,13,.5));overflow:hidden}.plh::after{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--kit,#ffd23f)}
 .plsh{position:relative;flex:none;width:76px;height:76px}.plsh b{position:absolute;inset:26px 0 auto;text-align:center;font:800 1.5rem/1 "Barlow Condensed",sans-serif;color:#fff;-webkit-text-stroke:3px rgba(6,23,13,.85);paint-order:stroke fill}
 .plh h2{margin:0;font-size:1.75rem;line-height:1.02;overflow-wrap:anywhere}.plh p{margin:5px 0 0;color:var(--dim);font-size:.92rem;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}.plh p .flag{vertical-align:-1px;margin-right:5px}
@@ -1981,6 +1986,13 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
   <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
   <div id="plbody"></div>
 </section>
+<section id="cmp" class="hidden">
+  <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
+  <div class="shophead"><h2 data-i="cm_title"></h2></div>
+  <div id="cmslots"></div>
+  <div id="cmpick" class="mxs"><input id="cmq" class="mt-search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="30"><div id="cmres"></div></div>
+  <div id="cmbody"></div>
+</section>
 <section id="matches" class="hidden">
   <div class="shophead"><h2 data-i="tab_matches"></h2></div>
   <div class="mxs"><input id="mxq" class="mt-search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="30"><div id="mxres"></div></div><div id="mxbody"></div>
@@ -2377,13 +2389,13 @@ async function api(path, body = {}) {
     return await r.json();
   } finally { if (mine) loadEnd(); }
 }
-const SECTIONS = ['player', 'who', 'invite', 'games', 'gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'look', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'room', 'admin', 'achv', 'home', 'play', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
-const TABOF = { player: 'matches', who: 'games', invite: 'home', games: 'games', gdaily: 'games', g3d: 'games', gfriends: 'games', duels: 'games', pen3d: 'games', grid: 'games', keepy: 'games', gk: 'games', draft: 'games', wordle: 'games', imp: 'games', room: 'games', trivia: 'games', career: 'games', arena: 'games', end: 'games', play: 'games', gsquad: 'myteam', album: 'myteam', design: 'myteam', look: 'myteam', cupsec: 'myteam', cstats: 'myteam', bmatch: 'myteam', sbc: 'myteam', stad: 'myteam', bmenu: 'myteam', team: 'myteam', newteam: 'myteam', club: 'matches', matches: 'matches', fan: 'matches', pred: 'matches', profile: 'leagues', leagues: 'leagues', home: 'home', wheel: 'home', achv: 'home', admin: 'home', shop: 'home' };
+const SECTIONS = ['player', 'cmp', 'who', 'invite', 'games', 'gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'look', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'room', 'admin', 'achv', 'home', 'play', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
+const TABOF = { player: 'matches', cmp: 'matches', who: 'games', invite: 'home', games: 'games', gdaily: 'games', g3d: 'games', gfriends: 'games', duels: 'games', pen3d: 'games', grid: 'games', keepy: 'games', gk: 'games', draft: 'games', wordle: 'games', imp: 'games', room: 'games', trivia: 'games', career: 'games', arena: 'games', end: 'games', play: 'games', gsquad: 'myteam', album: 'myteam', design: 'myteam', look: 'myteam', cupsec: 'myteam', cstats: 'myteam', bmatch: 'myteam', sbc: 'myteam', stad: 'myteam', bmenu: 'myteam', team: 'myteam', newteam: 'myteam', club: 'matches', matches: 'matches', fan: 'matches', pred: 'matches', profile: 'leagues', leagues: 'leagues', home: 'home', wheel: 'home', achv: 'home', admin: 'home', shop: 'home' };
 let CUR = 'home';
 const BACK = {
   album: () => (AL.view === 'swap' ? (AL.view = 'album', AL.swap = null, renderAlbum()) : goHome()),
   who: () => goHome(), invite: () => goHome(), duels: () => goHome(), team: () => goHome(),
-  gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), club: () => clubBack(), player: () => playerBack(), shop: () => shopBack(),
+  gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), club: () => clubBack(), player: () => playerBack(), cmp: () => cmpBack(), shop: () => shopBack(),
   design: () => openTeam(), look: () => lookBack(),
   profile: () => (PRF.from === 'home' ? goHome() : openLeagues('friends')),
   play: () => { clearInterval(S.timer); S.busy = false; goHome(); },
@@ -2608,6 +2620,7 @@ const ART = {
   pen: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><rect x="5" y="10" width="46" height="3.5" fill="#f4f7f2"/><rect x="5" y="10" width="3.5" height="30" fill="#f4f7f2"/><rect x="47.5" y="10" width="3.5" height="30" fill="#f4f7f2"/><path d="M8.5 13.5 L47.5 13.5 M8.5 21 L47.5 21 M8.5 29 L47.5 29 M17 13.5 L17 40 M26 13.5 L26 40 M35 13.5 L35 40" stroke="rgba(244,247,242,.25)" stroke-width="1"/><circle cx="38" cy="19" r="5.5" fill="#f4f7f2" stroke="#06170d" stroke-width="1.6"/><path d="M14 50 Q26 42 34 24" fill="none" stroke="#ffd23f" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round"/><ellipse cx="14" cy="50" rx="4" ry="1.5" fill="#f4f7f2"/></svg>`,
   grid: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true">${[0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${7 + c * 15}" y="${7 + r * 15}" width="13" height="13" rx="2.5" fill="${(r * 3 + c) % 4 === 0 ? '#3ddc84' : (r + c) % 3 === 1 ? '#ffd23f' : 'rgba(244,247,242,.18)'}" stroke="#06170d" stroke-width="1.4"/>`).join('')).join('')}</svg>`,
   myteam: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><path d="M17 10l-9 6 4 9 5-2v23h22V23l5 2 4-9-9-6c-1.5 3.6-5 6-9.5 6S18.5 13.6 17 10z" fill="#36d7ff" stroke="#0b1446" stroke-width="2" stroke-linejoin="round"/><path d="M28 26l2.6 5.4 5.9.8-4.3 4.1 1 5.8L28 39.3l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="#ffd23f" stroke="#0b1446" stroke-width="1.5" stroke-linejoin="round"/><path d="M42 6.5c3 1 5 3.6 5.4 6.5M45 3c4.5 1.6 7.4 5.4 8 9.8" fill="none" stroke="#f4f7f2" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  versus: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><path d="M9 14l5-3c1 2 6 2 7 0l5 3 1 7-4 1v15H12V22l-4-1z" fill="#36d7ff" stroke="#0b1446" stroke-width="2" stroke-linejoin="round"/><path d="M30 14l5-3c1 2 6 2 7 0l5 3 1 7-4 1v15H33V22l-4-1z" fill="#ff5c5c" stroke="#0b1446" stroke-width="2" stroke-linejoin="round"/><rect x="17" y="39" width="22" height="13" rx="6" fill="#ffd23f" stroke="#0b1446" stroke-width="2"/><text x="28" y="49" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="10.5" fill="#0b1446">VS</text></svg>`,
   scorers: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><path d="M10 30c0-3 2-5 5-5l9-1 5-9c1-2 4-2 5 0l2 4c1 3 4 5 7 5 4 0 6 3 6 7v5c0 3-2 5-5 5H16c-4 0-6-3-6-6z" fill="#ffd23f" stroke="#0b1446" stroke-width="2" stroke-linejoin="round"/><path d="M11 35h37" stroke="#c98a12" stroke-width="3"/><path d="M27 21l5 3M24 26l5 3" stroke="#0b1446" stroke-width="2" stroke-linecap="round"/><path d="M16 42v4M25 42v4M36 42v4M44 42v4" stroke="#d7deee" stroke-width="3.4" stroke-linecap="round"/><circle cx="14" cy="14" r="7" fill="#f4f7f2" stroke="#0b1446" stroke-width="2"/><path d="M14 10.6l3.2 2.3-1.2 3.8h-4l-1.2-3.8z" fill="#0b1446"/></svg>`,
   tables: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><rect x="7" y="8" width="42" height="40" rx="6" fill="#0b1446" stroke="#d7deee" stroke-width="2"/><rect x="7" y="8" width="42" height="9" rx="6" fill="#1b2f7a"/><path d="M7 26h42M7 35h42M18 17v31" stroke="#d7deee" stroke-opacity=".35" stroke-width="1.5"/><rect x="9" y="19" width="3" height="7" fill="#2fd47a"/><rect x="9" y="28" width="3" height="7" fill="#36d7ff"/><rect x="9" y="37" width="3" height="9" fill="#ff5c5c"/><path d="M22 22.5h14M22 31.5h11M22 41h13" stroke="#f4f7f2" stroke-width="2.4" stroke-linecap="round"/><text x="44" y="24.5" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="8" fill="#ffd23f">21</text><text x="44" y="33.5" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="8" fill="#f4f7f2">18</text><text x="44" y="43" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="8" fill="#f4f7f2">9</text></svg>`,
   pred: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="12" width="48" height="30" rx="5" fill="#06170d" stroke="#f4f7f2" stroke-width="2"/><rect x="9" y="17" width="16" height="20" rx="2" fill="#0f3f25"/><rect x="31" y="17" width="16" height="20" rx="2" fill="#0f3f25"/><text x="17" y="33" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="17" fill="#ffd23f">2</text><text x="39" y="33" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="17" fill="#ffd23f">1</text><circle cx="28" cy="24" r="1.6" fill="#f4f7f2"/><circle cx="28" cy="30" r="1.6" fill="#f4f7f2"/><path d="M14 42 L12 50 M42 42 L44 50" stroke="#7d8a91" stroke-width="2.5"/></svg>`,
@@ -4151,12 +4164,23 @@ function clubHits(teams, q) {
   return teams.map(x => [score(x), x]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1][1].localeCompare(b[1][1])).map(x => x[1]);
 }
 const clubTag = c => c.filter(x => x !== 'CL').map(x => ({ PL: 'ENG', PD: 'ESP', SA: 'ITA', BL1: 'GER', FL1: 'FRA' }[x])).join('') || 'UCL';
+const plRow = ([id, n, club, k, pos], attr) => `<div class="mxr" ${attr || plTap(id)}>${fShirtK(k, 30)}<span class="mxn"><b>${esc(n)}</b><small>${esc([club, pos ? t('fn_posl_' + pos) : ''].filter(Boolean).join(' · '))}</small></span><i aria-hidden="true">›</i></div>`;
+const PLF = { n: 0, c: new Map() };
+async function plFind(q, not) {   // players by name; answers are kept for a few minutes, only the newest question counts
+  const key = q.toLowerCase() + '|' + (not || ''), c = PLF.c.get(key); if (c && Date.now() - c.at < 5 * 60e3) { PLF.n++; return c.list; }
+  const n = ++PLF.n; await new Promise(r => setTimeout(r, 220)); if (n !== PLF.n) return null;
+  const r = await api('/api/player/find', { q, not }).catch(() => null); if (n !== PLF.n || !r || r.error) return n !== PLF.n ? null : [];
+  if (PLF.c.size > 60) PLF.c.clear(); PLF.c.set(key, { at: Date.now(), list: r.list }); return r.list;
+}
 async function mxFind() {
-  const q = $('mxq').value.trim(); $('mxbody').classList.toggle('hidden', !!q); if (!q) return void ($('mxres').innerHTML = '');
+  const q = $('mxq').value.trim(); $('mxbody').classList.toggle('hidden', !!q); if (!q) { PLF.n++; return void ($('mxres').innerHTML = ''); }
   if (!FN.mtTeams?.length) { const r = await api('/api/myteam', { list: 1 }).catch(() => null); if (r?.teams) FN.mtTeams = r.teams; if ($('mxq').value.trim() !== q) return; }
-  if (!FN.mtTeams?.length) return void ($('mxres').innerHTML = `<p class="fan-note">${esc(t('mt_wait'))}</p>`);
-  const L = clubHits(FN.mtTeams, q).slice(0, 12);
-  $('mxres').innerHTML = L.length ? `<div class="mxl">${L.map(([id, n, tla, c, k]) => `<div class="mxr"${clTap(id)}>${fShirtK(k, 30)}<b>${esc(n)}</b><small>${esc(clubTag(c))}</small><i>›</i></div>`).join('')}</div>` : `<p class="fan-note">${esc(t('mt_nores'))}</p>`;
+  const L = clubHits(FN.mtTeams || [], q).slice(0, 6), clubs = !L.length ? '' : `<div class="mxl">${L.map(([id, n, tla, c, k]) => `<div class="mxr"${clTap(id)}>${fShirtK(k, 30)}<b>${esc(n)}</b><small>${esc(clubTag(c))}</small><i>›</i></div>`).join('')}</div>`;
+  const f0 = cfold(q).split(' ')[0], sure = L.some(x => `${cfold(x[1])} ${cfold(x[5] || '')}`.split(' ').some(w => w.startsWith(f0)));   // a club that only sounds a bit like it comes after the players
+  const draw = P => { const c = L.length ? `<h3 class="clh">${esc(t('cm_clubs'))}</h3>${clubs}` : '', pl = P?.length ? `<h3 class="clh">${esc(t('cm_players'))}</h3><div class="mxl">${P.map(x => plRow(x)).join('')}</div>` : P || L.length ? '' : `<p class="fan-note">…</p>`;
+    $('mxres').innerHTML = (sure || !P?.length ? c + pl : pl + c) + (P && !P.length && !L.length ? `<p class="fan-note">${esc(t('cm_none'))}</p>` : ''); };
+  if (L.length || !$('mxres').innerHTML) draw(null);
+  const P = q.length > 1 ? await plFind(q) : []; if (P && $('mxq').value.trim() === q) draw(P);
 }
 $('mxq').addEventListener('input', mxFind);
 
@@ -4221,7 +4245,7 @@ document.addEventListener('keydown', e => { const c = (e.key === 'Enter' || e.ke
 Object.assign(I18N.en, { sc_tap: 'Tap a player to see his profile', pl_season: 'This season', pl_comps: 'By competition', pl_games: 'Games', pl_ga: 'Goals + assists', pl_mins: 'Minutes', pl_start: 'Started', pl_yel: 'Yellow cards', pl_red: 'Red cards', pl_sav: 'Saves', pl_cs: 'Clean sheets', pl_mv: 'Market value', pl_cu: 'Contract until', pl_fp: 'Price in Golazo Fantasy', pl_tp: 'Fantasy points', pl_born: 'Born', pl_facts: 'In numbers', pl_gpm: 'Goals per game', pl_share: 'Share of his team’s goals', pl_pens: 'Penalties scored', pl_rg: '{n} in goals', pl_ra: '{n} in assists', pl_nog: 'No goals yet', pl_next: 'Next match', pl_ucl: 'Champions League in detail', pl_last: 'Champions League games', pl_club: 'Results, games and squad', pl_none: 'He hasn’t scored yet this season. Our free data only counts games and assists for players who have scored.', pl_miss: 'The newest games are not in these numbers yet. They are added within a day or two.', pl_cov: '{n} of {m} games so far', pl_covx: 'not all games yet', pl_gone: 'This player isn’t in our lists any more.', pl_more: 'Looking for more details…', pl_min: '{n} min' });
 Object.assign(I18N.ru, { sc_tap: 'Нажми на игрока, чтобы открыть его профиль', pl_season: 'Этот сезон', pl_comps: 'По турнирам', pl_games: 'Матчи', pl_ga: 'Гол + пас', pl_mins: 'Минуты', pl_start: 'В старте', pl_yel: 'Жёлтые карточки', pl_red: 'Красные карточки', pl_sav: 'Сейвы', pl_cs: 'Сухие матчи', pl_mv: 'Рыночная стоимость', pl_cu: 'Контракт до', pl_fp: 'Цена в Golazo Fantasy', pl_tp: 'Очки Fantasy', pl_born: 'Дата рождения', pl_facts: 'В цифрах', pl_gpm: 'Голов за матч', pl_share: 'Доля голов команды', pl_pens: 'Голы с пенальти', pl_rg: '{n}-е место по голам', pl_ra: '{n}-е место по передачам', pl_nog: 'Голов пока нет', pl_next: 'Следующий матч', pl_ucl: 'Лига чемпионов подробно', pl_last: 'Матчи Лиги чемпионов', pl_club: 'Результаты, матчи и состав', pl_none: 'В этом сезоне он ещё не забивал. Наши бесплатные данные считают матчи и передачи только у забивших игроков.', pl_miss: 'Последних матчей здесь пока нет. Они появятся через день-два.', pl_cov: 'пока {n} из {m} матчей', pl_covx: 'пока не все матчи', pl_gone: 'Этого игрока больше нет в наших списках.', pl_more: 'Ищем подробности…', pl_min: '{n} мин' });
 Object.assign(I18N.uz, { sc_tap: 'Profilini ko‘rish uchun futbolchini bosing', pl_season: 'Shu mavsum', pl_comps: 'Turnirlar bo‘yicha', pl_games: 'O‘yinlar', pl_ga: 'Gol + assist', pl_mins: 'Daqiqalar', pl_start: 'Asosiy tarkibda', pl_yel: 'Sariq kartochkalar', pl_red: 'Qizil kartochkalar', pl_sav: 'Seyvlar', pl_cs: 'Quruq o‘yinlar', pl_mv: 'Bozor qiymati', pl_cu: 'Shartnoma muddati', pl_fp: 'Golazo Fantasy narxi', pl_tp: 'Fantasy ochkolari', pl_born: 'Tug‘ilgan sana', pl_facts: 'Raqamlarda', pl_gpm: 'Har o‘yinga gol', pl_share: 'Jamoa gollaridagi ulushi', pl_pens: 'Penaltidan gollar', pl_rg: 'gollar bo‘yicha {n}-o‘rin', pl_ra: 'assistlar bo‘yicha {n}-o‘rin', pl_nog: 'Hali gol yo‘q', pl_next: 'Keyingi o‘yin', pl_ucl: 'Chempionlar ligasi batafsil', pl_last: 'Chempionlar ligasi o‘yinlari', pl_club: 'Natijalar, o‘yinlar va tarkib', pl_none: 'Bu mavsum hali gol urmagan. Bepul ma’lumotlarimiz o‘yin va assistlarni faqat gol urgan futbolchilar uchun hisoblaydi.', pl_miss: 'So‘nggi o‘yinlar hali bu raqamlarda yo‘q. Ular bir-ikki kunda qo‘shiladi.', pl_cov: 'hozircha {m} o‘yindan {n} tasi', pl_covx: 'hali hamma o‘yin emas', pl_gone: 'Bu futbolchi endi ro‘yxatlarimizda yo‘q.', pl_more: 'Batafsil ma’lumot qidirilmoqda…', pl_min: '{n} daq' });
-const PLY = { d: null, tries: 0, timer: 0 }, PLBACK = [], plTap = id => (id ? ` data-ply="${id}" role="button" tabindex="0"` : '');
+const PLY = { d: null, tries: 0, timer: 0, done: false, link: (() => { const q = new URLSearchParams(location.search), v = (q.get('pl') || q.get('vs') || '').split('-').map(Number).filter(x => x > 0); return v.length ? v : null; })() }, PLBACK = [], plTap = id => (id ? ` data-ply="${id}" role="button" tabindex="0"` : '');
 let NATC = null;
 const natCode = n => {   // football-data writes countries in English; our flags use three letters
   if (!NATC) { NATC = {}; for (const [c, x] of Object.entries(NATN)) NATC[tnorm(x)] = c; for (const [x, c] of Object.entries({ 'Bosnia and Herzegovina': 'BIH', 'Bosnia-Herzegovina': 'BIH', 'Congo DR': 'COD', 'DR Congo': 'COD', 'Ivory Coast': 'CIV', 'Cote d Ivoire': 'CIV', 'Côte d’Ivoire': 'CIV', "Côte d'Ivoire": 'CIV', 'Korea Republic': 'KOR', 'South Korea': 'KOR', 'Turkey': 'TUR', 'Türkiye': 'TUR', 'Czech Republic': 'CZE', 'Czechia': 'CZE', 'United States': 'USA', 'USA': 'USA', 'Republic of Ireland': 'IRL', 'Ireland': 'IRL' })) if (NATN[c]) NATC[tnorm(x)] = c; }
@@ -4242,8 +4266,62 @@ function playerBack() {
   clearTimeout(PLY.timer); const f = PLBACK.pop(); if (!f) return openMatches();
   if (f.cur === 'fan') { renderFan(); show('fan', FN.from === 'club' ? 'club' : 'matches'); return scrollTo(0, f.y); }
   if (f.cur === 'club') { CLB.sort = f.sort; CLB.id = f.id; show('club'); renderClub(); scrollTo(0, f.y); if (CLB.d?.loading) openClub(true); return; }
+  if (f.cur === 'cmp') { show('cmp'); renderCmp(); return scrollTo(0, f.y); }
+  if (f.cur === 'matches') { show('matches'); return scrollTo(0, f.y); }   // the search and its results are still there
   return openMatches();
 }
+// ---------- two players side by side ----------
+Object.assign(I18N.en, { mx_find: 'Find a club or a player', cm_title: 'Compare players', cm_tile: 'For example, Haaland vs Mbappé', cm_btn: 'Compare', cm_clubs: 'Clubs', cm_players: 'Players', cm_none: 'Nobody found. Check the spelling.', cm_pick: 'Choose a player', cm_who: 'Compare with whom?', cm_find: 'Type a name', cm_top: 'In form this season', cm_cl: 'Champions League goals', cm_age: 'Age', cm_clm: 'Champions League minutes', cm_lead: '{n} is ahead in {a} of {b}', cm_even: 'Level: {a} each', cm_dash: 'A dash means our free data doesn’t count this for him.', cm_same: 'Choose two different players.', cm_share: 'Share the comparison' });
+Object.assign(I18N.ru, { mx_find: 'Найти клуб или игрока', cm_title: 'Сравнить игроков', cm_tile: 'Например, Холанд и Мбаппе', cm_btn: 'Сравнить', cm_clubs: 'Клубы', cm_players: 'Игроки', cm_none: 'Никого не нашли. Проверь имя.', cm_pick: 'Выбери игрока', cm_who: 'С кем сравнить?', cm_find: 'Введи имя', cm_top: 'В форме в этом сезоне', cm_cl: 'Голы в Лиге чемпионов', cm_age: 'Возраст', cm_clm: 'Минуты в Лиге чемпионов', cm_lead: '{n} впереди: {a} из {b}', cm_even: 'Поровну: {a} на {a}', cm_dash: 'Прочерк: наши бесплатные данные это не считают.', cm_same: 'Выбери двух разных игроков.', cm_share: 'Поделиться сравнением' });
+Object.assign(I18N.uz, { mx_find: 'Klub yoki futbolchini toping', cm_title: 'Futbolchilarni solishtirish', cm_tile: 'Masalan, Haaland va Mbappé', cm_btn: 'Solishtirish', cm_clubs: 'Klublar', cm_players: 'Futbolchilar', cm_none: 'Hech kim topilmadi. Ismni tekshiring.', cm_pick: 'Futbolchini tanlang', cm_who: 'Kim bilan solishtiramiz?', cm_find: 'Ismini yozing', cm_top: 'Shu mavsum zo‘r formada', cm_cl: 'Chempionlar ligasi gollari', cm_age: 'Yosh', cm_clm: 'Chempionlar ligasi daqiqalari', cm_lead: '{n} oldinda: {b} tadan {a} tasi', cm_even: 'Teng: {a} tadan', cm_dash: 'Chiziqcha: bepul ma’lumotlarimiz buni hisoblamaydi.', cm_same: 'Ikki xil futbolchini tanlang.', cm_share: 'Solishtiruvni ulashish' });
+const CMP = { p: [null, null], slot: 0, from: null, timer: 0 };
+async function openCompare(a, b) {
+  CMP.from = { cur: CUR, pl: CUR === 'player' ? PLY.d?.id : null, y: scrollY }; CMP.p = [null, null]; CMP.slot = 0; $('cmq').value = '';
+  const D = await Promise.all([a, b].map(id => (!id ? null : +PLY.d?.id === +id && !PLY.d.loading ? PLY.d : api('/api/player', { id }))));
+  D.forEach((d, i) => { if (d && !d.error && d.enabled) CMP.p[i] = d; }); if (CMP.p[0] && CMP.p[1]?.id === CMP.p[0].id) CMP.p[1] = null;
+  CMP.slot = !CMP.p[0] ? 0 : !CMP.p[1] ? 1 : null; show('cmp'); renderCmp(); scrollTo(0, 0); syncBack();
+}
+function cmpBack() { const f = CMP.from; CMP.from = null; clearTimeout(PLY.timer); if (f?.pl) return openPlayer(f.pl, true).then(() => scrollTo(0, f.y)); return openMatches(); }
+async function cmpFind() {
+  const q = $('cmq').value.trim(), other = CMP.p[1 - CMP.slot]?.id, L = await plFind(q, other); if (!L || CMP.slot == null || $('cmq').value.trim() !== q) return;
+  $('cmres').innerHTML = (q ? '' : `<h3 class="clh">${esc(t('cm_top'))}</h3>`) + (L.length ? `<div class="mxl">${L.map(x => plRow(x, `data-cmid="${x[0]}" role="button" tabindex="0"`)).join('')}</div>` : `<p class="fan-note">${esc(t('cm_none'))}</p>`);
+}
+$('cmq').addEventListener('input', cmpFind);
+async function cmpTake(id) {
+  const i = CMP.slot; if (i == null) return; const d = await api('/api/player', { id }); if (d.error || !d.enabled) return toast(t('noserver'));
+  if (CMP.p[1 - i]?.id === d.id) return toast(t('cm_same')); tg?.HapticFeedback?.selectionChanged?.();
+  CMP.p[i] = d; CMP.slot = !CMP.p[0] ? 0 : !CMP.p[1] ? 1 : null; $('cmq').value = ''; $('cmq').blur(); renderCmp(); scrollTo(0, 0);
+}
+const cmNum = (v, d) => (v == null ? '–' : d ? v.toLocaleString(fLoc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v.toLocaleString(fLoc()));
+function renderCmp() {
+  const [a, b] = CMP.p, pick = CMP.slot != null;
+  $('cmslots').innerHTML = `<div class="cmtop">${CMP.p.map((d, i) => `<button class="cmslot${pick && CMP.slot === i ? ' on' : ''}" data-cmslot="${i}">${d ? `${fShirtK(d.team?.k, 58)}<b>${esc(d.n)}</b><small>${esc(d.team?.n || '')}</small>` : `<span class="mt-blank" aria-hidden="true">+</span><b>${esc(t('cm_pick'))}</b>`}</button>`).join('<em>VS</em>')}</div>`;
+  $('cmpick').classList.toggle('hidden', !pick); $('cmq').placeholder = t(a || b ? 'cm_who' : 'cm_find');
+  if (pick) { $('cmbody').innerHTML = ''; $('cmres').innerHTML = ''; return void cmpFind(); }
+  const A = a.tot, B = b.tot, both = k => A[k] != null && B[k] != null;
+  const R = [['sc_goals', A.g, B.g], ['sc_assists', A.a, B.a], ['pl_ga', A.ga, B.ga], ['pl_gpm', A.gpm, B.gpm, 'd'], ['pl_games', A.mp, B.mp, 'n'], ['pl_share', A.sh, B.sh, '%'], ['pl_pens', A.pen, B.pen, 'n'],
+    A.cl != null && B.cl != null && ['cm_cl', A.cl, B.cl], both('min') && ['cm_clm', A.min, B.min, 'n'], both('fp') && ['pl_tp', A.fp, B.fp], both('pr') && ['pl_fp', A.pr / 10, B.pr / 10, 'p'], a.age && b.age && ['cm_age', a.age, b.age, 'n']].filter(Boolean);
+  const wins = [0, 0]; let any = false, dash = false;
+  const rows = R.map(([l, x, y, k]) => {
+    const w = 'np'.includes(k || '-') || x == null || y == null || x === y ? 0 : x > y ? 1 : 2; if (w) { wins[w - 1]++; any = true; } if (x == null || y == null) dash = true;
+    const f = v => (v == null ? '–' : k === 'd' ? cmNum(v, 1) : k === 'p' ? v.toFixed(1) : cmNum(v) + (k === '%' ? '%' : '')), tot = (x || 0) + (y || 0), pc = tot && x != null && y != null ? x / tot * 100 : 50;
+    return `<div class="cmr"><b class="${w === 1 ? 'w' : ''}">${f(x)}</b><span>${esc(t(l))}</span><b class="${w === 2 ? 'w' : ''}">${f(y)}</b><i style="--p:${pc.toFixed(1)}%" class="${x == null || y == null ? 'z' : ''}"></i></div>`;
+  }).join('');
+  const last = n => n.split(' ').slice(-1)[0], [p, q] = wins, lead = !any ? '' : p === q ? rf('cm_even', { a: p }) : rf('cm_lead', { n: p > q ? a.n : b.n, a: Math.max(p, q), b: p + q });
+  $('cmbody').innerHTML = `${lead ? `<p class="cmlead">${esc(lead)}</p>` : ''}<div class="cmtb">${rows}</div>${dash ? `<p class="fine">${esc(t('cm_dash'))}</p>` : ''}
+    <button data-shvs="${a.id}-${b.id}" style="width:100%;margin-top:12px">${ic('share', 18)} ${esc(t('cm_share'))}</button>
+    <div class="cmopen">${CMP.p.map(d => `<button class="alt" data-ply="${d.id}">${esc(last(d.n))} ›</button>`).join('')}</div><p class="fine" style="text-align:center;margin-top:14px">${FDCREDIT}</p>`;
+}
+$('cmp').addEventListener('click', e => {
+  const x = e.target.closest('[data-cmid]'); if (x) return cmpTake(+x.dataset.cmid);
+  const sl = e.target.closest('[data-cmslot]'); if (sl) { CMP.slot = CMP.slot === +sl.dataset.cmslot && CMP.p[0] && CMP.p[1] ? null : +sl.dataset.cmslot; $('cmq').value = ''; renderCmp(); }
+});
+$('cmp').addEventListener('keydown', e => { const x = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-cmid]'); if (x) { e.preventDefault(); cmpTake(+x.dataset.cmid); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cmp],[data-shpl],[data-shvs]'); if (!b) return;
+  if (b.dataset.cmp) return openCompare(+b.dataset.cmp); if (b.dataset.shpl) return openShare('player', { id: +b.dataset.shpl });
+  const [id, id2] = b.dataset.shvs.split('-').map(Number); openShare('versus', { id, id2 });
+});
 const plMoney = v => '€' + (v >= 1e6 ? (v / 1e6).toLocaleString(fLoc(), { maximumFractionDigits: 1 }) + { en: 'm', ru: ' млн', uz: ' mln' }[LANG] : (v / 1e3).toLocaleString(fLoc(), { maximumFractionDigits: 0 }) + { en: 'k', ru: ' тыс.', uz: ' ming' }[LANG]);
 const plMonth = ym => { const [y, m] = ym.split('-'); return LANG === 'uz' ? `${m}.${y}` : dt(Date.UTC(+y, +m - 1, 15), { month: 'short', year: 'numeric' }); };
 function renderPlayer() {
@@ -4251,6 +4329,7 @@ function renderPlayer() {
   const tot = k => known.reduce((s, c) => s + c[k], 0), G = Math.max(tot('g'), S?.g || 0, U?.sum?.g || 0), A = Math.max(tot('a'), S?.a || 0, U?.sum?.a || 0), P = Math.max(tot('mp'), S?.mp || 0), pen = tot('pen');
   const facts = L => `<div class="pltb"><ul class="plfact">${L.map(([l, v]) => `<li><span>${esc(l)}</span><b>${esc(v)}</b></li>`).join('')}</ul></div>`;
   let h = `<div class="plh" style="--kit:${tm?.k?.a || '#ffd23f'}"><div class="plsh">${fShirtK(tm?.k, 76)}${r.no ? `<b>${r.no}</b>` : ''}</div><div style="min-width:0"><h2>${esc(r.n)}</h2><p>${pos ? `<span>${esc(t('fn_posl_' + pos))}</span>` : ''}${r.nat ? `<span>${nc ? flagTag(nc, 20) : ''}${esc(nc ? natName(nc) : r.nat)}</span>` : ''}${r.age ? `<span>${esc(t('cl_age').replace('{n}', r.age))}</span>` : ''}</p></div></div>`;
+  h += `<div class="plbtn"><button class="alt" data-cmp="${r.id}"><em class="cmvs">VS</em> ${esc(t('cm_btn'))}</button><button class="alt" data-shpl="${r.id}">${ic('share', 18)} ${esc(t('sh_btn'))}</button></div>`;
   if (tm) h += `<div class="plclub"${clTap(tm.id)}>${fShirtK(tm.k, 30)}<span><b>${esc(tm.n)}</b><small>${esc(t('pl_club'))}</small></span><i aria-hidden="true">›</i></div>`;
   const val = [r.mv && [t('pl_mv'), plMoney(r.mv)], r.cu && [t('pl_cu'), plMonth(r.cu)], U?.pr != null && [t('pl_fp'), fPrice(U.pr)], U && U.sum && [t('pl_tp'), U.tp]].filter(Boolean);
   if (val.length) h += `<div class="plval">${val.map(([l, v]) => `<span><small>${esc(l)}</small><b>${esc(v)}</b></span>`).join('')}</div>`;
@@ -4356,12 +4435,13 @@ function renderMatches() {
   h += card('pred', ART.pred(), t('pred'), t('prtile'));
   h += card('tables', ART.tables(), t('fn_tables'), t('fn_tbtile'));
   h += card('scorers', ART.scorers(), t('sc_title'), t('sc_tile'));
+  h += card('cmp', ART.versus(), t('cm_title'), t('cm_tile'));
   h += card('fan', fanStars(), t('tab_fan'), t('mx_fan'), 'fan');
   $('mxbody').innerHTML = h;
 }
 $('mxbody').onclick = e => {
   const b = e.target.closest('[data-mx]'); if (!b) return;
-  ({ club: () => openClub(), pred: () => openPred(), tables: () => openFantasy('tables', null, 'matches'), scorers: () => openFantasy('scorers', null, 'matches'), fan: () => openFantasy('home', null, 'matches') })[b.dataset.mx]();
+  ({ club: () => openClub(), pred: () => openPred(), tables: () => openFantasy('tables', null, 'matches'), scorers: () => openFantasy('scorers', null, 'matches'), cmp: () => openCompare(), fan: () => openFantasy('home', null, 'matches') })[b.dataset.mx]();
 };
 async function loadHome() {
   try {
@@ -4381,6 +4461,7 @@ async function loadHome() {
     if (CL.pending) { const c = CL.pending; CL.pending = null; await api('/api/clans/join', { code: c }); return openLeagues('clans'); }
     if (FN.pending) { const c = FN.pending; FN.pending = null; const j = await api('/api/fan/league/join', { code: c }); return openFantasy(j.error ? 'home' : 'league', j.code); }
     if (FN.open) { FN.open = false; return openFantasy(); }
+    if (PLY.link && !PLY.done) { PLY.done = true; const [a, b] = PLY.link; return b ? openCompare(a, b) : openPlayer(a); }
     if (new URLSearchParams(location.search).get('tables') && !FN.tdone) { FN.tdone = true; return openFantasy('tables', null, 'matches'); }
     if (new URLSearchParams(location.search).get('myteam') && !FN.mdone) { FN.mdone = true; return openClub(); }
     if (LG.pending) { const c = LG.pending; LG.pending = null; const j = await api('/api/leagues/join', { code: c }); if (!j.error) { await openLeagues('mine'); return openLeague(j.code); } }
@@ -5675,7 +5756,7 @@ const SHR = { kind: null, r: null };
 const tgv = v => !!tg?.isVersionAtLeast?.(v);
 const absUrl = u => new URL(u, location.href).href;
 const shareBtn = (kind, cls = 'alt') => `<button class="${cls} shbtn" data-share="${kind}">${ic('share', 18)} ${esc(t('sh_btn'))}</button>`;
-async function openShare(kind) {
+async function openShare(kind, more) {
   SHR.kind = kind; SHR.r = null;
   const img = $('shimg'); img.classList.add('hidden'); img.removeAttribute('src');
   $('shload').classList.remove('hidden'); $('shload').textContent = t('sh_making');
@@ -5683,7 +5764,7 @@ async function openShare(kind) {
   for (const id of ['shsend', 'shstory', 'shsave']) $(id).disabled = true;
   $('shstory').classList.toggle('hidden', !(tg?.shareToStory && tgv('7.8')));
   $('shsheet').classList.remove('hidden'); syncBack();
-  const r = await api('/api/share', { kind });
+  const r = await api('/api/share', { kind, ...more });
   if (SHR.kind !== kind || $('shsheet').classList.contains('hidden')) return;
   if (r.error) { closeShare(); toast(t('sh_none')); return; }
   if (r.fallback) { closeShare(); return shareLink(r.link, r.text); }   // pictures are off on this server: share the words as before
@@ -6333,7 +6414,7 @@ $('fsheet').addEventListener('click', async e => {
 
 // coins and gems stay in sight: a slim bar slides in at the top once the page's own header scrolls away
 const CBAR_TOP = ['album', 'duels', 'profile', 'design', 'cstats', 'sbc', 'draft', 'achv', 'cupsec', 'bmenu'];   // pages with nothing at the top right: shown at once (the stadium has its own coins, so the bar waits until they scroll away)
-const CBAR_NO = ['fan', 'player', 'club', 'matches', 'leagues'];   // tables with numbers on the right: the bar would cover them, and coins play no part there
+const CBAR_NO = ['fan', 'player', 'cmp', 'club', 'matches', 'leagues'];   // tables with numbers on the right: the bar would cover them, and coins play no part there
 function syncCbar() {
   if (!H) return;
   const on = !$('tabs').classList.contains('hidden') && !CBAR_NO.includes(CUR) && (CBAR_TOP.includes(CUR) || scrollY > 110);   // coins play no part in Golazo Fantasy

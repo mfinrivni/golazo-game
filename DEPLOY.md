@@ -23,7 +23,6 @@ and a new server with an empty disk fills itself from it.
    careers.json, trivia.json, clubs.json, .gitignore, README.md, DEPLOY.md, .env.example, the "fonts" folder, and the whole "public" folder
    (index.html, terms.html, privacy.html, art.js, pen3d.js, stadium3d.js, and the "3d", "art", "stickers" and "vendor" folders inside it).
 3. DO NOT upload: .env, node_modules, data.json, the "data" folder, or any backup-....json file. They hold secrets or players' data.
-   (cloud.js is no longer used; you can leave it out.)
 4. Click "Commit changes".
 
 ## 3. Host it (Render)

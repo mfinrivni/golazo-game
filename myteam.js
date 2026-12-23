@@ -6,7 +6,7 @@
 //   f  full time: the final score and the team's place in the table
 // Fixtures, scores and tables come from football-data.org (free plan: no daily limit, scores a few minutes behind).
 // Each match is fetched once and shared by every fan, so the cost doesn't grow with the number of players.
-const { InputFile } = require('grammy'), card = require('./lineupcard');
+const { InputFile } = require('grammy'), card = require('./lineupcard'), PF = require('./playerfind');
 module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT, tell, clAssists, fanCard }) {
   const save = () => { void db.mt; saveAll(); };   // reading db.mt marks the row as changed for the store
   const KEY = (process.env.FOOTBALL_DATA_KEY || '').trim();
@@ -349,11 +349,40 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     return { id, n: p.n, pos: p.pos, nat: p.nat, b: p.b, age: age(p.b), ...ex, team: tm && { id: t, n: tm.n, k: { a: kt.a, b: kt.b, p: kt.p } }, comps, sum: more.sum || null, next: ln.next || null,
       ucl: tm?.c.includes('CL') ? fanCard?.(t, p.n, uid) || null : null, loading: ['prec', 'psum'].some(k => pending.has(k + id)) || comps.some(c => c.w && pending.has('sc' + c.c)) };
   }
+  // the season in one line, for the comparison and the shared picture; null = our data doesn't count it for this player
+  function totals(d) {
+    const k = d.comps.filter(c => c.k), S = d.sum, U = d.ucl?.sum, has = k.length || S, sum = x => k.reduce((s, c) => s + c[x], 0), cl = d.comps.find(c => c.c === 'CL');
+    const g = Math.max(sum('g'), S?.g || 0), a = has ? Math.max(sum('a'), S?.a || 0) : null, mp = has ? Math.max(sum('mp'), S?.mp || 0) || null : null;
+    const main = k.filter(c => c.tg && c.g && c.g <= c.tg), wait = d.comps.some(c => c.w);
+    return { g: wait && !has ? null : g, a, mp, ga: a == null ? null : g + a, pen: has ? sum('pen') : null, gpm: sum('g') && sum('mp') ? Math.round(sum('g') / sum('mp') * 100) / 100 : has ? 0 : null,
+      sh: main.length ? Math.round(main.reduce((s, c) => s + c.g, 0) / main.reduce((s, c) => s + c.tg, 0) * 100) : has ? 0 : null, cl: cl && !cl.w ? cl.g : null, min: U && !d.ucl.miss ? U.min : null, fp: U ? d.ucl.tp : null, pr: d.ucl?.pr ?? null };
+  }
+  // ---------- find a player by name ----------
+  let IDX = null, idxKey = '';
+  function playerIndex() {
+    const key = [C.at, ...COMPS.map(c => C.sc[c]?.at || 0)].join(); if (IDX && key === idxKey) return IDX;
+    const by = new Map(), pop = id => COMPS.reduce((s, c) => { const x = C.sc[c]?.by?.[id]; return s + (x ? x[0] * 1.2 + x[1] : 0); }, 0);
+    for (const c of COMPS) for (const [t, sq] of Object.entries(C.sq[c] || {})) for (const p of sq.list) { const o = by.get(+p.id); if (!o || sq.at > o.at) by.set(+p.id, { id: +p.id, n: p.n, t: +t, pos: p.pos, at: sq.at }); }
+    for (const c of COMPS) for (const [id, x] of Object.entries(C.sc[c]?.nm || {})) if (!by.has(+id)) by.set(+id, { id: +id, n: x[0], t: +x[1], pos: '', at: 0 });
+    IDX = [...by.values()].map(p => PF.prep({ ...p, pop: pop(p.id) + (M.teams[p.t]?.c.includes('CL') ? 0.5 : 0) })); idxKey = key; return IDX;
+  }
+  app.post('/api/player/find', (req, res) => {
+    const a = auth(req, res); if (!a) return;
+    if (!KEY) return res.json({ enabled: false, list: [] });
+    const q = String(req.body.q || '').slice(0, 40).trim(), not = +req.body.not || 0, all = playerIndex();
+    const list = (q ? PF.find(all, q, 13) : [...all].sort((x, y) => y.pop - x.pop).slice(0, 13)).filter(p => p.id !== not).slice(0, 12);
+    res.json({ enabled: true, q, list: list.map(p => { const t = M.teams[p.t], k = kitOf(t?.f || '', p.t); return [p.id, p.n, t?.n || '', { a: k.a, b: k.b, p: k.p }, p.pos]; }) });
+  });
+  // what the picture of a player, or of two, needs (the picture itself: share.js)
+  function shareData(ids, uid) {
+    const D = ids.map(id => playerData(+id || 0, uid)); if (D.some(d => !d) || (ids.length === 2 && +ids[0] === +ids[1])) return null;
+    return D.map(d => ({ n: d.n, t: d.team?.n || '', k: d.team?.k || null, no: d.no || null, pos: d.pos || d.ucl?.pos || '', age: d.age, ...totals(d), best: d.comps.filter(c => c.rg && c.rg <= 10).sort((x, y) => x.rg - y.rg)[0] || null }));
+  }
   app.post('/api/player', (req, res) => {
     const a = auth(req, res); if (!a) return;
     if (!KEY) return res.json({ enabled: false });
     const d = playerData(+req.body.id || 0, a.id); if (!d) return res.status(404).json({ error: 'player' });
-    res.json({ enabled: true, ...d });
+    res.json({ enabled: true, ...d, tot: totals(d) });
   });
   app.get('/health/player', (req, res) => {   // nothing personal: which details does our football-data plan send?
     const all = COMPS.flatMap(c => Object.values(C.sq[c] || {}).flatMap(s => s.list)), n = k => all.filter(p => p[k]).length;
@@ -419,5 +448,5 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     return m ? { h: m.h.n, a: m.a.n, c: CN[m.c] || '', t: clock(m.ko, p.fav.z) } : null;
   }
   const team = id => { const t = M.teams[id]; if (!t) return null; const k = kitOf(t.f, +id); return { t: +id, n: t.n, k: { a: k.a, b: k.b, p: k.p } }; };
-  return { tick, todayLine, team, idByName, on: () => !!KEY && Object.keys(M.teams).length > 0, fd: KEY ? fdLow : null };
+  return { shareData, tick, todayLine, team, idByName, on: () => !!KEY && Object.keys(M.teams).length > 0, fd: KEY ? fdLow : null };
 };

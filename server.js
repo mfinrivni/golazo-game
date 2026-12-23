@@ -2512,8 +2512,9 @@ bot.command('start', ctx => {
   delete p.grp;
   p.name = String(ctx.from.first_name || p.name || 'Player').slice(0, 32); p.chat = true;
   if (isNew) p.lang = tgLang(ctx.from.language_code);
-  if (m.startsWith('ref_')) {
-    const rid = m.slice(4);
+  const real = /^(?:pl_(\d{1,9})|vs_(\d{1,9})_(\d{1,9}))_(\w{1,20})$/.exec(m);   // the link under a shared picture of one or two real players
+  if (m.startsWith('ref_') || real) {
+    const rid = real ? real[4] : m.slice(4);
     if (rid !== String(uid) && db.profile[rid]) {
       if (isNew) { p.ref = rid; p.refWait = true; wallet(uid).coins += 25; const L = (db.profile[rid].invd ||= []); if (L.length < 60) L.push(String(uid)); }   // the inviter is rewarded once this friend has played on 3 days (see touchStreak)
       if (!areFriends(uid, rid) && makeFriends(uid, rid)) {
@@ -2523,6 +2524,7 @@ bot.command('start', ctx => {
     }
   }
   save();
+  if (real) { return ctx.reply(say(p.lang, real[1] ? 'pl_open' : 'vs_open'), { reply_markup: new InlineKeyboard().webApp(say(p.lang, real[1] ? 'b_pl' : 'b_vs'), `${WEBAPP_URL}?${real[1] ? `pl=${real[1]}` : `vs=${real[2]}-${real[3]}`}`) }); }
   if (m.startsWith('imp_')) return ctx.reply(say(p.lang, 'imp'), { reply_markup: new InlineKeyboard().webApp(say(p.lang, 'b_room'), `${WEBAPP_URL}?imp=${m.slice(4)}`) });
   if (m.startsWith('rm_')) { const i = ROOM.invite(m.slice(3), p.lang); return ctx.reply(i.text, { reply_markup: new InlineKeyboard().webApp(i.btn, WEBAPP_URL + i.q) }); }
   if (m.startsWith('clan_')) {
@@ -2791,7 +2793,7 @@ const clanWall = c => (c.wall || []).map(x => ({ name: db.profile[x.from]?.name 
 // shares it: to any chat with a "Play" button under it (a prepared message), to a story, or saved to the phone.
 const SHARE_PER_DAY = 40, PREP = new Map();   // "player:picture" → the prepared Telegram message for it
 setInterval(() => { const now = Date.now() / 1000; for (const [k, v] of PREP) if (v.exp < now) PREP.delete(k); }, 3600e3).unref();
-function shareInput(uid, kind, last) {   // last: the week picture shows last week (also on Mondays, when the new week has just begun)
+function shareInput(uid, kind, last, ids) {   // last: the week picture shows last week (also on Mondays, when the new week has just begun)
   const p = profile(uid), d = today(), lang = ['en', 'ru', 'uz'].includes(p.lang) ? p.lang : 'en', S = share.L[lang];
   const st = streakNow(p) ? p.streak || 0 : 0, club = db.teams[uid]?.name;
   const me = { name: share.cleanName(p.name || 'Player'), seed: seedOf(uid), sub: st >= 2 ? S.streak.replace('{n}', st) : club || '' };
@@ -2808,6 +2810,9 @@ function shareInput(uid, kind, last) {   // last: the week picture shows last we
     const g = gridDay(d).users[uid]; if (!g || !g.cells.some(Boolean) && !g.done) return null;
     I.title = `${S.grid} #${dayNo(d) - WORDLE_START + 1}`;
     I.d = { cells: g.cells.map(c => c || null) };
+  } else if (kind === 'player' || kind === 'versus') {   // a real player's season, or two of them
+    const P = MYT.shareData?.(kind === 'versus' ? ids.slice(0, 2) : ids.slice(0, 1), uid); if (!P) return null;
+    I.cta = 'pcta'; I.me.sub = S.pby; if (kind === 'player') { I.title = P[0].n; I.d = P[0]; } else I.d = { p: P };
   } else if (kind === 'week') {
     const mon = new Date().getUTCDay() === 1, st0 = last || mon ? new Date(weekStart().getTime() - 7 * 864e5) : weekStart();
     let W = null; for (const s0 of last ? [st0] : [st0, weekStart()]) {
@@ -2827,13 +2832,13 @@ function shareInput(uid, kind, last) {   // last: the week picture shows last we
   }
   return I;
 }
-async function preparedShare(uid, key, I, text, link) {   // a message the player can send to any chat; Telegram fetches the picture from us
+async function preparedShare(uid, key, I, text, link, btn) {   // a message the player can send to any chat; Telegram fetches the picture from us
   if (!/^\d+$/.test(String(uid)) || !/^https:\/\//.test(WEBAPP_URL || '')) return null;
   const k = uid + ':' + key, c = PREP.get(k); if (c && c.exp > Date.now() / 1000 + 120) return c.id;
   const url = `${WEBAPP_URL.replace(/\/$/, '')}/s/${key}.jpg`, S = share.L[I.lang] || share.L.en;
   try {
     const r = await bot.api.raw.savePreparedInlineMessage({ user_id: Number(uid), allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true,
-      result: { type: 'photo', id: key, photo_url: url, thumbnail_url: url, photo_width: 1080, photo_height: 1350, caption: text, reply_markup: { inline_keyboard: [[{ text: '⚽ ' + S.play, url: link }]] } } });
+      result: { type: 'photo', id: key, photo_url: url, thumbnail_url: url, photo_width: 1080, photo_height: 1350, caption: text, reply_markup: { inline_keyboard: [[{ text: '⚽ ' + (btn || S.play), url: link }]] } } });
     PREP.set(k, { id: r.id, exp: r.expiration_date || Date.now() / 1000 + 3600 }); return r.id;
   } catch (e) {
     console.warn('Could not prepare the share message:', e.description || e.message, /inline/i.test(e.description || e.message || '') ? '→ turn on inline mode: @BotFather → /setinline' : '');
@@ -2843,13 +2848,14 @@ async function preparedShare(uid, key, I, text, link) {   // a message the playe
 app.post('/api/share', async (req, res) => {
   const u = auth(req, res); if (!u) return;
   const kind = String(req.body.kind || ''); if (!share.KINDS.includes(kind)) return res.status(400).json({ error: 'kind' });
-  const I = shareInput(u.id, kind); if (!I) return res.json({ error: 'nothing' });
-  const link = `https://t.me/${BOT_USERNAME}?start=ref_${u.id}`, text = share.caption(I), storyText = text.split('\n')[0].slice(0, 190);
+  const real = kind === 'player' || kind === 'versus', ids = real ? [req.body.id, req.body.id2].map(x => Math.floor(+x) || 0) : null;
+  const I = shareInput(u.id, kind, false, ids); if (!I) return res.json({ error: 'nothing' });
+  const link = `https://t.me/${BOT_USERNAME}?start=` + (kind === 'player' ? `pl_${ids[0]}_${u.id}` : kind === 'versus' ? `vs_${ids[0]}_${ids[1]}_${u.id}` : `ref_${u.id}`), text = share.caption(I), storyText = text.split('\n')[0].slice(0, 190);
   const p = profile(u.id); if (p.shareDay?.d !== today()) p.shareDay = { d: today(), n: 0 };
   if (!share.ok() || p.shareDay.n >= SHARE_PER_DAY) return res.json({ fallback: true, text, link });
   let key; try { key = await share.make(I); } catch (e) { console.warn('Share picture failed:', e.message); return res.json({ fallback: true, text, link }); }
   p.shareDay.n++; save();
-  const msg = await preparedShare(u.id, key, I, text, link);
+  const S = share.L[I.lang] || share.L.en, msg = await preparedShare(u.id, key, I, text, link, kind === 'player' ? S.plook : kind === 'versus' ? S.vlook : null);
   res.json({ img: `/s/${key}.jpg`, story: `/s/${key}-s.jpg`, msg, text, storyText, link, file: `golazo-${kind}.jpg` });
 });
 // The pictures themselves: public (Telegram and friends' phones fetch them), named by a hash nobody can guess, kept a week

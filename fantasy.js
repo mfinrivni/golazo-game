@@ -826,11 +826,16 @@ module.exports = function fantasy(ctx) {
   });
 
   // ---------- admin ----------
+  let repriceAsk = 0;
   bot.command('fantasy', async ctx => {
     if (!isAdminId(ctx.from.id)) return;
     const arg = String(ctx.match || '').trim();
     if (arg === 'sync') { await tick(true); }
-    if (arg === 'reprice') { if (anyLocked()) return ctx.reply('Prices are fixed once the first round with managers has locked.'); repriceAll(); save(); }
+    if (/^reprice\b/.test(arg)) {   // a safety lock: prices change only after a second message within 2 minutes
+      if (anyLocked()) return ctx.reply('🔒 Prices are fixed once the first round with managers has locked.');
+      if (arg !== 'reprice yes' || Date.now() - repriceAsk > 2 * 60e3) { repriceAsk = arg === 'reprice' ? Date.now() : 0; return ctx.reply(`⚠️ This sets new prices for all ${Object.keys(F.players).length} players${F.mgr ? `. ${F.mgr} managers already have a team, and their money left will change` : ''}. It can’t be undone.\n\n` + (repriceAsk ? 'To go on, send within 2 minutes:\n/fantasy reprice yes' : 'Send /fantasy reprice first.')); }
+      repriceAsk = 0; repriceAll(); save(); return ctx.reply(`✅ New prices set for ${Object.keys(F.players).length} players.`);
+    }
     const nx = nextRound(), lv = liveRound(), q = F.meta.q;
     const scored = F.rounds.filter(r => r.scored).map(r => r.id).join(' ') || '—';
     ctx.reply([`Golazo Fantasy · data: ${{ hl: 'Highlightly', fd: 'football-data.org', fake: 'test season', none: 'none' }[KIND] || KIND}`,
