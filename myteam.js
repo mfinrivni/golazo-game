@@ -7,7 +7,7 @@
 // Fixtures, scores and tables come from football-data.org (free plan: no daily limit, scores a few minutes behind).
 // Each match is fetched once and shared by every fan, so the cost doesn't grow with the number of players.
 const { InputFile } = require('grammy'), card = require('./lineupcard');
-module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT, tell }) {
+module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT, tell, clAssists }) {
   const save = () => { void db.mt; saveAll(); };   // reading db.mt marks the row as changed for the store
   const KEY = (process.env.FOOTBALL_DATA_KEY || '').trim();
   const URL_ = (process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4').replace(/\/$/, '');
@@ -235,13 +235,16 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     db.mtc.m[c] = { at: Date.now(), list }; saveAll();
   }
   async function loadScorers(c) {
-    const j = await fdLow(`/competitions/${c}/scorers?limit=500`), by = {};
-    for (const s of j.scorers || []) if (s.player?.id) by[s.player.id] = [s.goals || 0, s.assists || 0, s.playedMatches || 0, s.penalties || 0];
-    db.mtc.sc[c] = { at: Date.now(), by }; saveAll();
+    const j = await fdLow(`/competitions/${c}/scorers?limit=500`), by = {}, nm = {};
+    for (const s of j.scorers || []) if (s.player?.id) { by[s.player.id] = [s.goals || 0, s.assists || 0, s.playedMatches || 0, s.penalties || 0]; nm[s.player.id] = [s.player.name || '?', s.team?.id || 0, s.team?.shortName || s.team?.name || '']; }
+    if (!Object.keys(by).length && Object.keys(C.sc[c]?.by || {}).length) throw new Error(`no scorers for ${c}`);   // an empty answer never wipes a good list
+    db.mtc.sc[c] = { at: Date.now(), by, nm }; saveAll();
   }
+  // every 6 hours, and soon after a game of this competition has finished
+  const scorersOld = c => { const x = C.sc[c]; if (!x?.nm) return true; const t = Date.now(), age = t - x.at; return age > 6 * 3600e3 || (age > 45 * 60e3 && (C.m[c]?.list || []).some(m => DONE.includes(m.s) && m.ko + 115 * 60e3 > x.at - 90 * 60e3 && m.ko < t)); };
   // games change more often on match days
   const gamesOld = c => { const x = C.m[c]; if (!x) return true; const t = Date.now(), on = x.list.some(m => m.ko < t && m.ko > t - 5 * 3600e3 && !DONE.includes(m.s)); return t - x.at > (on ? 20 * 60e3 : 3 * 3600e3); };
-  const freshen = c => { if (gamesOld(c)) once('m' + c, () => loadGames(c)); if (Date.now() - (C.sc[c]?.at || 0) > 6 * 3600e3) once('sc' + c, () => loadScorers(c)); };
+  const freshen = c => { if (gamesOld(c)) once('m' + c, () => loadGames(c)); if (scorersOld(c)) once('sc' + c, () => loadScorers(c)); };
   function warm() {   // keeps every club ready before somebody asks
     if (Object.keys(M.teams).length && Date.now() - (C.at || 0) > 864e5) once('teams', () => loadTeams(true));
     for (const c of COMPS) freshen(c);
@@ -275,6 +278,34 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
       loading: (!sq && wait('sq' + id)) || t.c.some(c => (!C.m[c] && wait('m' + c)) || (!C.sc[c] && wait('sc' + c))),
     };
   }
+  // ---------- top scorers and top assists of a competition ----------
+  const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').trim().split(/ +/);
+  function topPlayers(c) {
+    const x = C.sc[c]; if (!x?.nm) return null;
+    const all = Object.entries(x.by).map(([id, [g, a, mp, pen]]) => ({ n: x.nm[id]?.[0] || '?', t: x.nm[id]?.[1] || 0, tn: x.nm[id]?.[2] || '', g, a, mp, pen }));
+    let full = all.some(p => !p.g && p.a);   // some lists hold only players who have scored: then a player with assists and no goal is missing
+    if (!full && c === 'CL') {               // the Champions League can be completed from Fantasy's match statistics, once every game played is in there
+      const more = clAssists?.();
+      if (more) {
+        full = true; const last = new Map(); for (const p of all) last.set(p.t, [...(last.get(p.t) || []), plain(p.n).at(-1)]);
+        for (const p of more) { const id = idByName(p.club); if (!id) { full = false; continue; } if (!p.g && !(last.get(id) || []).includes(plain(p.n).at(-1))) all.push({ n: p.n, t: id, tn: M.teams[id]?.n || p.club, g: 0, a: p.a, mp: p.mp, pen: 0 }); }
+      }
+    }
+    const list = (k, o) => {
+      const s = all.filter(p => p[k] > 0).sort((p, q) => q[k] - p[k] || q[o] - p[o] || (p.mp || 99) - (q.mp || 99) || p.n.localeCompare(q.n)).slice(0, 50); let r = 0;
+      return s.map((p, i) => { if (!i || p[k] !== s[i - 1][k]) r = i + 1; const kt = kitOf(M.teams[p.t]?.f || p.tn, p.t); return [r, p.n, M.teams[p.t]?.n || p.tn, M.teams[p.t] ? p.t : 0, { a: kt.a, b: kt.b, p: kt.p }, p[k], p.mp || 0, k === 'g' ? p.pen : 0]; });   // same number, same place
+    };
+    return { at: x.at, g: list('g', 'a'), a: list('a', 'g'), full };
+  }
+  app.post('/api/scorers', (req, res) => {
+    const a = auth(req, res); if (!a) return;
+    const c = String(req.body.c || ''); if (!COMPS.includes(c)) return res.status(400).json({ error: 'comp' });
+    if (!KEY) return res.json({ enabled: false, c });
+    if (scorersOld(c)) once('sc' + c, () => loadScorers(c));
+    res.json({ enabled: true, c, loading: pending.has('sc' + c), fav: db.profile[a.id]?.fav?.t || null, ...(topPlayers(c) || { g: [], a: [] }) });
+  });
+  app.get('/health/scorers', (req, res) => res.json(Object.fromEntries(COMPS.map(c => { const x = topPlayers(c); return [c, x && { at: new Date(x.at).toISOString(), players: Object.keys(C.sc[c].by).length, full: x.full, goals: x.g.slice(0, 3).map(p => `${p[1]} (${p[2]}) ${p[5]}`), assists: x.a.slice(0, 3).map(p => `${p[1]} (${p[2]}) ${p[5]}`) }]; }))));   // nothing personal: are the lists right on the live server?
+
   // the number football-data uses for a club known by name only (Fantasy's Champions League clubs come from another source)
   let names1 = null;
   function idByName(name) {

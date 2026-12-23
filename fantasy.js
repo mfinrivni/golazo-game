@@ -844,5 +844,16 @@ module.exports = function fantasy(ctx) {
 
   // Highlightly access for other parts of the game (My team line-ups); same daily limit as Fantasy
   const hl = HLKEY ? (SRC?.get ? { get: SRC.get, left: SRC.left } : (() => { const h = hlSource(); return { get: h.get, left: h.left }; })()) : null;
-  return { joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl, dailyLine, EXTRA };
+  // assists (and goals) of every player this season from the match statistics; null until every finished game is in
+  function assists() {
+    const done = Object.values(F.matches).filter(m => ['FINISHED', 'AWARDED'].includes(m.s) && m.h && m.a); if (!done.length) return null;
+    const sum = new Map();
+    for (const m of done) {
+      const x = F.ms[m.id]; if (!x?.stats?.length) return null;
+      const ppl = new Map((x.people || []).map(p => [+p.id, p]));
+      for (const [pid, s] of x.stats) { if (!s.m && !s.a && !s.g) continue; const p = ppl.get(+pid), club = F.clubs[p?.team ?? F.players[pid]?.c]?.name, e = sum.get(+pid) || { n: p?.name || F.players[pid]?.n, g: 0, a: 0, mp: 0 }; e.club = club || e.club; e.g += s.g || 0; e.a += s.a || 0; e.mp++; sum.set(+pid, e); }
+    }
+    return [...sum.values()].filter(p => p.a && p.n && p.club);
+  }
+  return { assists, joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl, dailyLine, EXTRA };
 };

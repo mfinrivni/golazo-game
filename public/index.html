@@ -1498,6 +1498,10 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 .mt-card .mt-blank{width:40px;height:40px;font-size:1.5rem;border-radius:10px}
 .mt-card>span{flex:1;min-width:0}.mt-card>span.mt-blank{flex:none}.mt-card small{display:block;color:var(--fcy);font:700 .8rem Barlow,sans-serif}.mt-card b{display:block;font:800 1.25rem "Barlow Condensed",sans-serif}.mt-card em{display:block;font-style:normal;color:var(--fsi);font-size:.85rem}
 .mt-card>i{font-style:normal;font-size:1.6rem;color:var(--fsi)}
+.sc-r{display:grid;grid-template-columns:28px 28px minmax(0,1fr) auto;align-items:center;gap:9px;padding:8px 14px 8px 8px;border-bottom:1px solid var(--fli)}.sc-r:last-child{border-bottom:0}.sc-r.me{background:rgba(54,215,255,.12)}.sc-r[data-cteam]:active{background:rgba(54,215,255,.2)}
+.sc-p{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--fsi);font-weight:700;font-size:.92rem;font-variant-numeric:tabular-nums}.sc-p.m1{background:#ffd23f;color:#08113a}.sc-p.m2{background:#d7deee;color:#08113a}.sc-p.m3{background:#e0955a;color:#08113a}
+.sc-n{min-width:0}.sc-n b,.sc-n small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-n b{font-weight:700}.sc-n small{color:var(--fsi);font-size:.82rem}
+.sc-v{font:800 1.55rem/1 "Barlow Condensed",sans-serif;color:#fff;font-variant-numeric:tabular-nums}.sc-link{width:100%;margin:0 0 10px}
 @media (max-width:360px){.fan-tr{grid-template-columns:22px 20px minmax(0,1fr) 20px 0 0 0 28px 28px;gap:3px}.fan-tr>.fan-wdl{visibility:hidden}}
 
 
@@ -2381,7 +2385,7 @@ const BACK = {
   wheel: () => goHome(),
   leagues: () => (LG.code ? openLeagues('mine') : null),
   imp: () => impLeave(), room: () => rmLeave(),
-  fan: () => { if (FN.view === 'myteam' && FN.mtPick) { FN.mtPick = false; return renderFan(); } if (['tables', 'myteam', 'home'].includes(FN.view) && FN.from && FN.from !== 'tables') { const f = FN.from; FN.from = null; return f === 'profile' ? openProfile(undefined, PRF?.from || 'friends') : f === 'club' ? openClub() : f === 'matches' ? openMatches() : goHome(); } if (FN.view === 'myteam' && FN.from === 'tables') { FN.from = null; return fanGo('tables'); } const to = FN.view === 'market' ? 'transfers' : FN.view === 'league' ? 'board' : 'home'; FN.slot = null; FN.sel = null; fanGo(to); },
+  fan: () => { if (FN.view === 'myteam' && FN.mtPick) { FN.mtPick = false; return renderFan(); } if (FN.view === 'scorers' && FN.scBack) { FN.scBack = false; return fanGo('tables'); } if (['tables', 'scorers', 'myteam', 'home'].includes(FN.view) && FN.from && FN.from !== 'tables') { const f = FN.from; FN.from = null; return f === 'profile' ? openProfile(undefined, PRF?.from || 'friends') : f === 'club' ? openClub() : f === 'matches' ? openMatches() : goHome(); } if (FN.view === 'myteam' && FN.from === 'tables') { FN.from = null; return fanGo('tables'); } const to = FN.view === 'market' ? 'transfers' : FN.view === 'league' ? 'board' : 'home'; FN.slot = null; FN.sel = null; fanGo(to); },
 };
 const OVERLAYS = ['fsheet', 'shsheet', 'stpick', 'guide', 'notice', 'gsheet', 'calsheet', 'settings', 'rsheet', 'psheet', 'sheet'];
 function canBack() {
@@ -2592,6 +2596,7 @@ const ART = {
   pen: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><rect x="5" y="10" width="46" height="3.5" fill="#f4f7f2"/><rect x="5" y="10" width="3.5" height="30" fill="#f4f7f2"/><rect x="47.5" y="10" width="3.5" height="30" fill="#f4f7f2"/><path d="M8.5 13.5 L47.5 13.5 M8.5 21 L47.5 21 M8.5 29 L47.5 29 M17 13.5 L17 40 M26 13.5 L26 40 M35 13.5 L35 40" stroke="rgba(244,247,242,.25)" stroke-width="1"/><circle cx="38" cy="19" r="5.5" fill="#f4f7f2" stroke="#06170d" stroke-width="1.6"/><path d="M14 50 Q26 42 34 24" fill="none" stroke="#ffd23f" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round"/><ellipse cx="14" cy="50" rx="4" ry="1.5" fill="#f4f7f2"/></svg>`,
   grid: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true">${[0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${7 + c * 15}" y="${7 + r * 15}" width="13" height="13" rx="2.5" fill="${(r * 3 + c) % 4 === 0 ? '#3ddc84' : (r + c) % 3 === 1 ? '#ffd23f' : 'rgba(244,247,242,.18)'}" stroke="#06170d" stroke-width="1.4"/>`).join('')).join('')}</svg>`,
   myteam: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><path d="M17 10l-9 6 4 9 5-2v23h22V23l5 2 4-9-9-6c-1.5 3.6-5 6-9.5 6S18.5 13.6 17 10z" fill="#36d7ff" stroke="#0b1446" stroke-width="2" stroke-linejoin="round"/><path d="M28 26l2.6 5.4 5.9.8-4.3 4.1 1 5.8L28 39.3l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="#ffd23f" stroke="#0b1446" stroke-width="1.5" stroke-linejoin="round"/><path d="M42 6.5c3 1 5 3.6 5.4 6.5M45 3c4.5 1.6 7.4 5.4 8 9.8" fill="none" stroke="#f4f7f2" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  scorers: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><path d="M10 30c0-3 2-5 5-5l9-1 5-9c1-2 4-2 5 0l2 4c1 3 4 5 7 5 4 0 6 3 6 7v5c0 3-2 5-5 5H16c-4 0-6-3-6-6z" fill="#ffd23f" stroke="#0b1446" stroke-width="2" stroke-linejoin="round"/><path d="M11 35h37" stroke="#c98a12" stroke-width="3"/><path d="M27 21l5 3M24 26l5 3" stroke="#0b1446" stroke-width="2" stroke-linecap="round"/><path d="M16 42v4M25 42v4M36 42v4M44 42v4" stroke="#d7deee" stroke-width="3.4" stroke-linecap="round"/><circle cx="14" cy="14" r="7" fill="#f4f7f2" stroke="#0b1446" stroke-width="2"/><path d="M14 10.6l3.2 2.3-1.2 3.8h-4l-1.2-3.8z" fill="#0b1446"/></svg>`,
   tables: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><rect x="7" y="8" width="42" height="40" rx="6" fill="#0b1446" stroke="#d7deee" stroke-width="2"/><rect x="7" y="8" width="42" height="9" rx="6" fill="#1b2f7a"/><path d="M7 26h42M7 35h42M18 17v31" stroke="#d7deee" stroke-opacity=".35" stroke-width="1.5"/><rect x="9" y="19" width="3" height="7" fill="#2fd47a"/><rect x="9" y="28" width="3" height="7" fill="#36d7ff"/><rect x="9" y="37" width="3" height="9" fill="#ff5c5c"/><path d="M22 22.5h14M22 31.5h11M22 41h13" stroke="#f4f7f2" stroke-width="2.4" stroke-linecap="round"/><text x="44" y="24.5" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="8" fill="#ffd23f">21</text><text x="44" y="33.5" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="8" fill="#f4f7f2">18</text><text x="44" y="43" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="8" fill="#f4f7f2">9</text></svg>`,
   pred: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="12" width="48" height="30" rx="5" fill="#06170d" stroke="#f4f7f2" stroke-width="2"/><rect x="9" y="17" width="16" height="20" rx="2" fill="#0f3f25"/><rect x="31" y="17" width="16" height="20" rx="2" fill="#0f3f25"/><text x="17" y="33" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="17" fill="#ffd23f">2</text><text x="39" y="33" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="17" fill="#ffd23f">1</text><circle cx="28" cy="24" r="1.6" fill="#f4f7f2"/><circle cx="28" cy="30" r="1.6" fill="#f4f7f2"/><path d="M14 42 L12 50 M42 42 L44 50" stroke="#7d8a91" stroke-width="2.5"/></svg>`,
   keepy: () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><ellipse cx="28" cy="50" rx="12" ry="2.5" fill="rgba(0,0,0,.3)"/><path d="M18 38 Q14 31 20 30 L30 31 Q40 32 41 38 L41 41 L18 41 Z" fill="#2f7de1" stroke="#06170d" stroke-width="1.8"/><rect x="18" y="41" width="23" height="3" fill="#06170d"/><circle cx="29" cy="15" r="9" fill="#f4f7f2" stroke="#06170d" stroke-width="2"/><path d="M29 10.5 L33 13.5 L31.5 18 L26.5 18 L25 13.5 Z" fill="#10261a"/><path d="M14 20 Q12 14 16 10 M44 20 Q46 14 42 10" fill="none" stroke="#ffd23f" stroke-width="2" stroke-linecap="round"/></svg>`,
@@ -4276,12 +4281,13 @@ function renderMatches() {
   let h = card('club', m?.team ? fShirtK(m.team.k, 54) : ART.myteam(), m?.team ? m.team.n : t('cl_pick'), m?.team ? t('mx_club') : t('cl_pickp'));
   h += card('pred', ART.pred(), t('pred'), t('prtile'));
   h += card('tables', ART.tables(), t('fn_tables'), t('fn_tbtile'));
+  h += card('scorers', ART.scorers(), t('sc_title'), t('sc_tile'));
   h += card('fan', fanStars(), t('tab_fan'), t('mx_fan'), 'fan');
   $('mxbody').innerHTML = h;
 }
 $('mxbody').onclick = e => {
   const b = e.target.closest('[data-mx]'); if (!b) return;
-  ({ club: () => openClub(), pred: () => openPred(), tables: () => openFantasy('tables', null, 'matches'), fan: () => openFantasy('home', null, 'matches') })[b.dataset.mx]();
+  ({ club: () => openClub(), pred: () => openPred(), tables: () => openFantasy('tables', null, 'matches'), scorers: () => openFantasy('scorers', null, 'matches'), fan: () => openFantasy('home', null, 'matches') })[b.dataset.mx]();
 };
 async function loadHome() {
   try {
@@ -5764,7 +5770,7 @@ function fanFixLineup(d) {   // keep the starting 11 valid after transfers: same
 const fanEditable = () => !!FN.v?.next && !(FN.v.live && FN.v.me?.base);
 const fanHasTeam = () => (FN.v?.me?.sq || []).length === 15;
 async function openFantasy(view = 'home', arg, from) {
-  clearInterval(FN.timer); FN.from = from || null;
+  clearInterval(FN.timer); FN.from = from || null; FN.scBack = false;
   const [v, , mt] = await Promise.all([api('/api/fan'), fanPlayers(), api('/api/myteam', { lite: 1 })]);
   if (v.error) return toast(t('noserver'));
   if (mt && !mt.error) FN.mtLite = mt;
@@ -5779,16 +5785,17 @@ async function fanGo(view, arg, quiet) {
   if (view === 'points' && !(await fanRoundLoad(arg))) view = 'home';
   if (view === 'fixtures') FN.fxr = arg || FN.v.next?.id || FN.v.fixtures.at(-1)?.id;
   if (view === 'tables') await fanTablesLoad(arg);
+  if (view === 'scorers') await scLoad(arg);
   if (view === 'myteam') { FN.mtPick = false; await mtLoad(); }
   if (view === 'transfers' || view === 'pick') FN.sel = null;
   FN.view = view; renderFan(); if (!quiet) window.scrollTo(0, 0);
 }
 const FDCREDIT = 'Football data provided by the Football-Data.org API';   // their terms ask for this sentence, word for word
 function renderFan() {
-  const v = FN.v, html = { home: fanHomeHTML, pick: fanPickHTML, transfers: fanTransHTML, market: fanMarketHTML, points: fanPointsHTML, fixtures: fanFixturesHTML, board: fanBoardHTML, league: fanLeagueHTML, rules: fanRulesHTML, tables: fanTablesHTML, myteam: mtHTML }[FN.view] || fanHomeHTML;
+  const v = FN.v, html = { home: fanHomeHTML, pick: fanPickHTML, transfers: fanTransHTML, market: fanMarketHTML, points: fanPointsHTML, fixtures: fanFixturesHTML, board: fanBoardHTML, league: fanLeagueHTML, rules: fanRulesHTML, tables: fanTablesHTML, scorers: scHTML, myteam: mtHTML }[FN.view] || fanHomeHTML;
   $('fbody').innerHTML = html();
   $('fbody').classList.remove('fan-in'); void $('fbody').offsetWidth; $('fbody').classList.add('fan-in');
-  $('fsrc').textContent = FN.view === 'myteam' || (FN.view === 'tables' && FTN[FN.tc]) ? FDCREDIT : v?.src === 'fake' ? 'Test data' : v?.src === 'hl' ? t('fn_data_hl') : FDCREDIT;
+  $('fsrc').textContent = FN.view === 'myteam' || FN.view === 'scorers' || (FN.view === 'tables' && FTN[FN.tc]) ? FDCREDIT : v?.src === 'fake' ? 'Test data' : v?.src === 'hl' ? t('fn_data_hl') : FDCREDIT;
   if (FN.view === 'market') fanList();
   for (const r of $('fbody').querySelectorAll('.fan-chips')) { const b = r.querySelector('.on'); if (b && b.offsetLeft + b.offsetWidth > r.clientWidth - 40) r.scrollLeft = b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; }   // the chosen button stays in sight
   syncBack();
@@ -5960,6 +5967,7 @@ function fanTablesHTML() {
   h += `<div class="fan-chips" role="tablist">${FTC.map(c => `<button role="tab" aria-selected="${c === FN.tc}" class="${c === FN.tc ? 'on' : ''}" data-ftc="${c}">${esc(c === 'UCL' ? t('fn_ucl') : c === 'KO' ? t('fn_ko') : FTN[c])}</button>`).join('')}</div>`;
   h += `<p class="fan-tap">${esc(t('cl_tap'))}</p>`;
   if (FN.tc === 'KO') return h + fanKoHTML();
+  h += `<button class="alt sc-link" data-scgo="${FN.tc === 'UCL' ? 'CL' : FN.tc}">${ic('ball', 18)} ${esc(t('sc_title'))} ›</button>`;
   if (FN.tc === 'UCL') return h + fanUclHTML();
   return h + fanLeagueTblHTML(FN.tb[FN.tc]);
 }
@@ -5984,6 +5992,32 @@ function fanLeagueTblHTML(r) {
   h += `</div><div class="fan-key"><span><i class="z-b"></i>${esc(t('fn_z_cl'))}</span><span><i class="z-c"></i>${esc(t('fn_z_eu'))}</span>${z.po ? `<span><i class="z-d"></i>${esc(t('fn_z_rpo'))}</span>` : ''}<span><i class="z-e"></i>${esc(t('fn_z_rel'))}</span></div>`;
   h += `<p class="fan-upd">${esc(t('fn_z_note'))}${r.at ? ' · ' + esc(t('fn_updated').replace('{t}', fTime(r.at))) : ''}</p>`;
   return h;
+}
+// ----- top scorers and top assists of each competition (myteam.js) -----
+Object.assign(I18N.en, { sc_title: 'Top scorers', sc_tile: 'Goals and assists this season', sc_season: 'This season', sc_goals: 'Goals', sc_assists: 'Assists', sc_mp: '{n} played', sc_pen: '{n} pen.', sc_wait: 'The list is loading. It appears here in a moment.', sc_none: 'Nobody yet this season.', sc_part: 'This list only has players who have also scored a goal.', sc_tap: 'Tap a player to open his club' });
+Object.assign(I18N.ru, { sc_title: 'Бомбардиры', sc_tile: 'Голы и передачи: ЛЧ и топ-5 лиг', sc_season: 'Этот сезон', sc_goals: 'Голы', sc_assists: 'Передачи', sc_mp: 'матчей: {n}', sc_pen: 'с пенальти: {n}', sc_wait: 'Список загружается и скоро появится здесь.', sc_none: 'В этом сезоне пока никого.', sc_part: 'Здесь только игроки, которые забили хотя бы один гол.', sc_tap: 'Нажми на игрока, чтобы открыть его клуб' });
+Object.assign(I18N.uz, { sc_title: 'To‘purarlar', sc_tile: 'Gol va assistlar: ChL va top-5 liga', sc_season: 'Shu mavsum', sc_goals: 'Gollar', sc_assists: 'Assistlar', sc_mp: '{n} ta o‘yin', sc_pen: '{n} ta penalti', sc_wait: 'Ro‘yxat yuklanmoqda, tez orada shu yerda chiqadi.', sc_none: 'Bu mavsumda hali hech kim yo‘q.', sc_part: 'Bu ro‘yxatda faqat gol ham urgan futbolchilar bor.', sc_tap: 'Klubini ochish uchun futbolchini bosing' });
+const SCC = ['CL', 'PL', 'PD', 'SA', 'BL1', 'FL1'];
+async function scLoad(c) {
+  if (c && SCC.includes(c)) { FN.sc = c; FN.scMore = false; }
+  FN.sc ||= 'CL'; FN.scK ||= 'g'; FN.scD ||= {}; const cc = FN.sc, r = await api('/api/scorers', { c: cc });
+  if (!r.error) FN.scD[cc] = r;
+  clearTimeout(FN.scT);
+  if (!r.error && r.enabled && !r.g.length && r.loading) FN.scT = setTimeout(async () => { if (CUR !== 'fan' || FN.view !== 'scorers' || FN.sc !== cc) return; await scLoad(); if (CUR === 'fan' && FN.view === 'scorers') renderFan(); }, 6000);   // the first list is on its way
+}
+function scHTML() {
+  const r = FN.scD?.[FN.sc], k = FN.scK;
+  let h = fanTop(t('sc_title'), esc(t('sc_season')));
+  h += `<div class="fan-chips" role="tablist">${SCC.map(c => `<button role="tab" aria-selected="${c === FN.sc}" class="${c === FN.sc ? 'on' : ''}" data-scc="${c}">${esc(c === 'CL' ? t('fn_ucl') : FTN[c])}</button>`).join('')}</div>`;
+  h += `<div class="seg pseg" role="tablist">${[['g', 'sc_goals'], ['a', 'sc_assists']].map(([x, l]) => `<button role="tab" aria-selected="${k === x}" class="${k === x ? 'on' : ''}" data-sck="${x}">${esc(t(l))}</button>`).join('')}</div>`;
+  if (!r) return h + `<p class="fan-note">${esc(t('noserver'))}</p>`;
+  if (!r.enabled) return h + `<p class="fan-note">${esc(t('fn_tbl_soon'))}</p>`;
+  const all = r[k] || [], list = FN.scMore ? all : all.slice(0, 20);
+  if (!all.length) return h + `<p class="fan-note">${esc(t(r.loading || !r.at ? 'sc_wait' : 'sc_none'))}</p>`;
+  h += `<div class="fan-tbl">${list.map(([pos, name, club, id, kit, v, mp, pen]) => `<div class="sc-r${id && +id === +r.fav ? ' me' : ''}"${clTap(id)}><span class="sc-p${pos < 4 ? ' m' + pos : ''}">${pos}</span>${fShirtK(kit, 28)}<span class="sc-n"><b>${esc(name)}</b><small>${esc([club, mp ? rf('sc_mp', { n: mp }) : '', pen ? rf('sc_pen', { n: pen }) : ''].filter(Boolean).join(' · '))}</small></span><b class="sc-v">${v}</b></div>`).join('')}</div>`;
+  if (all.length > list.length) h += `<button class="text" data-scmore>${esc(t('fn_more'))}</button>`;
+  if (k === 'a' && !r.full) h += `<p class="fan-upd">${esc(t('sc_part'))}</p>`;
+  return h + `<p class="fan-upd">${esc(t('sc_tap'))}${r.at ? ' · ' + esc(t('fn_updated').replace('{t}', mtWhen(r.at))) : ''}</p>`;
 }
 // ----- My team: one club, opt-in bot messages about its matches (myteam.js) -----
 async function mtLoad(list) {
@@ -6176,6 +6210,10 @@ $('fan').addEventListener('click', async e => {
   if ('mtallon' in ds) { const f = FN.mt.fav, o = { n: true, l: true, v: true, f: true }; if (await mtSave({ t: f.t, o })) { f.o = o; renderFan(); toast(t('mt_saved')); } return; }
   if ('mtchange' in ds) { FN.mtPick = true; FN.mtQ = ''; FN.mtL = ''; if (!FN.mtTeams) await mtLoad(true); return renderFan(); }
   if ('mtstop' in ds) { if (await fanAsk(t('mt_stop') + '?', t('fn_yes')) && await mtSave(null)) { await mtLoad(); renderFan(); } return; }
+  if (ds.scgo) { FN.scBack = true; return fanGo('scorers', ds.scgo); }
+  if (ds.sck) { FN.scK = ds.sck; FN.scMore = false; return renderFan(); }
+  if ('scmore' in ds) { FN.scMore = true; return renderFan(); }
+  if (ds.scc) { await scLoad(ds.scc); return renderFan(); }
   if (ds.ftc) { await fanTablesLoad(ds.ftc); renderFan(); $('fbody').querySelector(`[data-ftc="${ds.ftc}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); return; }
   if (ds.fpick) { if (el.getAttribute('aria-disabled') === 'true') { toast(el.querySelector('em')?.textContent || ''); return; } return fanChoose(+ds.fpick); }
   if ('fmore' in ds) { FN.more += 60; return fanList(); }
