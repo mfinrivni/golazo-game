@@ -3714,9 +3714,9 @@ async function sendReport() {
 
 // ---------- Admin (only for ADMIN_ID) ----------
 function aiPanel(a) {
-  if (!a.key) return `<div class="aibox"><b>AI daily content: off</b><p class="fine">Add ANTHROPIC_API_KEY to your settings (.env or Render) and restart. Then Claude writes tomorrow’s prompts, trivia and Career path players every evening and sends them to you to approve.</p></div>`;
+  if (!a.key) return `<div class="aibox"><b>AI daily content: off</b><p class="fine">Add ANTHROPIC_API_KEY to your settings (.env or Render) and restart. Not needed: the game has enough questions of its own. With a key you can press a button here to get extra ones.</p></div>`;
   const st = { none: 'Not written yet', working: 'Writing…', pending: 'Waiting for your approval', approved: 'Published ✅', skipped: 'Skipped', failed: 'Failed: ' + (a.fail || '') }[a.status] || a.status;
-  return `<div class="aibox"><b>AI daily content for ${esc(a.date)}</b><p class="fine">${esc(st)} · ${esc(a.model)} · ${a.mode === 'auto' ? 'publishes automatically' : 'you approve'} · runs daily at ${a.hour}:00 UTC</p>
+  return `<div class="aibox"><b>AI daily content for ${esc(a.date)}</b><p class="fine">${esc(st)} · ${esc(a.model)} · ${a.mode === 'auto' ? 'publishes automatically' : 'you approve'} · ${a.daily ? `runs daily at ${a.hour}:00 UTC` : 'only when you press the button (no daily cost)'}</p>
     ${a.prompts.length ? `<ol class="aiq">${a.prompts.map(p => `<li>${esc(p.q)} <small>(${p.pack}, ${p.n} answers: ${esc(p.top.join(', '))}…)</small></li>`).join('')}</ol>
       <details><summary>${a.trivia.length} trivia · ${a.careers.length} Career path</summary><ul class="aiq">${a.trivia.map(q => `<li>${esc(q.q)} → <b>${esc(q.a)}</b></li>`).join('')}${a.careers.map(c => `<li>${esc(c.name)}: ${esc(c.clubs.join(' → '))}</li>`).join('')}</ul></details>` : ''}
     <div class="ad3">${a.status === 'pending' ? `<button data-ai="pub">Publish</button><button class="alt" data-ai="run">Rewrite</button><button class="alt" data-ai="skip">Skip</button>` : `<button data-ai="run"${a.busy ? ' disabled' : ''}>${a.busy ? 'Writing…' : 'Write it now'}</button>`}</div>
@@ -5188,9 +5188,9 @@ const mysterySVG = (solved) => `<svg viewBox="0 0 120 120" width="92" height="92
   ${solved ? '<path d="M50 54l7 7 14-15" fill="none" stroke="#06170d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : '<text x="60" y="66" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="34" fill="#ffd23f">?</text>'}</svg>`;
 function cMyst(solved, reveal) {
   const h = C.view.hint, chips = [];
-  if (reveal) { chips.push(reveal.nat ? `<span class="hchip"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="none">${FLAGS[reveal.nat] || ''}</svg>${esc(natName(reveal.nat))}</span>` : ''); }
+  if (reveal) { chips.push(reveal.nat ? `<span class="hchip">${flagTag(reveal.nat, 21)}${esc(natName(reveal.nat))}</span>` : ''); }
   else {
-    if (h.nat) chips.push(`<span class="hchip"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="none">${FLAGS[h.nat] || ''}</svg>${esc(natName(h.nat))}</span>`);
+    if (h.nat) chips.push(`<span class="hchip">${flagTag(h.nat, 21)}${esc(natName(h.nat))}</span>`);
     if (h.pos) chips.push(`<span class="hchip">${esc(h.pos)}</span>`);
     if (h.letter) chips.push(`<span class="hchip">${esc(h.letter)}…</span>`);
   }

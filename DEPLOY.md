@@ -117,10 +117,11 @@ deleteme - Delete my data
 
 
 ## Optional: AI writes the daily content
-Claude can write tomorrow's 7 daily prompts (plus 2 spare in case one fails the checks), 10 trivia questions and 3 Career path players every evening.
+Claude can write tomorrow's 7 daily prompts (plus 2 spare in case one fails the checks), 10 trivia questions and 3 Career path players every evening. This is off by default: the game has 711 trivia questions, 365 Career path players and 117 daily match questions of its own.
 1. Go to platform.claude.com, create an account, add a small amount of credit (the API is pay-as-you-go and needs a payment card), and create an API key.
 2. Add these variables (in .env on your laptop, or Environment on Render):
    ANTHROPIC_API_KEY   your key (keep it secret, never put it in GitHub)
+   AI_DAILY            true = writes every evening. Leave it out, and AI writes only when you press the button in Admin or send /aitomorrow
    AI_MODEL            claude-sonnet-5-5 (more accurate, roughly $2 a month) or claude-haiku-5-5 (cheapest, well under $1 a month)
    AI_MODE             approve  (recommended: the bot sends you each set with Publish / Rewrite / Skip buttons)
    AI_HOUR_UTC         16  (21:00 in Tashkent, so you have time to check it before the new day starts at 05:00)

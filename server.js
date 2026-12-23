@@ -310,7 +310,9 @@ app.post('/api/trivia/start', (req, res) => {
   let pool = TRIVIA.map((q, i) => i).filter(i => !me.seen.includes(i));
   if (pool.length < TRIVIA_LEN) { me.seen = []; pool = TRIVIA.map((q, i) => i); }
   pool.sort(() => Math.random() - 0.5); me.games++;
-  const s = TS[u.id] = { qs: pool.slice(0, TRIVIA_LEN), i: 0, right: 0, streak: 0, best: 0, coins: 0, fifty: true, skip: true, res: [], lang: profile(u.id).lang || 'en' };
+  const kinds = {}, qs = pool.filter(i => { const k = TRIVIA[i].k; return !k || (kinds[k] = (kinds[k] || 0) + 1) <= 2; }).slice(0, TRIVIA_LEN);   // at most two of the same type in a game
+  for (const i of pool) { if (qs.length >= TRIVIA_LEN) break; if (!qs.includes(i)) qs.push(i); }
+  const s = TS[u.id] = { qs, i: 0, right: 0, streak: 0, best: 0, coins: 0, fifty: true, skip: true, res: [], lang: profile(u.id).lang || 'en' };
   save(); res.json({ ...triviaQ(s), left: TRIVIA_GAMES - me.games });
 });
 app.post('/api/trivia/answer', (req, res) => {
@@ -2128,7 +2130,7 @@ app.post('/api/career/skip', (req, res) => { const { u, s, p } = carState(req, r
 const WHO = require('./whoami')({ app, auth, save, db, profile, wallet, who, today, track, addDaily, touchStreak, ANS, NAMES: CAR_NAMES, BOT: BOT_USERNAME, LIST: require('./whoami.json') });
 
 // ---------- AI writes the daily content (Claude API) ----------
-// Every evening (AI_HOUR_UTC) Claude writes tomorrow's prompts (7 used for the daily match, 2 are spare in case one fails the checks), 10 trivia questions and 3 Career path players.
+// When AI_DAILY=true, every evening (AI_HOUR_UTC) Claude writes tomorrow's prompts (7 used for the daily match, 2 are spare in case one fails the checks), 10 trivia questions and 3 Career path players.
 // Everything is checked by code, then sent to ADMIN_ID in the bot to Publish / Regenerate / Skip (AI_MODE=approve),
 // or published straight away (AI_MODE=auto). Nothing happens without ANTHROPIC_API_KEY.
 const AI_KEY = process.env.ANTHROPIC_API_KEY || '', AI_MODEL = process.env.AI_MODEL || 'claude-sonnet-5-5';
@@ -2140,8 +2142,10 @@ const ai = new Anthropic({ apiKey: AI_KEY || 'missing', maxRetries: 2,
 const NATS = ['ALG', 'ARG', 'AUT', 'BEL', 'BRA', 'BUL', 'CIV', 'CMR', 'COL', 'CRO', 'DEN', 'EGY', 'ENG', 'ESP', 'FRA', 'GEO', 'GER', 'GHA', 'HUN', 'ITA', 'JPN', 'KOR', 'MAR', 'MEX', 'NED', 'NGA', 'NOR', 'POL', 'POR', 'SCO', 'SEN', 'SRB', 'SUI', 'SVN', 'SWE', 'TUR', 'UKR', 'URU', 'USA', 'UZB', 'WAL'];
 db.ai ||= {}; db.extra ||= { prompts: [], trivia: [], careers: [] };
 for (const p of db.extra.prompts) if (!PROMPTS.some(x => x.id === p.id)) PROMPTS.push(p);
-for (const q of db.extra.trivia) if (!TRIVIA.some(x => x.q === q.q)) TRIVIA.push(q);
-for (const c of db.extra.careers) if (!CAREERS.some(x => x.id === c.id)) CAREERS.push(c);
+// what the AI wrote before the big question update: anything that is also in the files now is left out
+const words = q => new Set(norm(q).split(' ').filter(w => w.length > 2)), sameQ = (a, b) => { if (norm(a.o[a.a]) !== norm(b.o[b.a])) return false; const A = words(a.q), B = words(b.q); let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.max(1, Math.min(A.size, B.size)) >= 0.75; };
+for (const q of db.extra.trivia) if (!TRIVIA.some(x => x.q === q.q || sameQ(x, q))) TRIVIA.push(q);
+for (const c of db.extra.careers) if (!CAREERS.some(x => x.id === c.id || norm(x.names[0]) === norm(c.names[0]))) CAREERS.push(c);
 const tomorrow = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 function aiPrompt(date) {
   const have = PROMPTS.map(p => p.q).join('\n- '), haveCar = CAREERS.map(c => c.names[0]).join(', ');
@@ -2234,7 +2238,9 @@ function aiNotify(date) {
   else kb.text('🔄 Try again', `ai:regen:${date}`);
   bot.api.sendMessage(ADMIN, aiSummary(date), { reply_markup: r?.status === 'approved' ? undefined : kb }).catch(e => console.error('AI notify:', e.message));
 }
-setInterval(() => { if (AI_KEY && new Date().getUTCHours() === AI_HOUR && !db.ai[tomorrow()]) aiGenerate(tomorrow()); }, 10 * 60 * 1000);
+// The files hold enough for months, so the evening run is off unless AI_DAILY=true. New questions can still be made by hand on the admin page.
+const AI_DAILY = process.env.AI_DAILY === 'true';
+setInterval(() => { if (AI_KEY && AI_DAILY && new Date().getUTCHours() === AI_HOUR && !db.ai[tomorrow()]) aiGenerate(tomorrow()); }, 10 * 60 * 1000);
 app.post('/api/admin/ai', (req, res) => {
   if (!adminOnly(req, res)) return;
   const d = req.body.date || tomorrow();
@@ -2242,7 +2248,7 @@ app.post('/api/admin/ai', (req, res) => {
   if (req.body.act === 'pub') aiPublish(d);
   if (req.body.act === 'skip' && db.ai[d]) { db.ai[d].status = 'skipped'; save(); }
   const r = db.ai[d];
-  res.json({ key: !!AI_KEY, model: AI_MODEL, mode: AI_MODE, hour: AI_HOUR, date: d, busy: aiBusy, status: r?.status || 'none', fail: r?.error,
+  res.json({ key: !!AI_KEY, model: AI_MODEL, mode: AI_MODE, daily: AI_DAILY, hour: AI_HOUR, date: d, busy: aiBusy, status: r?.status || 'none', fail: r?.error,
     prompts: (r?.prompts || []).map(p => ({ q: p.q, pack: p.pack, n: p.answers.length, top: p.answers.slice(0, 5).map(a => a[0]) })),
     trivia: (r?.trivia || []).map(q => ({ q: q.q, a: q.o[q.a] })), careers: (r?.careers || []).map(c => ({ name: c.names[0], clubs: c.clubs })),
     published: { prompts: db.extra.prompts.length, trivia: db.extra.trivia.length, careers: db.extra.careers.length } });
