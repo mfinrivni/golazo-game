@@ -20,14 +20,23 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   const now = () => Date.now() + (DEV ? M.off || 0 : 0);
 
   // ---------- football-data, one call at a time (10 calls a minute is shared with the tables and the predictor) ----------
-  let chain = Promise.resolve(), last = 0;
-  const fd = path => (chain = chain.catch(() => {}).then(async () => {
-    const wait = last + 6500 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
-    last = Date.now();
-    const r = await fetch(URL_ + path, { headers: { 'X-Auth-Token': KEY } });
-    if (!r.ok) throw new Error(`football-data ${r.status} ${(await r.text()).slice(0, 100)}`);
-    return r.json();
-  }));
+  // two lines: live scores, line-ups and results first; club pages and squads only when nobody else is waiting
+  const hi = [], lo = []; let pumping = false, last = 0;
+  async function pump() {
+    if (pumping) return; pumping = true;
+    while (hi.length || lo.length) {
+      const wait = last + 6500 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+      const j = hi.shift() || lo.shift(); last = Date.now();
+      try {
+        const r = await fetch(URL_ + j.path, { headers: { 'X-Auth-Token': KEY }, signal: AbortSignal.timeout(25000) });
+        if (!r.ok) throw new Error(`football-data ${r.status} ${(await r.text()).slice(0, 100)}`);
+        j.ok(await r.json());
+      } catch (e) { j.no(e); }
+    }
+    pumping = false;
+  }
+  const fd = (path, low) => new Promise((ok, no) => { (low ? lo : hi).push({ path, ok, no }); pump(); });
+  const fdLow = path => fd(path, true);
 
   // ---------- who follows whom ----------
   const fans = new Map();   // team id -> Set of player ids
@@ -40,13 +49,21 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   const fansOf = (m, k) => { const out = []; for (const t of [m.h.id, m.a.id]) for (const uid of fans.get(+t) || []) { const p = db.profile[uid]; if (p?.chat !== false && !p?.noRemind && p?.fav?.t === +t && p.fav.o?.[k]) out.push([uid, p, +t]); } return out; };
 
   // ---------- clubs and fixtures ----------
-  async function loadTeams() {
+  // One request per competition brings every club's name and squad, another one every game, a third one the scorers:
+  // about 80 requests a day for all the clubs together, however many people open however many pages.
+  const C = (db.mtc ||= {}); C.sq ||= {}; C.m ||= {}; C.sc ||= {};   // each competition is its own row in the database
+  for (const k of ['sq', 'sc', 'cm', 'tc']) delete M[k];              // the older per-club copies
+  const posOf = s => /keep|goal/i.test(s) ? 'GK' : /back|defen/i.test(s) ? 'DEF' : /mid/i.test(s) ? 'MID' : /wing|forw|strik|offen|attack/i.test(s) ? 'FWD' : 'MID';
+  const age = dob => { const t = Date.parse(dob); return t ? Math.floor((Date.now() - t) / 31557600000) : null; };
+  const squadOf = j => ({ at: Date.now(), coach: j.coach?.name || null, venue: j.venue || null, list: (j.squad || []).map(p => ({ id: p.id, n: p.name, pos: posOf(p.position || ''), nat: p.nationality || '', b: p.dateOfBirth || null })) });
+  async function loadTeams(low) {
     const teams = {};
     for (const c of COMPS) {
-      const j = await fd(`/competitions/${c}/teams`);
-      for (const x of j.teams || []) { const t = teams[x.id] ||= { n: x.shortName || x.name, f: x.name, t: x.tla || '', c: [] }; t.c.push(c); }
+      const j = await fd(`/competitions/${c}/teams`, low), sq = {};
+      for (const x of j.teams || []) { const t = teams[x.id] ||= { n: x.shortName || x.name, f: x.name, t: x.tla || '', c: [] }; t.c.push(c); if (x.squad?.length) sq[x.id] = squadOf(x); }
+      if (Object.keys(sq).length) db.mtc.sq[c] = sq;
     }
-    if (Object.keys(teams).length > 40) { M.teams = teams; M.tAt = Date.now(); save(); }
+    if (Object.keys(teams).length > 40) { M.teams = teams; M.tAt = db.mtc.at = Date.now(); names1 = null; save(); }
   }
   const day = (ms, d = 0) => new Date(ms + d * 864e5).toISOString().slice(0, 10);
   const mapM = x => ({ id: x.id, c: x.competition?.code, ko: Date.parse(x.utcDate), s: x.status, min: x.minute ?? null, h: { id: x.homeTeam?.id, n: x.homeTeam?.shortName || x.homeTeam?.name || '?' }, a: { id: x.awayTeam?.id, n: x.awayTeam?.shortName || x.awayTeam?.name || '?' }, sh: x.score?.fullTime?.home ?? null, sa: x.score?.fullTime?.away ?? null, st: x.stage || null });
@@ -150,7 +167,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   async function tick(force) {
     if (!KEY || busy) return; busy = true;
     try {
-      if (!Object.keys(M.teams).length || Date.now() - (M.tAt || 0) > 7 * 864e5) await loadTeams();
+      if (!Object.keys(M.teams).length || Date.now() - (M.tAt || 0) > 7 * 864e5) await loadTeams();   // (club pages refresh it daily, see warm)
       if (!fans.size) return;
       const anyHot = Object.values(M.m).some(hot);
       if (force || Date.now() - (M.mAt || 0) > (anyHot ? 60e3 : 15 * 60e3)) await loadMatches();
@@ -206,56 +223,67 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   }
   if (KEY) { setTimeout(() => tick(), 15000); setInterval(() => tick(), 30e3).unref?.(); }
 
-  // ---------- a team's last and next match, for the screen (cached 3 hours per team) ----------
-  async function teamMatches(id) {
-    const c = M.tc?.[id]; if (c && Date.now() - c.at < 3 * 3600e3) return c;
-    try {
-      const j = await fd(`/teams/${id}/matches?dateFrom=${day(Date.now(), -28)}&dateTo=${day(Date.now(), 28)}`);
-      const ms = (j.matches || []).filter(x => x.homeTeam?.id && x.awayTeam?.id).map(mapM).sort((a, b) => a.ko - b.ko);
-      const out = { at: Date.now(), last: ms.filter(m => ['FINISHED', 'AWARDED'].includes(m.s)).at(-1) || null, next: ms.find(m => m.ko > Date.now() && !['FINISHED', 'AWARDED', 'CANCELLED'].includes(m.s)) || null };
-      (M.tc ||= {})[id] = out; save(); return out;
-    } catch (e) { return c || { last: null, next: null }; }
+  // ---------- club pages: any club's results, fixtures, squad and each player's goals and assists ----------
+  const DONE = ['FINISHED', 'AWARDED'], pending = new Set(), fails = {};
+  const once = (key, fn) => {
+    if (pending.has(key) || (fails[key] || 0) > Date.now()) return; pending.add(key);
+    fn().then(() => { delete fails[key]; }, e => { fails[key] = Date.now() + 10 * 60e3; console.log('Club pages:', e.message); }).finally(() => pending.delete(key));
+  };
+  async function loadGames(c) {
+    const j = await fdLow(`/competitions/${c}/matches`), from = Date.now() - 75 * 864e5, to = Date.now() + 75 * 864e5;
+    const list = (j.matches || []).filter(x => x.homeTeam?.id && x.awayTeam?.id).map(x => ({ ...mapM(x), c })).filter(m => m.ko > from && m.ko < to);
+    db.mtc.m[c] = { at: Date.now(), list }; saveAll();
   }
-
-  // ---------- the Club page: results, fixtures, squad and each player's goals and assists ----------
-  // Squads (football-data /teams/{id}) are kept a day; scorer lists (goals, assists, games) per competition 6 hours.
-  // Requests go through the same one-at-a-time queue, so a club nobody looked at yet fills in over ~20 seconds:
-  // the page shows what is ready and asks again.
-  M.sq ||= {}; M.sc ||= {}; M.cm ||= {};
-  const posOf = s => /keep|goal/i.test(s) ? 'GK' : /back|defen/i.test(s) ? 'DEF' : /mid/i.test(s) ? 'MID' : /wing|forw|strik|offen|attack/i.test(s) ? 'FWD' : 'MID';
-  const age = dob => { const t = Date.parse(dob); return t ? Math.floor((Date.now() - t) / 31557600000) : null; };
-  const pending = new Set();
-  const once = (key, fn) => { if (pending.has(key)) return; pending.add(key); fn().catch(e => console.log('My club:', e.message)).finally(() => pending.delete(key)); };
+  async function loadScorers(c) {
+    const j = await fdLow(`/competitions/${c}/scorers?limit=500`), by = {};
+    for (const s of j.scorers || []) if (s.player?.id) by[s.player.id] = [s.goals || 0, s.assists || 0, s.playedMatches || 0, s.penalties || 0];
+    db.mtc.sc[c] = { at: Date.now(), by }; saveAll();
+  }
+  // games change more often on match days
+  const gamesOld = c => { const x = C.m[c]; if (!x) return true; const t = Date.now(), on = x.list.some(m => m.ko < t && m.ko > t - 5 * 3600e3 && !DONE.includes(m.s)); return t - x.at > (on ? 20 * 60e3 : 3 * 3600e3); };
+  const freshen = c => { if (gamesOld(c)) once('m' + c, () => loadGames(c)); if (Date.now() - (C.sc[c]?.at || 0) > 6 * 3600e3) once('sc' + c, () => loadScorers(c)); };
+  function warm() {   // keeps every club ready before somebody asks
+    if (Object.keys(M.teams).length && Date.now() - (C.at || 0) > 864e5) once('teams', () => loadTeams(true));
+    for (const c of COMPS) freshen(c);
+  }
+  if (KEY) { setTimeout(warm, 40000); setInterval(warm, 5 * 60e3).unref?.(); }
+  const gamesOf = id => {   // from the lists; games of this week come fresher from the live clock
+    const by = new Map(); for (const c of M.teams[id]?.c || []) for (const m of C.m[c]?.list || []) if (+m.h.id === +id || +m.a.id === +id) by.set(m.id, m);
+    for (const m of Object.values(M.m)) if ((+m.h.id === +id || +m.a.id === +id) && (!by.has(m.id) || (M.mAt || 0) > (C.m[m.c]?.at || 0))) by.set(m.id, m);
+    return [...by.values()].sort((a, b) => a.ko - b.ko);
+  };
+  const isNext = m => m.ko > Date.now() - 3 * 3600e3 && !DONE.includes(m.s) && m.s !== 'CANCELLED';
+  const lastNext = id => { const ms = gamesOf(id); return { last: ms.filter(m => DONE.includes(m.s)).at(-1) || null, next: ms.find(isNext) || null }; };
   function clubData(id) {
     const t = M.teams[id]; if (!t) return null;
-    if (Date.now() - (M.sq[id]?.at || 0) > 864e5) once('sq' + id, async () => {
-      const j = await fd(`/teams/${id}`);
-      M.sq[id] = { at: Date.now(), coach: j.coach?.name || null, venue: j.venue || null, list: (j.squad || []).map(p => ({ id: p.id, n: p.name, pos: posOf(p.position || ''), nat: p.nationality || '', age: age(p.dateOfBirth), no: p.shirtNumber ?? null })) };
-      save();
-    });
-    for (const c of t.c) if (Date.now() - (M.sc[c]?.at || 0) > 6 * 3600e3) once('sc' + c, async () => {
-      const j = await fd(`/competitions/${c}/scorers?limit=500`), by = {};
-      for (const s of j.scorers || []) if (s.player?.id) by[s.player.id] = [s.goals || 0, s.assists || 0, s.playedMatches || 0, s.penalties || 0];
-      M.sc[c] = { at: Date.now(), by }; save();
-    });
-    if (Date.now() - (M.cm[id]?.at || 0) > 3 * 3600e3) once('cm' + id, async () => {
-      const j = await fd(`/teams/${id}/matches?dateFrom=${day(Date.now(), -60)}&dateTo=${day(Date.now(), 60)}`);
-      const ms = (j.matches || []).filter(x => x.homeTeam?.id && x.awayTeam?.id).map(mapM).sort((a, b) => a.ko - b.ko);
-      M.cm[id] = { at: Date.now(), res: ms.filter(m => ['FINISHED', 'AWARDED'].includes(m.s)).slice(-6).reverse(), fix: ms.filter(m => m.ko > Date.now() - 3 * 3600e3 && !['FINISHED', 'AWARDED', 'CANCELLED'].includes(m.s)).slice(0, 6) };
-      save();
-    });
-    const sq = M.sq[id], cm = M.cm[id];
-    const squad = sq ? sq.list.map(p => {
-      const st = [0, 0, 0, 0]; let seen = 0; for (const c of t.c) { const x = M.sc[c]?.by?.[p.id]; if (x) { seen = 1; for (let i = 0; i < 4; i++) st[i] += x[i]; } }
-      return { ...p, g: st[0], a: st[1], mp: st[2] || null, pen: st[3], s: seen };   // s: 1 = he is in a scorer list, so games and assists are known
+    for (const c of t.c) freshen(c);
+    let sq = t.c.map(c => C.sq[c]?.[id]).filter(Boolean).sort((a, b) => b.at - a.at)[0];
+    if (!sq) { sq = C.one?.[id]; if (Date.now() - (sq?.at || 0) > 864e5) once('sq' + id, async () => { const x = squadOf(await fdLow(`/teams/${id}`)); (db.mtc.one ||= {})[id] = x; saveAll(); }); }   // a list without squads: ask for this club alone
+    const known = t.c.some(c => C.m[c]), ms = gamesOf(id);
+    const squad = sq ? sq.list.map(({ b, ...p }) => {
+      const st = [0, 0, 0, 0]; let seen = 0; for (const c of t.c) { const x = C.sc[c]?.by?.[p.id]; if (x) { seen = 1; for (let i = 0; i < 4; i++) st[i] += x[i]; } }
+      return { ...p, age: age(b), g: st[0], a: st[1], mp: st[2] || null, pen: st[3], s: seen };   // s: 1 = he is in a scorer list, so games and assists are known
     }) : null;
-    const lg = t.c.find(c => c !== 'CL'), r = lg && db.tables?.[lg]?.rows?.find(x => x[12] === +id);
+    const place = c => { const r = c && db.tables?.[c]?.rows?.find(x => x[12] === +id); return r ? { c, p: r[0], pts: r[9], pl: r[3], w: r[4], d: r[5], l: r[6], gf: r[7], ga: r[8], form: r[10] } : null; };
+    const cl = t.c.includes('CL') ? place('CL') : null, pos = place(t.c.find(c => c !== 'CL'));
+    const wait = k => pending.has(k);
     return {
       team: { id, n: t.n, f: t.f, c: t.c, k: (k => ({ a: k.a, b: k.b, p: k.p }))(kitOf(t.f, id)) },
-      pos: r ? { c: lg, p: r[0], pts: r[9], pl: r[3], w: r[4], d: r[5], l: r[6], gf: r[7], ga: r[8], form: r[10] } : null,
-      res: cm?.res || null, fix: cm?.fix || null, squad, coach: sq?.coach || null, venue: sq?.venue || null,
-      loading: !sq || !cm || t.c.some(c => !M.sc[c]),
+      pos: pos || cl, cl: pos ? cl : null,
+      res: known ? ms.filter(m => DONE.includes(m.s)).slice(-6).reverse() : null, fix: known ? ms.filter(isNext).slice(0, 6) : null,
+      squad, coach: sq?.coach || null, venue: sq?.venue || null,
+      loading: (!sq && wait('sq' + id)) || t.c.some(c => (!C.m[c] && wait('m' + c)) || (!C.sc[c] && wait('sc' + c))),
     };
+  }
+  // the number football-data uses for a club known by name only (Fantasy's Champions League clubs come from another source)
+  let names1 = null;
+  function idByName(name) {
+    if (!names1) names1 = new Map();
+    if (names1.has(name)) return names1.get(name);
+    const all = Object.entries(M.teams).filter(([, t]) => t.c.includes('CL')); if (!all.length) return null;
+    const k = kitOf(name, 0).t; let hit = k ? all.filter(([, t]) => kitOf(t.f, 0).t === k || kitOf(t.n, 0).t === k) : [];
+    if (hit.length !== 1) { const sc = all.map(x => [x, Math.max(like(name, x[1].f), like(name, x[1].n))]).filter(x => x[1]).sort((a, b) => b[1] - a[1]); hit = sc.length && (sc.length < 2 || sc[0][1] > sc[1][1]) ? [sc[0][0]] : []; }
+    const id = hit.length ? +hit[0][0] : null; names1.set(name, id); return id;
   }
   app.post('/api/myteam/club', (req, res) => {
     const a = auth(req, res); if (!a) return;
@@ -274,10 +302,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     const out = { enabled: !!KEY, lu: !!hl, fav, teams: req.body.list ? teamList() : undefined };
     if (fav?.t && req.body.lite) { const t = M.teams[fav.t]; out.team = t ? { id: fav.t, n: t.n, k: (k => ({ a: k.a, b: k.b, p: k.p }))(kitOf(t.f, fav.t)) } : null; return res.json(out); }   // the Fantasy page card
     if (fav?.t) {
-      // wait at most 4 seconds (the football-data queue can be busy); otherwise use the matches already known
-      const known = Object.values(M.m).filter(m => +m.h.id === +fav.t || +m.a.id === +fav.t).sort((x, y) => x.ko - y.ko);
-      const quick = { last: known.filter(m => ['FINISHED', 'AWARDED'].includes(m.s)).at(-1) || null, next: known.find(m => m.ko > Date.now() && !['FINISHED', 'AWARDED', 'CANCELLED'].includes(m.s)) || null };
-      const tm = await Promise.race([teamMatches(fav.t), new Promise(r => setTimeout(() => r(M.tc?.[fav.t] || quick), 4000))]), t = M.teams[fav.t];
+      const tm = lastNext(fav.t), t = M.teams[fav.t];
       out.team = t ? { id: fav.t, n: t.n, f: t.f, c: t.c, k: (k => ({ a: k.a, b: k.b, p: k.p }))(kitOf(t.f, fav.t)) } : null;
       out.last = tm.last; out.next = tm.next;
       const lg = t?.c?.find(c => c !== 'CL'), r = lg && db.tables?.[lg]?.rows?.find(x => x[12] === +fav.t);
@@ -308,5 +333,5 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     return m ? { h: m.h.n, a: m.a.n, c: CN[m.c] || '', t: clock(m.ko, p.fav.z) } : null;
   }
   const team = id => { const t = M.teams[id]; if (!t) return null; const k = kitOf(t.f, +id); return { t: +id, n: t.n, k: { a: k.a, b: k.b, p: k.p } }; };
-  return { tick, todayLine, team, on: () => !!KEY && Object.keys(M.teams).length > 0, fd: KEY ? fd : null };
+  return { tick, todayLine, team, idByName, on: () => !!KEY && Object.keys(M.teams).length > 0, fd: KEY ? fdLow : null };
 };

@@ -639,7 +639,8 @@ module.exports = function fantasy(ctx) {
     const a = auth(req, res); if (!a) return;
     res.json({ table: uclTable(), ko: knockouts(), clubs: clubsOut() });
   });
-  const clubsOut = () => Object.fromEntries(Object.values(F.clubs).map(c => [c.id, { s: c.name, t: c.tla, k: c.kit, o: clubOut(c.id) || undefined }]));
+  const EXTRA = {};
+  const clubsOut = () => Object.fromEntries(Object.values(F.clubs).map(c => [c.id, { s: c.name, t: c.tla, k: c.kit, o: clubOut(c.id) || undefined, f: EXTRA.fdId?.(c.name) || undefined }]));   // f: his number on the club pages
   function fixturesOf(r) {
     if (!r) return {};
     const fx = {};
@@ -830,5 +831,5 @@ module.exports = function fantasy(ctx) {
 
   // Highlightly access for other parts of the game (My team line-ups); same daily limit as Fantasy
   const hl = HLKEY ? (SRC?.get ? { get: SRC.get, left: SRC.left } : (() => { const h = hlSource(); return { get: h.get, left: h.left }; })()) : null;
-  return { joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl, dailyLine };
+  return { joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl, dailyLine, EXTRA };
 };

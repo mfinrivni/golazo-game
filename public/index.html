@@ -1574,6 +1574,9 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 .prme{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 0}
 .prbig{padding:12px 14px;border-radius:16px;background:linear-gradient(150deg,rgba(6,23,13,.85),rgba(6,23,13,.5));border:1px solid rgba(255,210,63,.35)}
 .prbig small{display:block;color:var(--dim);font-size:.8rem}.prbig b{display:block;font:800 2.1rem/1.05 "Barlow Condensed",sans-serif;color:var(--card)}
+[data-cteam]{cursor:pointer;-webkit-tap-highlight-color:transparent}.fan-tr[data-cteam]:active,.fan-tt[data-cteam]:active{background:rgba(54,215,255,.2)}.clm[data-cteam]:active{background:rgba(6,23,13,.85)}[data-cteam]:focus-visible{outline:2px solid var(--fcy,#36d7ff);outline-offset:-2px}
+.fan-tap{margin:0 0 8px;font-size:.85rem;color:var(--fsi)}
+.clucl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:8px 0 0;border-radius:14px;background:rgba(6,23,13,.55);font-variant-numeric:tabular-nums}.clucl b{font-weight:700}
 /* long Russian and Uzbek words */
 .cupsched b{overflow-wrap:normal}html[lang=ru] .cupsched{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pffav{display:inline-flex;align-items:center;gap:6px}.pffav .fan-shirt{flex:none}
@@ -2292,6 +2295,7 @@ Object.assign(I18N.uz, { pr_rate: 'Reyting', pr_rpts: 'Haftalik ochkolaringiz', 
 Object.assign(I18N.en, { tab_games: 'Games', tab_team: 'Team', sec_squad: 'My team', tab_club2: 'Club I follow', td_all: 'Collect all', td_packet: '1 sticker packet', shoptile: 'Packs, gems', wk_btn: 'My week', td_match: 'Match', td_reward: 'Reward', td_battle: 'Battle', mt_np: 'In the daily message, when your club plays that day', mt_fp: 'The score and place in the table, in the next daily message', remon: 'At most one message a day. Send /settings to the bot to choose what it includes' });
 Object.assign(I18N.ru, { tab_games: 'Игры', tab_team: 'Команда', sec_squad: 'Моя команда', tab_club2: 'Мой клуб', td_all: 'Забрать всё', td_packet: '1 пакетик наклеек', shoptile: 'Паки и кристаллы', wk_btn: 'Моя неделя', td_reward: 'Награда', td_battle: 'Битва', mt_np: 'В сообщении дня, если клуб сегодня играет', mt_fp: 'Счёт и место в таблице, в следующем сообщении дня', remon: 'Не больше одного сообщения в день. Что в нём будет, выбирай в боте: /settings' });
 Object.assign(I18N.uz, { tab_games: 'O‘yinlar', tab_team: 'Jamoam', sec_squad: 'Mening jamoam', tab_club2: 'Kuzatayotgan klubim', tab_matches: 'Matchlar', td_all: 'Hammasini olish', td_packet: '1 stiker paketi', shoptile: 'Paketlar va kristallar', wk_btn: 'Haftam', td_reward: 'Mukofot', td_battle: 'Jang', mt_np: 'Klubingiz o‘ynaydigan kuni, kunlik xabarda', mt_fp: 'Hisob va jadvaldagi o‘rin, keyingi kunlik xabarda', remon: 'Kuniga ko‘pi bilan bitta xabar. Unda nima bo‘lishini botda tanlang: /settings' });
+Object.assign(I18N.en, { cl_tap: 'Tap a club to see its games, players and goals.' }); Object.assign(I18N.ru, { cl_tap: 'Нажми на клуб: матчи, игроки и голы.' }); Object.assign(I18N.uz, { cl_tap: 'Klubni bosing: o‘yinlar, futbolchilar va gollar.' });
 Object.assign(I18N.en, { lg_terms: 'Terms', lg_priv: 'Privacy' }); Object.assign(I18N.ru, { lg_terms: 'Условия', lg_priv: 'Конфиденциальность' }); Object.assign(I18N.uz, { lg_terms: 'Shartlar', lg_priv: 'Maxfiylik' });
 Object.assign(I18N.en, { impgroup: 'Play in a Telegram group' }); Object.assign(I18N.ru, { impgroup: 'Играть в группе Telegram' }); Object.assign(I18N.uz, { impgroup: 'Telegram guruhida o‘ynash' });
 Object.assign(I18N.en, { lk_title: 'My player', lk_sub: 'Choose his face, hair, boots and number', lk_tip: 'Drag to turn. Tap to see a move.', lk_field: 'Player', lk_gk: 'Goalkeeper', lk_t0: 'Face', lk_t1: 'Hair', lk_t2: 'Body', lk_t3: 'Gear', lk_f: 'Face', lk_s: 'Skin', lk_b: 'Beard', lk_h: 'Hairstyle', lk_c: 'Hair and beard colour', lk_w: 'Build', lk_w0: 'Slim', lk_w1: 'Normal', lk_w2: 'Strong', lk_tt: 'Height', lk_o: 'Boots', lk_v: 'Sleeves', lk_v0: 'Short', lk_v1: 'Long', lk_k: 'Socks', lk_k0: 'High', lk_k1: 'Low', lk_g: 'Keeper gloves', lk_j: 'In goal he wears', lk_j0: 'Shorts', lk_j1: 'Long trousers', lk_x: 'Extras', lk_x1: 'Headband', lk_x2: 'Tattoos', lk_x4: 'Winter gloves', lk_x8: 'Captain’s armband', lk_x16: 'Tights', lk_l: 'Kicks with', lk_l0: 'Right foot', lk_l1: 'Left foot', lk_n: 'Number', lk_saved: 'Saved. You will see him in every 3D game.' });
@@ -2338,7 +2342,7 @@ let CUR = 'home';
 const BACK = {
   album: () => (AL.view === 'swap' ? (AL.view = 'album', AL.swap = null, renderAlbum()) : goHome()),
   duels: () => goHome(), team: () => goHome(),
-  gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), club: () => openMatches(), shop: () => shopBack(),
+  gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), club: () => clubBack(), shop: () => shopBack(),
   design: () => openTeam(), look: () => lookBack(),
   profile: () => (PRF.from === 'home' ? goHome() : openLeagues('friends')),
   play: () => { clearInterval(S.timer); S.busy = false; goHome(); },
@@ -4008,13 +4012,30 @@ function openUrl(u) { if (!/^https:\/\//.test(u)) return; tg?.openLink ? tg.open
 // ---------- Club tab: the real club the player follows ----------
 const CLB = { d: null, sort: 'pos', tries: 0, timer: 0 };
 const CLN = { PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', BL1: 'Bundesliga', FL1: 'Ligue 1', CL: 'Champions League' };
-async function openClub(quiet) {
+// any club: opened from a table, a knockout tie, the fixtures or another club's page. Back goes to where it was opened
+const CLBACK = [], clTap = id => (id ? ` data-cteam="${id}" role="button" tabindex="0"` : '');
+async function openAnyClub(id) {
+  const from = { cur: CUR, id: CLB.id, y: scrollY, sort: CLB.sort };
+  if (CUR === 'club' && +CLB.d?.team?.id === id) return;
+  if (await openClub(false, id)) { CLBACK.push(from); syncBack(); }
+}
+function clubBack() {
+  const f = CLBACK.pop(); if (!f) return openMatches();
+  if (f.cur === 'fan') { CLB.id = null; clearTimeout(CLB.timer); renderFan(); show('fan', FN.from === 'club' ? 'club' : 'matches'); return scrollTo(0, f.y); }
+  CLB.sort = f.sort; return openClub(false, f.id).then(() => scrollTo(0, f.y));
+}
+document.addEventListener('click', e => { const c = e.target.closest('[data-cteam]'); if (c) openAnyClub(+c.dataset.cteam); });
+document.addEventListener('keydown', e => { const c = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-cteam]'); if (c) { e.preventDefault(); openAnyClub(+c.dataset.cteam); } });
+async function openClub(quiet, id) {
   clearTimeout(CLB.timer);
-  const r = await api('/api/myteam/club'); if (r.error) return toast(t('noserver'));
+  if (!quiet) { CLB.id = id || null; if (!id) CLBACK.length = 0; }
+  const want = CLB.id, r = await api('/api/myteam/club', want ? { t: want } : {}); if (want !== CLB.id) return; if (r.error) { toast(t('noserver')); return; }
   CLB.d = r; if (!quiet) CLB.tries = 0;
   if (!quiet || CUR !== 'club') show('club');
   renderClub();
   if (r.loading && CLB.tries < 8) { CLB.tries++; CLB.timer = setTimeout(() => { if (CUR === 'club') openClub(true); }, 7000); }
+  if (!quiet && id) scrollTo(0, 0);
+  return true;
 }
 const clRes = (m, id) => { const me = +m.h.id === +id ? m.sh : m.sa, op = +m.h.id === +id ? m.sa : m.sh; return me > op ? 'W' : me < op ? 'L' : 'D'; };
 const clLetter = k => t('cl_' + k);
@@ -4029,18 +4050,19 @@ function renderClub() {
   const ord = n => LANG === 'en' ? n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th') : n;
   const sub = p ? t('mt_pos').replace('{p}', ord(p.p)).replace('{c}', CLN[p.c]).replace('{pts}', p.pts) : tm.c.map(c => CLN[c]).join(' · ');
   const form = p?.form ? `<div class="clform">${p.form.split('').map(x => `<i class="${x}">${esc(clLetter(x))}</i>`).join('')}</div>` : '';
-  h += `<div class="clhero">${fShirtK(tm.k, 58)}<div style="min-width:0"><h2>${esc(tm.n)}</h2><small>${esc(sub)}</small>${form}</div><button class="clgear" data-clalerts>🔔 ${esc(t('cl_alerts'))}</button></div>`;
+  h += `<div class="clhero">${fShirtK(tm.k, 58)}<div style="min-width:0"><h2>${esc(tm.n)}</h2><small>${esc(sub)}</small>${form}</div>${+r.fav?.t === +id ? `<button class="clgear" data-clalerts>🔔 ${esc(t('cl_alerts'))}</button>` : ''}</div>`;
   if (p) h += `<div class="clstats"><span><b>${p.pl}</b><small>${esc(t('cl_pl'))}</small></span><span><b>${p.w}-${p.d}-${p.l}</b><small>${esc(t('cl_wdl'))}</small></span><span><b>${p.gf}:${p.ga}</b><small>${esc(t('cl_goals'))}</small></span><span><b>${p.pts}</b><small>${esc(t('cl_pts'))}</small></span></div>`;
+  if (r.cl) h += `<div class="clucl"><b>${esc(CLN.CL)}</b><span>${esc(ord(r.cl.p))} · ${r.cl.w}-${r.cl.d}-${r.cl.l} · ${r.cl.gf}:${r.cl.ga} · ${r.cl.pts} ${esc(t('pts'))}</span></div>`;
   if (r.loading) h += `<div class="clload">${esc(t('cl_loading'))}</div>`;
   // upcoming games
   h += `<h3 class="clh">${esc(t('cl_fix'))}</h3>`;
   if (r.fix?.length) h += r.fix.map(m => { const home = +m.h.id === +id, live = ['IN_PLAY', 'PAUSED'].includes(m.s);
-    return `<div class="clm"><span class="r N">${esc(t(home ? 'cl_h' : 'cl_a'))}</span><span style="min-width:0"><b>${esc(home ? m.a.n : m.h.n)}</b><small>${esc(CLN[m.c] || '')}</small></span>${live ? `<em>${m.sh ?? 0}–${m.sa ?? 0}<small class="live">LIVE</small></em>` : `<em class="when">${esc(mtWhen(m.ko))}</em>`}</div>`; }).join('');
+    return `<div class="clm"${clTap(home ? m.a.id : m.h.id)}><span class="r N">${esc(t(home ? 'cl_h' : 'cl_a'))}</span><span style="min-width:0"><b>${esc(home ? m.a.n : m.h.n)}</b><small>${esc(CLN[m.c] || '')}</small></span>${live ? `<em>${m.sh ?? 0}–${m.sa ?? 0}<small class="live">LIVE</small></em>` : `<em class="when">${esc(mtWhen(m.ko))}</em>`}</div>`; }).join('');
   else if (r.fix) h += `<p class="fine">${esc(t('cl_nofix'))}</p>`;
   // last results
   h += `<h3 class="clh">${esc(t('cl_res'))}</h3>`;
   if (r.res?.length) h += r.res.map(m => { const w = clRes(m, id), home = +m.h.id === +id;
-    return `<div class="clm"><span class="r ${w}">${esc(clLetter(w))}</span><span style="min-width:0"><b>${esc(home ? m.a.n : m.h.n)} <small style="display:inline">(${esc(t(home ? 'cl_h' : 'cl_a'))})</small></b><small>${esc(CLN[m.c] || '')} · ${esc(new Date(m.ko).toLocaleDateString(fLoc(), { day: 'numeric', month: 'short' }))}</small></span><em>${m.sh ?? 0}–${m.sa ?? 0}</em></div>`; }).join('');
+    return `<div class="clm"${clTap(home ? m.a.id : m.h.id)}><span class="r ${w}">${esc(clLetter(w))}</span><span style="min-width:0"><b>${esc(home ? m.a.n : m.h.n)} <small style="display:inline">(${esc(t(home ? 'cl_h' : 'cl_a'))})</small></b><small>${esc(CLN[m.c] || '')} · ${esc(new Date(m.ko).toLocaleDateString(fLoc(), { day: 'numeric', month: 'short' }))}</small></span><em>${m.sh ?? 0}–${m.sa ?? 0}</em></div>`; }).join('');
   else if (r.res) h += `<p class="fine">${esc(t('cl_nores'))}</p>`;
   // squad
   if (r.squad?.length) {
@@ -5744,7 +5766,7 @@ function fanFixturesHTML() {
   for (const [hm, aw, ko, s, sh, sa] of r.ms.slice().sort((a, b) => a[2] - b[2])) {
     const dd = fDay(ko); if (dd !== day) { day = dd; h += `<h4 class="fan-h">${esc(dd)}</h4>`; }
     const done = sh != null && ['FINISHED', 'AWARDED'].includes(s), playing = s === 'IN_PLAY';
-    h += `<div class="fan-fx"><span class="fan-fxt h">${esc(hm ? fClub(hm).s : t('fn_tbd'))}${hm ? fShirt(hm, 22) : ''}</span><b class="${done ? 'sc' : playing ? 'sc live' : ''}">${done || playing ? `${sh ?? 0} – ${sa ?? 0}` : esc(fTime(ko))}</b><span class="fan-fxt">${aw ? fShirt(aw, 22) : ''}${esc(aw ? fClub(aw).s : t('fn_tbd'))}</span></div>`;
+    h += `<div class="fan-fx"><span class="fan-fxt h"${clTap(hm && fClub(hm).f)}>${esc(hm ? fClub(hm).s : t('fn_tbd'))}${hm ? fShirt(hm, 22) : ''}</span><b class="${done ? 'sc' : playing ? 'sc live' : ''}">${done || playing ? `${sh ?? 0} – ${sa ?? 0}` : esc(fTime(ko))}</b><span class="fan-fxt"${clTap(aw && fClub(aw).f)}>${aw ? fShirt(aw, 22) : ''}${esc(aw ? fClub(aw).s : t('fn_tbd'))}</span></div>`;
   }
   return h;
 }
@@ -5757,10 +5779,11 @@ async function fanTablesLoad(c) {
 }
 function fShirtK(k, w) { const s = shirtDef(k || { a: '#2f7de1', b: '#f4f7f2', p: 0 }); return `<svg class="fan-shirt" viewBox="0 0 24 24" width="${w}" height="${w}" aria-hidden="true"><defs>${s.def}</defs><use href="#${s.id}"/></svg>`; }
 const fanTblHead = () => `<div class="fan-tr fan-th"><span>#</span><span></span><span class="fan-tn">${esc(t('fn_tclub'))}</span><span>${esc(t('fn_tp'))}</span><span class="fan-wdl">${esc(t('fn_tw'))}</span><span class="fan-wdl">${esc(t('fn_td'))}</span><span class="fan-wdl">${esc(t('fn_tl'))}</span><span>${esc(t('fn_tgd'))}</span><b>${esc(t('fn_tpts'))}</b></div>`;
-const fanTblRow = (pos, zone, shirt, name, p, w, d, l, gd, pts, live) => `<div class="fan-tr ${zone}"><span class="fan-tpos">${pos}</span><span>${shirt}</span><span class="fan-tn">${esc(name)}${live ? '<i class="fan-dot"></i>' : ''}</span><span>${p}</span><span class="fan-wdl">${w}</span><span class="fan-wdl">${d}</span><span class="fan-wdl">${l}</span><span>${gd > 0 ? '+' + gd : gd}</span><b>${pts}</b></div>`;
+const fanTblRow = (pos, zone, shirt, name, p, w, d, l, gd, pts, live, id) => `<div class="fan-tr ${zone}"${clTap(id)}><span class="fan-tpos">${pos}</span><span>${shirt}</span><span class="fan-tn">${esc(name)}${live ? '<i class="fan-dot"></i>' : ''}</span><span>${p}</span><span class="fan-wdl">${w}</span><span class="fan-wdl">${d}</span><span class="fan-wdl">${l}</span><span>${gd > 0 ? '+' + gd : gd}</span><b>${pts}</b></div>`;
 function fanTablesHTML() {
   let h = fanTop(t('fn_tables'));
   h += `<div class="fan-chips" role="tablist">${FTC.map(c => `<button role="tab" aria-selected="${c === FN.tc}" class="${c === FN.tc ? 'on' : ''}" data-ftc="${c}">${esc(c === 'UCL' ? t('fn_ucl') : c === 'KO' ? t('fn_ko') : FTN[c])}</button>`).join('')}</div>`;
+  h += `<p class="fan-tap">${esc(t('cl_tap'))}</p>`;
   if (FN.tc === 'KO') return h + fanKoHTML();
   if (FN.tc === 'UCL') return h + fanUclHTML();
   return h + fanLeagueTblHTML(FN.tb[FN.tc]);
@@ -5770,7 +5793,7 @@ function fanUclHTML() {
   if (!rows.length || !rows.some(r => r[1])) return `<p class="fan-note">${esc(t('fn_tbl_none'))}</p>`;
   const live = new Set(tb.live || []);
   let h = `<div class="fan-tbl">${fanTblHead()}`;
-  rows.forEach(([c, p, w, d, l, gf, ga, pts], i) => { h += fanTblRow(i + 1, i < 8 ? 'z-a' : i < 24 ? 'z-b' : '', fShirt(c, 20), fClub(c).s, p, w, d, l, gf - ga, pts, live.has(c)); });
+  rows.forEach(([c, p, w, d, l, gf, ga, pts], i) => { h += fanTblRow(i + 1, i < 8 ? 'z-a' : i < 24 ? 'z-b' : '', fShirt(c, 20), fClub(c).s, p, w, d, l, gf - ga, pts, live.has(c), fClub(c).f); });
   h += `</div><div class="fan-key"><span><i class="z-a"></i>${esc(t('fn_z_r16'))}</span><span><i class="z-b"></i>${esc(t('fn_z_po'))}</span><span><i style="background:rgba(215,222,238,.25)"></i>${esc(t('fn_z_out'))}</span></div>`;
   if (tb.left) h += `<p class="fan-upd">${esc(t('fn_tleft').replace('{n}', tb.left))}</p>`;
   return h;
@@ -5782,7 +5805,7 @@ function fanLeagueTblHTML(r) {
   const z = r.zones, n = r.rows.length;
   const zone = i => i < z.cl ? 'z-b' : i < z.cl + z.eu ? 'z-c' : i >= n - z.rel ? 'z-e' : i >= n - z.rel - z.po ? 'z-d' : '';
   let h = `<div class="fan-tbl">${fanTblHead()}`;
-  r.rows.forEach(([pos, name, tla, p, w, d, l, gf, ga, pts, form, k], i) => { h += fanTblRow(pos, zone(i), fShirtK(k, 20), name, p, w, d, l, gf - ga, pts, false); });
+  r.rows.forEach(([pos, name, tla, p, w, d, l, gf, ga, pts, form, k, id], i) => { h += fanTblRow(pos, zone(i), fShirtK(k, 20), name, p, w, d, l, gf - ga, pts, false, id); });
   h += `</div><div class="fan-key"><span><i class="z-b"></i>${esc(t('fn_z_cl'))}</span><span><i class="z-c"></i>${esc(t('fn_z_eu'))}</span>${z.po ? `<span><i class="z-d"></i>${esc(t('fn_z_rpo'))}</span>` : ''}<span><i class="z-e"></i>${esc(t('fn_z_rel'))}</span></div>`;
   h += `<p class="fan-upd">${esc(t('fn_z_note'))}${r.at ? ' · ' + esc(t('fn_updated').replace('{t}', fTime(r.at))) : ''}</p>`;
   return h;
@@ -5862,7 +5885,7 @@ function fanKoHTML() {
   return h;
 }
 function fanTieHTML(x, st) {
-  const team = (c, g) => `<div class="fan-tt${x.w ? (x.w === c ? ' w' : ' l') : ''}">${c ? fShirt(c, 22) : ''}<span data-thru="${esc(t('fn_thru'))}">${esc(c ? fClub(c).s : t('fn_tbd'))}</span>${x.agg ? `<b>${g}</b>` : ''}</div>`;
+  const team = (c, g) => `<div class="fan-tt${x.w ? (x.w === c ? ' w' : ' l') : ''}"${clTap(c && fClub(c).f)}>${c ? fShirt(c, 22) : ''}<span data-thru="${esc(t('fn_thru'))}">${esc(c ? fClub(c).s : t('fn_tbd'))}</span>${x.agg ? `<b>${g}</b>` : ''}</div>`;
   const legs = x.legs.map(([h, a, ko, s, sh, sa, pen, et], i) => {
     const played = sh != null && ['FINISHED', 'AWARDED', 'IN_PLAY'].includes(s), lbl = st === 'F' ? '' : t(i ? 'fn_leg2' : 'fn_leg1') + ': ';
     const res = played ? `${fClub(h).t} ${sh}–${sa} ${fClub(a).t}${et ? ' ' + t('fn_aet') : ''}${pen ? ` (${pen[0]}–${pen[1]} ${t('fn_pens')})` : ''}${s === 'IN_PLAY' ? ' · ' + t('fn_live1') : ''}` : fWhen(ko);

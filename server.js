@@ -2844,7 +2844,7 @@ const TABLES = require('./tables')({ app, auth, db, save, kitOf: FAN.kitOf });
 // My team: follow one club, opt-in messages about its matches
 const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME, tell });
 if (MYT.fd) GPOOL.start(MYT.fd);   // current squads for Football Grid and tic-tac-toe
-NOTIFY.EXTRA.club = MYT.todayLine; NOTIFY.EXTRA.fan = FAN.dailyLine;
+FAN.EXTRA.fdId = MYT.idByName; NOTIFY.EXTRA.club = MYT.todayLine; NOTIFY.EXTRA.fan = FAN.dailyLine;
 bot.command('myteam', ctx => { const p = NOTIFY.mine(ctx), W = WTXT[p.lang] || WTXT.en; p.chat = true; save(); ctx.reply({ en: '⭐ Pick your team and choose what I send you about it.', ru: '⭐ Выбери свою команду и что мне о ней присылать.', uz: '⭐ Jamoangizni tanlang va u haqida nimalarni yuborishimni belgilang.' }[p.lang] || '⭐ Pick your team and choose what I send you about it.', { reply_markup: new InlineKeyboard().webApp({ ru: '⭐ Моя команда', uz: '⭐ Mening jamoam' }[p.lang] || '⭐ My team', `${WEBAPP_URL}?myteam=1`) }); });
 const HELP = {
   en: 'ℹ️ <b>What I can do</b>\n\n/start – open the game\n/myteam – follow your club: next match, line-ups, live score, result\n/settings – choose which messages you get, and the language\n/play – games in your group chat\n/support – write to us\n/stop – no more messages\n/terms · /privacy · /deleteme',
