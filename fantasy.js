@@ -303,10 +303,10 @@ module.exports = function fantasy(ctx) {
     PV = null; if (to.size) console.log(`Fantasy: ${to.size} players from the old data source joined with the current ones`);
   }
   // clubs and games that the current list doesn't have: joined with the right club, or removed
-  function tidy(kept) {
+  function tidy(kept, before) {
     const cur = new Set(kept.flatMap(m => [m.h, m.a]).filter(x => x != null).map(String)), ids = new Set(kept.map(m => String(m.id)));
     const gone = Object.values(F.matches).filter(m => !ids.has(String(m.id)));
-    if (cur.size < 20 || kept.length < Object.keys(F.matches).length * 0.45) return;   // a short answer: change nothing
+    if (cur.size < 20 || kept.length < before * 0.9) return;   // a short answer (fewer games than last time): change nothing
     const left = Object.keys(F.clubs).filter(id => !cur.has(id)); if (!gone.length && !left.length) return;
     const bySig = new Map([...cur].map(id => [sigOf(F.clubs[id]?.name), +id])), map = new Map();
     for (const id of left) { const c = bySig.get(sigOf(F.clubs[id].name)); if (c != null) map.set(id, c); }
@@ -370,13 +370,13 @@ module.exports = function fantasy(ctx) {
       rounds.push({ id: g + '1', st: g, leg: 1, ms: ms.slice(0, cut) });
       if (cut < ms.length) rounds.push({ id: g + '2', st: g, leg: 2, ms: ms.slice(cut) });
     }
-    const old = new Map(F.rounds.map(r => [r.id, r]));
+    const old = new Map(F.rounds.map(r => [r.id, r])), before = F.rounds.reduce((n, r) => n + r.m.length, 0);
     F.rounds = rounds.map(r => {
       const o = old.get(r.id) || {};
       for (const m of r.ms) m.r = r.id;
       return { ...o, id: r.id, st: r.st, leg: r.leg, n: r.st === 'L' ? r.leg : STAGE_N[r.st] + r.leg, dl: r.ms[0].ko, end: r.ms[r.ms.length - 1].ko, m: r.ms.map(m => m.id) };
     }).sort((a, b) => a.dl - b.dl);
-    tidy(kept); mergePlayers();
+    tidy(kept, before); mergePlayers();
     // club strength (for prices) from the league phase table we can work out ourselves
     const pts = {};
     for (const m of Object.values(F.matches)) if (m.st === 'L' && m.s === 'FINISHED' && m.sh != null) {
@@ -384,6 +384,14 @@ module.exports = function fantasy(ctx) {
     }
     const order = Object.keys(F.clubs).sort((x, y) => (pts[y] || 0) - (pts[x] || 0));
     if (Object.keys(pts).length) order.forEach((id, i) => { F.clubs[id].str = order.length > 1 ? 1 - i / (order.length - 1) : 0.5; });
+  }
+  // The saved data is cleaned when the server starts, without asking the source (the next full fixture list can be 12 hours
+  // away). The rounds are always built from one source's list, so their games are the ones to keep.
+  function cleanSaved() {
+    const SN = { L: 'LEAGUE', PO: 'PLAY-OFF', R16: 'ROUND OF 16', QF: 'QUARTER', SF: 'SEMI', F: 'FINAL' }, side = id => (id == null ? null : { id, name: F.clubs[id]?.name });
+    const list = F.rounds.flatMap(r => r.m.map(id => F.matches[id]).filter(Boolean).map(m => ({ id: m.id, ko: m.ko, stage: SN[r.st], md: r.st === 'L' ? r.leg : null, h: side(m.h), a: side(m.a), s: m.s, sh: m.sh, sa: m.sa, et: m.et, pen: m.pen })));
+    if (!list.some(m => m.stage === 'LEAGUE')) return;
+    const n = Object.keys(F.clubs).length; buildRounds(list); if (Object.keys(F.clubs).length < n) save();
   }
   const roundById = id => F.rounds.find(r => r.id === id);
   const DONE = new Set(['FINISHED', 'AWARDED', 'CANCELLED']);
@@ -584,13 +592,14 @@ module.exports = function fantasy(ctx) {
       const nx = nextRound();
       F.meta.err = F.ready ? null : nPlayers < 150 ? `Collecting players from this season's matches (${nPlayers} so far).` : 'Waiting for the next fixtures.';
       save();
-    } catch (e) { F.meta.err = e.message; console.log('⚠️  Fantasy:', e.message); save(); }
+    } catch (e) { F.meta.err = e.message; console.log('⚠️  Fantasy:', e.message); mergePlayers(); save(); }   // stopped half-way: nobody stays in the list twice
     finally { ticking = false; }
   }
   if (SRC) { setTimeout(() => tick(), 6000); setInterval(() => tick(), (KIND === 'hl' ? 5 : 1) * 60e3).unref?.(); }
 
   // ---------- what the app sees ----------
   let PV = null;   // the player list, cached until something changes
+  if (SRC) try { cleanSaved(); } catch (e) { console.log('⚠️  Fantasy clean-up:', e.message); }
   function playerList() {
     if (PV) return PV;
     const mgr = F.mgr || 0, last = lastDone();
@@ -599,7 +608,7 @@ module.exports = function fantasy(ctx) {
     return PV;
   }
   function uclTable() {
-    const lm = Object.values(F.matches).filter(m => m.st === 'L' && m.h && m.a), rows = new Map();
+    const lm = F.rounds.filter(r => r.st === 'L').flatMap(r => r.m.map(id => F.matches[id])).filter(m => m?.h && m?.a), rows = new Map();   // only games of the current list, never leftovers
     const row = c => rows.get(c) || rows.set(c, { c, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, agf: 0, aw: 0, f: [] }).get(c);
     for (const m of lm) { row(m.h); row(m.a); }
     for (const m of lm.filter(m => DONE.has(m.s) && m.s !== 'CANCELLED' && m.sh != null).sort((a, b) => a.ko - b.ko)) {
@@ -638,6 +647,10 @@ module.exports = function fantasy(ctx) {
   app.post('/api/fan/cl', (req, res) => {   // Champions League table and knockout ties
     const a = auth(req, res); if (!a) return;
     res.json({ table: uclTable(), ko: knockouts(), clubs: clubsOut() });
+  });
+  app.get('/health/table', (req, res) => {   // nothing personal: is the table right on the live server?
+    const rows = uclTable().rows.map(r => F.clubs[r[0]]?.name || '?'), sig = rows.map(sigOf);
+    res.json({ v: 2, source: KIND, clubs: Object.keys(F.clubs).length, rows: rows.length, games: Object.keys(F.matches).length, twice: rows.filter((n, i) => sig.indexOf(sig[i]) !== i), old: Object.values(F.players).filter(p => p.old).length, players: Object.keys(F.players).length, scored: F.rounds.filter(r => r.scored).map(r => r.id), ready: !!F.ready, note: F.meta.err || null, names: rows });
   });
   const EXTRA = {};
   const clubsOut = () => Object.fromEntries(Object.values(F.clubs).map(c => [c.id, { s: c.name, t: c.tla, k: c.kit, o: clubOut(c.id) || undefined, f: EXTRA.fdId?.(c.name) || undefined }]));   // f: his number on the club pages
