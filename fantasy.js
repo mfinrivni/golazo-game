@@ -871,7 +871,7 @@ module.exports = function fantasy(ctx) {
       const h = +m[0].h === +p.c; rounds.push({ name: rname(r, lang), o: F.clubs[h ? m[0].a : m[0].h]?.name || '?', sc: [h ? m[0].sh : m[0].sa, h ? m[0].sa : m[0].sh], m: s.m, g: s.g || 0, a: s.a || 0, y: s.y ? 1 : 0, r: s.r ? 1 : 0, p: p.r?.[r.id] || 0 });
     }
     const done = Object.values(F.matches).filter(m => ['FINISHED', 'AWARDED'].includes(m.s) && (+m.h === +p.c || +m.a === +p.c));
-    return { pr: p.pr ?? null, tp: p.tp || 0, pos: p.pos, sum: sum.mp ? sum : null, rounds: rounds.reverse(), miss: done.filter(m => !F.ms[m.id]?.stats?.length).length };
+    return { pr: p.pr ?? null, tp: p.tp || 0, pos: p.pos, sum: sum.mp ? sum : null, rounds: rounds.reverse(), of: done.length, miss: done.filter(m => !F.ms[m.id]?.stats?.length).length };
   }
   return { assists, cardOf, joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl, dailyLine, EXTRA };
 };
