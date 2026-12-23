@@ -24,7 +24,7 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
       c: ['O‘yinni ochish', 'Xabarlar va til', 'Yordam va to‘lov', 'Telegram guruhida o‘ynash'] },
   };
   const L = l => T[l] || T.en, fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k] ?? m);
-  const EXTRA = {};   // lines worked out when the message is sent: club(uid, p) from myteam.js, fan(uid, p) from fantasy.js
+  const EXTRA = {};   // lines worked out when the message is sent: club(uid, p) from myteam.js, fan(uid, p) from fantasy.js, pred(uid, p) from predict.js; sent(uid, p) runs after it was sent
 
   // Something happened that can wait for the daily message. key: a newer item about the same thing replaces the old one
   function news(uid, kind, text, { btn, url, key } = {}) {
@@ -38,13 +38,15 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
     const items = (p.news || []).filter(x => !off[x.k] && valid(uid, x)), played = p.last === d || !!db.scores[d]?.[uid], cutoff = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10), active = (p.seen || p.last || '') >= cutoff, st = streakNow(p);
     const lines = items.map(x => x.t); let club = null, fan = null;
     try { club = p.fav?.o?.n ? EXTRA.club?.(uid, p) : null; } catch {} try { fan = active && !off.fan ? EXTRA.fan?.(uid, p) : null; } catch {}
+    let pred = null; try { pred = active ? EXTRA.pred?.(uid, p) : null; } catch (e) { console.error('Predictions line:', e.message); }
+    if (pred?.res && !off.res) lines.push(pred.res); else if (pred) pred.res = null; if (pred?.rem && !off.rem) lines.push(pred.rem); else if (pred) pred.rem = null;
     if (club) lines.push(fill(l.club, club)); if (fan) lines.push(fan.t);
     const week = monday && !off.week && active ? weekInput(uid, true) : null, rem = !played && active && !off.rem;
     if (!lines.length && !rem && !week) return null;
     const top = rem ? (st >= 2 ? fill(l.streak, { n: st, m: st + 1 }) : l.daily) : week ? null : l.head;
     const text = [week && fill(l.weekh, { p: week.d.total }), top, ...lines].filter(Boolean).join('\n\n');
     const kb = new InlineKeyboard().webApp(l.btn, WEBAPP_URL), seen = new Set();
-    for (const x of [...items, ...(fan?.u ? [{ b: fan.b, u: fan.u }] : [])]) if (x.b && x.u && !seen.has(x.u) && seen.size < 3) { seen.add(x.u); kb.row().webApp(x.b, x.u); }
+    for (const x of [...items, ...(pred?.res || pred?.rem ? [pred] : []), ...(fan?.u ? [{ b: fan.b, u: fan.u }] : [])]) if (x.b && x.u && !seen.has(x.u) && seen.size < 3) { seen.add(x.u); kb.row().webApp(x.b, x.u); }
     return { text, kb, week };
   }
   let pics = 0;
@@ -64,7 +66,7 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
       const p = db.profile[id]; if (!p) continue;
       let m = null; try { m = compose(id, p); } catch (e) { console.error('Daily message:', e.message); }
       p.dg = d; if (!m) { if (p.news?.length) { delete p.news; } continue; }
-      try { await send(id, m); sent++; delete p.news; } catch (e) { if (e.error_code === 403) { p.chat = false; delete p.news; } else console.error('Daily message:', e.description || e.message); }
+      try { await send(id, m); sent++; delete p.news; EXTRA.sent?.(id, p); } catch (e) { if (e.error_code === 403) { p.chat = false; delete p.news; } else console.error('Daily message:', e.description || e.message); }
       save(); await new Promise(r => setTimeout(r, 60));   // stay well under Telegram's limit
     }
     db.reminded = d; busy = false; save(); if (ids.length) console.log(`Daily messages sent: ${sent}/${ids.length}`);

@@ -443,13 +443,14 @@ button.gs svg{flex:none;border-radius:2px}
 .pteams{display:flex;flex-direction:column;gap:6px;min-width:0}
 .pteams span{display:flex;align-items:center;gap:8px;min-width:0}
 .pteams b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tdot{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 10px "Barlow Condensed",sans-serif;letter-spacing:.3px;background:var(--c);color:#06170d;border:2px solid rgba(0,0,0,.35)}
 .pscore{display:flex;align-items:center;gap:4px;flex:none}
 .pscore>i{font-style:normal;font-weight:800;color:var(--dim)}
 .pst{display:flex;flex-direction:column;align-items:center;gap:2px}
 .pst b{font:800 1.5rem/1 "Barlow Condensed",sans-serif;min-width:26px;text-align:center}
-.pst button{width:34px;height:26px;margin:0;padding:0;border-radius:8px;font:800 1.1rem/1 Barlow,sans-serif;background:rgba(244,247,242,.14);color:var(--chalk)}
-.pres{text-align:right;flex:none}
+.pst button{width:40px;height:30px;margin:0;padding:0;border-radius:8px;font:800 1.1rem/1 Barlow,sans-serif;background:rgba(244,247,242,.14);color:var(--chalk)}
+.pres{text-align:right;flex:none}.pres b.on{color:var(--ok)}.pres em.px{color:var(--card);font-weight:800}.pmeta .plive{color:#06170d;background:var(--ok);border-radius:6px;padding:0 6px}.pmeta .pfav{color:var(--card)}.pm.x2{border-color:var(--card)}.pm.hit{background:linear-gradient(120deg,rgba(47,212,122,.28),rgba(6,23,13,.6) 60%)}.pteams .fan-shirt{flex:none}
+.pfoot{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.pfoot button{margin:0;padding:8px 12px;min-height:36px;border-radius:10px;background:rgba(244,247,242,.1);color:var(--chalk);font:700 .88rem Barlow,sans-serif;text-align:left}.pfoot button i{font-style:normal;color:var(--dim)}.pfoot button[data-px]{text-align:center;color:var(--card)}.pfoot button[data-px].on{background:var(--card);color:var(--ink)}
+.phelp{margin-top:8px;border-top:1px solid rgba(244,247,242,.12);padding-top:6px}.ph3{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:5px 0;font-size:.9rem;font-variant-numeric:tabular-nums}.ph3 small{color:var(--dim);font-size:.75rem;text-align:center;min-width:70px}.ph3>:last-child{text-align:right}.ph3.hd b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ph3 .clform{display:inline-flex;gap:3px;margin:0}.ph3>:last-child .clform{justify-content:flex-end}.ph3 .clform i{width:19px;height:19px;font-size:.68rem}.ptop{overflow-wrap:anywhere}
 .pres b{font:800 1.5rem "Barlow Condensed",sans-serif}
 .pres b.live{font-size:1rem;color:var(--ok)}
 .pres small{display:block;font-size:12px;color:var(--dim);font-weight:600}
@@ -4236,6 +4237,7 @@ function clubBack() {
   const f = CLBACK.pop(); if (!f) return openMatches();
   if (f.cur === 'fan') { CLB.id = null; clearTimeout(CLB.timer); renderFan(); show('fan', FN.from === 'club' ? 'club' : 'matches'); return scrollTo(0, f.y); }
   if (f.cur === 'player') { CLB.id = null; clearTimeout(CLB.timer); return openPlayer(f.pl, true).then(() => scrollTo(0, f.y)); }
+  if (f.cur === 'pred') { CLB.id = null; clearTimeout(CLB.timer); show('pred'); renderPred(); predPoll(); return scrollTo(0, f.y); }
   if (f.cur !== 'club') { CLB.id = null; clearTimeout(CLB.timer); show('matches'); renderMatches(); mxFind(); return scrollTo(0, f.y); }
   CLB.sort = f.sort; return openClub(false, f.id).then(() => scrollTo(0, f.y));
 }
@@ -4267,6 +4269,7 @@ function playerBack() {
   if (f.cur === 'fan') { renderFan(); show('fan', FN.from === 'club' ? 'club' : 'matches'); return scrollTo(0, f.y); }
   if (f.cur === 'club') { CLB.sort = f.sort; CLB.id = f.id; show('club'); renderClub(); scrollTo(0, f.y); if (CLB.d?.loading) openClub(true); return; }
   if (f.cur === 'cmp') { show('cmp'); renderCmp(); return scrollTo(0, f.y); }
+  if (f.cur === 'pred') { show('pred'); renderPred(); predPoll(); return scrollTo(0, f.y); }
   if (f.cur === 'matches') { show('matches'); return scrollTo(0, f.y); }   // the search and its results are still there
   return openMatches();
 }
@@ -4461,6 +4464,7 @@ async function loadHome() {
     if (CL.pending) { const c = CL.pending; CL.pending = null; await api('/api/clans/join', { code: c }); return openLeagues('clans'); }
     if (FN.pending) { const c = FN.pending; FN.pending = null; const j = await api('/api/fan/league/join', { code: c }); return openFantasy(j.error ? 'home' : 'league', j.code); }
     if (FN.open) { FN.open = false; return openFantasy(); }
+    if (new URLSearchParams(location.search).get('pred') && !PR.done) { PR.done = true; return openPred(); }
     if (PLY.link && !PLY.done) { PLY.done = true; const [a, b] = PLY.link; return b ? openCompare(a, b) : openPlayer(a); }
     if (new URLSearchParams(location.search).get('tables') && !FN.tdone) { FN.tdone = true; return openFantasy('tables', null, 'matches'); }
     if (new URLSearchParams(location.search).get('myteam') && !FN.mdone) { FN.mdone = true; return openClub(); }
@@ -6414,7 +6418,7 @@ $('fsheet').addEventListener('click', async e => {
 
 // coins and gems stay in sight: a slim bar slides in at the top once the page's own header scrolls away
 const CBAR_TOP = ['album', 'duels', 'profile', 'design', 'cstats', 'sbc', 'draft', 'achv', 'cupsec', 'bmenu'];   // pages with nothing at the top right: shown at once (the stadium has its own coins, so the bar waits until they scroll away)
-const CBAR_NO = ['fan', 'player', 'cmp', 'club', 'matches', 'leagues'];   // tables with numbers on the right: the bar would cover them, and coins play no part there
+const CBAR_NO = ['fan', 'pred', 'player', 'cmp', 'club', 'matches', 'leagues'];   // tables with numbers on the right: the bar would cover them, and coins play no part there
 function syncCbar() {
   if (!H) return;
   const on = !$('tabs').classList.contains('hidden') && !CBAR_NO.includes(CUR) && (CBAR_TOP.includes(CUR) || scrollY > 110);   // coins play no part in Golazo Fantasy
@@ -6659,61 +6663,107 @@ $('grid').addEventListener('click', e => {
 $('gridtile').onclick = openGrid;
 
 // ---------- Score predictor ----------
-const PR = { data: null, comp: 'ALL', tab: 'up', save: {} };
+const PR = { data: null, comp: 'BIG', tab: 'up', save: {}, help: null, who: null };
 const COMPN = { CL: 'Champions League', PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', BL1: 'Bundesliga', FL1: 'Ligue 1' };
-const teamDot = (tla, name) => { let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) >>> 0; const col = ['#e8453c', '#2f7de1', '#ffd23f', '#9b5de5', '#ff8c42', '#3ddc84', '#f4f7f2', '#43d6f0'][h % 8];
-  return `<span class="tdot" style="--c:${col}">${esc((tla || name).slice(0, 3).toUpperCase())}</span>`; };
-async function openPred() { const r = await api('/api/pred'); if (r.error) return; PR.data = r; show('pred'); renderPred(); }
+Object.assign(I18N.en, { pr_rules: 'Exact score: 5 points. Right result and goal difference: 3. Right result: 2. One match a day can count ×2. Every point pays {c} coins.', pr_big: 'Big matches', pr_mine: 'My picks', pr_x2: 'Count ×2', pr_x2on: '×2 is on', pr_x2ok: 'This match counts twice', pr_x2mv: 'Moved: this match counts twice now', pr_x2used: 'Your ×2 match of this day has already started.', pr_x2pick: 'Set a score first.', pr_help: 'Form and table', pr_yourclub: 'Your club', pr_ht: 'Half-time', pr_nowp: 'now +{p}', pr_place: 'Place', pr_goals: 'Goals', pr_form: 'Last 5', pr_top: 'Top scorer', pr_nofo: 'Not known yet', pr_fr: 'Friends', pr_all: 'All players', pr_prize: 'The top 3 of the week win {a}, {b} and {c} gems.', pr_lastw: 'Last week’s winners', pr_nofr: 'None of your friends has made a prediction this week.', pr_addfr: 'Invite friends', pr_nobig: 'No big matches in the next 7 days. Look under All.', pr_nomine: 'Your finished predictions appear here.' });
+Object.assign(I18N.ru, { pr_rules: 'Точный счёт: 5 очков. Исход и разница мячей: 3. Исход: 2. Один матч в день можно удвоить (×2). Каждое очко даёт монеты: {c}.', pr_big: 'Большие матчи', pr_mine: 'Мои прогнозы', pr_x2: 'Удвоить ×2', pr_x2on: '×2 включено', pr_x2ok: 'Очки за этот матч удвоятся', pr_x2mv: '×2 теперь на этом матче', pr_x2used: 'Матч с ×2 в этот день уже начался.', pr_x2pick: 'Сначала поставь счёт.', pr_help: 'Форма и таблица', pr_yourclub: 'Твой клуб', pr_ht: 'Перерыв', pr_nowp: 'сейчас +{p}', pr_place: 'Место', pr_goals: 'Голы', pr_form: 'Последние 5', pr_top: 'Бомбардир', pr_nofo: 'Пока неизвестно', pr_fr: 'Друзья', pr_all: 'Все игроки', pr_prize: 'Топ-3 недели получают кристаллы: {a}, {b} и {c}.', pr_lastw: 'Победители прошлой недели', pr_nofr: 'Никто из друзей ещё не сделал прогноз на этой неделе.', pr_addfr: 'Пригласить друзей', pr_nobig: 'В ближайшие 7 дней больших матчей нет. Смотри вкладку «Все».', pr_nomine: 'Здесь появятся твои сыгравшие прогнозы.' });
+Object.assign(I18N.uz, { pr_rules: 'Aniq hisob: 5 ochko. Natija va gollar farqi: 3. Natija: 2. Kuniga bitta o‘yinni ikki baravar (×2) qilish mumkin. Har bir ochko {c} tanga.', pr_big: 'Katta o‘yinlar', pr_mine: 'Bashoratlarim', pr_x2: '×2 qilish', pr_x2on: '×2 yoqilgan', pr_x2ok: 'Bu o‘yin ochkolari ikki baravar bo‘ladi', pr_x2mv: '×2 endi shu o‘yinda', pr_x2used: 'Shu kungi ×2 o‘yiningiz boshlanib bo‘lgan.', pr_x2pick: 'Avval hisobni belgilang.', pr_help: 'Forma va jadval', pr_yourclub: 'Klubingiz', pr_ht: 'Tanaffus', pr_nowp: 'hozir +{p}', pr_place: 'O‘rin', pr_goals: 'Gollar', pr_form: 'So‘nggi 5 o‘yin', pr_top: 'To‘purar', pr_nofo: 'Hali noma’lum', pr_fr: 'Do‘stlar', pr_all: 'Hamma', pr_prize: 'Haftaning eng yaxshi 3 nafari {a}, {b} va {c} kristall oladi.', pr_lastw: 'O‘tgan hafta g‘oliblari', pr_nofr: 'Bu hafta do‘stlaringizdan hech kim bashorat qilmagan.', pr_addfr: 'Do‘stlarni taklif qilish', pr_nobig: 'Keyingi 7 kunda katta o‘yin yo‘q. «Hammasi»ga qarang.', pr_nomine: 'Yakunlangan bashoratlaringiz shu yerda chiqadi.' });
+async function openPred(tab) { const r = await api('/api/pred'); if (r.error) return; PR.data = r; if (tab) PR.tab = tab; PR.help = null; show('pred'); renderPred(); predPoll(); }
+function predPoll() {   // real scores while matches are being played
+  clearTimeout(PR.poll); if (!PR.data?.matches.some(m => m.live)) return;
+  PR.poll = setTimeout(async () => {
+    if (CUR !== 'pred') return; if (document.hidden || Object.values(PR.timer || {}).some(Boolean)) return predPoll();
+    const r = await api('/api/pred'); if (CUR !== 'pred' || Object.values(PR.timer || {}).some(Boolean)) return predPoll();
+    if (!r.error) { PR.data = r; renderPred(); } predPoll();
+  }, 60e3);
+}
+function predMatch(m) {
+  const p = m.pick, done = m.h != null && !m.live && ['FINISHED', 'AWARDED'].includes(m.status), hp = PR.help === m.id;
+  const time = new Date(m.ko).toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const team = (n, k, id) => `<span${clTap(id)}>${k ? fShirtK(k, 30) : ''}<b>${esc(n)}</b></span>`;
+  const right = m.open ? `<div class="pscore" data-id="${m.id}">${['h', 'a'].map(s => `<span class="pst"><button data-step="1" data-side="${s}" aria-label="+">+</button><b>${p ? p[s] : '–'}</b><button data-step="-1" data-side="${s}" aria-label="−">−</button></span>`).join('<i>:</i>')}</div>`
+    : `<div class="pres">${m.h != null ? `<b class="${m.live ? 'on' : ''}">${m.h}–${m.a}</b>` : `<b class="live">${esc(t(m.live ? 'pr_live' : 'pr_locked'))}</b>`}<small>${p ? `${esc(t('pr_you'))} ${p.h}–${p.a}${p.x ? ' <em class="px">×2</em>' : ''}${p.pts != null ? ` · <em class="${p.w ? 'ok' : ''}">+${p.w} ${esc(t('pts'))}</em>` : p.w != null ? ` · <em class="${p.w ? 'ok' : ''}">${esc(rf('pr_nowp', { p: p.w }))}</em>` : ''}` : esc(t('pr_nopick'))}</small></div>`;
+  const tag = m.live ? `<span class="plive">${esc(m.status === 'PAUSED' ? t('pr_ht') : t('pr_live') + (m.min ? ` ${m.min}′` : ''))}</span>` : `<span>${esc(time)}</span>`;
+  return `<div class="pm${p ? ' has' : ''}${p?.x ? ' x2' : ''}${done && p?.pts === 5 ? ' hit' : ''}"><div class="pmeta"><span>${esc(COMPN[m.comp] || m.comp)}</span>${tag}${m.fav ? `<span class="pfav">⭐ ${esc(t('pr_yourclub'))}</span>` : ''}${PR.save[m.id] ? `<span class="psaved">✓ ${esc(t('stsaved'))}</span>` : ''}</div>
+    <div class="prow"><div class="pteams">${team(m.home, m.hk, m.hid)}${team(m.away, m.ak, m.aid)}</div>${right}</div>
+    ${m.open ? `<div class="pfoot"><button data-phelp="${m.id}" aria-expanded="${hp}">${esc(t('pr_help'))} <i>${hp ? '▴' : '▾'}</i></button><button data-px="${m.id}" class="${p?.x ? 'on' : ''}" aria-pressed="${!!p?.x}">${esc(t(p?.x ? 'pr_x2on' : 'pr_x2'))}</button></div>${hp ? predHelp(m) : ''}` : ''}</div>`;
+}
+function predHelp(m) {
+  const d = PR.hc?.[m.id]; if (!d) return `<div class="phelp"><p class="fine">…</p></div>`;
+  const ord = n => plOrd(n), cell = (x, f) => (x ? f(x) : null) ?? '–';
+  const form = x => (x?.form?.length ? `<span class="clform">${x.form.map(([r, o, a, b]) => `<i class="${r}" title="${esc(o)} ${a}–${b}">${esc(clLetter(r))}</i>`).join('')}</span>` : null);
+  const top = x => (x?.top ? `<span class="ptop"${plTap(x.top[2])}>${esc(x.top[0])} <b>${x.top[1]}</b></span>` : null);
+  const rows = [[t('pr_place'), x => (x.p ? `<b>${esc(String(ord(x.p)))}</b>` : null)], [t('pr_goals'), x => (x.gf != null ? `${x.gf}:${x.ga}` : null)], [t('pr_form'), form], [t('pr_top'), top]];
+  if (!d.h && !d.a) return `<div class="phelp"><p class="fine">${esc(t('pr_nofo'))}</p></div>`;
+  return `<div class="phelp"><div class="ph3 hd"><b>${esc(m.home)}</b><small></small><b>${esc(m.away)}</b></div>${rows.map(([l, f]) => `<div class="ph3"><span>${cell(d.h, f)}</span><small>${esc(l)}</small><span>${cell(d.a, f)}</span></div>`).join('')}</div>`;
+}
 function renderPred() {
   const d = PR.data;
   if (!d.enabled) { $('pbody').innerHTML = `<div class="stcard"><div class="sthead"><b>${esc(t('pr_soon'))}</b></div><p class="fine">${esc(t('pr_soon2'))}</p>${d.admin ? `<p class="fine" style="color:var(--card)">${esc(t('pr_admin'))}</p>` : ''}</div>`; $('pweek').textContent = ''; return; }
   $('pweek').textContent = `${d.week.points} ${t('pts')}${d.week.rank ? ` · #${d.week.rank}` : ''}`;
-  const comps = ['ALL', ...Object.keys(COMPN).filter(c => d.matches.some(m => m.comp === c))];
-  const list = d.matches.filter(m => (PR.comp === 'ALL' || m.comp === PR.comp) && (PR.tab === 'up' ? m.open : !m.open));
+  if (PR.tab === 'rate') return renderPredRating(d);
+  const up = PR.tab === 'up', pool = d.matches.filter(m => (up ? m.open || m.live : !m.open)), comps = ['BIG', 'ALL', ...Object.keys(COMPN).filter(c => pool.some(m => m.comp === c))];
+  if (!comps.includes(PR.comp)) PR.comp = 'ALL';
+  // Big matches: the week's biggest, the followed club's games, and whatever I have already picked. In Results the same place shows my own predictions
+  const list = pool.filter(m => (PR.comp === 'ALL' ? true : PR.comp === 'BIG' ? (up ? m.big || m.fav || m.pick : m.pick) : m.comp === PR.comp)).sort((a, b) => (up ? (b.live || 0) - (a.live || 0) || a.ko - b.ko : b.ko - a.ko));
   const day = ts => dt(ts, { weekday: 'long', day: 'numeric', month: 'long' });
   let last = '', rows = '';
-  if (PR.tab === 'rate') return renderPredRating(d);
-  for (const m of (PR.tab === 'up' ? list : list.slice().reverse())) {
-    const dk = day(m.ko); if (dk !== last) { rows += `<h4 class="pday">${esc(dk)}</h4>`; last = dk; }
-    const time = new Date(m.ko).toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
-    const p = m.pick, done = m.status === 'FINISHED' && m.h != null;
-    const right = m.open ? `<div class="pscore" data-id="${m.id}">${['h', 'a'].map(s => `<span class="pst"><button data-step="-1" data-side="${s}" aria-label="−">−</button><b>${p ? p[s] : '–'}</b><button data-step="1" data-side="${s}" aria-label="+">+</button></span>`).join('<i>:</i>')}</div>`
-      : `<div class="pres">${done ? `<b>${m.h}–${m.a}</b>` : `<b class="live">${esc(m.status === 'IN_PLAY' || m.status === 'PAUSED' ? t('pr_live') : t('pr_locked'))}</b>`}<small>${p ? `${esc(t('pr_you'))} ${p.h}–${p.a}${p.pts != null ? ` · <em class="${p.pts ? 'ok' : ''}">+${p.pts} ${esc(t('pts'))}</em>` : ''}` : esc(t('pr_nopick'))}</small></div>`;
-    rows += `<div class="pm${p ? ' has' : ''}"><div class="pmeta"><span>${esc(COMPN[m.comp] || m.comp)}</span><span>${esc(time)}</span>${PR.save[m.id] ? `<span class="psaved">✓ ${esc(t('stsaved'))}</span>` : ''}</div>
-      <div class="prow"><div class="pteams"><span>${teamDot(m.htla, m.home)}<b>${esc(m.home)}</b></span><span>${teamDot(m.atla, m.away)}<b>${esc(m.away)}</b></span></div>${right}</div></div>`;
-  }
-  $('pbody').innerHTML = `<p class="fine">${esc(t('pr_rules').replace('{c}', d.coin))}</p>
-    ${predSeg()}
-    <div class="pchips">${comps.map(c => `<button class="pchip${PR.comp === c ? ' on' : ''}" data-comp="${c}">${esc(c === 'ALL' ? t('allpos') : COMPN[c])}</button>`).join('')}</div>
-    ${rows || `<p class="fine sbempty">${esc(PR.tab === 'up' ? t('pr_none') : t('pr_nores'))}</p>`}`;
+  for (const m of list) { const dk = up && m.live ? t('pr_live') : day(m.ko); if (dk !== last) { rows += `<h4 class="pday">${esc(dk)}</h4>`; last = dk; } rows += predMatch(m); }
+  const x = $('pbody').querySelector('.pchips')?.scrollLeft || 0;
+  $('pbody').innerHTML = `${predSeg()}
+    <div class="pchips">${comps.map(c => `<button class="pchip${PR.comp === c ? ' on' : ''}" data-comp="${c}">${esc(c === 'ALL' ? t('allpos') : c === 'BIG' ? t(up ? 'pr_big' : 'pr_mine') : COMPN[c])}</button>`).join('')}</div>
+    ${rows || `<p class="fine sbempty">${esc(PR.comp === 'BIG' ? t(up ? 'pr_nobig' : 'pr_nomine') : up ? t('pr_none') : t('pr_nores'))}</p>`}
+    <p class="fine" style="margin-top:12px">${esc(t('pr_rules').replace('{c}', d.coin))}</p>`;
+  $('pbody').querySelector('.pchips').scrollLeft = x;
 }
 const predSeg = () => `<div class="seg pseg" style="grid-template-columns:1fr 1fr 1fr">${[['up', 'pr_up'], ['res', 'pr_res'], ['rate', 'pr_rate']].map(([k, l]) => `<button data-ptab="${k}" class="${PR.tab === k ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div>`;
 function renderPredRating(d) {
-  const w = d.week, st = w.stats || {}, left = Math.max(0, (w.ends || 0) - Date.now());
+  const w = d.week, st = w.stats || {}, left = Math.max(0, (w.ends || 0) - (d.now || Date.now())), all = PR.who === 'all' || (PR.who !== 'fr' && !w.nfr), pz = w.prizes || [];
   const ends = left > 864e5 ? t('pr_rends_d').replace('{n}', Math.ceil(left / 864e5)) : t('pr_rends_h').replace('{n}', Math.max(1, Math.ceil(left / 36e5)));
   let h = predSeg();
   h += `<div class="prme"><div class="prbig"><small>${esc(t('pr_rpts'))}</small><b>${fmtN(w.points)}</b></div><div class="prbig"><small>${esc(t('pr_rrank'))}</small><b>${w.rank ? '#' + fmtN(w.rank) : '–'}</b><small>${w.players ? esc(t('pr_rof').replace('{n}', fmtN(w.players))) : ''}</small></div></div>`;
   h += `<div class="clstats"><span><b>${st.picks || 0}</b><small>${esc(t('pr_rpicks'))}</small></span><span><b>${st.exact || 0}</b><small>${esc(t('pr_rexact'))}</small></span><span><b>${st.right || 0}</b><small>${esc(t('pr_rright'))}</small></span><span><b>${st.wrong || 0}</b><small>${esc(t('pr_rwrong'))}</small></span></div>`;
   h += `<h3 style="margin-top:16px">${esc(t('pr_week'))}<small class="fine" style="float:right;font-weight:500;margin-top:4px">${esc(ends)}</small></h3>`;
-  h += w.top.length ? `<div class="ltable">${w.top.map(x => rowHtml(x)).join('')}${w.mine ? `<div class="fine" style="text-align:center;padding:2px 0">⋯</div>${rowHtml(w.mine)}` : ''}</div>` : `<p class="fine sbempty">${esc(t('pr_rnone'))}</p>`;
+  h += `<div class="pchips">${[['fr', 'pr_fr'], ['all', 'pr_all']].map(([k, l]) => `<button class="pchip${(k === 'all') === all ? ' on' : ''}" data-pwho="${k}">${esc(t(l))}</button>`).join('')}</div>`;
+  if (all) {
+    h += `<p class="fine" style="margin:0 0 8px">${esc(rf('pr_prize', { a: pz[0], b: pz[1], c: pz[2] }))}</p>`;
+    h += w.top.length ? `<div class="ltable">${w.top.map(x => rowHtml(x, pz)).join('')}${w.mine ? `<div class="fine" style="text-align:center;padding:2px 0">⋯</div>${rowHtml(w.mine, pz)}` : ''}</div>` : `<p class="fine sbempty">${esc(t('pr_rnone'))}</p>`;
+    if (w.last?.length) h += `<h3 style="margin-top:16px">${esc(t('pr_lastw'))}</h3><div class="ltable">${w.last.map(x => `<div class="lrow"><span class="rk">${ART.medal(x.rank - 1)}</span><span class="nm">${esc(x.name)}</span><b>${x.points}</b></div>`).join('')}</div>`;
+  } else if (w.friends.length > 1) h += `<div class="ltable">${w.friends.map(x => rowHtml(x)).join('')}</div>`;
+  else h += `<p class="fine sbempty">${esc(t('pr_nofr'))}</p><button data-pinv style="width:100%">${esc(t('pr_addfr'))}</button>`;
   h += `<p class="fine" style="margin-top:10px">${esc(t('pr_rhow'))}</p>`;
   $('pbody').innerHTML = h;
 }
 $('pred').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.ptab) { PR.tab = b.dataset.ptab; return renderPred(); }
-  if (b.dataset.comp) { PR.comp = b.dataset.comp; return renderPred(); }
+  if (b.dataset.ptab) { PR.tab = b.dataset.ptab; PR.comp = 'BIG'; PR.help = null; return renderPred(); }
+  if (b.dataset.comp) { PR.comp = b.dataset.comp; PR.help = null; return renderPred(); }
+  if (b.dataset.pwho) { PR.who = b.dataset.pwho; return renderPred(); }
+  if ('pinv' in b.dataset) return openInvite();
+  if (b.dataset.phelp) {
+    const id = +b.dataset.phelp; PR.help = PR.help === id ? null : id; renderPred(); if (!PR.help || PR.hc?.[id]) return;
+    const r = await api('/api/pred/help', { id }); if (!r.error) (PR.hc ||= {})[id] = r; if (CUR === 'pred' && PR.help === id) renderPred(); return;
+  }
+  if (b.dataset.px) {
+    const id = +b.dataset.px, m = PR.data.matches.find(x => x.id === id); if (!m?.pick) return toast(t('pr_x2pick'));
+    if (PR.timer?.[id]) await predSave(m);   // the score goes first
+    const r = await api('/api/pred/double', { id }); if (r.error) return toast(t(r.error === 'used' ? 'pr_x2used' : r.error === 'locked' ? 'pr_locked' : 'noserver'));
+    for (const x of PR.data.matches) if (x.pick && (r.off || []).includes(x.id)) x.pick.x = 0; if (r.on) m.pick.x = 1;
+    tg?.HapticFeedback?.selectionChanged?.(); if (r.on) toast(t(r.off.length ? 'pr_x2mv' : 'pr_x2ok')); return renderPred();
+  }
   if (b.dataset.step) {
     const id = +b.closest('.pscore').dataset.id, m = PR.data.matches.find(x => x.id === id);
     const p = m.pick ? { ...m.pick } : { h: 0, a: 0 }; p[b.dataset.side] = clamp(p[b.dataset.side] + +b.dataset.step, 0, 15);
     m.pick = p; PR.save[id] = false; renderPred(); tone(b.dataset.step > 0 ? 900 : 700, 0.03, 'triangle', 0.025);
-    clearTimeout(PR.timer?.[id]); (PR.timer ||= {})[id] = setTimeout(async () => {
-      const r = await api('/api/pred/pick', { id, h: m.pick.h, a: m.pick.a });
-      if (r.error) { toast(r.error === 'locked' ? t('pr_locked') : '…'); return openPred(); }
-      PR.save[id] = true; renderPred(); setTimeout(() => { PR.save[id] = false; if (CUR === 'pred') renderPred(); }, 1500);
-    }, 600);
+    clearTimeout(PR.timer?.[id]); (PR.timer ||= {})[id] = setTimeout(() => predSave(m), 600);
   }
 });
+async function predSave(m) {
+  const id = m.id; clearTimeout(PR.timer?.[id]); if (PR.timer) PR.timer[id] = 0;
+  const r = await api('/api/pred/pick', { id, h: m.pick.h, a: m.pick.a });
+  if (r.error) { toast(r.error === 'locked' ? t('pr_locked') : t('noserver')); return openPred(); }
+  PR.save[id] = true; if (CUR === 'pred') renderPred(); setTimeout(() => { PR.save[id] = false; if (CUR === 'pred') renderPred(); }, 1500);
+}
 
 // ---------- Keepie-uppie ----------
 let KP = null;

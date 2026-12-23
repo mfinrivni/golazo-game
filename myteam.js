@@ -448,5 +448,17 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     return m ? { h: m.h.n, a: m.a.n, c: CN[m.c] || '', t: clock(m.ko, p.fav.z) } : null;
   }
   const team = id => { const t = M.teams[id]; if (!t) return null; const k = kitOf(t.f, +id); return { t: +id, n: t.n, k: { a: k.a, b: k.b, p: k.p } }; };
-  return { shareData, tick, todayLine, team, idByName, on: () => !!KEY && Object.keys(M.teams).length > 0, fd: KEY ? fdLow : null };
+  // help for a prediction: the place in this competition, the last five games and the top scorer of both clubs
+  function matchHelp(hid, aid, comp) {
+    const one = id => {
+      const t = M.teams[id]; if (!t) return null; for (const c of t.c) if (!C.m[c]) freshen(c);
+      const r = db.tables?.[comp]?.rows?.find(x => x[12] === +id), last = gamesOf(id).filter(m => DONE.includes(m.s) && m.sh != null).slice(-5), sum = new Map();
+      for (const c of t.c) for (const [pid, x] of Object.entries(C.sc[c]?.nm || {})) if (+x[1] === +id) { const g = C.sc[c].by[pid][0]; if (g) sum.set(pid, [x[0], (sum.get(pid)?.[1] || 0) + g]); }
+      const top = [...sum].sort((a, b) => b[1][1] - a[1][1])[0];
+      return { p: r?.[3] ? r[0] : null, pts: r?.[3] ? r[9] : null, gf: r?.[3] ? r[7] : null, ga: r?.[3] ? r[8] : null, top: top ? [top[1][0], top[1][1], +top[0]] : null,
+        form: last.map(m => { const me = +m.h.id === +id, a = me ? m.sh : m.sa, b = me ? m.sa : m.sh; return [a > b ? 'W' : a < b ? 'L' : 'D', me ? m.a.n : m.h.n, a, b]; }) };
+    };
+    return { h: one(hid), a: one(aid) };
+  }
+  return { shareData, matchHelp, tick, todayLine, team, idByName, on: () => !!KEY && Object.keys(M.teams).length > 0, fd: KEY ? fdLow : null };
 };

@@ -1993,79 +1993,10 @@ app.post('/api/clans/create', (req, res) => {
 app.post('/api/clans/join', (req, res) => { const u = auth(req, res); if (!u) return; const r = joinClan(u.id, req.body.code); if (r.error) return res.status(400).json({ error: r.error }); res.json({ code: r.c.code }); });
 app.post('/api/clans/leave', (req, res) => { const u = auth(req, res); if (!u) return; leaveClan(u.id); save(); res.json({ ok: true }); });
 
-// ---------- Score predictor: real fixtures from football-data.org (free key in FOOTBALL_DATA_KEY) ----------
-// Exact score 5 points, right result and goal difference 3, right result 2. Each point pays 20 coins.
-const FD_KEY = (process.env.FOOTBALL_DATA_KEY || '').trim();
-const FD_URL = (process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4').replace(/\/$/, '');
-const PRED_COMPS = ['CL', 'PL', 'PD', 'SA', 'BL1', 'FL1'], PRED_COIN = 20;
-db.pred ||= {}; db.pred.matches ||= {}; db.pred.picks ||= {}; db.pred.fetched ||= 0;
+// ---------- Score predictor (predict.js) ----------
+const PREDX = { url: WEBAPP_URL };
+const PRED = require('./predict')({ app, auth, db, save, isAdmin, wallet, track, nameOf, who, weekStart, weekKey, tell, DEV: DEV_MODE === 'true', X: PREDX });
 const ymd = d => d.toISOString().slice(0, 10);
-function predPoints(ph, pa, h, a) {
-  if (ph === h && pa === a) return 5;
-  const s = x => Math.sign(x);
-  if (s(ph - pa) !== s(h - a)) return 0;
-  return ph - pa === h - a ? 3 : 2;
-}
-function predSettle() {
-  for (const m of Object.values(db.pred.matches)) {
-    if (m.status !== 'FINISHED' || m.settled || m.h == null) continue;
-    m.settled = true;
-    for (const [uid, picks] of Object.entries(db.pred.picks)) {
-      const p = picks[m.id]; if (!p || p.pts != null) continue;
-      p.pts = predPoints(p.h, p.a, m.h, m.a);
-      if (p.pts) { wallet(uid).coins += p.pts * PRED_COIN; track(uid, 'pred_pts', p.pts); }
-      if (p.pts === 5) track(uid, 'pred_exact');
-    }
-  }
-}
-async function predFetch() {
-  if (!FD_KEY) return;
-  const from = ymd(new Date(Date.now() - 2 * 864e5)), to = ymd(new Date(Date.now() + 7 * 864e5));
-  try {
-    const r = await fetch(`${FD_URL}/matches?competitions=${PRED_COMPS.join(',')}&dateFrom=${from}&dateTo=${to}`, { headers: { 'X-Auth-Token': FD_KEY } });
-    if (!r.ok) { console.log('⚠️  Fixtures feed answered', r.status, (await r.text()).slice(0, 160)); return; }
-    const j = await r.json();
-    for (const m of j.matches || []) {
-      const sc = m.score?.regularTime || m.score?.fullTime || {};   // predictions are on the 90 minutes
-      const old = db.pred.matches[m.id] || {};
-      db.pred.matches[m.id] = { ...old, id: m.id, comp: m.competition?.code || '', ko: Date.parse(m.utcDate), status: m.status,
-        home: m.homeTeam?.shortName || m.homeTeam?.name || '?', away: m.awayTeam?.shortName || m.awayTeam?.name || '?',
-        htla: m.homeTeam?.tla || '', atla: m.awayTeam?.tla || '', h: sc.home ?? null, a: sc.away ?? null };
-    }
-    const cut = Date.now() - 14 * 864e5;   // keep two weeks of matches
-    for (const [id, m] of Object.entries(db.pred.matches)) if (m.ko < cut) { delete db.pred.matches[id]; for (const p of Object.values(db.pred.picks)) delete p[id]; }
-    db.pred.fetched = Date.now(); predSettle(); save();
-  } catch (e) { console.log('⚠️  Fixtures feed error:', e.message); }
-}
-if (FD_KEY) { setTimeout(predFetch, 4000); setInterval(predFetch, 15 * 60e3); }
-function predWeek(uid) {
-  const st = weekStart().getTime(), en = st + 7 * 864e5, tot = {}, me = { picks: 0, exact: 0, right: 0, wrong: 0 };
-  for (const [id, picks] of Object.entries(db.pred.picks)) for (const [mid, p] of Object.entries(picks)) {
-    const m = db.pred.matches[mid]; if (!m || m.ko < st || m.ko >= en) continue;
-    if (p.pts) tot[id] = (tot[id] || 0) + p.pts;
-    if (String(id) === String(uid)) { me.picks++; if (p.pts === 5) me.exact++; else if (p.pts) me.right++; else if (p.pts === 0) me.wrong++; }
-  }
-  const all = Object.entries(tot).sort((a, b) => b[1] - a[1]), rank = all.findIndex(([id]) => String(id) === String(uid)) + 1;
-  const row = ([id, pts], i) => ({ rank: i + 1, name: nameOf(id), ...who(id), points: pts, me: String(id) === String(uid) });
-  return { points: tot[uid] || 0, rank, players: all.length, stats: me, ends: en,
-    top: all.slice(0, 20).map(row), mine: rank > 20 ? row(all[rank - 1], rank - 1) : null };
-}
-app.post('/api/pred', (req, res) => {
-  const u = auth(req, res); if (!u) return;
-  const mine = db.pred.picks[u.id] || {}, now = Date.now();
-  const list = Object.values(db.pred.matches).filter(m => m.ko > now - 2 * 864e5 && m.ko < now + 7 * 864e5 && !['POSTPONED', 'CANCELLED', 'SUSPENDED'].includes(m.status)).sort((a, b) => a.ko - b.ko)
-    .map(m => ({ id: m.id, comp: m.comp, ko: m.ko, status: m.status, home: m.home, away: m.away, htla: m.htla, atla: m.atla, h: m.h, a: m.a, open: m.ko > now + 60e3 && ['SCHEDULED', 'TIMED'].includes(m.status), pick: mine[m.id] || null }));
-  res.json({ enabled: !!FD_KEY, admin: isAdmin(u), matches: list, week: predWeek(u.id), coin: PRED_COIN, fetched: db.pred.fetched });
-});
-app.post('/api/pred/pick', (req, res) => {
-  const u = auth(req, res); if (!u) return;
-  const m = db.pred.matches[req.body.id], h = parseInt(req.body.h), a = parseInt(req.body.a);
-  if (!m) return res.status(400).json({ error: 'match' });
-  if (!(m.ko > Date.now() + 60e3) || !['SCHEDULED', 'TIMED'].includes(m.status)) return res.status(409).json({ error: 'locked' });
-  if (!(h >= 0 && h <= 15 && a >= 0 && a <= 15)) return res.status(400).json({ error: 'score' });
-  (db.pred.picks[u.id] ||= {})[m.id] = { h, a, at: Date.now() }; save();
-  res.json({ ok: true, pick: db.pred.picks[u.id][m.id] });
-});
 
 // ---------- Football Grid: 3×3. Each square is a row and a column (a club or a country); name a player who fits both ----------
 // Players and their clubs: gridpool.js (clubs.json, gridplayers.json and the clubs' current squads). Fix a wrong entry in those files and restart.
@@ -2878,7 +2809,8 @@ const TABLES = require('./tables')({ app, auth, db, save, kitOf: FAN.kitOf });
 // My team: follow one club, opt-in messages about its matches
 const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME, tell, clAssists: FAN.assists, fanCard: FAN.cardOf });
 if (MYT.fd) GPOOL.start(MYT.fd);   // current squads for Football Grid and tic-tac-toe
-FAN.EXTRA.fdId = MYT.idByName; NOTIFY.EXTRA.club = MYT.todayLine; NOTIFY.EXTRA.fan = FAN.dailyLine;
+FAN.EXTRA.fdId = MYT.idByName; NOTIFY.EXTRA.club = MYT.todayLine; NOTIFY.EXTRA.fan = FAN.dailyLine; NOTIFY.EXTRA.pred = PRED.lines; NOTIFY.EXTRA.sent = PRED.told;
+Object.assign(PREDX, { kitOf: FAN.kitOf, club: id => !!MYT.team(id), help: MYT.matchHelp });
 bot.command('myteam', ctx => { const p = NOTIFY.mine(ctx), W = WTXT[p.lang] || WTXT.en; p.chat = true; save(); ctx.reply({ en: '⭐ Pick your team and choose what I send you about it.', ru: '⭐ Выбери свою команду и что мне о ней присылать.', uz: '⭐ Jamoangizni tanlang va u haqida nimalarni yuborishimni belgilang.' }[p.lang] || '⭐ Pick your team and choose what I send you about it.', { reply_markup: new InlineKeyboard().webApp({ ru: '⭐ Моя команда', uz: '⭐ Mening jamoam' }[p.lang] || '⭐ My team', `${WEBAPP_URL}?myteam=1`) }); });
 const HELP = {
   en: 'ℹ️ <b>What I can do</b>\n\n/start – open the game\n/myteam – follow your club: next match, line-ups, live score, result\n/settings – choose which messages you get, and the language\n/play – games in your group chat\n/support – write to us\n/stop – no more messages\n/terms · /privacy · /deleteme',
