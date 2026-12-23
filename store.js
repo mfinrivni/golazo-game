@@ -332,6 +332,15 @@ function openSync() {
   return finishOpen();
 }
 // With Turso: restore from it if this disk is empty, then keep it updated
+// While starting, one missed answer from Turso must not stop the whole game: up to 6 tries over about half a minute.
+async function patient(q) {
+  for (let k = 0; ; k++) {
+    try { return await S.remote.execute(q); } catch (e) {
+      if (k >= 5 || /UNAUTHORIZED|401|403|SQL_PARSE|SQLITE_ERROR/i.test(`${e.code || ''} ${e.message}`)) throw e;   // a wrong key or a real mistake: waiting would not help
+      console.log(`Turso did not answer (${String(e.message).slice(0, 80)}), trying again…`); await new Promise(r => setTimeout(r, Math.min(10e3, 1000 * 2 ** k)));
+    }
+  }
+}
 async function open() {
   if (S.ready) return S.db;
   const url = process.env.TURSO_URL;
@@ -339,14 +348,14 @@ async function open() {
   if (!openLocal()) throw new Error('No SQLite available: use Node 22.13 or newer');
   const lib = /^file:/.test(url) ? '@libsql/client' : '@libsql/client/web';
   S.remote = require(lib).createClient({ url, authToken: process.env.TURSO_TOKEN });
-  await S.remote.execute('CREATE TABLE IF NOT EXISTS docs (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
-  const remoteRows = Number((await S.remote.execute('SELECT COUNT(*) AS n FROM docs')).rows[0].n);
+  await patient('CREATE TABLE IF NOT EXISTS docs (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+  const remoteRows = Number((await patient('SELECT COUNT(*) AS n FROM docs')).rows[0].n);
   if (localEmpty()) {
     if (remoteRows) {
       console.log(`Restoring ${remoteRows} rows from Turso…`);
       let last = '';
       for (;;) {
-        const r = await S.remote.execute({ sql: 'SELECT k, v FROM docs WHERE k > ? ORDER BY k LIMIT 2000', args: [last] });
+        const r = await patient({ sql: 'SELECT k, v FROM docs WHERE k > ? ORDER BY k LIMIT 2000', args: [last] });
         if (!r.rows.length) break;
         S.sql.exec('BEGIN'); for (const x of r.rows) S.sql.run(UPSERT, String(x.k), String(x.v)); S.sql.exec('COMMIT');
         last = String(r.rows[r.rows.length - 1].k);
