@@ -143,7 +143,7 @@ function daily(date) {
     pick.sort((a, b) => (a.pack === 'niche') - (b.pack === 'niche'));   // the easier ones first
   }
   sets[date] = pick.map(p => p.id);
-  for (const k of Object.keys(sets)) if (k < new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10)) delete sets[k];
+  for (const k of Object.keys(sets)) if (k < new Date(Date.now() - 200 * 864e5).toISOString().slice(0, 10)) delete sets[k];
   return pick;
 }
 

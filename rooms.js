@@ -12,7 +12,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
   // ---------- question lists: only lists where EVERY right answer is known, because a wrong "no" costs a life ----------
   const COMPLETE = ['wc-winners', 'ucl-winners', 'ballon-dor', 'wc-hosts', 'euro-winners', 'pl-golden-boot', 'copa-america', 'europa-winners', 'bundesliga-winners',
     'ligue1-2000', 'zlatan-clubs', 'pl-managers', 'afcon-winners', 'asian-cup', 'libertadores', 'olympic-gold'];
-  const LISTS = [...PROMPTS.filter(p => COMPLETE.includes(p.id)), ...require('./lists.json')];
+  const LISTS = [...PROMPTS.filter(p => COMPLETE.includes(p.id)), ...require('./lists.json').filter(q => !q.loose)];   // loose: a forgotten loan or caretaker is possible, so only for the daily match
 
   const { country, latin } = ANS, find = ANS.find;   // answers in English, Russian or Uzbek, with typing mistakes: answers.js
   const clean = s => { const x = norm(latin(s)); return BLOCK.some(b => x.includes(b)) || /ху[йяеё]|пизд|[её]бан|бля/i.test(s) ? '***' : s; };
@@ -130,7 +130,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     const left = rest(r), sure = Math.max(50, 94 - r.used.length * 5);
     if (left.length && rnd(100) < sure && !answer(r, 'cpu', left[Math.floor(left.length * (rnd(1000) / 1000) ** 2)])) return;   // the best known ones first
     if (r.state !== 'play' || r.turn !== 'cpu') return;
-    const type = q => (ANS.isPeople(q) ? 'person' : q.answers.every(a => country(a[0], 'ru') !== a[0]) ? 'country' : q.id.includes('stadium') ? 'place' : 'club');   // a believable mistake: a wrong club for a club question
+    const type = q => (ANS.isPeople(q) ? 'person' : q.answers.every(a => country(a[0], 'ru') !== a[0]) ? 'country' : /stadium|cities/.test(q.id) ? 'place' : 'club');   // a believable mistake: a wrong club for a club question
     const wrong = shuffle(LISTS.filter(q => q !== r.q && q.pack !== 'niche' && type(q) === type(r.q)).flatMap(q => q.answers.map(a => a[0]))).find(n => !find(r.q, n).length);
     miss(r, wrong ? 'wrong' : 'time', wrong ? country(wrong, profile(r.host).lang || 'en') : '');
   }

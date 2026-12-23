@@ -117,7 +117,7 @@ deleteme - Delete my data
 
 
 ## Optional: AI writes the daily content
-Claude can write tomorrow's 7 daily prompts (plus 2 spare in case one fails the checks), 10 trivia questions and 3 Career path players every evening. This is off by default: the game has 711 trivia questions, 365 Career path players and 117 daily match questions of its own.
+Claude can write tomorrow's 7 daily prompts (plus 2 spare in case one fails the checks), 10 trivia questions and 3 Career path players every evening. This is off by default: the game has 711 trivia questions, 365 Career path players and 462 daily match questions of its own.
 1. Go to platform.claude.com, create an account, add a small amount of credit (the API is pay-as-you-go and needs a payment card), and create an API key.
 2. Add these variables (in .env on your laptop, or Environment on Render):
    ANTHROPIC_API_KEY   your key (keep it secret, never put it in GitHub)
