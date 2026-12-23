@@ -7,7 +7,7 @@
 // Fixtures, scores and tables come from football-data.org (free plan: no daily limit, scores a few minutes behind).
 // Each match is fetched once and shared by every fan, so the cost doesn't grow with the number of players.
 const { InputFile } = require('grammy'), card = require('./lineupcard');
-module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT, tell, clAssists }) {
+module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT, tell, clAssists, fanCard }) {
   const save = () => { void db.mt; saveAll(); };   // reading db.mt marks the row as changed for the store
   const KEY = (process.env.FOOTBALL_DATA_KEY || '').trim();
   const URL_ = (process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4').replace(/\/$/, '');
@@ -35,7 +35,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     }
     pumping = false;
   }
-  const fd = (path, low) => new Promise((ok, no) => { (low ? lo : hi).push({ path, ok, no }); pump(); });
+  const fd = (path, low) => new Promise((ok, no) => { low === 'first' ? lo.unshift({ path, ok, no }) : (low ? lo : hi).push({ path, ok, no }); pump(); });
   const fdLow = path => fd(path, true);
 
   // ---------- who follows whom ----------
@@ -55,7 +55,10 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   for (const k of ['sq', 'sc', 'cm', 'tc']) delete M[k];              // the older per-club copies
   const posOf = s => /keep|goal/i.test(s) ? 'GK' : /back|defen/i.test(s) ? 'DEF' : /mid/i.test(s) ? 'MID' : /wing|forw|strik|offen|attack/i.test(s) ? 'FWD' : 'MID';
   const age = dob => { const t = Date.parse(dob); return t ? Math.floor((Date.now() - t) / 31557600000) : null; };
-  const squadOf = j => ({ at: Date.now(), coach: j.coach?.name || null, venue: j.venue || null, list: (j.squad || []).map(p => ({ id: p.id, n: p.name, pos: posOf(p.position || ''), nat: p.nationality || '', b: p.dateOfBirth || null })) });
+  // shirt number, market value and contract: only some football-data plans send them, so they are kept when they come and left out when they don't
+  const ym = d => (/^\d{4}-\d{2}/.test(String(d || '')) ? String(d).slice(0, 7) : null);
+  const extra = p => { const o = {}, k = p.contract || p.currentTeam?.contract; if (+p.shirtNumber > 0) o.no = +p.shirtNumber; if (+p.marketValue > 0) o.mv = +p.marketValue; if (ym(k?.until)) { o.cu = ym(k.until); if (ym(k.start)) o.cs = ym(k.start); } return o; };
+  const squadOf = j => ({ at: Date.now(), coach: j.coach?.name || null, venue: j.venue || null, list: (j.squad || []).map(p => ({ id: p.id, n: p.name, pos: posOf(p.position || ''), nat: p.nationality || '', b: p.dateOfBirth || null, ...extra(p) })) });
   async function loadTeams(low) {
     const teams = {};
     for (const c of COMPS) {
@@ -63,7 +66,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
       for (const x of j.teams || []) { const t = teams[x.id] ||= { n: x.shortName || x.name, f: x.name, t: x.tla || '', c: [] }; t.c.push(c); if (x.squad?.length) sq[x.id] = squadOf(x); }
       if (Object.keys(sq).length) db.mtc.sq[c] = sq;
     }
-    if (Object.keys(teams).length > 40) { M.teams = teams; M.tAt = db.mtc.at = Date.now(); names1 = null; save(); }
+    if (Object.keys(teams).length > 40) { M.teams = teams; M.tAt = db.mtc.at = Date.now(); db.mtc.v = 2; names1 = null; save(); }
   }
   const day = (ms, d = 0) => new Date(ms + d * 864e5).toISOString().slice(0, 10);
   const mapM = x => ({ id: x.id, c: x.competition?.code, ko: Date.parse(x.utcDate), s: x.status, min: x.minute ?? null, h: { id: x.homeTeam?.id, n: x.homeTeam?.shortName || x.homeTeam?.name || '?' }, a: { id: x.awayTeam?.id, n: x.awayTeam?.shortName || x.awayTeam?.name || '?' }, sh: x.score?.fullTime?.home ?? null, sa: x.score?.fullTime?.away ?? null, st: x.stage || null });
@@ -246,7 +249,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   const gamesOld = c => { const x = C.m[c]; if (!x) return true; const t = Date.now(), on = x.list.some(m => m.ko < t && m.ko > t - 5 * 3600e3 && !DONE.includes(m.s)); return t - x.at > (on ? 20 * 60e3 : 3 * 3600e3); };
   const freshen = c => { if (gamesOld(c)) once('m' + c, () => loadGames(c)); if (scorersOld(c)) once('sc' + c, () => loadScorers(c)); };
   function warm() {   // keeps every club ready before somebody asks
-    if (Object.keys(M.teams).length && Date.now() - (C.at || 0) > 864e5) once('teams', () => loadTeams(true));
+    if (Object.keys(M.teams).length && (Date.now() - (C.at || 0) > 864e5 || C.v !== 2)) once('teams', () => loadTeams(true));
     for (const c of COMPS) freshen(c);
   }
   if (KEY) { setTimeout(warm, 40000); setInterval(warm, 5 * 60e3).unref?.(); }
@@ -263,7 +266,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     let sq = t.c.map(c => C.sq[c]?.[id]).filter(Boolean).sort((a, b) => b.at - a.at)[0];
     if (!sq) { sq = C.one?.[id]; if (Date.now() - (sq?.at || 0) > 864e5) once('sq' + id, async () => { const x = squadOf(await fdLow(`/teams/${id}`)); (db.mtc.one ||= {})[id] = x; saveAll(); }); }   // a list without squads: ask for this club alone
     const known = t.c.some(c => C.m[c]), ms = gamesOf(id);
-    const squad = sq ? sq.list.map(({ b, ...p }) => {
+    const squad = sq ? sq.list.map(({ b, mv, cu, cs, ...p }) => {
       const st = [0, 0, 0, 0]; let seen = 0; for (const c of t.c) { const x = C.sc[c]?.by?.[p.id]; if (x) { seen = 1; for (let i = 0; i < 4; i++) st[i] += x[i]; } }
       return { ...p, age: age(b), g: st[0], a: st[1], mp: st[2] || null, pen: st[3], s: seen };   // s: 1 = he is in a scorer list, so games and assists are known
     }) : null;
@@ -282,7 +285,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').trim().split(/ +/);
   function topPlayers(c) {
     const x = C.sc[c]; if (!x?.nm) return null;
-    const all = Object.entries(x.by).map(([id, [g, a, mp, pen]]) => ({ n: x.nm[id]?.[0] || '?', t: x.nm[id]?.[1] || 0, tn: x.nm[id]?.[2] || '', g, a, mp, pen }));
+    const all = Object.entries(x.by).map(([id, [g, a, mp, pen]]) => ({ id: +id, n: x.nm[id]?.[0] || '?', t: x.nm[id]?.[1] || 0, tn: x.nm[id]?.[2] || '', g, a, mp, pen }));
     let full = all.some(p => !p.g && p.a);   // some lists hold only players who have scored: then a player with assists and no goal is missing
     if (!full && c === 'CL') {               // the Champions League can be completed from Fantasy's match statistics, once every game played is in there
       const more = clAssists?.();
@@ -293,7 +296,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     }
     const list = (k, o) => {
       const s = all.filter(p => p[k] > 0).sort((p, q) => q[k] - p[k] || q[o] - p[o] || (p.mp || 99) - (q.mp || 99) || p.n.localeCompare(q.n)).slice(0, 50); let r = 0;
-      return s.map((p, i) => { if (!i || p[k] !== s[i - 1][k]) r = i + 1; const kt = kitOf(M.teams[p.t]?.f || p.tn, p.t); return [r, p.n, M.teams[p.t]?.n || p.tn, M.teams[p.t] ? p.t : 0, { a: kt.a, b: kt.b, p: kt.p }, p[k], p.mp || 0, k === 'g' ? p.pen : 0]; });   // same number, same place
+      return s.map((p, i) => { if (!i || p[k] !== s[i - 1][k]) r = i + 1; const kt = kitOf(M.teams[p.t]?.f || p.tn, p.t); return [r, p.n, M.teams[p.t]?.n || p.tn, M.teams[p.t] ? p.t : 0, { a: kt.a, b: kt.b, p: kt.p }, p[k], p.mp || 0, k === 'g' ? p.pen : 0, p.id || 0]; });   // same number, same place
     };
     return { at: x.at, g: list('g', 'a'), a: list('a', 'g'), full };
   }
@@ -303,6 +306,58 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     if (!KEY) return res.json({ enabled: false, c });
     if (scorersOld(c)) once('sc' + c, () => loadScorers(c));
     res.json({ enabled: true, c, loading: pending.has('sc' + c), fav: db.profile[a.id]?.fav?.t || null, ...(topPlayers(c) || { g: [], a: [] }) });
+  });
+  // ---------- one player's page ----------
+  // everything comes from lists that are already here; the only extra questions are his own record and his season totals (at most two, kept for 12 hours)
+  const PP = new Map(), ask = { rec: { n: 0, ok: 0, err: null, off: 0 }, sum: { n: 0, ok: 0, err: null, off: 0 } };
+  const seasonStart = () => { const d = new Date(), y = d.getUTCFullYear() - (d.getUTCMonth() < 6 ? 1 : 0); return `${y}-07-01`; };
+  function askMore(id, want) {   // want: rec = number, value, contract · sum = minutes, starts, cards
+    let x = PP.get(id); if (!x) { if (PP.size > 1500) PP.delete(PP.keys().next().value); PP.set(id, x = {}); }
+    for (const k of want) {
+      const A = ask[k]; if ((x[k + 'At'] || 0) > Date.now() - 12 * 3600e3 || A.off > Date.now() || lo.length > 12) continue;
+      once('p' + k + id, async () => {
+        A.n++; let got = null;
+        try {
+          if (k === 'rec') { const o = extra(await fd(`/persons/${id}`, 'first')); if (Object.keys(o).length) got = o; }
+          else { const g = (await fd(`/persons/${id}/matches?dateFrom=${seasonStart()}&dateTo=${day(Date.now())}&competitions=${COMPS.join(',')}&limit=100`, 'first')).aggregations; if (g && Number.isFinite(g.minutesPlayed)) got = { mp: g.matchesOnPitch || 0, st: g.startingXI || 0, min: g.minutesPlayed, g: g.goals || 0, a: g.assists || 0, y: g.yellowCards || 0, r: (g.redCards || 0) + (g.yellowRedCards || 0) }; }
+        } catch (e) { A.err = e.message.slice(0, 120); }
+        x[k] = got; x[k + 'At'] = Date.now();
+        if (got) { A.ok++; A.miss = 0; } else if ((A.miss = (A.miss || 0) + 1) >= 6 && !A.ok) A.off = Date.now() + 864e5;   // this plan doesn't give it: stop asking for a day
+      });
+    }
+    return x;
+  }
+  function findPlayer(id) {
+    let best = null;
+    for (const c of COMPS) for (const [t, sq] of Object.entries(C.sq[c] || {})) { const p = sq.list.find(x => +x.id === id); if (p && (!best || sq.at > best.at)) best = { p, t: +t, at: sq.at }; }
+    if (!best) for (const [t, sq] of Object.entries(C.one || {})) { const p = sq.list?.find(x => +x.id === id); if (p) best = { p, t: +t, at: sq.at }; }
+    if (!best) for (const c of COMPS) { const x = C.sc[c]?.nm?.[id]; if (x) { best = { p: { id, n: x[0], pos: '', nat: '', b: null }, t: +x[1], at: 0 }; break; } }
+    return best;
+  }
+  function playerData(id, uid) {
+    const f = findPlayer(id); if (!f) return null;
+    const { p, t } = f, tm = M.teams[t] || null, comps = [];
+    for (const c of COMPS) {
+      const S = C.sc[c], x = S?.by?.[id], here = tm?.c.includes(c); if (!x && !here) continue;
+      const row = db.tables?.[c]?.rows?.find(r => r[12] === t), o = { c, k: x ? 1 : 0, w: S ? 0 : 1, g: x?.[0] || 0, a: x?.[1] || 0, mp: x?.[2] || 0, pen: x?.[3] || 0, tg: here && row ? row[7] : null };
+      if (x) { const all = Object.values(S.by); if (x[0]) o.rg = 1 + all.filter(y => y[0] > x[0]).length; if (x[1]) o.ra = 1 + all.filter(y => y[1] > x[1]).length; }
+      comps.push(o);
+    }
+    for (const c of comps) if (scorersOld(c.c)) once('sc' + c.c, () => loadScorers(c.c));
+    const more = askMore(id, ['sum', ...(p.no && p.mv && p.cu ? [] : ['rec'])]), ex = { ...(more.rec || {}), ...Object.fromEntries(['no', 'mv', 'cu', 'cs'].filter(k => p[k]).map(k => [k, p[k]])) };
+    const kt = kitOf(tm?.f || '', t), ln = tm ? lastNext(t) : {};
+    return { id, n: p.n, pos: p.pos, nat: p.nat, b: p.b, age: age(p.b), ...ex, team: tm && { id: t, n: tm.n, k: { a: kt.a, b: kt.b, p: kt.p } }, comps, sum: more.sum || null, next: ln.next || null,
+      ucl: tm?.c.includes('CL') ? fanCard?.(t, p.n, uid) || null : null, loading: ['prec', 'psum'].some(k => pending.has(k + id)) || comps.some(c => c.w && pending.has('sc' + c.c)) };
+  }
+  app.post('/api/player', (req, res) => {
+    const a = auth(req, res); if (!a) return;
+    if (!KEY) return res.json({ enabled: false });
+    const d = playerData(+req.body.id || 0, a.id); if (!d) return res.status(404).json({ error: 'player' });
+    res.json({ enabled: true, ...d });
+  });
+  app.get('/health/player', (req, res) => {   // nothing personal: which details does our football-data plan send?
+    const all = COMPS.flatMap(c => Object.values(C.sq[c] || {}).flatMap(s => s.list)), n = k => all.filter(p => p[k]).length;
+    res.json({ v: C.v || 1, players: all.length, number: n('no'), value: n('mv'), contract: n('cu'), born: n('b'), record: { asked: ask.rec.n, useful: ask.rec.ok, err: ask.rec.err }, season: { asked: ask.sum.n, useful: ask.sum.ok, err: ask.sum.err } });
   });
   app.get('/health/scorers', (req, res) => res.json(Object.fromEntries(COMPS.map(c => { const x = topPlayers(c); return [c, x && { at: new Date(x.at).toISOString(), players: Object.keys(C.sc[c].by).length, full: x.full, goals: x.g.slice(0, 3).map(p => `${p[1]} (${p[2]}) ${p[5]}`), assists: x.a.slice(0, 3).map(p => `${p[1]} (${p[2]}) ${p[5]}`) }]; }))));   // nothing personal: are the lists right on the live server?
 

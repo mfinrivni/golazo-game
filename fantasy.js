@@ -855,5 +855,23 @@ module.exports = function fantasy(ctx) {
     }
     return [...sum.values()].filter(p => p.a && p.n && p.club);
   }
-  return { assists, joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl, dailyLine, EXTRA };
+  // one player's Champions League season for his page: found by club and name, only when exactly one player fits
+  function cardOf(fdTeam, name, uid) {
+    const club = Object.values(F.clubs).find(c => +EXTRA.fdId?.(c.name) === +fdTeam); if (!club) return null;
+    const w = norm(name).split(' ').filter(Boolean), last = w.at(-1), pool = Object.values(F.players).filter(p => +p.c === +club.id && !p.old);
+    let hit = pool.filter(p => norm(p.n) === norm(name));
+    if (!hit.length) hit = pool.filter(p => { const v = norm(p.n).split(' ').filter(Boolean); return v.at(-1) === last && (v.length < 2 || w.length < 2 || v[0][0] === w[0][0]); });
+    if (!hit.length) hit = pool.filter(p => { const v = norm(p.n).split(' ').filter(x => x.length > 1), W = w.filter(x => x.length > 1), [a, b] = v.length < W.length ? [v, W] : [W, v]; return a.length && a.every(x => b.includes(x)); });   // "Vinícius Júnior" and "Vinícius José Oliveira Júnior"
+    if (hit.length !== 1) return null;
+    const p = hit[0], lang = profile(uid).lang || 'en', sum = { mp: 0, min: 0, g: 0, a: 0, y: 0, r: 0, sv: 0, cs: 0 }, rounds = [];
+    for (const r of F.rounds) {
+      const s = p.st?.[r.id]; if (!s || !(s.m > 0)) continue;
+      sum.mp++; sum.min += s.m; sum.g += s.g || 0; sum.a += s.a || 0; sum.y += s.y ? 1 : 0; sum.r += s.r ? 1 : 0; sum.sv += s.sv || 0; sum.cs += s.cs ? 1 : 0;
+      const m = r.m.map(id => F.matches[id]).filter(m => m && (+m.h === +p.c || +m.a === +p.c)); if (m.length !== 1) continue;   // two-legged rounds count in the totals only
+      const h = +m[0].h === +p.c; rounds.push({ name: rname(r, lang), o: F.clubs[h ? m[0].a : m[0].h]?.name || '?', sc: [h ? m[0].sh : m[0].sa, h ? m[0].sa : m[0].sh], m: s.m, g: s.g || 0, a: s.a || 0, y: s.y ? 1 : 0, r: s.r ? 1 : 0, p: p.r?.[r.id] || 0 });
+    }
+    const done = Object.values(F.matches).filter(m => ['FINISHED', 'AWARDED'].includes(m.s) && (+m.h === +p.c || +m.a === +p.c));
+    return { pr: p.pr ?? null, tp: p.tp || 0, pos: p.pos, sum: sum.mp ? sum : null, rounds: rounds.reverse(), miss: done.filter(m => !F.ms[m.id]?.stats?.length).length };
+  }
+  return { assists, cardOf, joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl, dailyLine, EXTRA };
 };

@@ -1498,7 +1498,7 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 .mt-card .mt-blank{width:40px;height:40px;font-size:1.5rem;border-radius:10px}
 .mt-card>span{flex:1;min-width:0}.mt-card>span.mt-blank{flex:none}.mt-card small{display:block;color:var(--fcy);font:700 .8rem Barlow,sans-serif}.mt-card b{display:block;font:800 1.25rem "Barlow Condensed",sans-serif}.mt-card em{display:block;font-style:normal;color:var(--fsi);font-size:.85rem}
 .mt-card>i{font-style:normal;font-size:1.6rem;color:var(--fsi)}
-.sc-r{display:grid;grid-template-columns:28px 28px minmax(0,1fr) auto;align-items:center;gap:9px;padding:8px 14px 8px 8px;border-bottom:1px solid var(--fli)}.sc-r:last-child{border-bottom:0}.sc-r.me{background:rgba(54,215,255,.12)}.sc-r[data-cteam]:active{background:rgba(54,215,255,.2)}
+.sc-r{display:grid;grid-template-columns:28px 28px minmax(0,1fr) auto;align-items:center;gap:9px;padding:8px 14px 8px 8px;border-bottom:1px solid var(--fli)}.sc-r:last-child{border-bottom:0}.sc-r.me{background:rgba(54,215,255,.12)}.sc-r[data-cteam]:active,.sc-r[data-ply]:active{background:rgba(54,215,255,.2)}
 .sc-p{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--fsi);font-weight:700;font-size:.92rem;font-variant-numeric:tabular-nums}.sc-p.m1{background:#ffd23f;color:#08113a}.sc-p.m2{background:#d7deee;color:#08113a}.sc-p.m3{background:#e0955a;color:#08113a}
 .sc-n{min-width:0}.sc-n b,.sc-n small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-n b{font-weight:700}.sc-n small{color:var(--fsi);font-size:.82rem}
 .sc-v{font:800 1.55rem/1 "Barlow Condensed",sans-serif;color:#fff;font-variant-numeric:tabular-nums}.sc-link{width:100%;margin:0 0 10px}
@@ -1578,8 +1578,16 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 .prme{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 0}
 .prbig{padding:12px 14px;border-radius:16px;background:linear-gradient(150deg,rgba(6,23,13,.85),rgba(6,23,13,.5));border:1px solid rgba(255,210,63,.35)}
 .prbig small{display:block;color:var(--dim);font-size:.8rem}.prbig b{display:block;font:800 2.1rem/1.05 "Barlow Condensed",sans-serif;color:var(--card)}
+[data-ply]{cursor:pointer;-webkit-tap-highlight-color:transparent}.clp[data-ply]:active{background:rgba(244,247,242,.12)}[data-ply]:focus-visible{outline:2px solid var(--card);outline-offset:-2px}
 [data-cteam]{cursor:pointer;-webkit-tap-highlight-color:transparent}.fan-tr[data-cteam]:active,.fan-tt[data-cteam]:active{background:rgba(54,215,255,.2)}.clm[data-cteam]:active{background:rgba(6,23,13,.85)}[data-cteam]:focus-visible{outline:2px solid var(--fcy,#36d7ff);outline-offset:-2px}
 .fan-tap{margin:0 0 8px;font-size:.85rem;color:var(--fsi)}
+.plh{position:relative;display:flex;align-items:center;gap:14px;padding:16px 14px;border-radius:18px;border:1px solid rgba(244,247,242,.14);background:linear-gradient(150deg,rgba(6,23,13,.88),rgba(6,23,13,.5));overflow:hidden}.plh::after{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--kit,#ffd23f)}
+.plsh{position:relative;flex:none;width:76px;height:76px}.plsh b{position:absolute;inset:26px 0 auto;text-align:center;font:800 1.5rem/1 "Barlow Condensed",sans-serif;color:#fff;-webkit-text-stroke:3px rgba(6,23,13,.85);paint-order:stroke fill}
+.plh h2{margin:0;font-size:1.75rem;line-height:1.02;overflow-wrap:anywhere}.plh p{margin:5px 0 0;color:var(--dim);font-size:.92rem;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}.plh p .flag{vertical-align:-1px;margin-right:5px}
+.plclub{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:10px 12px;border-radius:14px;background:rgba(6,23,13,.55);border:1px solid rgba(244,247,242,.1)}.plclub span{flex:1;min-width:0}.plclub b,.plclub small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plclub small{color:var(--dim);font-size:.8rem}.plclub i{font-style:normal;color:var(--dim)}
+.plval{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:8px 0 0}.plval span{padding:9px 12px;border-radius:14px;background:rgba(6,23,13,.55);border:1px solid rgba(244,247,242,.1)}.plval small{display:block;color:var(--dim);font-size:.78rem}.plval b{font:800 1.3rem "Barlow Condensed",sans-serif}
+.pltb{border-radius:14px;overflow:hidden;background:rgba(6,23,13,.55);border:1px solid rgba(244,247,242,.1)}.pltr{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,38px);gap:4px;align-items:center;padding:9px 12px;border-top:1px solid rgba(244,247,242,.07);font-variant-numeric:tabular-nums}.pltr:first-child{border-top:0}.pltr>i{font-style:normal;text-align:center;font:700 1.1rem "Barlow Condensed",sans-serif}.pltr>i.z{color:rgba(207,226,214,.4)}.pltr b,.pltr small{display:block}.pltr b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pltr small{color:var(--dim);font-size:.78rem}.pltr.hd{padding:7px 12px;background:rgba(6,23,13,.45)}.pltr.hd>*{font:500 .78rem Barlow,sans-serif;color:var(--dim)}
+.plfact{margin:0;padding:0;list-style:none}.plfact li{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-top:1px solid rgba(244,247,242,.07)}.plfact li:first-child{border-top:0}.plfact span{color:var(--dim)}.plfact b{text-align:right;font-weight:600}
 .clucl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:8px 0 0;border-radius:14px;background:rgba(6,23,13,.55);font-variant-numeric:tabular-nums}.clucl b{font-weight:700}
 /* who am I, auction, invite, club search */
 .ggrid>.tile:last-child:nth-child(odd){grid-column:1/-1}
@@ -1968,6 +1976,10 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
 <section id="club" class="hidden">
   <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
   <div id="clbody"></div>
+</section>
+<section id="player" class="hidden">
+  <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
+  <div id="plbody"></div>
 </section>
 <section id="matches" class="hidden">
   <div class="shophead"><h2 data-i="tab_matches"></h2></div>
@@ -2365,13 +2377,13 @@ async function api(path, body = {}) {
     return await r.json();
   } finally { if (mine) loadEnd(); }
 }
-const SECTIONS = ['who', 'invite', 'games', 'gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'look', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'room', 'admin', 'achv', 'home', 'play', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
-const TABOF = { who: 'games', invite: 'home', games: 'games', gdaily: 'games', g3d: 'games', gfriends: 'games', duels: 'games', pen3d: 'games', grid: 'games', keepy: 'games', gk: 'games', draft: 'games', wordle: 'games', imp: 'games', room: 'games', trivia: 'games', career: 'games', arena: 'games', end: 'games', play: 'games', gsquad: 'myteam', album: 'myteam', design: 'myteam', look: 'myteam', cupsec: 'myteam', cstats: 'myteam', bmatch: 'myteam', sbc: 'myteam', stad: 'myteam', bmenu: 'myteam', team: 'myteam', newteam: 'myteam', club: 'matches', matches: 'matches', fan: 'matches', pred: 'matches', profile: 'leagues', leagues: 'leagues', home: 'home', wheel: 'home', achv: 'home', admin: 'home', shop: 'home' };
+const SECTIONS = ['player', 'who', 'invite', 'games', 'gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'look', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'room', 'admin', 'achv', 'home', 'play', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
+const TABOF = { player: 'matches', who: 'games', invite: 'home', games: 'games', gdaily: 'games', g3d: 'games', gfriends: 'games', duels: 'games', pen3d: 'games', grid: 'games', keepy: 'games', gk: 'games', draft: 'games', wordle: 'games', imp: 'games', room: 'games', trivia: 'games', career: 'games', arena: 'games', end: 'games', play: 'games', gsquad: 'myteam', album: 'myteam', design: 'myteam', look: 'myteam', cupsec: 'myteam', cstats: 'myteam', bmatch: 'myteam', sbc: 'myteam', stad: 'myteam', bmenu: 'myteam', team: 'myteam', newteam: 'myteam', club: 'matches', matches: 'matches', fan: 'matches', pred: 'matches', profile: 'leagues', leagues: 'leagues', home: 'home', wheel: 'home', achv: 'home', admin: 'home', shop: 'home' };
 let CUR = 'home';
 const BACK = {
   album: () => (AL.view === 'swap' ? (AL.view = 'album', AL.swap = null, renderAlbum()) : goHome()),
   who: () => goHome(), invite: () => goHome(), duels: () => goHome(), team: () => goHome(),
-  gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), club: () => clubBack(), shop: () => shopBack(),
+  gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), club: () => clubBack(), player: () => playerBack(), shop: () => shopBack(),
   design: () => openTeam(), look: () => lookBack(),
   profile: () => (PRF.from === 'home' ? goHome() : openLeagues('friends')),
   play: () => { clearInterval(S.timer); S.busy = false; goHome(); },
@@ -4192,18 +4204,79 @@ const CLN = { PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', BL1: 'Bundeslig
 // any club: opened from a table, a knockout tie, the fixtures or another club's page. Back goes to where it was opened
 const CLBACK = [], clTap = id => (id ? ` data-cteam="${id}" role="button" tabindex="0"` : '');
 async function openAnyClub(id) {
-  const from = { cur: CUR, id: CLB.id, y: scrollY, sort: CLB.sort };
+  const from = { cur: CUR, id: CLB.id, y: scrollY, sort: CLB.sort, pl: PLY.d?.id };
   if (CUR === 'club' && +CLB.d?.team?.id === id) return;
   if (await openClub(false, id)) { CLBACK.push(from); syncBack(); }
 }
 function clubBack() {
   const f = CLBACK.pop(); if (!f) return openMatches();
   if (f.cur === 'fan') { CLB.id = null; clearTimeout(CLB.timer); renderFan(); show('fan', FN.from === 'club' ? 'club' : 'matches'); return scrollTo(0, f.y); }
+  if (f.cur === 'player') { CLB.id = null; clearTimeout(CLB.timer); return openPlayer(f.pl, true).then(() => scrollTo(0, f.y)); }
   if (f.cur !== 'club') { CLB.id = null; clearTimeout(CLB.timer); show('matches'); renderMatches(); mxFind(); return scrollTo(0, f.y); }
   CLB.sort = f.sort; return openClub(false, f.id).then(() => scrollTo(0, f.y));
 }
-document.addEventListener('click', e => { const c = e.target.closest('[data-cteam]'); if (c) openAnyClub(+c.dataset.cteam); });
-document.addEventListener('keydown', e => { const c = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-cteam]'); if (c) { e.preventDefault(); openAnyClub(+c.dataset.cteam); } });
+document.addEventListener('click', e => { const p = e.target.closest('[data-ply]'); if (p) return openPlayer(+p.dataset.ply); const c = e.target.closest('[data-cteam]'); if (c) openAnyClub(+c.dataset.cteam); });
+document.addEventListener('keydown', e => { const c = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-cteam],[data-ply]'); if (c) { e.preventDefault(); c.dataset.ply ? openPlayer(+c.dataset.ply) : openAnyClub(+c.dataset.cteam); } });
+// ---------- one player: opened from the top scorers or from a squad (myteam.js) ----------
+Object.assign(I18N.en, { sc_tap: 'Tap a player to see his profile', pl_season: 'This season', pl_comps: 'By competition', pl_games: 'Games', pl_ga: 'Goals + assists', pl_mins: 'Minutes', pl_start: 'Started', pl_yel: 'Yellow cards', pl_red: 'Red cards', pl_sav: 'Saves', pl_cs: 'Clean sheets', pl_mv: 'Market value', pl_cu: 'Contract until', pl_fp: 'Price in Golazo Fantasy', pl_tp: 'Fantasy points', pl_born: 'Born', pl_facts: 'In numbers', pl_gpm: 'Goals per game', pl_share: 'Share of his team’s goals', pl_pens: 'Penalties scored', pl_rg: '{n} in goals', pl_ra: '{n} in assists', pl_nog: 'No goals yet', pl_next: 'Next match', pl_ucl: 'Champions League in detail', pl_last: 'Champions League games', pl_club: 'Results, games and squad', pl_none: 'He hasn’t scored yet this season. Our free data only counts games and assists for players who have scored.', pl_miss: 'Numbers of the newest games are added within a day or two.', pl_gone: 'This player isn’t in our lists any more.', pl_more: 'Looking for more details…', pl_min: '{n} min' });
+Object.assign(I18N.ru, { sc_tap: 'Нажми на игрока, чтобы открыть его профиль', pl_season: 'Этот сезон', pl_comps: 'По турнирам', pl_games: 'Матчи', pl_ga: 'Гол + пас', pl_mins: 'Минуты', pl_start: 'В старте', pl_yel: 'Жёлтые карточки', pl_red: 'Красные карточки', pl_sav: 'Сейвы', pl_cs: 'Сухие матчи', pl_mv: 'Рыночная стоимость', pl_cu: 'Контракт до', pl_fp: 'Цена в Golazo Fantasy', pl_tp: 'Очки Fantasy', pl_born: 'Дата рождения', pl_facts: 'В цифрах', pl_gpm: 'Голов за матч', pl_share: 'Доля голов команды', pl_pens: 'Голы с пенальти', pl_rg: '{n}-е место по голам', pl_ra: '{n}-е место по передачам', pl_nog: 'Голов пока нет', pl_next: 'Следующий матч', pl_ucl: 'Лига чемпионов подробно', pl_last: 'Матчи Лиги чемпионов', pl_club: 'Результаты, матчи и состав', pl_none: 'В этом сезоне он ещё не забивал. Наши бесплатные данные считают матчи и передачи только у забивших игроков.', pl_miss: 'Данные последних матчей появятся за день-два.', pl_gone: 'Этого игрока больше нет в наших списках.', pl_more: 'Ищем подробности…', pl_min: '{n} мин' });
+Object.assign(I18N.uz, { sc_tap: 'Profilini ko‘rish uchun futbolchini bosing', pl_season: 'Shu mavsum', pl_comps: 'Turnirlar bo‘yicha', pl_games: 'O‘yinlar', pl_ga: 'Gol + assist', pl_mins: 'Daqiqalar', pl_start: 'Asosiy tarkibda', pl_yel: 'Sariq kartochkalar', pl_red: 'Qizil kartochkalar', pl_sav: 'Seyvlar', pl_cs: 'Quruq o‘yinlar', pl_mv: 'Bozor qiymati', pl_cu: 'Shartnoma muddati', pl_fp: 'Golazo Fantasy narxi', pl_tp: 'Fantasy ochkolari', pl_born: 'Tug‘ilgan sana', pl_facts: 'Raqamlarda', pl_gpm: 'Har o‘yinga gol', pl_share: 'Jamoa gollaridagi ulushi', pl_pens: 'Penaltidan gollar', pl_rg: 'gollar bo‘yicha {n}-o‘rin', pl_ra: 'assistlar bo‘yicha {n}-o‘rin', pl_nog: 'Hali gol yo‘q', pl_next: 'Keyingi o‘yin', pl_ucl: 'Chempionlar ligasi batafsil', pl_last: 'Chempionlar ligasi o‘yinlari', pl_club: 'Natijalar, o‘yinlar va tarkib', pl_none: 'Bu mavsum hali gol urmagan. Bepul ma’lumotlarimiz o‘yin va assistlarni faqat gol urgan futbolchilar uchun hisoblaydi.', pl_miss: 'So‘nggi o‘yinlar raqamlari bir-ikki kunda qo‘shiladi.', pl_gone: 'Bu futbolchi endi ro‘yxatlarimizda yo‘q.', pl_more: 'Batafsil ma’lumot qidirilmoqda…', pl_min: '{n} daq' });
+const PLY = { d: null, tries: 0, timer: 0 }, PLBACK = [], plTap = id => (id ? ` data-ply="${id}" role="button" tabindex="0"` : '');
+let NATC = null;
+const natCode = n => {   // football-data writes countries in English; our flags use three letters
+  if (!NATC) { NATC = {}; for (const [c, x] of Object.entries(NATN)) NATC[tnorm(x)] = c; for (const [x, c] of Object.entries({ 'Bosnia and Herzegovina': 'BIH', 'Bosnia-Herzegovina': 'BIH', 'Congo DR': 'COD', 'DR Congo': 'COD', 'Ivory Coast': 'CIV', 'Cote d Ivoire': 'CIV', 'Côte d’Ivoire': 'CIV', "Côte d'Ivoire": 'CIV', 'Korea Republic': 'KOR', 'South Korea': 'KOR', 'Turkey': 'TUR', 'Türkiye': 'TUR', 'Czech Republic': 'CZE', 'Czechia': 'CZE', 'United States': 'USA', 'USA': 'USA', 'Republic of Ireland': 'IRL', 'Ireland': 'IRL' })) if (NATN[c]) NATC[tnorm(x)] = c; }
+  return NATC[tnorm(n || '')] || null;
+};
+async function openPlayer(id, back) {
+  clearTimeout(PLY.timer);
+  const from = { cur: CUR, id: CLB.id, y: scrollY, sort: CLB.sort }, r = await api('/api/player', { id });
+  if (r.error || !r.enabled) { toast(t(r.error === 'player' ? 'pl_gone' : 'noserver')); if (back) openMatches(); return; }
+  if (!back) { PLBACK.push(from); if (PLBACK.length > 40) PLBACK.shift(); }
+  PLY.d = r; PLY.tries = 0; clearTimeout(CLB.timer); show('player'); renderPlayer(); scrollTo(0, 0); syncBack(); plPoll();
+}
+function plPoll() {
+  if (!PLY.d?.loading || PLY.tries >= 5) return;
+  const id = PLY.d.id; PLY.timer = setTimeout(async () => { PLY.tries++; if (CUR !== 'player' || PLY.d.id !== id) return; const r = await api('/api/player', { id }); if (CUR !== 'player' || PLY.d.id !== id || r.error) return; PLY.d = r; renderPlayer(); plPoll(); }, 7000);
+}
+function playerBack() {
+  clearTimeout(PLY.timer); const f = PLBACK.pop(); if (!f) return openMatches();
+  if (f.cur === 'fan') { renderFan(); show('fan', FN.from === 'club' ? 'club' : 'matches'); return scrollTo(0, f.y); }
+  if (f.cur === 'club') { CLB.sort = f.sort; CLB.id = f.id; show('club'); renderClub(); scrollTo(0, f.y); if (CLB.d?.loading) openClub(true); return; }
+  return openMatches();
+}
+const plMoney = v => '€' + (v >= 1e6 ? (v / 1e6).toLocaleString(fLoc(), { maximumFractionDigits: 1 }) + { en: 'm', ru: ' млн', uz: ' mln' }[LANG] : (v / 1e3).toLocaleString(fLoc(), { maximumFractionDigits: 0 }) + { en: 'k', ru: ' тыс.', uz: ' ming' }[LANG]);
+const plMonth = ym => { const [y, m] = ym.split('-'); return LANG === 'uz' ? `${m}.${y}` : dt(Date.UTC(+y, +m - 1, 15), { month: 'short', year: 'numeric' }); };
+function renderPlayer() {
+  const r = PLY.d, tm = r.team, nc = natCode(r.nat), U = r.ucl, S = r.sum, pos = r.pos || U?.pos, known = r.comps.filter(c => c.k);
+  const tot = k => known.reduce((s, c) => s + c[k], 0), G = Math.max(tot('g'), S?.g || 0, U?.sum?.g || 0), A = Math.max(tot('a'), S?.a || 0, U?.sum?.a || 0), P = Math.max(tot('mp'), S?.mp || 0), pen = tot('pen');
+  const facts = L => `<div class="pltb"><ul class="plfact">${L.map(([l, v]) => `<li><span>${esc(l)}</span><b>${esc(v)}</b></li>`).join('')}</ul></div>`;
+  let h = `<div class="plh" style="--kit:${tm?.k?.a || '#ffd23f'}"><div class="plsh">${fShirtK(tm?.k, 76)}${r.no ? `<b>${r.no}</b>` : ''}</div><div style="min-width:0"><h2>${esc(r.n)}</h2><p>${pos ? `<span>${esc(t('fn_posl_' + pos))}</span>` : ''}${r.nat ? `<span>${nc ? flagTag(nc, 20) : ''}${esc(nc ? natName(nc) : r.nat)}</span>` : ''}${r.age ? `<span>${esc(t('cl_age').replace('{n}', r.age))}</span>` : ''}</p></div></div>`;
+  if (tm) h += `<div class="plclub"${clTap(tm.id)}>${fShirtK(tm.k, 30)}<span><b>${esc(tm.n)}</b><small>${esc(t('pl_club'))}</small></span><i aria-hidden="true">›</i></div>`;
+  const val = [r.mv && [t('pl_mv'), plMoney(r.mv)], r.cu && [t('pl_cu'), plMonth(r.cu)], U?.pr != null && [t('pl_fp'), fPrice(U.pr)], U && U.sum && [t('pl_tp'), U.tp]].filter(Boolean);
+  if (val.length) h += `<div class="plval">${val.map(([l, v]) => `<span><small>${esc(l)}</small><b>${esc(v)}</b></span>`).join('')}</div>`;
+  // the season, all competitions together
+  h += `<h3 class="clh">${esc(t('pl_season'))}</h3>`;
+  if (known.length || S) h += `<div class="clstats"><span><b>${P || '–'}</b><small>${esc(t('pl_games'))}</small></span><span><b>${G}</b><small>${esc(t('sc_goals'))}</small></span><span><b>${A}</b><small>${esc(t('sc_assists'))}</small></span><span><b>${G + A}</b><small>${esc(t('pl_ga'))}</small></span></div>`;
+  if (!known.length && !S) h += `<p class="fine">${esc(t(r.comps.some(c => c.w) ? 'sc_wait' : 'pl_none'))}</p>`;
+  if (known.length) {
+    h += `<h3 class="clh">${esc(t('pl_comps'))}</h3><div class="pltb"><div class="pltr hd"><span></span><i>${esc(t('cl_apps'))}</i><i>⚽</i><i>🅰️</i></div>${r.comps.map(c => `<div class="pltr"><span style="min-width:0"><b>${esc(CLN[c.c])}</b><small>${esc(c.k ? [c.rg && c.rg <= 50 ? rf('pl_rg', { n: plOrd(c.rg) }) : '', c.ra && c.ra <= 50 ? rf('pl_ra', { n: plOrd(c.ra) }) : ''].filter(Boolean).join(' · ') : t('pl_nog'))}</small></span>${c.k ? [c.mp || '–', c.g, c.a].map(v => `<i class="${v && v !== '–' ? '' : 'z'}">${v}</i>`).join('') : '<i class="z">–</i><i class="z">0</i><i class="z">–</i>'}</div>`).join('')}</div>`;
+    const main = known.filter(c => c.tg && c.g && c.g <= c.tg), sh = main.length ? Math.round(main.reduce((s, c) => s + c.g, 0) / main.reduce((s, c) => s + c.tg, 0) * 100) : 0;
+    const L = [tot('g') && tot('mp') && [t('pl_gpm'), (tot('g') / tot('mp')).toLocaleString(fLoc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })], sh && [t('pl_share'), sh + '%'], pen && [t('pl_pens'), pen]].filter(x => x && !/NaN|∞/.test(x[1]));
+    if (L.length) h += `<h3 class="clh">${esc(t('pl_facts'))}</h3>${facts(L)}`;
+  }
+  if (S) h += facts([[t('pl_mins'), S.min.toLocaleString(fLoc())], [t('pl_start'), S.st], [t('pl_yel'), S.y], [t('pl_red'), S.r]]).replace('class="pltb"', 'class="pltb" style="margin-top:8px"');
+  if (U?.sum) {
+    const u = U.sum, gk = U.pos === 'GK', back = gk || U.pos === 'DEF';
+    h += `<h3 class="clh">${esc(t('pl_ucl'))}</h3>${facts([[t('pl_games'), u.mp], [t('pl_mins'), u.min.toLocaleString(fLoc())], [t('sc_goals'), u.g], [t('sc_assists'), u.a], gk && [t('pl_sav'), u.sv], back && [t('pl_cs'), u.cs], [t('pl_yel'), u.y], [t('pl_red'), u.r]].filter(Boolean))}`;
+    if (U.rounds.length) h += `<h3 class="clh">${esc(t('pl_last'))}</h3><div class="pltb">${U.rounds.slice(0, 8).map(x => `<div class="pltr" style="grid-template-columns:minmax(0,1fr) auto"><span style="min-width:0"><b>${esc(x.o)} ${x.sc[0] ?? ''}–${x.sc[1] ?? ''}</b><small>${esc(x.name)} · ${esc(rf('pl_min', { n: x.m }))}${x.g ? ` · ⚽${x.g > 1 ? ' ×' + x.g : ''}` : ''}${x.a ? ` · 🅰️${x.a > 1 ? ' ×' + x.a : ''}` : ''}${x.y ? ' · 🟨' : ''}${x.r ? ' · 🟥' : ''}</small></span><i>${x.p} <small style="display:inline">${esc(t('fn_pts'))}</small></i></div>`).join('')}</div>`;
+    if (U.miss) h += `<p class="fine">${esc(t('pl_miss'))}</p>`;
+  }
+  if (r.next && tm) { const m = r.next, home = +m.h.id === +tm.id; h += `<h3 class="clh">${esc(t('pl_next'))}</h3><div class="clm"${clTap(home ? m.a.id : m.h.id)}><span class="r N">${esc(t(home ? 'cl_h' : 'cl_a'))}</span><span style="min-width:0"><b>${esc(home ? m.a.n : m.h.n)}</b><small>${esc(CLN[m.c] || '')}</small></span><em class="when">${esc(mtWhen(m.ko))}</em></div>`; }
+  if (r.b) h += `<p class="fine" style="margin-top:12px">${esc(t('pl_born'))}: ${esc(LANG === 'uz' ? r.b.split('-').reverse().join('.') : dt(Date.parse(r.b + 'T12:00:00Z'), { day: 'numeric', month: 'long', year: 'numeric' }))}</p>`;
+  if (r.loading && PLY.tries < 5) h += `<div class="clload">${esc(t('pl_more'))}</div>`;
+  $('plbody').innerHTML = h + `<p class="fine" style="text-align:center;margin-top:14px">${FDCREDIT}${U?.sum ? ' · ' + esc(FN.v?.src === 'fake' ? 'Test data' : t('fn_data_hl')) : ''}</p>`;
+}
+const plOrd = n => (LANG === 'en' ? n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th') : n);
 async function openClub(quiet, id) {
   clearTimeout(CLB.timer);
   if (!quiet) { CLB.id = id || null; if (!id) CLBACK.length = 0; }
@@ -4248,7 +4321,7 @@ function renderClub() {
     h += `<h3 class="clh">${esc(t('cl_squad'))}<small>${r.squad.length}</small></h3>`;
     h += `<div class="clsort">${[['pos', 'cl_bypos'], ['g', 'cl_byg'], ['a', 'cl_bya']].map(([k, l]) => `<button data-clsort="${k}" class="${by === k ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div>`;
     const head = `<div class="clp hd"><span></span><i>${esc(t('cl_apps'))}</i><i>⚽</i><i>🅰️</i></div>`;
-    const row = x => `<div class="clp"><span style="min-width:0"><b>${esc(x.n)}</b><small>${esc(t('cl_p' + x.pos))}${x.age ? ' · ' + esc(t('cl_age').replace('{n}', x.age)) : ''}${x.nat ? ' · ' + esc(x.nat) : ''}</small></span>${x.s ? `<i class="${x.mp ? '' : 'z'}">${x.mp ?? ''}</i><i class="${x.g ? '' : 'z'}">${x.g}</i><i class="${x.a ? '' : 'z'}">${x.a}</i>` : `<i class="z nog">${esc(t('cl_nog'))}</i>`}</div>`;
+    const row = x => `<div class="clp"${plTap(x.id)}><span style="min-width:0"><b>${esc(x.n)}</b><small>${esc(t('cl_p' + x.pos))}${x.age ? ' · ' + esc(t('cl_age').replace('{n}', x.age)) : ''}${x.nat ? ' · ' + esc(x.nat) : ''}</small></span>${x.s ? `<i class="${x.mp ? '' : 'z'}">${x.mp ?? ''}</i><i class="${x.g ? '' : 'z'}">${x.g}</i><i class="${x.a ? '' : 'z'}">${x.a}</i>` : `<i class="z nog">${esc(t('cl_nog'))}</i>`}</div>`;
     h += '<div class="clsq">';
     if (by === 'pos') for (const ps of POS) { const L = r.squad.filter(x => x.pos === ps).sort((a, b) => b.g + b.a - a.g - a.a || a.n.localeCompare(b.n)); if (L.length) h += `<div class="ph">${esc(t('cl_P' + ps))}</div>${head}${L.map(row).join('')}`; }
     else h += head + [...r.squad].sort((a, b) => (b[by] - a[by]) || (b.g + b.a - a.g - a.a) || a.n.localeCompare(b.n)).map(row).join('');
@@ -5994,9 +6067,9 @@ function fanLeagueTblHTML(r) {
   return h;
 }
 // ----- top scorers and top assists of each competition (myteam.js) -----
-Object.assign(I18N.en, { sc_title: 'Top scorers', sc_tile: 'Goals and assists this season', sc_season: 'This season', sc_goals: 'Goals', sc_assists: 'Assists', sc_mp: '{n} played', sc_pen: '{n} pen.', sc_wait: 'The list is loading. It appears here in a moment.', sc_none: 'Nobody yet this season.', sc_part: 'This list only has players who have also scored a goal.', sc_tap: 'Tap a player to open his club' });
-Object.assign(I18N.ru, { sc_title: 'Бомбардиры', sc_tile: 'Голы и передачи: ЛЧ и топ-5 лиг', sc_season: 'Этот сезон', sc_goals: 'Голы', sc_assists: 'Передачи', sc_mp: 'матчей: {n}', sc_pen: 'с пенальти: {n}', sc_wait: 'Список загружается и скоро появится здесь.', sc_none: 'В этом сезоне пока никого.', sc_part: 'Здесь только игроки, которые забили хотя бы один гол.', sc_tap: 'Нажми на игрока, чтобы открыть его клуб' });
-Object.assign(I18N.uz, { sc_title: 'To‘purarlar', sc_tile: 'Gol va assistlar: ChL va top-5 liga', sc_season: 'Shu mavsum', sc_goals: 'Gollar', sc_assists: 'Assistlar', sc_mp: '{n} ta o‘yin', sc_pen: '{n} ta penalti', sc_wait: 'Ro‘yxat yuklanmoqda, tez orada shu yerda chiqadi.', sc_none: 'Bu mavsumda hali hech kim yo‘q.', sc_part: 'Bu ro‘yxatda faqat gol ham urgan futbolchilar bor.', sc_tap: 'Klubini ochish uchun futbolchini bosing' });
+Object.assign(I18N.en, { sc_title: 'Top scorers', sc_tile: 'Goals and assists this season', sc_season: 'This season', sc_goals: 'Goals', sc_assists: 'Assists', sc_mp: '{n} played', sc_pen: '{n} pen.', sc_wait: 'The list is loading. It appears here in a moment.', sc_none: 'Nobody yet this season.', sc_part: 'This list only has players who have also scored a goal.' });
+Object.assign(I18N.ru, { sc_title: 'Бомбардиры', sc_tile: 'Голы и передачи: ЛЧ и топ-5 лиг', sc_season: 'Этот сезон', sc_goals: 'Голы', sc_assists: 'Передачи', sc_mp: 'матчей: {n}', sc_pen: 'с пенальти: {n}', sc_wait: 'Список загружается и скоро появится здесь.', sc_none: 'В этом сезоне пока никого.', sc_part: 'Здесь только игроки, которые забили хотя бы один гол.' });
+Object.assign(I18N.uz, { sc_title: 'To‘purarlar', sc_tile: 'Gol va assistlar: ChL va top-5 liga', sc_season: 'Shu mavsum', sc_goals: 'Gollar', sc_assists: 'Assistlar', sc_mp: '{n} ta o‘yin', sc_pen: '{n} ta penalti', sc_wait: 'Ro‘yxat yuklanmoqda, tez orada shu yerda chiqadi.', sc_none: 'Bu mavsumda hali hech kim yo‘q.', sc_part: 'Bu ro‘yxatda faqat gol ham urgan futbolchilar bor.' });
 const SCC = ['CL', 'PL', 'PD', 'SA', 'BL1', 'FL1'];
 async function scLoad(c) {
   if (c && SCC.includes(c)) { FN.sc = c; FN.scMore = false; }
@@ -6012,9 +6085,9 @@ function scHTML() {
   h += `<div class="seg pseg" role="tablist">${[['g', 'sc_goals'], ['a', 'sc_assists']].map(([x, l]) => `<button role="tab" aria-selected="${k === x}" class="${k === x ? 'on' : ''}" data-sck="${x}">${esc(t(l))}</button>`).join('')}</div>`;
   if (!r) return h + `<p class="fan-note">${esc(t('noserver'))}</p>`;
   if (!r.enabled) return h + `<p class="fan-note">${esc(t('fn_tbl_soon'))}</p>`;
-  const all = r[k] || [], list = FN.scMore ? all : all.slice(0, 20);
+  const all = r[k] || [], tap = (id, pid) => plTap(pid) || clTap(id), list = FN.scMore ? all : all.slice(0, 20);
   if (!all.length) return h + `<p class="fan-note">${esc(t(r.loading || !r.at ? 'sc_wait' : 'sc_none'))}</p>`;
-  h += `<div class="fan-tbl">${list.map(([pos, name, club, id, kit, v, mp, pen]) => `<div class="sc-r${id && +id === +r.fav ? ' me' : ''}"${clTap(id)}><span class="sc-p${pos < 4 ? ' m' + pos : ''}">${pos}</span>${fShirtK(kit, 28)}<span class="sc-n"><b>${esc(name)}</b><small>${esc([club, mp ? rf('sc_mp', { n: mp }) : '', pen ? rf('sc_pen', { n: pen }) : ''].filter(Boolean).join(' · '))}</small></span><b class="sc-v">${v}</b></div>`).join('')}</div>`;
+  h += `<div class="fan-tbl">${list.map(([pos, name, club, id, kit, v, mp, pen, pid]) => `<div class="sc-r${id && +id === +r.fav ? ' me' : ''}"${tap(id, pid)}><span class="sc-p${pos < 4 ? ' m' + pos : ''}">${pos}</span>${fShirtK(kit, 28)}<span class="sc-n"><b>${esc(name)}</b><small>${esc([club, mp ? rf('sc_mp', { n: mp }) : '', pen ? rf('sc_pen', { n: pen }) : ''].filter(Boolean).join(' · '))}</small></span><b class="sc-v">${v}</b></div>`).join('')}</div>`;
   if (all.length > list.length) h += `<button class="text" data-scmore>${esc(t('fn_more'))}</button>`;
   if (k === 'a' && !r.full) h += `<p class="fan-upd">${esc(t('sc_part'))}</p>`;
   return h + `<p class="fan-upd">${esc(t('sc_tap'))}${r.at ? ' · ' + esc(t('fn_updated').replace('{t}', mtWhen(r.at))) : ''}</p>`;
