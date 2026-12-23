@@ -295,7 +295,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   });
 
   // ---------- the app ----------
-  const teamList = () => Object.entries(M.teams).map(([id, t]) => { const k = kitOf(t.f, +id); return [+id, t.n, t.t, t.c, { a: k.a, b: k.b, p: k.p }]; }).sort((a, b) => a[1].localeCompare(b[1]));
+  const teamList = () => Object.entries(M.teams).map(([id, t]) => { const k = kitOf(t.f, +id); return [+id, t.n, t.t, t.c, { a: k.a, b: k.b, p: k.p }, t.f]; }).sort((a, b) => a[1].localeCompare(b[1]));
   app.post('/api/myteam', async (req, res) => {
     const a = auth(req, res); if (!a) return;
     const p = db.profile[a.id] || {}, fav = p.fav || null;

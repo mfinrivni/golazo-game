@@ -1,7 +1,7 @@
 // Checks typed answers for the daily match, Career path, Imposter and Last one standing.
 // Accepts English, Russian and Uzbek spellings, surnames, swapped or short first names ("L. Messi") and typing mistakes.
 // A real name that is simply not an answer is never "corrected" into one (Austria is not a typo of Australia).
-module.exports = function ({ PROMPTS, LISTS, GPOOL, CAREERS, norm }) {
+module.exports = function ({ PROMPTS, LISTS, GPOOL, CAREERS, MORE = [], norm }) {
   const ISO = { Argentina: 'AR', Brazil: 'BR', France: 'FR', Spain: 'ES', Germany: 'DE', Portugal: 'PT', Netherlands: 'NL', Uzbekistan: 'UZ', 'United States': 'US', Mexico: 'MX', Canada: 'CA', Belgium: 'BE', Croatia: 'HR', Uruguay: 'UY', Colombia: 'CO',
     Morocco: 'MA', Japan: 'JP', 'South Korea': 'KR', Senegal: 'SN', Switzerland: 'CH', Iran: 'IR', Australia: 'AU', Turkey: 'TR', Norway: 'NO', Sweden: 'SE', Austria: 'AT', Egypt: 'EG', Algeria: 'DZ', 'Ivory Coast': 'CI', Ghana: 'GH', Tunisia: 'TN', Ecuador: 'EC',
     Paraguay: 'PY', 'Saudi Arabia': 'SA', Qatar: 'QA', Iraq: 'IQ', Jordan: 'JO', 'Czech Republic': 'CZ', 'Bosnia and Herzegovina': 'BA', 'South Africa': 'ZA', 'DR Congo': 'CD', Congo: 'CG', 'Cape Verde': 'CV', Panama: 'PA', Haiti: 'HT', Curacao: 'CW', 'New Zealand': 'NZ',
@@ -136,7 +136,7 @@ module.exports = function ({ PROMPTS, LISTS, GPOOL, CAREERS, norm }) {
       for (let i = 65; i < 91; i++) for (let j = 65; j < 91; j++) { const c = String.fromCharCode(i, j); for (const l of ['en', 'ru', 'uz']) { let n; try { n = regions[l]?.of(c); } catch {} if (n && n !== c) put(n); } }
       for (const p of GPOOL.all()) { person(p.name); put(p.short); }
       for (const c of CAREERS) { c.names.forEach(person); c.clubs.forEach(put); }
-      COACHES.forEach(person); CLUBS.forEach(put);
+      MORE.forEach(person); COACHES.forEach(person); CLUBS.forEach(put);
     }
     const x = norm(latin(text)); if (KN.a.has(x)) return true;
     return isCyr(text) && KN.f.has(fold(latin(text)));

@@ -1577,6 +1577,23 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 [data-cteam]{cursor:pointer;-webkit-tap-highlight-color:transparent}.fan-tr[data-cteam]:active,.fan-tt[data-cteam]:active{background:rgba(54,215,255,.2)}.clm[data-cteam]:active{background:rgba(6,23,13,.85)}[data-cteam]:focus-visible{outline:2px solid var(--fcy,#36d7ff);outline-offset:-2px}
 .fan-tap{margin:0 0 8px;font-size:.85rem;color:var(--fsi)}
 .clucl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:8px 0 0;border-radius:14px;background:rgba(6,23,13,.55);font-variant-numeric:tabular-nums}.clucl b{font-weight:700}
+/* who am I, auction, invite, club search */
+.ggrid>.tile:last-child:nth-child(odd){grid-column:1/-1}
+.whpts{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:4px 0 12px}.whpts span{text-align:center;padding:7px 0;border-radius:9px;background:rgba(6,23,13,.55);font:800 1.05rem/1 "Barlow Condensed",sans-serif;color:var(--dim)}.whpts .on{background:var(--card);color:var(--ink)}.whpts .off{opacity:.4;text-decoration:line-through}
+.whcl{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:7px}.whcl li{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:rgba(6,23,13,.6);font-weight:600;line-height:1.35}.whcl i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--card);color:var(--ink);font:800 14px/22px "Barlow Condensed",sans-serif;text-align:center}.whcl .new{animation:optin .35s}
+#whobody [data-wh=next] em{font-style:normal;opacity:.75;font-size:.85em}
+.whwas{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;margin-top:18vh;animation:pop2 .4s}.whwas small{font-weight:600;color:var(--dim)}.whwas b{font:800 2.3rem/1.05 "Barlow Condensed",sans-serif}.whwas span{font:800 1.5rem/1 "Barlow Condensed",sans-serif;color:var(--card)}.whwas.no span{color:var(--dim)}
+.auclot{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:rgba(6,23,13,.62);margin-bottom:8px;border:1px solid rgba(244,247,242,.12)}.auclot.r-legend{border-color:#ffd23f}.auclot .acard{flex:none;line-height:0}.ainfo{flex:1;min-width:0}.ainfo small{color:var(--dim);font-weight:600}.ainfo h3{margin:2px 0;font:800 1.45rem/1.05 "Barlow Condensed",sans-serif}.ainfo p{margin:0 0 8px;font-size:13px;color:var(--dim)}
+.aprice{display:flex;flex-direction:column}.aprice b{font:800 2.5rem/1 "Barlow Condensed",sans-serif;color:var(--card);font-variant-numeric:tabular-nums;transform-origin:left}.aprice b.pop{animation:pop2 .28s}.aprice span{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aprice .me{color:var(--ok)}
+.aucsold{padding:8px 10px;border-radius:10px;background:rgba(244,247,242,.1);animation:pop2 .35s}.aucsold.me{background:var(--ok);color:#06170d}.aucsold b{display:block;line-height:1.2}.aucsold span{font-size:13px;opacity:.85}
+.aucbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.aucbtns button{margin:0;padding:10px 4px;touch-action:manipulation}.aucbtns b{display:block;font:800 1.7rem/1 "Barlow Condensed",sans-serif}.aucbtns small{font-size:12px;font-weight:600;opacity:.8}
+.aucme{padding:10px;border-radius:14px;background:rgba(6,23,13,.6);margin-bottom:8px}.ahead{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ahead b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ahead>span:last-child,.ahead strong{font:800 1.35rem/1 "Barlow Condensed",sans-serif;color:var(--card)}
+.aslots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.aslot{text-align:center;padding:6px 2px;border-radius:9px;background:rgba(244,247,242,.1);min-width:0}.aslot b{display:block;font:800 1.15rem/1 "Barlow Condensed",sans-serif;color:var(--card)}.aslot span{display:block;font:600 12.5px/1.2 "Barlow Condensed",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:2px 0}.aslot small{font-size:11px;color:var(--dim);white-space:nowrap}.aslot small svg{vertical-align:-1px}.aslot.empty{background:none;border:1.5px dashed rgba(244,247,242,.2)}.aslot.empty b,.aslot.empty span{color:var(--dim)}
+.ateam{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(6,23,13,.5);margin-bottom:5px;border:1.5px solid transparent}.ateam.on{border-color:var(--card)}.ateam .av{width:28px;height:28px;font-size:.9rem;flex:none}.ateam>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.ateam em{font-style:normal;font-weight:500;font-size:11px;color:var(--dim)}.adots{display:flex;gap:3px}.adots i{font:700 10.5px/20px "Barlow Condensed",sans-serif;width:25px;height:20px;border-radius:5px;text-align:center;background:rgba(244,247,242,.08);color:var(--dim)}.adots .on{background:var(--card);color:var(--ink);font-size:13px}.ateam strong{font:800 1.2rem/1 "Barlow Condensed",sans-serif;width:30px;text-align:right}
+.aucres{display:grid;gap:8px;margin-bottom:10px}.arow{padding:10px;border-radius:14px;background:rgba(6,23,13,.6)}.arow.me{outline:2px solid var(--card)}.arow .av{width:30px;height:30px;font-size:1rem}.arow>small{display:block;margin-top:6px;color:var(--dim);font-size:12px}
+.invc{padding:14px 14px 30px;border-radius:16px;background:rgba(6,23,13,.6);margin-bottom:12px}.invn{display:flex;align-items:center;gap:12px}.invn b{font:800 3rem/1 "Barlow Condensed",sans-serif;color:var(--card)}.invn span{font-weight:600;line-height:1.3}.invbar{position:relative;height:8px;border-radius:9px;background:rgba(244,247,242,.15);margin:18px 12px 0 0}.invbar i{display:block;height:100%;border-radius:9px;background:var(--card)}.invbar em{position:absolute;top:50%;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:#1c4a31;border:2px solid rgba(244,247,242,.3);font:800 14px/24px "Barlow Condensed",sans-serif;text-align:center}.invbar .on{background:var(--card);color:var(--ink);border-color:var(--card)}
+.invpick{padding:12px;border-radius:16px;background:rgba(255,210,63,.12);border:1.5px solid var(--card);margin-bottom:12px}.invpick h3{margin:0 0 10px}.invcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.invcards button{margin:0;padding:4px;background:none;border:2px solid transparent;border-radius:12px;line-height:0}.invcards svg{width:100%;height:auto}.invcards .on{border-color:var(--card)}.invgot{text-align:center;margin-bottom:14px}.invgot b{display:block;margin-top:8px}
+.mxs{margin-bottom:10px}.mxs .mt-search{margin:0}.mxl{display:grid;gap:6px;margin-top:10px}.mxr{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(6,23,13,.6)}.mxr b{flex:1;min-width:0}.mxr small{color:var(--dim);font-weight:700}.mxr i{font-style:normal;font-size:1.3rem;color:var(--dim)}
 /* long Russian and Uzbek words */
 .cupsched b{overflow-wrap:normal}html[lang=ru] .cupsched{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pffav{display:inline-flex;align-items:center;gap:6px}.pffav .fan-shirt{flex:none}
@@ -1902,9 +1919,17 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
   <button id="go"></button>
   <div class="meta"><span id="streak"></span><span id="newset"></span></div>
   <div class="ggrid">
-    <button id="car" class="tile"></button><button id="triv" class="tile"></button><button id="wordtile" class="tile"></button><button id="gridtile" class="tile"></button>
+    <button id="whotile" class="tile"></button><button id="car" class="tile"></button><button id="triv" class="tile"></button><button id="wordtile" class="tile"></button><button id="gridtile" class="tile"></button>
   </div>
   <div class="board"><div class="bhead" data-i="table"></div><div id="top"></div></div>
+</section>
+<section id="who" class="hidden">
+  <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
+  <div id="whobody"></div>
+</section>
+<section id="invite" class="hidden">
+  <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
+  <div id="invbody"></div>
 </section>
 <section id="g3d" class="hidden">
   <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
@@ -1918,7 +1943,7 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
   <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
   <h2 data-i="sec_friends"></h2>
   <div class="ggrid" id="comprow">
-    <button id="lostile" class="tile"></button><button id="ttttile" class="tile"></button><button id="imptile" class="tile"></button><button id="dueltile" class="tile"></button>
+    <button id="auctile" class="tile"></button><button id="lostile" class="tile"></button><button id="ttttile" class="tile"></button><button id="imptile" class="tile"></button><button id="dueltile" class="tile"></button>
   </div>
 </section>
 <section id="games" class="hidden">
@@ -1942,7 +1967,7 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
 </section>
 <section id="matches" class="hidden">
   <div class="shophead"><h2 data-i="tab_matches"></h2></div>
-  <div id="mxbody"></div>
+  <div class="mxs"><input id="mxq" class="mt-search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="30"><div id="mxres"></div></div><div id="mxbody"></div>
 </section>
 </main>
 <div id="fsheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Golazo Fantasy"><div class="sheetin fan-sheet"><div id="fsbody"></div></div></div>
@@ -2117,7 +2142,7 @@ let SOUND = SET.sfx > 0;
   const hf = tg?.HapticFeedback; if (!hf) return;
   for (const k of ['impactOccurred', 'notificationOccurred', 'selectionChanged']) { const f = hf[k]; if (typeof f === 'function') hf[k] = (...a) => (SET.vib ? f.apply(hf, a) : hf); }
 })();
-const SCENE_OF = { album: 'home', duels: 'stadium', profile: 'home', design: 'home', home: 'home', team: 'home', newteam: 'home', leagues: 'home', shop: 'home', wheel: 'home', achv: 'home', end: 'home', play: 'match', trivia: 'quiz', bmenu: 'stadium', arena: 'stadium', career: 'career', wordle: 'career', stad: 'home', sbc: 'home', keepy: 'home', gk: 'stadium', draft: 'match', pred: 'career', grid: 'career', bmatch: 'stadium', cstats: 'home', cupsec: 'stadium', pen3d: null, imp: 'mystery', admin: null };
+const SCENE_OF = { who: 'home', invite: 'home', album: 'home', duels: 'stadium', profile: 'home', design: 'home', home: 'home', team: 'home', newteam: 'home', leagues: 'home', shop: 'home', wheel: 'home', achv: 'home', end: 'home', play: 'match', trivia: 'quiz', bmenu: 'stadium', arena: 'stadium', career: 'career', wordle: 'career', stad: 'home', sbc: 'home', keepy: 'home', gk: 'stadium', draft: 'match', pred: 'career', grid: 'career', bmatch: 'stadium', cstats: 'home', cupsec: 'stadium', pen3d: null, imp: 'mystery', admin: null };
 const COLORS = ['#ffd23f', '#e8453c', '#2f7de1', '#f4f7f2', '#9b5de5', '#ff8c42'];
 
 // ---------- Languages (interface only; prompts stay English for now) ----------
@@ -2336,12 +2361,12 @@ async function api(path, body = {}) {
     return await r.json();
   } finally { if (mine) loadEnd(); }
 }
-const SECTIONS = ['games', 'gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'look', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'room', 'admin', 'achv', 'home', 'play', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
-const TABOF = { games: 'games', gdaily: 'games', g3d: 'games', gfriends: 'games', duels: 'games', pen3d: 'games', grid: 'games', keepy: 'games', gk: 'games', draft: 'games', wordle: 'games', imp: 'games', room: 'games', trivia: 'games', career: 'games', arena: 'games', end: 'games', play: 'games', gsquad: 'myteam', album: 'myteam', design: 'myteam', look: 'myteam', cupsec: 'myteam', cstats: 'myteam', bmatch: 'myteam', sbc: 'myteam', stad: 'myteam', bmenu: 'myteam', team: 'myteam', newteam: 'myteam', club: 'matches', matches: 'matches', fan: 'matches', pred: 'matches', profile: 'leagues', leagues: 'leagues', home: 'home', wheel: 'home', achv: 'home', admin: 'home', shop: 'home' };
+const SECTIONS = ['who', 'invite', 'games', 'gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'look', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'room', 'admin', 'achv', 'home', 'play', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
+const TABOF = { who: 'games', invite: 'home', games: 'games', gdaily: 'games', g3d: 'games', gfriends: 'games', duels: 'games', pen3d: 'games', grid: 'games', keepy: 'games', gk: 'games', draft: 'games', wordle: 'games', imp: 'games', room: 'games', trivia: 'games', career: 'games', arena: 'games', end: 'games', play: 'games', gsquad: 'myteam', album: 'myteam', design: 'myteam', look: 'myteam', cupsec: 'myteam', cstats: 'myteam', bmatch: 'myteam', sbc: 'myteam', stad: 'myteam', bmenu: 'myteam', team: 'myteam', newteam: 'myteam', club: 'matches', matches: 'matches', fan: 'matches', pred: 'matches', profile: 'leagues', leagues: 'leagues', home: 'home', wheel: 'home', achv: 'home', admin: 'home', shop: 'home' };
 let CUR = 'home';
 const BACK = {
   album: () => (AL.view === 'swap' ? (AL.view = 'album', AL.swap = null, renderAlbum()) : goHome()),
-  duels: () => goHome(), team: () => goHome(),
+  who: () => goHome(), invite: () => goHome(), duels: () => goHome(), team: () => goHome(),
   gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), club: () => clubBack(), shop: () => shopBack(),
   design: () => openTeam(), look: () => lookBack(),
   profile: () => (PRF.from === 'home' ? goHome() : openLeagues('friends')),
@@ -3812,7 +3837,14 @@ function impRender() {
   }
 }
 
-// ---------- Rooms: Last one standing (los) and Football tic-tac-toe (ttt) ----------
+// Auction, Who am I?, invite page, club search
+Object.assign(I18N.en, {"auc": "Auction", "auc_tile": "2–6 players", "auc_1": "Everyone gets 100 million and needs 5 players: 1 goalkeeper, 1 defender, 1 midfielder and 2 forwards.", "auc_2": "A player appears. Raise the price by 1, 5 or 10. When the time ends, the highest bid gets him.", "auc_3": "Nobody bids? He leaves. A place still empty at the end gets a youth player rated only 70.", "auc_4": "The best total rating wins. Two or more players from the same country: +1 for each of them.", "auc_m": "{n}M", "auc_no": "Player {a} of {b}", "auc_nobid": "No bids yet", "auc_you": "You", "auc_mine": "Your bid is the highest", "auc_max": "You can pay up to {n}M", "auc_have": "You have enough: {p}", "auc_team": "My team", "auc_left": "Still to come:", "auc_got": "You got {p}!", "auc_sold": "{n} gets {p}", "auc_free": "Nobody bid. He leaves", "auc_youth": "Youth", "auc_late": "Someone was faster!", "auc_cpu": "computer plays", "auc_sum": "Ratings {a} + same country {b} · {m}M left", "who": "Who am I?", "wh_ph": "Who is it?", "wh_go": "Guess", "wh_next": "Next clue", "wh_no": "Not {n}. Here is the next clue.", "wh_yes": "Correct!", "wh_was": "It was", "wh_fr": "Friends today", "wh_nofr": "None of your friends has finished today yet. Share it with them!", "wh_tom": "3 new players tomorrow.", "wh_beat": "Can you beat me?", "wh_how": "6 clues, from hard to easy. Guess early for more points. A wrong guess opens the next clue.", "wh_born": "I was born in {v}.", "wh_pos": "My position: {v}.", "wh_early": "Early in my career I played for {v}.", "wh_club": "I also played for {v}.", "wh_nat": "My country: {v}. The name people know me by starts with “{l}”.", "wh_h_wc": "I won the {v} World Cup.", "wh_h_wcf": "I scored the winning goal in the {v} World Cup final.", "wh_h_wcgb": "I was top scorer at the {v} World Cup.", "wh_h_bdor": "I won the Ballon d’Or in {v}.", "wh_h_best": "FIFA named me the best player of {v}.", "wh_h_euro": "I won Euro {v}.", "wh_h_copa": "I won the {v} Copa América.", "wh_h_nl": "I won the {v} Nations League.", "wh_h_asian": "I won the {v} Asian Cup.", "wh_h_afcon": "I won the Africa Cup of Nations.", "wh_h_u20": "I won the 2023 U-20 Asian Cup.", "wh_h_afcpoy": "I was named Asian Footballer of the Year twice.", "wh_h_cap": "I am the captain of my national team.", "wh_h_plgb": "I was top scorer in the Premier League.", "wh_h_ucl": "I won the Champions League with {v}.", "wh_h_uel": "I won the Europa League (UEFA Cup) with {v}.", "wh_h_pl": "I won the Premier League with {v}.", "wh_h_liga": "I won LaLiga with {v}.", "wh_h_seriea": "I won Serie A with {v}.", "wh_h_bl": "I won the Bundesliga with {v}.", "in_rule": "3 friends = a free Elite card", "in_ready": "Your free card is ready!", "in_more": "{n} more to get a free {r} card", "in_all": "You have all the invite cards. Thank you!", "in_pick": "Choose your free {r} card", "in_sure": "Tap again to take this card", "in_got": "{n} is in your club!", "in_full": "Your reserves are full. Sell a card first.", "in_noclub": "Create your club first, then choose your card.", "in_how": "How it works", "in_1": "Send your link. Your friend opens the game with it.", "in_2": "When a friend has played 3 days, you get {c} coins.", "in_3": "{n} friends: a free {r} card, your choice of 3.", "in_list": "Friends you invited", "in_none": "Nobody yet. Send the link to a friend!", "in_day": "day {n} of 3", "in_txt": "Join me on Golazo Daily ⚽", "mx_find": "Find any club"});
+Object.assign(I18N.ru, {"auc": "Аукцион", "auc_tile": "2–6 игроков", "auc_1": "У каждого 100 миллионов. Нужно купить 5 игроков: 1 вратаря, 1 защитника, 1 полузащитника и 2 нападающих.", "auc_2": "Появляется игрок. Поднимай цену на 1, 5 или 10. Когда время выйдет, его получит тот, кто дал больше.", "auc_3": "Никто не ставит? Игрок уходит. Место, пустое в конце, займёт юниор с рейтингом всего 70.", "auc_4": "Побеждает лучшая сумма рейтингов. Двое и больше из одной страны: +1 за каждого.", "auc_m": "{n} млн", "auc_no": "Игрок {a} из {b}", "auc_nobid": "Ставок пока нет", "auc_you": "Ты", "auc_mine": "Твоя ставка самая высокая", "auc_max": "Можешь дать до {n} млн", "auc_have": "Эта позиция уже занята: {p}", "auc_team": "Моя команда", "auc_left": "Ещё будут:", "auc_got": "{p} твой!", "auc_sold": "{p} → {n}", "auc_free": "Ставок не было. Игрок уходит", "auc_youth": "Юниор", "auc_late": "Кто-то был быстрее!", "auc_cpu": "играет компьютер", "auc_sum": "Рейтинги {a} + одна страна {b} · осталось {m} млн", "who": "Кто я?", "wh_ph": "Кто это?", "wh_go": "Ответить", "wh_next": "Следующая подсказка", "wh_no": "Нет, это не {n}. Вот ещё подсказка.", "wh_yes": "Верно!", "wh_was": "Это был", "wh_fr": "Друзья сегодня", "wh_nofr": "Никто из друзей сегодня ещё не закончил. Поделись с ними!", "wh_tom": "Завтра 3 новых игрока.", "wh_beat": "Сможешь лучше?", "wh_how": "6 подсказок, от трудной к лёгкой. Чем раньше угадаешь, тем больше очков. Ошибка открывает следующую подсказку.", "wh_born": "Я родился в {v} году.", "wh_pos": "Моя позиция: {v}.", "wh_early": "В начале карьеры я играл за «{v}».", "wh_club": "Ещё я играл за «{v}».", "wh_nat": "Моя страна: {v}. Имя, под которым меня знают, начинается на «{l}» (латиницей).", "wh_h_wc": "Я выиграл чемпионат мира {v} года.", "wh_h_wcf": "Я забил победный гол в финале чемпионата мира {v} года.", "wh_h_wcgb": "Я был лучшим бомбардиром чемпионата мира {v} года.", "wh_h_bdor": "Я получил «Золотой мяч» {v} года.", "wh_h_best": "ФИФА назвала меня лучшим игроком {v} года.", "wh_h_euro": "Я выиграл Евро-{v}.", "wh_h_copa": "Я выиграл Кубок Америки {v} года.", "wh_h_nl": "Я выиграл Лигу наций {v} года.", "wh_h_asian": "Я выиграл Кубок Азии {v} года.", "wh_h_afcon": "Я выиграл Кубок африканских наций.", "wh_h_u20": "Я выиграл Кубок Азии U-20 в 2023 году.", "wh_h_afcpoy": "Меня дважды признавали лучшим футболистом Азии.", "wh_h_cap": "Я капитан своей сборной.", "wh_h_plgb": "Я был лучшим бомбардиром Премьер-лиги.", "wh_h_ucl": "Я выиграл Лигу чемпионов в составе «{v}».", "wh_h_uel": "Я выиграл Лигу Европы (Кубок УЕФА) в составе «{v}».", "wh_h_pl": "Я выиграл Премьер-лигу в составе «{v}».", "wh_h_liga": "Я выиграл Ла Лигу в составе «{v}».", "wh_h_seriea": "Я выиграл Серию А в составе «{v}».", "wh_h_bl": "Я выиграл Бундеслигу в составе «{v}».", "in_rule": "3 друга = бесплатная карточка Elite", "in_ready": "Бесплатная карточка ждёт!", "in_more": "Ещё {n} до бесплатной карточки {r}", "in_all": "Ты собрал все карточки за друзей. Спасибо!", "in_pick": "Выбери бесплатную карточку {r}", "in_sure": "Нажми ещё раз, чтобы взять эту карточку", "in_got": "{n} теперь в твоём клубе!", "in_full": "Запас полон. Сначала продай карточку.", "in_noclub": "Сначала создай клуб, потом выбери карточку.", "in_how": "Как это работает", "in_1": "Отправь свою ссылку. Друг открывает игру по ней.", "in_2": "Когда друг сыграет 3 дня, ты получишь {c} монет.", "in_3": "Друзей: {n}. Бесплатная карточка {r}, одна из 3 на выбор.", "in_list": "Кого ты пригласил", "in_none": "Пока никого. Отправь ссылку другу!", "in_day": "день {n} из 3", "in_txt": "Играй со мной в Golazo Daily ⚽", "mx_find": "Найти любой клуб"});
+Object.assign(I18N.uz, {"auc": "Auksion", "auc_tile": "2–6 o‘yinchi", "auc_1": "Har kimda 100 million bor. 5 futbolchi kerak: 1 darvozabon, 1 himoyachi, 1 yarim himoyachi va 2 hujumchi.", "auc_2": "Futbolchi chiqadi. Narxni 1, 5 yoki 10 ga oshiring. Vaqt tugaganda eng ko‘p bergan uni oladi.", "auc_3": "Hech kim narx aytmasa, futbolchi ketadi. Oxirida bo‘sh qolgan joyga reytingi atigi 70 bo‘lgan yosh futbolchi qo‘yiladi.", "auc_4": "Reytinglar yig‘indisi eng yaxshi jamoa yutadi. Bir davlatdan ikki va undan ko‘p futbolchi: har biri uchun +1.", "auc_m": "{n} mln", "auc_no": "Futbolchi {a} / {b}", "auc_nobid": "Hali narx aytilmadi", "auc_you": "Siz", "auc_mine": "Eng yuqori narx sizniki", "auc_max": "{n} mln gacha bera olasiz", "auc_have": "Bu pozitsiya band: {p}", "auc_team": "Mening jamoam", "auc_left": "Yana chiqadi:", "auc_got": "{p} sizniki!", "auc_sold": "{p} → {n}", "auc_free": "Hech kim narx aytmadi. U ketdi", "auc_youth": "Yosh", "auc_late": "Kimdir tezroq bo‘ldi!", "auc_cpu": "kompyuter o‘ynayapti", "auc_sum": "Reytinglar {a} + bir davlat {b} · {m} mln qoldi", "who": "Men kimman?", "wh_ph": "Bu kim?", "wh_go": "Javob", "wh_next": "Keyingi ishora", "wh_no": "{n} emas. Mana keyingi ishora.", "wh_yes": "To‘g‘ri!", "wh_was": "Bu", "wh_fr": "Do‘stlar bugun", "wh_nofr": "Do‘stlaringizdan hech kim bugun tugatmadi. Ularga ulashing!", "wh_tom": "Ertaga 3 ta yangi futbolchi.", "wh_beat": "Mendan o‘za olasizmi?", "wh_how": "6 ta ishora, qiyindan osonga. Qancha erta topsangiz, shuncha ko‘p ochko. Xato javob keyingi ishorani ochadi.", "wh_born": "Men {v}-yilda tug‘ilganman.", "wh_pos": "Pozitsiyam: {v}.", "wh_early": "Karyeram boshida «{v}»da o‘ynaganman.", "wh_club": "«{v}»da ham o‘ynaganman.", "wh_nat": "Davlatim: {v}. Mashhur ismim «{l}» harfi bilan boshlanadi.", "wh_h_wc": "Men {v}-yilda jahon chempioni bo‘lganman.", "wh_h_wcf": "Men {v}-yilgi jahon chempionati finalida g‘alaba golini urganman.", "wh_h_wcgb": "Men {v}-yilgi jahon chempionatining eng yaxshi to‘purari bo‘lganman.", "wh_h_bdor": "Men {v}-yilda «Oltin to‘p»ni olganman.", "wh_h_best": "FIFA meni {v}-yilning eng yaxshi futbolchisi deb topgan.", "wh_h_euro": "Men Yevro-{v} ni yutganman.", "wh_h_copa": "Men {v}-yilgi Amerika kubogini yutganman.", "wh_h_nl": "Men {v}-yilgi Millatlar ligasini yutganman.", "wh_h_asian": "Men {v}-yilgi Osiyo kubogini yutganman.", "wh_h_afcon": "Men Afrika millatlar kubogini yutganman.", "wh_h_u20": "Men 2023-yilda U-20 Osiyo kubogini yutganman.", "wh_h_afcpoy": "Men ikki marta Osiyoning eng yaxshi futbolchisi bo‘lganman.", "wh_h_cap": "Men terma jamoam sardoriman.", "wh_h_plgb": "Men Premyer-liganing eng yaxshi to‘purari bo‘lganman.", "wh_h_ucl": "Men «{v}» bilan Chempionlar ligasini yutganman.", "wh_h_uel": "Men «{v}» bilan Yevropa ligasini (UEFA kubogi) yutganman.", "wh_h_pl": "Men «{v}» bilan Premyer-ligani yutganman.", "wh_h_liga": "Men «{v}» bilan La Ligani yutganman.", "wh_h_seriea": "Men «{v}» bilan A Seriyani yutganman.", "wh_h_bl": "Men «{v}» bilan Bundesligani yutganman.", "in_rule": "3 do‘st = bepul Elite karta", "in_ready": "Bepul kartangiz tayyor!", "in_more": "Bepul {r} kartaga yana {n} ta do‘st", "in_all": "Do‘stlar uchun barcha kartalarni oldingiz. Rahmat!", "in_pick": "Bepul {r} kartani tanlang", "in_sure": "Bu kartani olish uchun yana bosing", "in_got": "{n} endi klubingizda!", "in_full": "Zaxira to‘la. Avval karta soting.", "in_noclub": "Avval klub yarating, keyin kartani tanlang.", "in_how": "Qanday ishlaydi", "in_1": "Havolangizni yuboring. Do‘stingiz o‘yinni shu havola orqali ochadi.", "in_2": "Do‘stingiz 3 kun o‘ynasa, siz {c} tanga olasiz.", "in_3": "{n} ta do‘st: bepul {r} karta, 3 tadan birini tanlaysiz.", "in_list": "Taklif qilgan do‘stlaringiz", "in_none": "Hali hech kim yo‘q. Havolani do‘stingizga yuboring!", "in_day": "{n}-kun / 3", "in_txt": "Golazo Daily’da men bilan o‘ynang ⚽", "mx_find": "Istalgan klubni toping"});
+I18N.en.rm_inv.auc = "Play Auction with me on Golazo! Room";
+I18N.ru.rm_inv.auc = "Сыграй со мной в «Аукцион» в Golazo! Комната";
+I18N.uz.rm_inv.auc = "Golazo’da men bilan Auksion o‘ynang! Xona";
+// ---------- Rooms: Last one standing (los), Football tic-tac-toe (ttt) and Auction (auc) ----------
 const RM = { code: null, v: 0, d: null, poll: null, tick: null, off: 0, key: '', busy: false, pending: new URLSearchParams(location.search).get('room'), back: null };
 try { RM.back = localStorage.getItem('golazo.room'); } catch {}
 const rmKeep = c => { try { c ? localStorage.setItem('golazo.room', c) : localStorage.removeItem('golazo.room'); } catch {} };   // so a reload returns to a game in progress
@@ -3842,7 +3874,7 @@ async function rmJoin(code) {
 }
 function rmEnter(r) {
   RM.code = r.code; RM.d = null; RM.key = ''; rmKeep(r.code); show('room'); rmApply(r);
-  clearInterval(RM.poll); RM.poll = setInterval(rmPoll, 1100); clearInterval(RM.tick); RM.tick = setInterval(rmTick, 200);
+  clearInterval(RM.poll); RM.poll = setInterval(rmPoll, r.g === 'auc' ? 800 : 1100); clearInterval(RM.tick); RM.tick = setInterval(rmTick, 200);
   if (r.g === 'ttt') rmNames();
 }
 async function rmNames() {
@@ -3863,7 +3895,7 @@ async function rmPoll() {
 async function rmAct(path, body = {}) {
   if (RM.busy) return null; RM.busy = true;
   let r; try { r = await api(path, { code: RM.code, ...body }); } catch { toast(t('rm_conn')); return null; } finally { RM.busy = false; }
-  if (!r.error) rmApply(r); return r;
+  if (!r.error) rmApply(r); else if (r.view) rmApply(r.view); return r;
 }
 const rmName = id => RM.d.players.find(p => p.id === id)?.name || '—';
 function rmApply(r) {
@@ -3871,6 +3903,7 @@ function rmApply(r) {
   const hap = k => tg?.HapticFeedback?.notificationOccurred?.(k), L = r.last;
   if (p) {
     if (r.state === 'end' && p.state !== 'end') { if (r.result.winner === r.me) { winSound(); popConfetti(); hap('success'); } else { beep(false); hap('error'); } }
+    else if (r.g === 'auc') aucSound(p, r, hap);
     else if (r.state === 'pause' && p.state !== 'pause') { L?.why === 'all' ? tone(990, 0.2, 'triangle', 0.06) : beep(false); if (L?.id === r.me) hap('error'); }
     else if (r.g === 'los' && (r.used?.length || 0) > (p.used?.length || 0)) tone(760, 0.08, 'triangle', 0.05);
     else if (r.g === 'ttt' && L && r.state === 'play' && p.state === 'play') L.why === 'ok' ? tone(880, 0.1, 'triangle', 0.06) : beep(false);
@@ -3882,13 +3915,13 @@ function rmApply(r) {
 function rmTick() {
   if (RM.d?.open && RM.d.state === 'lobby') {
     const d = RM.d, w = $('rmsrch'); if (!w) return; const s = Math.floor((Date.now() - RM.since) / 1000), left = Math.max(0, Math.ceil((d.deadline - (Date.now() + RM.off)) / 1000));
-    w.textContent = d.players.length > 1 ? rf(d.players.length < (d.g === 'los' ? 4 : 2) ? 'rm_more' : 'rm_found', { s: left }) : `${t('rm_srch')} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    w.textContent = d.players.length > 1 ? rf(d.players.length < (d.g === 'ttt' ? 2 : 4) ? 'rm_more' : 'rm_found', { s: left }) : `${t('rm_srch')} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     const n = $('rmnote'); if (n && d.players.length < 2) n.textContent = t(s >= 15 ? 'rm_nobody' : 'rm_srch2'); return;
   }
   const d = RM.d; if (!d || !d.deadline) return; const ms = Math.max(0, d.deadline - (Date.now() + RM.off)), left = Math.ceil(ms / 1000), el = $('rmtimer');
   if (el) { el.textContent = dur(left, 's'); el.classList.toggle('crit', left <= 5); }
   const nx = $('rmnext'); if (nx) nx.textContent = t('los_next').replace('{s}', left);
-  const b = $('rmbar'); if (b) { b.firstChild.style.width = Math.min(100, ms / (d.g === 'ttt' ? 450 : 200)) + '%'; b.classList.toggle('crit', left <= 5); }
+  const b = $('rmbar'); if (b) { b.firstChild.style.width = Math.min(100, ms / (d.g === 'ttt' ? 450 : d.g === 'auc' ? 100 : 200)) + '%'; b.classList.toggle('crit', left <= 5); }
 }
 function rmRender(prev) {
   const d = RM.d, host = d.players.find(p => p.me)?.host, el = $('roombody');
@@ -3909,7 +3942,7 @@ function rmRender(prev) {
     return;
   }
   if (d.state === 'end') return rmEnd(head, host, leave);
-  d.g === 'los' ? losRender(head, leave, prev) : tttRender(head, leave, prev); rmTick();
+  d.g === 'auc' ? aucRender(head, leave, prev) : d.g === 'los' ? losRender(head, leave, prev) : tttRender(head, leave, prev); rmTick();
 }
 // ----- Last one standing -----
 const losPlayers = (d, hit) => `<div class="losps">${d.order.map(id => { const p = d.players.find(x => x.id === id); return `<div class="losp${d.state === 'play' && d.turn === id ? ' on' : ''}${p.lives ? '' : ' out'}${hit === id ? ' hit' : ''}">${avatar(p)}<b>${esc(p.name)}</b><span class="hearts" role="img" aria-label="${p.lives}/${d.lives}">${Array.from({ length: d.lives }, (_, i) => HEART(i < p.lives)).join('')}</span></div>`; }).join('')}</div>`;
@@ -3951,12 +3984,54 @@ function tttPick(i) {
   $('gq').value = ''; $('gsug').innerHTML = `<p class="fine">${esc(t('gr_type'))}</p>`; $('gsheet').classList.remove('hidden'); syncBack(); setTimeout(() => $('gq').focus(), 80);
 }
 async function tttSend(pid) { const cell = GD.cell; GD.mode = null; $('gsheet').classList.add('hidden'); syncBack(); rmAct('/api/room/act', { cell, pid }); }
+// ----- Auction -----
+ART.auc = () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><path d="M9 45h26" stroke="#c99a12" stroke-width="5" stroke-linecap="round"/><path d="M27 27l19 17" stroke="#c98a4a" stroke-width="5" stroke-linecap="round"/><g transform="rotate(42 24 20)"><rect x="12" y="13" width="24" height="14" rx="2" fill="#ffd23f"/><rect x="9" y="11" width="6" height="18" rx="2.500" fill="#c99a12"/><rect x="33" y="11" width="6" height="18" rx="2.500" fill="#c99a12"/></g></svg>`;
+const M_ = n => rf('auc_m', { n }), aucRar = c => (c >= 90 ? 'legend' : c >= 85 ? 'elite' : c >= 78 ? 'rare' : 'common'), APOS = ['GK', 'DEF', 'MID', 'FWD', 'FWD'];
+const aucCard = (p, w) => cardSVG({ pid: p.id, name: p.name, short: p.short, pos: p.pos, nat: p.nat, rating: p.cap, rar: aucRar(p.cap), legend: p.legend }, w, true);
+function aucSlots(team, big) {   // five places in order; empty ones show the position
+  const left = [...team]; return APOS.map(pos => { const i = left.findIndex(x => x.pos === pos), x = i >= 0 ? left.splice(i, 1)[0] : null;
+    return big ? `<div class="aslot${x ? '' : ' empty'}">${x ? `<b>${x.cap}</b><span>${esc(x.youth ? t('auc_youth') : x.short)}</span><small>${x.youth ? '–' : `${flagTag(x.nat, 14)} ${esc(M_(x.price))}`}</small>` : `<b>${esc(t('fn_pos_' + pos))}</b><span>?</span>`}</div>` : `<i class="${x ? 'on' : ''}">${x ? x.cap : esc(t('fn_pos_' + pos))}</i>`; }).join('');
+}
+function aucBids(d) {
+  const mine = d.lot.by === d.me, T = d.teams[d.me], full = d.state === 'play' && !d.can;
+  const note = d.state !== 'play' ? '' : full ? rf('auc_have', { p: t('fn_posl_' + d.lot.pos) }) : mine ? t('auc_mine') : rf('auc_max', { n: d.can });
+  return { note, btn: [1, 5, 10].map(n => ({ n, to: d.lot.price + n, off: d.state !== 'play' || full || mine || d.lot.price + n > d.can })) };
+}
+function aucRender(head, leave, prev) {
+  const d = RM.d, L = d.last, key = `${d.no}|${d.state}`, by = d.lot.by ? rmName(d.lot.by) : '', B = aucBids(d), T = d.teams[d.me];
+  const price = d.lot.price ? esc(M_(d.lot.price)) : '—', who = d.lot.by ? (d.lot.by === d.me ? t('auc_you') : by) : t('auc_nobid');
+  if (RM.key === key && $('aucprice')) {   // the same player: change only the numbers, so a tap on a button is never lost
+    const pr = $('aucprice'); if (pr.innerHTML !== price) { pr.innerHTML = price; pr.classList.remove('pop'); void pr.offsetWidth; pr.classList.add('pop'); }
+    $('aucby').textContent = who; $('aucby').className = d.lot.by === d.me ? 'me' : ''; $('aucnote').textContent = B.note;
+    B.btn.forEach(b => { const e = $('aucb' + b.n); e.disabled = b.off; e.lastChild.textContent = M_(b.to); });
+    $('aucteams').innerHTML = aucTeams(d); return;
+  }
+  RM.key = key;
+  const sold = d.state === 'pause' ? L.why === 'none' ? `<div class="aucsold"><b>${esc(t('auc_free'))}</b></div>` : `<div class="aucsold${L.id === d.me ? ' me' : ''}"><b>${esc(rf(L.id === d.me ? 'auc_got' : 'auc_sold', { n: rmName(L.id), p: d.lot.short }))}</b><span>${esc(M_(L.price))}</span></div>` : '';
+  const lf = Object.entries(d.left).filter(([, n]) => n).map(([p, n]) => `${esc(t('fn_pos_' + p))} ${n}`).join(' · ');
+  $('roombody').innerHTML = `${head}<div class="auclot r-${aucRar(d.lot.cap)}"><div class="acard">${aucCard(d.lot, 104)}</div><div class="ainfo"><small>${esc(rf('auc_no', { a: d.no, b: d.of }))}</small><h3>${esc(d.lot.name)}</h3><p>${flagTag(d.lot.nat, 18)} ${esc(natName(d.lot.nat))} · ${esc(t('fn_posl_' + d.lot.pos))}</p>${sold || `<div class="aprice"><b id="aucprice">${price}</b><span id="aucby" class="${d.lot.by === d.me ? 'me' : ''}">${esc(who)}</span></div>`}</div></div>
+    ${sold ? '<div style="height:10px"></div>' : `<div class="losbar" id="rmbar"><i></i></div><div class="aucbtns">${B.btn.map(b => `<button id="aucb${b.n}" data-bid="${b.n}"${b.off ? ' disabled' : ''}><b>+${b.n}</b><small>${esc(M_(b.to))}</small></button>`).join('')}</div><p class="rmsay" id="aucnote" role="status">${esc(B.note)}</p>`}
+    <div class="aucme"><div class="ahead"><b>${esc(t('auc_team'))}</b><span>${esc(M_(T.money))}</span></div><div class="aslots">${aucSlots(T.team, 1)}</div></div>
+    <div id="aucteams">${aucTeams(d)}</div>${lf ? `<p class="fine" style="text-align:center">${esc(t('auc_left'))} ${lf}</p>` : ''}${leave}`;
+}
+const aucTeams = d => d.players.filter(p => p.id !== d.me).map(p => { const T = d.teams[p.id]; return `<div class="ateam${d.lot?.by === p.id ? ' on' : ''}">${avatar(p)}<b>${esc(p.name)}${p.left ? ` <em>${esc(t('auc_cpu'))}</em>` : ''}</b><span class="adots">${aucSlots(T.team)}</span><strong>${T.money}</strong></div>`; }).join('');
+function aucSound(p, r, hap) {
+  if (r.state === 'pause' && p.state !== 'pause') { const me = r.last.id === r.me; if (!r.last.id) return void tone(220, 0.2, 'sine', 0.05); tone(me ? 990 : 300, 0.16, me ? 'triangle' : 'square', 0.05); tone(me ? 1320 : 240, 0.18, me ? 'triangle' : 'square', 0.05, 0.13); if (me) hap('success'); }
+  else if (r.state === 'play' && r.lot.price !== p.lot?.price && r.lot.by) { if (r.lot.by === r.me) tone(880, 0.08, 'triangle', 0.05); else { tone(620, 0.08, 'triangle', 0.05); if (p.lot?.by === r.me) hap('warning'); } }
+}
+async function aucBid(n) {
+  const d = RM.d, to = d.lot.price + n, r = await rmAct('/api/room/act', { to });
+  if (r?.error === 'late') toast(t('auc_late'));
+}
+function aucResult(d) {
+  return `<div class="aucres">${[...d.players].sort((a, b) => (a.place || 9) - (b.place || 9)).map(p => { const T = d.teams[p.id]; return `<div class="arow${p.me ? ' me' : ''}"><div class="ahead"><span class="rk">${p.place}</span>${avatar(p)}<b>${esc(p.name)}</b><strong>${T.total}</strong></div><div class="aslots">${aucSlots(T.team, 1)}</div><small>${esc(rf('auc_sum', { a: T.total - T.bonus, b: T.bonus, m: T.money }))}</small></div>`; }).join('')}</div>`;
+}
 // ----- full time -----
 function rmEnd(head, host, leave) {
   const d = RM.d, R = d.result, won = R.winner === d.me, draw = !R.winner;
-  const why = R.why === 'left' ? t('rm_left') : R.why === 'idle' ? rf('ttt_idle', { n: d.players.find(p => p.id !== R.winner)?.name || '—' }) : draw ? t('ttt_drawp') : '';
+  const why = R.why === 'left' ? t('rm_left') : R.why === 'idle' ? rf('ttt_idle', { n: d.players.find(p => p.id !== R.winner)?.name || '—' }) : draw && d.g === 'ttt' ? t('ttt_drawp') : '';
   const box = `<div class="impend ${won || draw ? 'crewwin' : 'impwin'}"><small>${esc(draw ? t('gameover') : won ? t('youwin') : t('youlose'))}</small><b>${esc(draw ? t('ttt_draw') : rf('los_win', { n: R.name || '—' }))}</b>${why ? `<span>${esc(why)}</span>` : ''}</div>`;
-  const rows = d.g === 'los' ? `<div class="losres">${[...d.players].sort((a, b) => (a.place || 99) - (b.place || 99)).map(p => `<div${p.me ? ' class="me"' : ''}><span>${p.place || '–'}</span>${avatar(p)}<b>${esc(p.name)}</b><em>${esc(rf('los_ans', { n: p.n || 0 }))}</em></div>`).join('')}</div>` : tttVs(d) + tttBoard(d, false);
+  const rows = d.g === 'auc' ? aucResult(d) : d.g === 'los' ? `<div class="losres">${[...d.players].sort((a, b) => (a.place || 99) - (b.place || 99)).map(p => `<div${p.me ? ' class="me"' : ''}><span>${p.place || '–'}</span>${avatar(p)}<b>${esc(p.name)}</b><em>${esc(rf('los_ans', { n: p.n || 0 }))}</em></div>`).join('')}</div>` : tttVs(d) + tttBoard(d, false);
   const L = d.last, tail = d.g === 'los' && L && ['wrong', 'time'].includes(L.why) && R.why !== 'left' ? `<p class="fine" style="text-align:center">${esc(L.why === 'time' ? rf('los_time', { n: rmName(L.id) }) : rf('los_wrong', { n: rmName(L.id), t: L.text }))}${L.could?.length ? '<br>' + esc(rf('los_could', { l: L.could.join(', ') })) : ''}</p>` : '';
   $('roombody').innerHTML = `${head}${box}${tail}${R.coins ? `<p class="impcoins">+${R.coins} ${ic('coin', 20)}</p>` : ''}${rows}
     ${d.cpu || d.rnd ? `${d.cpu ? `<button data-rm="start">${esc(t('playagain'))}</button>` : host && d.players.length >= d.min ? `<button data-rm="start">${esc(t('playagain'))}</button>` : d.players.length >= d.min ? `<p class="fine" style="text-align:center">${esc(t('rm_wait2'))}</p>` : ''}<button data-rmgo="rnd" data-g="${d.g}" class="alt">${esc(t('rm_again'))}</button>` : host ? (d.players.length >= d.min ? `<button data-rm="start">${esc(t('playagain'))}</button>` : '') + (d.players.length < d.max ? `<button data-rm="lobby" class="alt">${esc(t('rm_lobby'))}</button>` : '') : `<p class="fine" style="text-align:center">${esc(t('impwaitagain'))}</p>`}${leave}`;
@@ -3964,12 +4039,109 @@ function rmEnd(head, host, leave) {
 $('roombody').addEventListener('click', e => {
   const c = e.target.closest('[data-tcell]'); if (c && !c.disabled) return tttPick(+c.dataset.tcell);
   const go = e.target.closest('[data-rmgo]'); if (go) return rmGo(go.dataset.rmgo, go.dataset.g);
+  const bd = e.target.closest('[data-bid]'); if (bd) return bd.disabled ? undefined : aucBid(+bd.dataset.bid);
   const b = e.target.closest('[data-rm]'); if (!b || b.disabled) return; const k = b.dataset.rm;
-  if (k === 'invite') return shareLink(RM.d.link, `${RM.d.g === 'los' ? '🏆' : '⭕'} ${t('rm_inv')[RM.d.g]} ${RM.d.code}`);
+  if (k === 'invite') return shareLink(RM.d.link, `${{ los: '🏆', auc: '🔨' }[RM.d.g] || '⭕'} ${t('rm_inv')[RM.d.g]} ${RM.d.code}`);
   if (k === 'start') return rmAct('/api/room/start'); if (k === 'lobby') return rmAct('/api/room/lobby');
   if (k === 'answer') return losSend(); if (k === 'leave') return rmLeave();
 });
 $('roombody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'losin') { e.preventDefault(); losSend(); } });
+
+// ---------- Who am I? ----------
+ART.who = () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="18" r="10" fill="#0a2015" stroke="#ffd23f" stroke-width="2.500"/><path d="M9 49c0-12 8-18 19-18s19 6 19 18z" fill="#0a2015" stroke="#ffd23f" stroke-width="2.500"/><text x="28" y="24" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="17" fill="#ffd23f">?</text></svg>`;
+const WH = { d: null, names: [], busy: false, t: 0 };
+async function openWho() { const r = await api('/api/who').catch(() => ({ error: 1 })); if (r.error) return toast(t('noserver')); WH.names = r.names || []; WH.d = r; WH.busy = false; show('who'); whoRender(); }
+function whoClue(c) {
+  if (c.k === 'pos') return rf('wh_pos', { v: t('fn_posl_' + c.v).toLowerCase() }); if (c.k === 'nat') return rf('wh_nat', { v: natName(c.v), l: c.l });
+  if (c.k === 'hon') { const [k, v] = c.v.split(':'); return rf('wh_h_' + k, { v: v || '' }); } return rf('wh_' + c.k, { v: c.v });
+}
+function whoRender(fresh) {
+  const d = WH.d, el = $('whobody'), head = `<div class="shophead"><h2>${esc(t('who'))}</h2>${d.done ? '' : `<span class="pill">${d.i + 1}/${d.n}</span>`}</div>`;
+  if (d.done) {
+    const sq = d.answers.map(a => (a.pts >= 60 ? '🟩' : a.pts > 0 ? '🟨' : '⬛')).join('');
+    el.innerHTML = `${head}<div class="tendcard"><b class="tscore">${d.total} <span style="font-size:1.6rem">${esc(t('pts'))}</span></b><div class="cdone">${d.answers.map(a => `<div class="${a.pts ? 'ok' : 'no'}"><span>${a.pts ? '✓' : '✕'}</span><b>${esc(a.name)} ${flagTag(a.nat, 16)}</b><em>${a.pts ? '+' + a.pts : 0}</em></div>`).join('')}</div>${d.coins ? `<div class="tchips"><span>${ic('coin', 18)} +${d.coins}</span></div>` : ''}</div>
+      <button data-wh="share">${esc(t('sh_btn'))}</button><h3 style="margin:16px 0 8px">${esc(t('wh_fr'))}</h3>
+      ${d.friends.length > 1 ? `<div class="ltable">${d.friends.map((f, i) => `<div class="lrow${f.me ? ' me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${avatar(f)} ${esc(f.name)}</span><b>${f.pts}</b></div>`).join('')}</div>` : `<p class="fine">${esc(t('wh_nofr'))}</p>`}
+      <p class="fine" style="text-align:center">${esc(t('wh_tom'))}</p><button class="alt" data-goback>${esc(t('backhome'))}</button>`;
+    WH.sq = sq; return;
+  }
+  const last = d.k >= d.pts.length;
+  el.innerHTML = `${head}<div class="whpts" aria-label="${d.now} ${esc(t('pts'))}">${d.pts.map((p, i) => `<span class="${i + 1 === d.k ? 'on' : i + 1 < d.k ? 'off' : ''}">${p}</span>`).join('')}</div>
+    <ol class="whcl">${d.clues.map((c, i) => `<li class="${fresh && i === d.clues.length - 1 ? 'new' : ''}"><i>${i + 1}</i><span>${esc(whoClue(c))}</span></li>`).join('')}</ol>
+    <div class="cinput"><div class="lform"><input id="whin" maxlength="40" placeholder="${esc(t('wh_ph'))}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button data-wh="guess">${esc(t('wh_go'))}</button></div><div id="whsug" class="sug"></div></div>
+    <p class="rmsay" id="whmsg" role="status"></p><button class="alt" data-wh="next">${esc(last ? t('giveup') : t('wh_next'))} <em>${last ? '' : `→ ${d.pts[d.k]} ${esc(t('pts'))}`}</em></button>
+    ${d.i || d.k > 1 ? '' : `<p class="fine" style="text-align:center">${esc(t('wh_how'))}</p>`}`;
+}
+async function whoSend(path, body = {}) {
+  if (WH.busy) return; WH.busy = true; const i = WH.d.i; let r; try { r = await api('/api/who/' + path, { i, ...body }); } catch { WH.busy = false; return toast(t('rm_conn')); }
+  WH.busy = false; const hap = k => tg?.HapticFeedback?.notificationOccurred?.(k);
+  if (r.error) { if ($('whmsg')) $('whmsg').textContent = t(r.error === 'spell' ? 'spell' : r.error === 'short' ? 'los_short' : 'noserver'); return; }
+  if (H) H.who = { i: r.i, done: r.done, pts: r.total };
+  if (r.was) {   // this player is finished: show who he was, then go on
+    WH.busy = true; const w = r.was; if (w.pts) { beep(true); hap('success'); if (w.pts >= 60) popConfetti(); } else { beep(false); hap('error'); }
+    $('whobody').innerHTML = `<div class="whwas ${w.pts ? 'ok' : 'no'}"><small>${esc(t(w.pts ? 'wh_yes' : 'wh_was'))}</small>${flagTag(w.nat, 44)}<b>${esc(w.name)}</b><span>${w.pts ? '+' + w.pts : 0} ${esc(t('pts'))}</span></div>`;
+    clearTimeout(WH.t); WH.t = setTimeout(() => { WH.busy = false; WH.d = { ...r }; if (r.done) { if (H) { H.coins += r.coins; } if (r.total >= 150) winSound(); } if (CUR === 'who') whoRender(); }, 2100); return;
+  }
+  const typed = $('whin')?.value || ''; WH.d = r; whoRender(true);
+  if (r.wrong) { $('whmsg').textContent = rf('wh_no', { n: typed }); beep(false); hap('error'); } else tone(500, 0.08, 'triangle', 0.04);
+}
+const nameHits = (names, q) => { q = tnorm(q).trim(); return q.length < 3 ? [] : names.filter(n => { const x = tnorm(n); return x.startsWith(q) || x.split(' ').some(w => w.startsWith(q)); }).slice(0, 5); };
+$('whobody').addEventListener('input', e => { if (e.target.id === 'whin') $('whsug').innerHTML = nameHits(WH.names, e.target.value).map(n => `<button data-whn="${esc(n)}">${esc(n)}</button>`).join(''); });
+$('whobody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'whin') { e.preventDefault(); if (e.target.value.trim()) whoSend('guess', { text: e.target.value }); } });
+$('whobody').addEventListener('click', e => {
+  const n = e.target.closest('[data-whn]'); if (n) { $('whin').value = n.dataset.whn; $('whsug').innerHTML = ''; return; }   // fills the box; the player still presses Guess
+  const b = e.target.closest('[data-wh]'); if (!b) return; const k = b.dataset.wh;
+  if (k === 'guess') return $('whin').value.trim() ? whoSend('guess', { text: $('whin').value }) : $('whin').focus(); if (k === 'next') return whoSend('next');
+  if (k === 'share') return shareLink(WH.d.link, `🕵️ ${t('who')} ${WH.sq} ${WH.d.total} ${t('pts')}. ${t('wh_beat')}`);
+});
+
+// ---------- Invite friends ----------
+const INV = { d: null };
+async function openInvite() { const r = await api('/api/invite').catch(() => ({ error: 1 })); if (r.error) return toast(t('noserver')); INV.d = r; show('invite'); invRender(); }
+function invRender(got) {
+  const d = INV.d, max = d.steps.at(-1).n, nx = d.steps.find(s => d.n < s.n), rn = r => RAR[r].label;
+  $('invbody').innerHTML = `<div class="shophead"><h2>${esc(t('invite2'))}</h2></div>
+    ${got ? `<div class="invgot"><div>${cardSVG(got, 130)}</div><b>${esc(rf('in_got', { n: got.name }))}</b></div>` : ''}
+    <div class="invc"><div class="invn"><b>${d.n}</b><span>${esc(nx ? rf('in_more', { n: nx.n - d.n, r: rn(nx.rar) }) : t('in_all'))}</span></div>
+      <div class="invbar"><i style="width:${Math.min(100, d.n / max * 100)}%"></i>${d.steps.map(s => `<em style="left:${s.n / max * 100}%" class="${d.n >= s.n ? 'on' : ''}">${s.got ? '✓' : s.n}</em>`).join('')}</div></div>
+    ${d.steps.filter(s => s.ready).map(s => `<div class="invpick"><h3>${esc(rf('in_pick', { r: rn(s.rar) }))}</h3>${s.cards ? `<div class="invcards">${s.cards.map(c => `<button data-invc="${esc(c.pid)}" data-n="${s.n}">${cardSVG({ ...c, cap: 0 }, 100, true)}</button>`).join('')}</div>` : `<p class="fine">${esc(t('in_noclub'))}</p><button data-inv="club">${esc(t('makeclub'))}</button>`}</div>`).join('')}
+    <button data-inv="share">${esc(t('invite2'))}</button>
+    <div class="imprules" style="margin-top:14px"><b>${esc(t('in_how'))}</b><ol><li>${esc(t('in_1'))}</li><li>${esc(rf('in_2', { c: d.coins }))}</li>${d.steps.map(s => `<li>${esc(rf('in_3', { n: s.n, r: rn(s.rar) }))}</li>`).join('')}</ol></div>
+    <h3 style="margin:16px 0 8px">${esc(t('in_list'))}</h3>${d.friends.length ? `<div class="ltable">${d.friends.map(f => `<div class="lrow"><span class="rk">${avatar(f)}</span><span class="nm">${esc(f.name)}</span><b>${f.ok ? '✓' : esc(rf('in_day', { n: f.days }))}</b></div>`).join('')}</div>` : `<p class="fine">${esc(t('in_none'))}</p>`}`;
+}
+$('invbody').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.inv === 'share') return shareLink(INV.d.link, t('in_txt')); if (b.dataset.inv === 'club') return openTeam();
+  if (!b.dataset.invc) return; if (INV.sure !== b.dataset.invc) { INV.sure = b.dataset.invc; $('invbody').querySelectorAll('[data-invc]').forEach(x => x.classList.toggle('on', x === b)); return toast(t('in_sure')); }   // the second tap takes it
+  INV.sure = null; b.disabled = true; const r = await api('/api/invite/take', { n: +b.dataset.n, pid: b.dataset.invc });
+  if (r.error) { b.disabled = false; return toast(t(r.error === 'full' ? 'in_full' : 'noserver')); }
+  INV.d = r.view; if (H?.inv) H.inv.ready = Math.max(0, H.inv.ready - 1); invRender({ ...r.card, rar: r.card.rar }); popConfetti(); winSound(); scrollTo(0, 0);
+});
+
+// ---------- Find any club by name, in English, Russian or Uzbek ----------
+const CYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'q', ғ: 'g', ҳ: 'h' };
+const cfold = x => tnorm([...String(x).toLowerCase()].map(c => CYR[c] ?? c).join('').replace(/[-/.&]/g, ' ')).replace(/sch/g, 'sh').replace(/ph/g, 'f').replace(/kh/g, 'h').replace(/ck|q/g, 'k').replace(/ch/g, '4').replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/4/g, 'ch').replace(/th/g, 't').replace(/w/g, 'v').replace(/x/g, 'ks').replace(/[yj]/g, 'i').replace(/ou|oo/g, 'u').replace(/ea|ee/g, 'i').replace(/z/g, 's').replace(/(^|[^cs])h/g, '$1').replace(/(.)\1+/g, '$1').replace(/\s+/g, ' ').trim();
+// names that sound different in Russian or Uzbek
+let CLN2 = null; const clNick = () => (CLN2 ||= Object.entries({ бавария: 'bayern', bavariya: 'bayern', псж: 'paris', psj: 'paris', psg: 'paris', ньюкасл: 'newcastle', nyukasl: 'newcastle', айнтрахт: 'frankfurt', ayntraxt: 'frankfurt', юве: 'juventus', yuve: 'juventus', мю: 'manchester united', mu: 'manchester united', сити: 'manchester city', кельн: 'koln', kyoln: 'koln', спурс: 'tottenham', spurs: 'tottenham', барса: 'barcelona', barsa: 'barcelona', atletico: 'atletico', боруссия: 'borussia', гладбах: 'gladbach', вулверхэмптон: 'wolverhampton', волки: 'wolverhampton', wolves: 'wolverhampton', лейпциг: 'leipzig', ницца: 'nice', nitsa: 'nice', осер: 'auxerre', реймс: 'reims', ренн: 'rennes', ланс: 'lens', гавр: 'havre', анже: 'angers', рома: 'roma', интер: 'internazionale', inter: 'internazionale', 'вест хэм': 'west ham', 'vest xem': 'west ham', хоффенхайм: 'hoffenheim', майнц: 'mainz', маинс: 'mainz', штутгарт: 'stuttgart', байер: 'bayer', бетис: 'betis', сельта: 'celta', хетафе: 'getafe', севилья: 'sevilla', вильярреал: 'villarreal', мальорка: 'mallorca', атлетик: 'athletic', алавес: 'alaves', аякс: 'ajax', порту: 'porto', буде: 'bodo', глимт: 'glimt' }).map(([k, v]) => [cfold(k), cfold(v)]));
+function lev1(a, b, m) { if (Math.abs(a.length - b.length) > m) return 9; let p = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
+function clubHits(teams, q) {
+  const f = cfold(q); if (!f) return teams; const alt = clNick().filter(([k]) => k === f || (f.length > 3 && k.startsWith(f))).map(x => x[1]), T = f.split(' ');
+  const score = x => {   // lower is better
+    const n = cfold(x[1]), all = `${n} ${cfold(x[5] || '')}`, W = all.split(' ');
+    if (n === f) return 0; if (alt.some(a => all.includes(a))) return 1; if (n.startsWith(f)) return 2; if (T.every(t => W.some(w => w.startsWith(t)))) return 3; if (String(x[2]).toLowerCase() === q.trim().toLowerCase()) return 3;
+    if (f.length > 3 && all.includes(f)) return 4; return T.every(t => t.length > (T.length > 1 ? 2 : 3) && W.some(w => lev1(t, w, t.length > 6 ? 2 : 1) <= (t.length > 6 ? 2 : 1) || (w.length > t.length && lev1(t, w.slice(0, t.length), 1) <= 1))) ? 5 : 9;
+  };
+  return teams.map(x => [score(x), x]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1][1].localeCompare(b[1][1])).map(x => x[1]);
+}
+const clubTag = c => c.filter(x => x !== 'CL').map(x => ({ PL: 'ENG', PD: 'ESP', SA: 'ITA', BL1: 'GER', FL1: 'FRA' }[x])).join('') || 'UCL';
+async function mxFind() {
+  const q = $('mxq').value.trim(); $('mxbody').classList.toggle('hidden', !!q); if (!q) return void ($('mxres').innerHTML = '');
+  if (!FN.mtTeams?.length) { const r = await api('/api/myteam', { list: 1 }).catch(() => null); if (r?.teams) FN.mtTeams = r.teams; if ($('mxq').value.trim() !== q) return; }
+  if (!FN.mtTeams?.length) return void ($('mxres').innerHTML = `<p class="fan-note">${esc(t('mt_wait'))}</p>`);
+  const L = clubHits(FN.mtTeams, q).slice(0, 12);
+  $('mxres').innerHTML = L.length ? `<div class="mxl">${L.map(([id, n, tla, c, k]) => `<div class="mxr"${clTap(id)}>${fShirtK(k, 30)}<b>${esc(n)}</b><small>${esc(clubTag(c))}</small><i>›</i></div>`).join('')}</div>` : `<p class="fan-note">${esc(t('mt_nores'))}</p>`;
+}
+$('mxq').addEventListener('input', mxFind);
 
 // ---------- Home ----------
 // ---------- Home: game categories (each opens its own page; games return to it when they end) ----------
@@ -3998,7 +4170,7 @@ function renderCats() {
   $('cat_friends').innerHTML = `${fr ? `<i class="newb">${fr}</i>` : ''}${ART.imp()}<b>${esc(t('sec_friends'))}</b><small>${esc(fr ? t('cat_frturn').replace('{n}', fr) : t('cat_fr'))}</small>`;
 }
 // ---------- Home: daily score, squad tile ----------
-const DPARTS = [['match', 'ds_match'], ['career', 'career'], ['trivia', 'trivia'], ['wordle', 'wordle'], ['grid', 'grid']];
+const DPARTS = [['match', 'ds_match'], ['career', 'career'], ['trivia', 'trivia'], ['wordle', 'wordle'], ['grid', 'grid'], ['who', 'who']];
 function renderHomeExtra() {
   const tm = H.team, dp = H.dayParts || {};
   $('dscore').innerHTML = `${esc(t('ds_today'))}<b>${fmtN(H.dayScore || 0)}</b>`;
@@ -4022,6 +4194,7 @@ async function openAnyClub(id) {
 function clubBack() {
   const f = CLBACK.pop(); if (!f) return openMatches();
   if (f.cur === 'fan') { CLB.id = null; clearTimeout(CLB.timer); renderFan(); show('fan', FN.from === 'club' ? 'club' : 'matches'); return scrollTo(0, f.y); }
+  if (f.cur !== 'club') { CLB.id = null; clearTimeout(CLB.timer); show('matches'); renderMatches(); mxFind(); return scrollTo(0, f.y); }
   CLB.sort = f.sort; return openClub(false, f.id).then(() => scrollTo(0, f.y));
 }
 document.addEventListener('click', e => { const c = e.target.closest('[data-cteam]'); if (c) openAnyClub(+c.dataset.cteam); });
@@ -4092,7 +4265,7 @@ async function pickClub(from) {
 }
 // ---------- Matches tab: predictor, tables, fantasy ----------
 async function openMatches() {
-  show('matches');
+  show('matches'); $('mxq').placeholder = t('mx_find'); $('mxq').value = ''; mxFind();
   const mt = FN.mtLite?.team ? FN.mtLite : await api('/api/myteam', { lite: 1 }).catch(() => null);
   if (mt && !mt.error) FN.mtLite = mt;
   renderMatches();
@@ -4174,10 +4347,12 @@ function renderHome() {
   $('triv').innerHTML = `${ART.trivia()}<b>${esc(t('trivia'))}</b><small>${esc(t('triviatile'))}</small>`;
   $('bat').innerHTML = `${art3d('battle')}<b>${esc(t('battle'))}</b><small>${tm ? `${esc(t('rating'))} ${tm.rating}` : esc(t('nocl'))}</small>`;
   const lk = g => (H.looking?.[g] ? `<i class="newb">${H.looking[g]}</i>` : '');   // people searching for an opponent now
+  $('auctile').innerHTML = `${lk('auc')}${ART.auc()}<b>${esc(t('auc'))}</b><small>${esc(t('auc_tile'))}</small>`;
+  { const w = H.who || {}; $('whotile').innerHTML = `${ART.who()}<b>${esc(t('who'))}</b><small>${w.done ? `✓ ${w.pts} ${esc(t('pts'))} · ${esc(t('wback'))}` : `<span class="live">${esc(w.i ? `${w.i}/3` : t('wnew'))}</span>`}</small>`; }
   $('lostile').innerHTML = `${lk('los')}${ART.los()}<b>${esc(t('los'))}</b><small>${esc(t('los_tile'))}</small>`;
   $('ttttile').innerHTML = `${lk('ttt')}${ART.ttt()}<b>${esc(t('ttt'))}</b><small>${esc(t('ttt_tile'))}</small>`;
   $('imptile').innerHTML = `${ART.imp()}<b>${esc(t('imposter'))}</b><small>${esc(t('imptile'))}</small>`;
-  $('inv').innerHTML = `${ART.invite()}<span>${esc(t('invite2'))}<small>${esc(t('invite_rule'))}</small></span>`;
+  $('inv').innerHTML = `${ART.invite()}<span>${esc(t('invite2'))}${H.inv?.ready ? `<i class="newb">${H.inv.ready}</i>` : ''}<small>${H.inv?.ready ? `<span class="live">${esc(t('in_ready'))}</span>` : esc(t('in_rule'))}</small></span>`;
   $('top').innerHTML = H.top.length ? H.top.map((x, i) => `<div class="row"><span>${ART.medal(i)}${avatar(x)}${esc(x.name)}</span><b>${x.total}</b></div>`).join('') : `<div class="fine" style="padding:6px 0">${esc(t('kickoff'))}</div>`;
   $('toadmin').classList.toggle('hidden', !H.admin);
   const hero = $('hero');
@@ -4990,7 +5165,7 @@ const rmTile = async g => {   // a game they walked away from is still on: go ba
   if (l?.g === g) { const r = await api('/api/room/join', { code: l.code, back: 1 }); if (!r.error && ['play', 'pause'].includes(r.state)) return rmEnter(r); }
   rmPick(g);
 };
-$('lostile').onclick = () => rmTile('los'); $('ttttile').onclick = () => rmTile('ttt');
+$('auctile').onclick = () => rmTile('auc'); $('whotile').onclick = () => openWho(); $('lostile').onclick = () => rmTile('los'); $('ttttile').onclick = () => rmTile('ttt');
 $('impbody').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'impgroup') { const l = `https://t.me/${H.bot}?startgroup=imposter`; return tg?.openTelegramLink ? tg.openTelegramLink(l) : window.open(l); }
@@ -5031,7 +5206,7 @@ document.querySelector('nav').onclick = e => {
   navHint('tab'); ({ home: () => { HOMECAT = null; goHome(); }, games: () => openTab('games'), myteam: () => openTab('squad'), matches: () => { HOMECAT = null; openMatches(); }, leagues: () => { HOMECAT = null; openLeagues(); } })[b.dataset.tab]();
 };
 $('go').onclick = () => { if (!S.prompts.length) return end(); S.mode = 'daily'; next(); };
-$('inv').onclick = () => shareLink(`https://t.me/${S.bot}?start=ref_${H?.uid}`, 'Join me on Golazo Daily ⚽');
+$('inv').onclick = () => openInvite();
 // ---------- Battle: a full match between your club and another ----------
 const BT = { tactic: (() => { try { return localStorage.getItem('golazo.tac') || 'balanced'; } catch { return 'balanced'; } })(), run: 0 };
 function renderTactics() {
@@ -5860,11 +6035,10 @@ function mtHTML() {
   return h;
 }
 function mtListHTML() {
-  const q = (FN.mtQ || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), L = FN.mtL || '', cur = FN.mt?.fav?.t;
-  const list = (FN.mtTeams || []).filter(([id, n, tla, c]) => (!L || c.includes(L)) && (!q || (n + ' ' + tla).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q)));
+  const L = FN.mtL || '', cur = FN.mt?.fav?.t, list = clubHits((FN.mtTeams || []).filter(x => !L || x[3].includes(L)), (FN.mtQ || '').trim());
   if (!FN.mtTeams?.length) return `<p class="fan-note">${esc(t('mt_wait'))}</p>`;
   if (!list.length) return `<p class="fan-note">${esc(t('mt_nores'))}</p>`;
-  return list.map(([id, n, tla, c, k]) => `<button data-mtt="${id}" class="${cur === id ? 'on' : ''}">${fShirtK(k, 26)}<span>${esc(n)}</span><small>${esc(c.filter(x => x !== 'CL').map(x => ({ PL: 'ENG', PD: 'ESP', SA: 'ITA', BL1: 'GER', FL1: 'FRA' }[x])).join('') || 'UCL')}</small></button>`).join('');
+  return list.map(([id, n, tla, c, k]) => `<button data-mtt="${id}" class="${cur === id ? 'on' : ''}">${fShirtK(k, 26)}<span>${esc(n)}</span><small>${esc(clubTag(c))}</small></button>`).join('');
 }
 async function mtSave(fav) {
   const r = await api('/api/myteam/set', fav ? { t: fav.t, o: fav.o, z: -new Date().getTimezoneOffset() } : { t: null });

@@ -61,6 +61,7 @@ const CALENDAR = [{ coins: 100 }, { coins: 200 }, { gems: 5 }, { coins: 400 }, {
 const PACK_COINS = { starter: 400, club: 1500 };   // if you have no club yet, a pack day pays its price in coins
 const calDay = p => (p.cal && p.cal.last === yesterday() ? p.cal.day : 0);   // the day you can claim today
 const calView = p => { const claimed = p.cal?.last === today(); return { list: CALENDAR, claimed, day: claimed ? (p.cal.day + 6) % 7 : calDay(p) }; };
+const INV_COINS = 100, INV_STEPS = [{ n: 3, rar: 'elite' }, { n: 10, rar: 'legend' }];   // friends who played 3 days → a card of your choice (see the invite page)
 function touchStreak(id) {
   const p = profile(id); if (p.last === today()) return;
   const miss = missedDays(p);
@@ -72,8 +73,9 @@ function touchStreak(id) {
   if (p.refWait && p.days >= 3) {   // the friend who invited them gets their reward now (stops fake accounts farming coins)
     delete p.refWait; const rp = db.profile[p.ref];
     if (rp) {
-      rp.invites = (rp.invites || 0) + 1; track(p.ref, 'invite'); wallet(p.ref).coins += 50;
-      const msg = { en: `🎉 ${p.name || 'Your friend'} has played 3 days. +50 coins for inviting them!`, ru: `🎉 ${p.name || 'Твой друг'} сыграл 3 дня. +50 монет за приглашение!`, uz: `🎉 ${p.name || 'Do‘stingiz'} 3 kun o‘ynadi. Taklif uchun +50 tanga!` };
+      rp.invites = (rp.invites || 0) + 1; track(p.ref, 'invite'); wallet(p.ref).coins += INV_COINS; const gift = INV_STEPS.find(s => s.n === rp.invites);
+      const msg = { en: `🎉 ${p.name || 'Your friend'} has played 3 days. +${INV_COINS} coins for inviting them!`, ru: `🎉 ${p.name || 'Твой друг'} сыграл 3 дня. +${INV_COINS} монет за приглашение!`, uz: `🎉 ${p.name || 'Do‘stingiz'} 3 kun o‘ynadi. Taklif uchun +${INV_COINS} tanga!` };
+      if (gift) { msg.en += `\n\n🃏 ${gift.n} friends! Open the game and choose your free ${gift.rar === 'legend' ? 'Legend' : 'Elite'} card.`; msg.ru += `\n\n🃏 Уже ${gift.n} друзей! Открой игру и выбери бесплатную карточку ${gift.rar === 'legend' ? 'Legend' : 'Elite'}.`; msg.uz += `\n\n🃏 ${gift.n} ta do‘st! O‘yinni oching va bepul ${gift.rar === 'legend' ? 'Legend' : 'Elite'} kartani tanlang.`; }
       tell(p.ref, 'fr', msg[rp.lang] || msg.en);
     }
   }
@@ -520,6 +522,30 @@ function giveCard(uid, t, p) {
   t.cards[id] = c;
   return { card: c, isNew: true };
 }
+// ---------- Inviting friends: +100 coins for each one who plays 3 days, an Elite card for 3 of them, a Legend for 10 ----------
+{ const old = {}; store.scan('profile', (id, p) => { if (p.ref && !db.profile[p.ref]?.invd?.includes(String(id))) (old[p.ref] ||= []).push(String(id)); }); for (const [r, l] of Object.entries(old)) { const p = db.profile[r]; if (p) p.invd = [...new Set([...(p.invd || []), ...l])].slice(0, 60); } if (Object.keys(old).length) save(); }   // friends invited before this page existed
+const invHome = uid => { const p = db.profile[uid] || {}, n = p.invites || 0; return { n, ready: INV_STEPS.filter(s => n >= s.n && !p.invGot?.[s.n]).length }; };
+function invOptions(uid, step) {   // three cards to choose from; they stay the same until one is taken
+  const p = profile(uid), t = db.teams[uid], own = new Set(Object.values(t?.cards || {}).map(c => c.pid)), o = (p.invOpt ||= {});
+  let ids = (o[step.n] || []).filter(id => PLAYERS.some(x => x.id === id) && !own.has(id));
+  if (ids.length < 3) { const pool = BY_RARITY[step.rar].filter(x => !own.has(x.id) && !ids.includes(x.id)); while (ids.length < 3 && pool.length) ids.push(pool.splice(crypto.randomInt(pool.length), 1)[0].id); o[step.n] = ids; }
+  return ids.map(id => PLAYERS.find(x => x.id === id)).map(x => ({ pid: x.id, name: x.name, short: x.short, pos: x.pos, nat: x.nat, cap: x.cap, rating: x.cap, rar: rarityOf(x.cap), legend: x.legend }));
+}
+function invView(uid) {
+  const p = profile(uid), n = p.invites || 0;
+  return { n, coins: INV_COINS, days: 3, hasTeam: !!db.teams[uid], link: `https://t.me/${BOT_USERNAME}?start=ref_${uid}`,
+    steps: INV_STEPS.map(s => ({ n: s.n, rar: s.rar, got: !!p.invGot?.[s.n], ready: n >= s.n && !p.invGot?.[s.n], cards: n >= s.n && !p.invGot?.[s.n] && db.teams[uid] ? invOptions(uid, s) : null })),
+    friends: (p.invd || []).slice(-30).reverse().map(id => ({ id, p: db.profile[id] })).filter(x => x.p).map(x => ({ name: x.p.name || 'Player', ...who(x.id), days: Math.min(3, x.p.days || 0), ok: !x.p.refWait })) };
+}
+app.post('/api/invite', (req, res) => { const u = auth(req, res); if (!u) return; const v = invView(u.id); save(); res.json(v); });
+app.post('/api/invite/take', (req, res) => {
+  const u = auth(req, res); if (!u) return; const p = profile(u.id), t = db.teams[u.id], s = INV_STEPS.find(x => x.n === Number(req.body.n));
+  if (!s || (p.invites || 0) < s.n || p.invGot?.[s.n]) return res.status(400).json({ error: 'step' });
+  if (!t) return res.json({ error: 'team' }); if (reservesOf(t).length >= MAX_RESERVES) return res.json({ error: 'full' });
+  const x = invOptions(u.id, s).find(c => c.pid === req.body.pid), pl = x && PLAYERS.find(q => q.id === x.pid); if (!pl) return res.status(400).json({ error: 'card' });
+  (p.invGot ||= {})[s.n] = pl.id; delete p.invOpt[s.n]; const g = giveCard(u.id, t, pl); if (s.rar === 'legend') track(u.id, 'legend'); save();
+  res.json({ ok: true, card: g.card, view: invView(u.id) });
+});
 const packList = uid => Object.entries(PACKS)
   .filter(([id, p]) => !p.once || !profile(uid).welcome)
   .map(([id, p]) => ({ id, cards: p.cards, cost: p.cost, odds: p.odds }));
@@ -721,7 +747,7 @@ function addDaily(uid, name, game, pts) {
   if (TOP_CACHE.d === d && (TOP_CACHE.list.length < 10 || me.total > TOP_CACHE.list[TOP_CACHE.list.length - 1].total)) TOP_CACHE.at = 0;
   return me;
 }
-const dailyParts = x => ({ match: matchPts(x), career: x?.g?.career || 0, trivia: x?.g?.trivia || 0, wordle: x?.g?.wordle || 0, grid: x?.g?.grid || 0 });
+const dailyParts = x => ({ match: matchPts(x), career: x?.g?.career || 0, trivia: x?.g?.trivia || 0, wordle: x?.g?.wordle || 0, grid: x?.g?.grid || 0, who: x?.g?.who || 0 });
 let TOP_CACHE = { d: '', at: 0, list: [] };   // today's top 10, worked out at most every 3 s
 function topToday(n) {
   const d = today();
@@ -1074,7 +1100,7 @@ app.post('/api/home', (req, res) => {
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
     coins: w.coins, gems: w.gems, invites: p.invites || 0, games: gamesLeft(u.id), spinReady: p.lastSpin !== d,
     check: checklist(u.id), friends: (p.friends || []).length, freq: (p.freq || []).length, album: (() => { const a = albumOf(u.id); return { n: albumCount(a), of: ALBUM_IDS.length, packets: a.packets, free: a.free !== d, swaps: (p.swapIn || []).length }; })(), duelTurn: typeof duelTurns === 'function' ? duelTurns(u.id) : 0, freeze: p.freeze || 0, freezeMax: FREEZE_MAX, freezeGems: FREEZE_GEMS, saved: p.saved?.day === d ? p.saved : null, back, name: p.name || '', look: p.look || null,
-    admin: isAdmin(u), remind: !p.noRemind, wordle: wordleHome(u.id), stadium: stadiumHome(t), grid: gridHome(u.id), cup: cupHome(u.id), squad: squadBoosts(t), missionsReady: (() => { const m = p.mis?.date === d ? p.mis : null; return missionsToday().filter(x => m && !m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal).length; })(),
+    admin: isAdmin(u), remind: !p.noRemind, wordle: wordleHome(u.id), who: WHO.home(u.id), inv: invHome(u.id), stadium: stadiumHome(t), grid: gridHome(u.id), cup: cupHome(u.id), squad: squadBoosts(t), missionsReady: (() => { const m = p.mis?.date === d ? p.mis : null; return missionsToday().filter(x => m && !m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal).length; })(),
     team: t ? { name: t.name, color: t.color || 0, kit: t.kit || null, crest: t.crest || null, formation: t.formation || '4-3-3', ratings: t.slots.slice(0, 11).map(id => t.cards[id].rating),
       rating: teamRating(t), base: baseRating(t), chem: chemistry(t) } : null,
     top: topToday(3),
@@ -2120,7 +2146,7 @@ app.post('/api/grid/hint', (req, res) => {
 
 // ---------- Career path: guess the player from his clubs ----------
 const CAREERS = JSON.parse(fs.readFileSync(path.join(__dirname, 'careers.json'), 'utf8'));
-const ANS = require('./answers')({ PROMPTS, LISTS: require('./lists.json'), GPOOL, CAREERS, norm });   // checks typed answers
+const ANS = require('./answers')({ PROMPTS, LISTS: require('./lists.json'), GPOOL, CAREERS, MORE: require('./whoami.json').map(x => x.n), norm });   // checks typed answers
 const CAR_LEN = 3, HINT_COST = { nat: 15, pos: 10, letter: 20, choices: 30 };
 const CAR_NAMES = [...new Set([...CAREERS.map(c => c.names[0]), ...PLAYERS.map(p => p.name)])].sort();
 const carPoints = (s, p) => Math.max(10, 100 - (s.revealed - 2) * 10 - Object.keys(s.hints).reduce((a, k) => a + HINT_COST[k], 0) - s.wrong * 15);
@@ -2167,6 +2193,8 @@ app.post('/api/career/guess', (req, res) => {
   res.json({ correct: false, triesLeft: 3 - s.wrong, view: carView(s) });
 });
 app.post('/api/career/skip', (req, res) => { const { u, s, p } = carState(req, res); if (!s) return; res.json({ correct: false, skipped: true, earned: 0, ...carNext(u, s, 0, p) }); });
+
+const WHO = require('./whoami')({ app, auth, save, db, profile, wallet, who, today, track, addDaily, touchStreak, ANS, NAMES: CAR_NAMES, BOT: BOT_USERNAME, LIST: require('./whoami.json') });
 
 // ---------- AI writes the daily content (Claude API) ----------
 // Every evening (AI_HOUR_UTC) Claude writes tomorrow's prompts (7 used for the daily match, 2 are spare in case one fails the checks), 10 trivia questions and 3 Career path players.
@@ -2455,7 +2483,7 @@ app.post('/api/imp/leave', (req, res) => {
 setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [c, r] of Object.entries(IMP)) if (r.at < cut) { impClear(r); delete IMP[c]; } }, 60 * 1000);
 
 // ---------- Last one standing and Football tic-tac-toe ----------
-const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today });
+const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS });
 
 const STARTED = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 app.listen(PORT, () => { console.log(`Game running at http://localhost:${PORT}`); console.log(`Admin ID: ${ADMIN || '(not set, add ADMIN_ID to .env)'}`); })
@@ -2487,7 +2515,7 @@ bot.command('start', ctx => {
   if (m.startsWith('ref_')) {
     const rid = m.slice(4);
     if (rid !== String(uid) && db.profile[rid]) {
-      if (isNew) { p.ref = rid; p.refWait = true; wallet(uid).coins += 25; }   // the inviter is rewarded once this friend has played on 3 days (see touchStreak)
+      if (isNew) { p.ref = rid; p.refWait = true; wallet(uid).coins += 25; const L = (db.profile[rid].invd ||= []); if (L.length < 60) L.push(String(uid)); }   // the inviter is rewarded once this friend has played on 3 days (see touchStreak)
       if (!areFriends(uid, rid) && makeFriends(uid, rid)) {
         ctx.reply(say(p.lang, 'friends_now', { n: db.profile[rid].name || say(p.lang, 'friend') })).catch(() => {});
         tell(rid, 'fr', sayTo(rid, 'friend_link', { n: p.name }));
