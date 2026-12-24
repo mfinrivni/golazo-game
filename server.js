@@ -399,14 +399,33 @@ const FORMATIONS = {
 };
 const BENCH_POS = ['GK', 'DEF', 'DEF', 'MID', 'MID', 'FWD', 'FWD'];
 const slotPos = t => ['GK', ...FORMATIONS[t.formation || '4-3-3'].flatMap(([p, n]) => Array(n).fill(p)), ...BENCH_POS];
-function arrange(t) {   // best player of each position into each slot (starters first, then bench); free rookies fill any gap
+function arrange(t) {   // best player of each position into each slot (starters first, then bench); a free player fills any gap
   const pos = slotPos(t), all = Object.values(t.cards), used = new Set();
   t.next = Math.max(t.next || 0, ...Object.keys(t.cards).map(k => parseInt(k.slice(1)) + 1 || 0));
   t.slots = pos.map(p => {
     let c = all.filter(x => x.pos === p && !used.has(x.id)).sort((a, b) => b.rating - a.rating)[0];
-    if (!c) { const id = 'c' + (t.next++); c = t.cards[id] = { id, name: `Rookie ${t.next}`, pos: p, rating: 40 + crypto.randomInt(8) }; all.push(c); }
+    if (!c) { c = newCard(t, freePlayer(t, p), 60 + crypto.randomInt(4), true) || (id => (t.cards[id] = { id, name: `Rookie ${t.next}`, pos: p, rating: 40 + crypto.randomInt(8) }))('c' + (t.next++)); all.push(c); }
     used.add(c.id); return c.id;
   });
+}
+// ---------- The first squad: 18 different real players, 17 rated 60–75 and one star rated 80–82 ----------
+const freePlayer = (t, pos, ok = p => rarityOf(p.cap) === 'common') => {   // a random real player for this position whom the club has never had
+  const had = new Set([...(t.got || []), ...Object.values(t.cards).map(c => c.pid)]), l = PLAYERS.filter(p => p.pos === pos && ok(p) && !had.has(p.id));
+  return l.length ? l[crypto.randomInt(l.length)] : null;
+};
+function newCard(t, p, rating, free) {   // free: it only fills a gap in a formation, so it sells for next to nothing and squad challenges don't take it
+  if (!p) return null; const id = 'c' + (t.next++);
+  const c = { id, pid: p.id, name: p.name, short: p.short, pos: p.pos, nat: p.nat, cap: p.cap, rar: rarityOf(p.cap), rating: Math.min(rating, p.cap - 1), xp: 0 };
+  if (p.legend) c.legend = true; if (p.img) c.img = p.img; if (free) c.free = true;
+  ensureFin(c); return (t.cards[id] = c);
+}
+function firstSquad(name, color) {
+  const t = { name, color, cards: {}, slots: [], next: 0, got: [] }, star = crypto.randomInt(11);   // the star is always in the starting 11
+  t.slots = POS.map((pos, i) => {
+    const p = i === star ? freePlayer(t, pos, x => rarityOf(x.cap) === 'rare' && x.cap >= 82) : freePlayer(t, pos);
+    const c = newCard(t, p, i === star ? 80 + crypto.randomInt(3) : 60 + crypto.randomInt(16)); t.got.push(p.id); return c.id;
+  });
+  return t;
 }
 const BLOCK = ['fuck', 'shit', 'nazi', 'hitler', 'porn', 'cunt', 'bitch', 'dick', 'sex', 'admin'];
 function cleanName(n, max = 20) {
@@ -444,9 +463,7 @@ app.post('/api/team/create', (req, res) => {
   if (t) return res.status(409).json({ error: 'exists' });
   const name = cleanName(req.body.name, 24);
   if (!name) return res.status(400).json({ error: 'name' });
-  const cards = {};
-  POS.forEach((pos, i) => { cards['c' + i] = { id: 'c' + i, name: `Rookie ${i + 1}`, pos, rating: 40 + Math.floor(Math.random() * 16) }; });
-  db.teams[u.id] = { name, color: Math.max(0, Math.min(5, parseInt(req.body.color) || 0)), cards, slots: POS.map((_, i) => 'c' + i), next: POS.length };
+  db.teams[u.id] = firstSquad(name, Math.max(0, Math.min(5, parseInt(req.body.color) || 0)));
   save();
   res.json({ team: db.teams[u.id], coins: wallet(u.id).coins });
 });
@@ -610,7 +627,7 @@ app.post('/api/card/sell', (req, res) => {
   const c = t?.cards[req.body.id];
   if (!c) return res.status(400).json({ error: 'bad card' });
   if (t.slots.includes(c.id)) return res.status(400).json({ error: 'in squad' });
-  const v = SELL[c.rar || 'rookie']; delete t.cards[c.id];
+  const v = SELL[c.free ? 'rookie' : c.rar || 'rookie']; delete t.cards[c.id];
   const w = wallet(u.id); w.coins += v; save();
   res.json({ team: t, coins: w.coins, sold: v });
 });
@@ -1066,7 +1083,7 @@ const SBC = [
   { id: 'elite3', n: 3, minRar: 'elite', reward: { pack: 'legend' }, weekly: true },
 ];
 const sbcKey = c => (c.weekly ? 'w' + weekKey(weekStart()) : today());
-const sbcFits = (c, card) => card.pid && (!c.pos || card.pos === c.pos) && (!c.minRar || RANK[card.rar] >= RANK[c.minRar]);
+const sbcFits = (c, card) => card.pid && !card.free && (!c.pos || card.pos === c.pos) && (!c.minRar || RANK[card.rar] >= RANK[c.minRar]);
 function sbcCheck(c, cards) {   // returns a reason code, or '' if this set of players completes the challenge
   if (cards.length !== c.n) return 'count';
   if (cards.some(x => !sbcFits(c, x))) return 'fit';
