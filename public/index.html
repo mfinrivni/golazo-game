@@ -278,6 +278,7 @@ input.bad{border-color:var(--red);animation:shake .4s}
 .p3dots{display:flex;gap:5px;margin-left:auto}
 .p3dots span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 .9rem "Barlow Condensed",sans-serif;background:rgba(244,247,242,.16);color:var(--chalk)}
 .p3dots span.ok{background:var(--ok);color:var(--ink)}.p3dots span.bad{background:var(--red)}.p3dots span.pend{background:var(--card);color:var(--ink)}
+.plhud{display:grid;gap:4px;justify-items:end}.plr{display:flex;align-items:center;gap:5px;padding:3px 8px;border-radius:9px;background:rgba(2,10,6,.55);border:1.5px solid transparent}.plr.on{border-color:var(--card)}.plr b{font:700 .95rem "Barlow Condensed",sans-serif;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:2px}.plr i{width:13px;height:13px;border-radius:50%;background:rgba(244,247,242,.2)}.plr i.g{background:var(--ok)}.plr i.x{background:var(--red)}.plr strong{font:800 1.25rem/1 "Barlow Condensed",sans-serif;color:var(--card);min-width:16px;text-align:right}
 .p3score.duel{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:78%;margin-left:auto}
 .duhead{display:flex;gap:10px;align-items:center;margin-bottom:10px}.duhead .lcard{flex:1;margin:0;padding:10px 12px}.duhead small{display:block;opacity:.75}.duhead b{font:800 1.3rem "Barlow Condensed",sans-serif;white-space:nowrap}
 .durow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(244,247,242,.07);margin-bottom:8px}
@@ -2403,7 +2404,7 @@ const BACK = {
   trivia: () => { clearInterval(S.timer); if (TV) cancelAnimationFrame(TV.raf); TV = null; goHome(); },
   career: () => { clearTimeout(C?.timer); goHome(); },
   arena: () => { if (A) A.idleId = null; goHome(); },
-  pred: () => openMatches(), grid: () => goHome(), cstats: () => openTeam(), cupsec: () => goHome(), pen3d: () => { const md = P3?.mode; p3Stop(); md === 'duel' ? openDuels() : md === 'replay' ? show('bmatch') : goHome(); }, bmatch: () => { BT.run++; if (BT.fromCup) { BT.fromCup = false; return openCup(); } renderTactics(); show('bmenu'); },
+  pred: () => openMatches(), grid: () => goHome(), cstats: () => openTeam(), cupsec: () => goHome(), pen3d: () => { const md = P3?.mode; if (md === 'live') return plBack(); p3Stop(); md === 'duel' ? openDuels() : md === 'replay' ? show('bmatch') : goHome(); }, bmatch: () => { BT.run++; if (BT.fromCup) { BT.fromCup = false; return openCup(); } renderTactics(); show('bmenu'); },
   keepy: () => { cancelAnimationFrame(KP?.raf); KP = null; goHome(); }, gk: () => { if (GK) { cancelAnimationFrame(GK.idle); GK.armed = false; } GK = null; goHome(); }, draft: () => goHome(),
   sbc: () => { if (SB?.cur) { SB.cur = null; renderSbc(); } else openTeam(); },
   stad: () => (ST?.from === 'team' ? openTeam() : goHome()), wordle: () => goHome(), bmenu: () => goHome(), end: () => goHome(), achv: () => goHome(), admin: () => goHome(), newteam: () => goHome(),
@@ -3556,7 +3557,7 @@ function renderProfile() {
     ${r.ach.length ? `<h3>${esc(t('pf_ach'))}</h3><div class="pfach">${r.ach.map(id => badgeSVG(id, true)).join('')}</div>` : ''}
     <div class="pfbtns">${r.self ? (c ? `<button id="pfdesign" class="alt">${esc(t('pf_design'))}</button>` : '') : `<button id="pfduel">${esc(t('du_challenge'))}</button><button id="pfstk" class="alt">${stickerImg('hello', 26)} ${esc(t('stk_send'))}</button><button id="pfremove" class="text">${esc(t('fr_remove'))}</button>`}</div>`;
   $('pfdesign') && ($('pfdesign').onclick = async () => { await openTeam(); openDesign(); });
-  $('pfduel') && ($('pfduel').onclick = () => duelStart(r.id, r.name));
+  $('pfduel') && ($('pfduel').onclick = () => plChallenge(r.id));
   $('pfstk') && ($('pfstk').onclick = () => sendSticker(r.id, r.name));
   $('pfremove') && ($('pfremove').onclick = async e => {
     if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = t('fr_sure'); return; }
@@ -3890,7 +3891,7 @@ const rmIc = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 function rmPick(g) {
   rmClose(); show('room'); const n = H?.looking?.[g] || 0, opt = (k, on) => `<button class="rmopt${on ? ' main' : ''}" data-rmgo="${k}" data-g="${g}">${rmIc(k)}<span><b>${esc(t('rm_w_' + k))}</b><small>${esc(t(`rm_w_${k}s`))}</small></span>${k === 'rnd' && n ? `<i>${esc(rf('rm_look', { n }))}</i>` : ''}</button>`;
   $('roombody').innerHTML = `<div class="shophead"><h2>${esc(t(g))}</h2></div><p class="fine" style="margin:0 0 10px">${esc(t('rm_who'))}</p>${opt('rnd', 1)}${opt('fr')}${g === 'los' ? opt('grp') : ''}${opt('cpu')}
-    <div class="imprules" style="margin-top:14px"><b>${esc(t('imphow'))}</b><ol>${[1, 2, 3, 4].map(i => `<li>${esc(rf(`${g}_${i}`, g === 'los' ? { s: 20, l: 2 } : {}))}</li>`).join('')}</ol></div>`;
+    <div class="imprules" style="margin-top:14px"><b>${esc(t('imphow'))}</b><ol>${[1, 2, 3, 4].map(i => `<li>${esc(rf(`${g}_${i}`, g === 'los' ? { s: 20, l: 2 } : {}))}</li>`).join('')}</ol></div>${g === 'pen' ? `<button id="plold" class="alt" style="margin-top:12px">${esc(H?.duelTurn ? rf('pl_oldn', { n: H.duelTurn }) : t('pl_old'))}</button>` : ''}`;
 }
 async function rmGo(k, g) {
   if (k === 'fr') return rmCreate(g);
@@ -3906,7 +3907,7 @@ async function rmJoin(code) {
 function rmEnter(r) {
   RM.code = r.code; RM.d = null; RM.key = ''; rmKeep(r.code); show('room'); rmApply(r);
   clearInterval(RM.poll); RM.poll = setInterval(rmPoll, r.g === 'auc' ? 800 : 1100); clearInterval(RM.tick); RM.tick = setInterval(rmTick, 200);
-  if (r.g === 'ttt') rmNames();
+  if (r.g === 'ttt') rmNames(); if (r.g === 'pen' && r.state === 'lobby' && !r.open) plLoadFriends();
 }
 async function rmNames() {
   if (GD.names) return; const r = await api('/api/room/names'); if (r.error) return;
@@ -3916,7 +3917,7 @@ function rmClose() { clearInterval(RM.poll); clearInterval(RM.tick); RM.code = n
 async function rmLeave() { const c = RM.code; rmClose(); if (c) api('/api/room/leave', { code: c }).catch(() => {}); goHome(); }
 async function rmPoll() {
   if (!RM.code || RM.polling) return;
-  if (CUR !== 'room') { const l = { code: RM.code, g: RM.d?.g }; rmClose(); if (l.g) { RM.last = l; rmKeep(l.code); } return; }   // they went to another page: stop asking (the server passes their turn when time runs out)
+  if (CUR !== 'room' && !(CUR === 'pen3d' && P3?.mode === 'live')) { const l = { code: RM.code, g: RM.d?.g }; rmClose(); if (l.g) { RM.last = l; rmKeep(l.code); } return; }   // they went to another page: stop asking (the server passes their turn when time runs out)
   RM.polling = true; let r; try { r = await api('/api/room/state', { code: RM.code, v: RM.v }); } catch { return; } finally { RM.polling = false; }
   if (!RM.code) return;
   if (r.error === 'toofast') return;
@@ -3941,12 +3942,13 @@ function rmApply(r) {
   }
   if (r.state === 'play' && r.turn === r.me && (p?.turn !== r.me || p?.state !== 'play')) { tone(880, 0.15, 'triangle', 0.06, 0.1); hap('warning'); }
   if (GD.mode === 'ttt' && (r.state !== 'play' || r.turn !== r.me)) { GD.mode = null; $('gsheet').classList.add('hidden'); syncBack(); }
+  if (r.g === 'pen' && r.state !== 'lobby') return plApply(p, r);
   rmRender(p);
 }
 function rmTick() {
   if (RM.d?.open && RM.d.state === 'lobby') {
     const d = RM.d, w = $('rmsrch'); if (!w) return; const s = Math.floor((Date.now() - RM.since) / 1000), left = Math.max(0, Math.ceil((d.deadline - (Date.now() + RM.off)) / 1000));
-    w.textContent = d.players.length > 1 ? rf(d.players.length < (d.g === 'ttt' ? 2 : 4) ? 'rm_more' : 'rm_found', { s: left }) : `${t('rm_srch')} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    w.textContent = d.players.length > 1 ? rf(d.players.length < (d.max === 2 ? 2 : 4) ? 'rm_more' : 'rm_found', { s: left }) : `${t('rm_srch')} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     const n = $('rmnote'); if (n && d.players.length < 2) n.textContent = t(s >= 15 ? 'rm_nobody' : 'rm_srch2'); return;
   }
   const d = RM.d; if (!d || !d.deadline) return; const ms = Math.max(0, d.deadline - (Date.now() + RM.off)), left = Math.ceil(ms / 1000), el = $('rmtimer');
@@ -3959,17 +3961,18 @@ function rmRender(prev) {
   const head = `<div class="shophead"><h2>${esc(t(d.g))}</h2>${d.state === 'lobby' && d.open ? '' : d.state === 'lobby' ? `<span class="pill">${esc(t('room'))} <b style="letter-spacing:2px;margin-left:4px">${esc(d.code)}</b></span>` : d.state !== 'play' ? '' : `<span id="rmtimer" class="itimer"></span>`}</div>`;
   const leave = `<button data-rm="leave" class="text">${esc(t('impleave'))}</button>`;
   if (d.state === 'lobby' && d.open) {   // searching for a random opponent
-    const n = d.g === 'ttt' ? 2 : Math.min(4, Math.max(2, d.players.length + 1));
+    const n = d.max === 2 ? 2 : Math.min(4, Math.max(2, d.players.length + 1));
     el.innerHTML = `${head}<div class="pslots" style="grid-template-columns:1fr 1fr">${Array.from({ length: n }, (_, i) => { const p = d.players[i]; return p ? `<div class="pslot">${avatar(p)}<b>${esc(p.name)}</b></div>` : `<div class="pslot empty srch"><span class="av">?</span><small>${esc(t('waiting'))}</small></div>`; }).join('')}</div>
       <p class="waitturn" id="rmsrch" role="status" style="color:var(--card);font-weight:700"></p>${d.players.length < 2 ? `<p class="fine" id="rmnote" style="text-align:center">${esc(t('rm_srch2'))}</p><button class="alt" data-rmgo="cpu" data-g="${d.g}">${esc(t('rm_cpugo'))}</button>` : ''}${leave}`;
     return rmTick();
   }
   if (d.state === 'lobby') {
-    const n = Math.min(d.max, Math.max(d.g === 'ttt' ? 2 : 3, d.players.length + 1)), r = d.g === 'los' ? { s: 20, l: 2 } : {};
-    el.innerHTML = `${head}<div class="imprules"><b>${esc(t('imphow'))}</b><ol>${[1, 2, 3, 4].map(i => `<li>${esc(rf(`${d.g}_${i}`, r))}</li>`).join('')}</ol></div>
-      <div class="pslots"${d.g === 'ttt' ? ' style="grid-template-columns:1fr 1fr"' : ''}>${Array.from({ length: n }, (_, i) => { const p = d.players[i]; return p ? `<div class="pslot">${avatar(p)}<b>${esc(p.name)}</b>${p.host ? `<small>${esc(t('host'))}</small>` : ''}</div>` : `<div class="pslot empty"><span class="av">+</span><small>${esc(t('waiting'))}</small></div>`; }).join('')}</div>
+    const n = Math.min(d.max, Math.max(d.max === 2 ? 2 : 3, d.players.length + 1)), r = d.g === 'los' ? { s: 20, l: 2 } : {};
+    const rules = `<div class="imprules"><b>${esc(t('imphow'))}</b><ol>${[1, 2, 3, 4].map(i => `<li>${esc(rf(`${d.g}_${i}`, r))}</li>`).join('')}</ol></div>`;
+    el.innerHTML = `${head}${d.g === 'pen' ? '' : rules}
+      <div class="pslots"${d.max === 2 ? ' style="grid-template-columns:1fr 1fr"' : ''}>${Array.from({ length: n }, (_, i) => { const p = d.players[i]; return p ? `<div class="pslot">${avatar(p)}<b>${esc(p.name)}</b>${p.host ? `<small>${esc(t('host'))}</small>` : ''}</div>` : `<div class="pslot empty"><span class="av">+</span><small>${esc(t('waiting'))}</small></div>`; }).join('')}</div>
       ${d.players.length < d.max ? `<button data-rm="invite"${d.players.length >= d.min ? ' class="alt"' : ''}>${esc(t('impinvite'))}</button>` : ''}
-      ${host ? `<button data-rm="start"${d.players.length < d.min ? ' disabled class="alt"' : ''}>${esc(t('impstart'))} (${d.players.length}/${d.max})</button>${d.players.length < d.min ? `<p class="fine" style="text-align:center">${esc(rf('rm_need', { n: d.min }))}</p>` : ''}` : `<p class="fine" style="text-align:center;margin-top:10px">${esc(t('impwait'))}</p>`}${leave}`;
+      ${d.g === 'pen' ? `<p class="fine" style="text-align:center">${d.players.length > 1 ? esc(t('pl_soon')) : ''}</p>${d.players.length < 2 ? plFriends() : ''}${rules}` : host ? `<button data-rm="start"${d.players.length < d.min ? ' disabled class="alt"' : ''}>${esc(t('impstart'))} (${d.players.length}/${d.max})</button>${d.players.length < d.min ? `<p class="fine" style="text-align:center">${esc(rf('rm_need', { n: d.min }))}</p>` : ''}` : `<p class="fine" style="text-align:center;margin-top:10px">${esc(t('impwait'))}</p>`}${leave}`;
     return;
   }
   if (d.state === 'end') return rmEnd(head, host, leave);
@@ -4070,9 +4073,10 @@ function rmEnd(head, host, leave) {
 $('roombody').addEventListener('click', e => {
   const c = e.target.closest('[data-tcell]'); if (c && !c.disabled) return tttPick(+c.dataset.tcell);
   const go = e.target.closest('[data-rmgo]'); if (go) return rmGo(go.dataset.rmgo, go.dataset.g);
+  const cl = e.target.closest('[data-plcall]'); if (cl) return cl.disabled ? undefined : plCall(cl.dataset.plcall); if (e.target.closest('#plold')) return openDuels();
   const bd = e.target.closest('[data-bid]'); if (bd) return bd.disabled ? undefined : aucBid(+bd.dataset.bid);
   const b = e.target.closest('[data-rm]'); if (!b || b.disabled) return; const k = b.dataset.rm;
-  if (k === 'invite') return shareLink(RM.d.link, `${{ los: '🏆', auc: '🔨' }[RM.d.g] || '⭕'} ${t('rm_inv')[RM.d.g]} ${RM.d.code}`);
+  if (k === 'invite') return shareLink(RM.d.link, `${{ los: '🏆', auc: '🔨', pen: '⚽' }[RM.d.g] || '⭕'} ${t('rm_inv')[RM.d.g]} ${RM.d.code}`);
   if (k === 'start') return rmAct('/api/room/start'); if (k === 'lobby') return rmAct('/api/room/lobby');
   if (k === 'answer') return losSend(); if (k === 'leave') return rmLeave();
 });
@@ -4499,7 +4503,7 @@ function renderHome() {
   { const gh = H.grid || {}; $('gridtile').innerHTML = `${ART.grid()}<b>${esc(t('grid'))}</b><small>${gh.done ? `✓ ${gh.got}/9 · ${esc(t('wback'))}` : esc(t('grtile2'))}</small>`; }
   { const c = H.cup || {}; $('cuptile').innerHTML = `${ART.cup().replace('<svg ', '<svg class="art" ')}<span><b>${esc(t('cup'))}</b><br><small>${!tm ? esc(t('nocl')) : c.playing ? (c.out ? esc(t('cup_outtile')) : `<span class="live">${esc(cupRound(c.round))} · ${esc(cupWhen(c.at))}${c.opp ? ` · ${esc(t('cup_vs'))} ${esc(c.opp)}` : ''}</span>`) : c.joined ? `✓ ${esc(t('cup_tilein').replace('{t}', cupWhen(c.closes)))}` : esc(t('cup_tilejoin').replace('{n}', c.count || 0))}</small></span>`; }
   renderToday(); renderHomeExtra();
-  $('dueltile').innerHTML = `${art3d('duel')}<b>${esc(t('du_title'))}${H.duelTurn ? `<i class="newb">${H.duelTurn}</i>` : ''}</b><small>${H.duelTurn ? `<span class="live">${esc(t('du_tilen').replace('{n}', H.duelTurn))}</span>` : esc(t('du_tile'))}</small>`;
+  $('dueltile').innerHTML = `${H.looking?.pen ? `<i class="newb">${H.looking.pen}</i>` : ''}${art3d('duel')}<b>${esc(t('du_title'))}${H.duelTurn ? `<i class="newb">${H.duelTurn}</i>` : ''}</b><small>${H.duelTurn ? `<span class="live">${esc(t('du_tilen').replace('{n}', H.duelTurn))}</span>` : esc(t('pl_tile'))}</small>`;
   const al = H.album;
   $('albumtile').innerHTML = `<span class="altile">${albumMini()}</span><b>${esc(t('al_title'))}${al?.packets || al?.swaps ? `<i class="newb">${(al.packets || 0) + (al.swaps || 0)}</i>` : ''}</b><small>${al ? `${al.n}/${al.of}${al.packets ? ` · <span class="live">${esc(t('al_tilep').replace('{n}', al.packets))}</span>` : al.free ? ` · <span class="live">${esc(t('al_free'))}</span>` : ''}` : esc(t('al_tile'))}</small>`;
   $('designtile').innerHTML = `<span class="tdsg">${tm ? shieldSVG(H.team, 40) + kitSVG(clubKit(H.team), 32) : shieldSVG(null, 40)}</span><b>${esc(t('ds_title'))}</b><small>${esc(tm ? t('ds_tile') : t('nocl'))}</small>`;
@@ -5466,7 +5470,7 @@ const p3Haptic = k => (k === 'success' || k === 'error' ? tg?.HapticFeedback?.no
 function p3Open(onLoad) {   // the 3D screen, before the scene is ready
   show('pen3d'); tg?.disableVerticalSwipes?.();
   $('p3end').classList.add('hidden'); $('p3load').classList.remove('hidden'); $('p3load').innerHTML = `<b>${esc(t('p3_loading'))}</b><div class="stbar"><i id="p3bar" style="width:4%"></i></div>`;
-  $('p3hint').textContent = ''; $('p3big').textContent = ''; $('p3dots').innerHTML = ''; $('p3score').textContent = '';
+  $('p3hint').textContent = ''; $('p3big').textContent = ''; $('p3dots').innerHTML = ''; $('p3score').className = 'p3score'; $('p3score').textContent = '';
   $('p3skip').textContent = t('p3_skip'); $('p3skip').classList.add('hidden');
 }
 const p3Skippable = v => $('p3skip').classList.toggle('hidden', !v);
@@ -5863,22 +5867,22 @@ function renderDuels() {
   const friends = DU.friends || [];
   const pick = DU.pick ? (friends.length ? `<div class="dupick"><p class="fine" style="margin:0 0 2px">${esc(t('du_pick'))}</p>${friends.map(f => `<button data-duto="${esc(f.id)}" data-duname="${esc(f.name)}"${f.club ? '' : ' disabled'}>${f.club ? shieldSVG(f.club, 28) : ''}<b>${esc(f.name)}</b><small>${f.club ? esc(f.club.name) : esc(t('du_theirteam'))}</small></button>`).join('')}</div>`
     : `<div class="lcard empty"><b>${esc(t('du_nofriends'))}</b><button id="dufr" class="alt" style="margin-top:8px">${esc(t('du_addfr'))}</button></div>`) : '';
-  $('dubody').innerHTML = `<div class="duhead"><div class="lcard"><small>${esc(t('du_record'))}</small><b>${rec.w}–${rec.d}–${rec.l}</b></div><div class="lcard"><small>${esc(t('du_today'))}</small><b>${r.left}</b></div></div>
-    <button id="dunew"${r.left > 0 ? '' : ' disabled'}>${esc(t('du_new'))}</button>${pick}
+  $('dubody').innerHTML = `<div class="duhead"><div class="lcard"><small>${esc(t('du_record'))}</small><b>${rec.w}–${rec.d}–${rec.l}</b></div></div>
+    <button id="dunew">${esc(t('pl_new'))}</button>${pick}
     ${!list.length && !DU.pick ? `<div class="lcard empty">${golo('rematch', 120)}<b>${esc(t('du_empty'))}</b></div>` : ''}
     ${turn.length ? `<h3>${esc(t('du_turn'))}</h3>${turn.map(row).join('')}` : ''}
     ${wait.length ? `<h3>${esc(t('du_wait'))}</h3>${wait.map(row).join('')}` : ''}
     ${done.length ? `<h3>${esc(t('du_done'))}</h3>${done.map(row).join('')}` : ''}`;
 }
 $('dubody').addEventListener('click', async e => {
-  if (e.target.closest('#dunew')) { if (!DU.friends) { const f = await api('/api/friends'); DU.friends = f.friends || []; } DU.pick = !DU.pick; return renderDuels(); }
+  if (e.target.closest('#dunew')) return rmTile('pen');
   if (e.target.closest('#dufr')) return openLeagues('friends');
   const to = e.target.closest('[data-duto]'); if (to) return duelStart(to.dataset.duto, to.dataset.duname);
   const pl = e.target.closest('[data-duplay]'); if (pl) return openDuel(pl.dataset.duplay);
   const sk = e.target.closest('[data-stkto]'); if (sk) return sendSticker(sk.dataset.stkto, sk.dataset.stkname);
   const dc = e.target.closest('[data-dudec]'); if (dc) { await api('/api/duel/decline', { id: dc.dataset.dudec }); return openDuels(); }
 });
-$('dueltile').onclick = () => openDuels();
+$('dueltile').onclick = () => rmTile('pen');
 $('mcard').addEventListener('click', e => { if (!e.target.closest('#mtoggle')) return; const o = !$('mcard').classList.contains('open'); $('mcard').classList.toggle('open', o); $('mtoggle').setAttribute('aria-expanded', o); try { localStorage.setItem('golazo.mopen', o ? '1' : '0'); } catch {} });
 $('hboost').addEventListener('click', e => { if (e.target.closest('#bline')) toast(t('sqhint')); });
 $('albumtile').onclick = () => openAlbum();
@@ -6485,6 +6489,105 @@ async function openDuel(id) {
     $('p3load').innerHTML = `<b>${esc(t('p3_nogl'))}</b>`;
   }
 }
+
+// ---------- Live penalty duel: both players on the pitch at once (rooms.js keeps the room, penlive.js decides every kick) ----------
+Object.assign(I18N.en, { pen: 'Penalty duel', pen_1: 'You play at the same time: one shoots, the other saves that very shot. Then you swap.', pen_2: 'Your kick: swipe towards the goal. You have 15 seconds.', pen_3: 'Your save: tap where to dive when he strikes the ball.', pen_4: 'Five kicks each. Still level? Sudden death. Win +60 coins, draw +30, lose +15.',
+  pl_tile: 'Live: one shoots, the other saves', pl_shoot: 'Your kick! Swipe to shoot', pl_shoots: 'Swipe now! {s}', pl_wait: '{n} is taking aim. Get ready!', pl_kwait: '{n} is ready on the line…', pl_sd: 'Sudden death!', pl_first: 'You shoot first', pl_first2: '{n} shoots first', pl_quit: 'Leave now and you lose. Tap Back again to leave.', pl_left: '{n} left the duel', pl_idle: 'Nobody was there for two kicks', pl_again: 'Play again', pl_waits: 'Waiting for {n}…', pl_wants: '{n} wants to play again!', pl_gone: '{n} has left', pl_other: 'Another opponent', pl_call: 'Call a friend', pl_calls: 'The bot tells them you are waiting, with a button that opens this room.', pl_sent: 'Called ✓', pl_off: 'Messages off', pl_many: 'Called a lot today', pl_soon: 'Both here! Starting…', pl_old: 'My earlier duels', pl_oldn: 'Duels to finish: {n}', pl_new: 'Play live now' });
+Object.assign(I18N.ru, { pen: 'Дуэль пенальти', pen_1: 'Вы играете одновременно: один бьёт, другой отбивает этот же удар. Потом меняетесь.', pen_2: 'Твой удар: проведи пальцем к воротам. У тебя 15 секунд.', pen_3: 'Твой сейв: когда соперник ударит по мячу, нажми, куда прыгать.', pen_4: 'По пять ударов. Ничья? Бьёте до первого промаха. Победа +60 монет, ничья +30, поражение +15.',
+  pl_tile: 'Вживую: один бьёт, другой отбивает', pl_shoot: 'Твой удар! Проведи пальцем к воротам', pl_shoots: 'Бей! {s}', pl_wait: '{n} целится. Приготовься!', pl_kwait: '{n} уже на линии ворот…', pl_sd: 'До промаха!', pl_first: 'Ты бьёшь первым', pl_first2: 'Первый бьёт {n}', pl_quit: 'Если выйти сейчас, ты проиграешь. Чтобы выйти, нажми «Назад» ещё раз.', pl_left: '{n} вышел из дуэли', pl_idle: 'Два удара подряд никого не было', pl_again: 'Сыграть ещё', pl_waits: 'Ждём: {n}…', pl_wants: '{n} хочет сыграть ещё!', pl_gone: '{n} вышел', pl_other: 'Другой соперник', pl_call: 'Позови друга', pl_calls: 'Бот напишет ему, что ты ждёшь, и даст кнопку в эту комнату.', pl_sent: 'Позвали ✓', pl_off: 'Сообщения выключены', pl_many: 'Сегодня уже звали', pl_soon: 'Оба на месте! Начинаем…', pl_old: 'Мои прошлые дуэли', pl_oldn: 'Дуэлей не закончено: {n}', pl_new: 'Играть вживую' });
+Object.assign(I18N.uz, { pen: 'Penalti dueli', pen_1: 'Bir vaqtda o‘ynaysiz: biringiz zarba berasiz, ikkinchingiz shu zarbani qaytarasiz. Keyin almashasiz.', pen_2: 'Sizning zarbangiz: darvoza tomon suring. 15 soniya bor.', pen_3: 'Sizning seyvingiz: raqib to‘pni tepganda qayerga sakrashni bosing.', pen_4: 'Har biringizga beshta zarba. Durangmi? Birinchi xatogacha davom etasiz. G‘alaba +60 tanga, durang +30, mag‘lubiyat +15.',
+  pl_tile: 'Jonli: biri uradi, biri qaytaradi', pl_shoot: 'Sizning zarbangiz! Darvozaga suring', pl_shoots: 'Uring! {s}', pl_wait: '{n} mo‘ljallayapti. Tayyor turing!', pl_kwait: '{n} darvozada tayyor…', pl_sd: 'Birinchi xatogacha!', pl_first: 'Birinchi siz urasiz', pl_first2: 'Birinchi {n} uradi', pl_quit: 'Hozir chiqsangiz, yutqazasiz. Chiqish uchun «Orqaga»ni yana bosing.', pl_left: '{n} dueldan chiqib ketdi', pl_idle: 'Ketma-ket ikki zarbada hech kim bo‘lmadi', pl_again: 'Yana o‘ynash', pl_waits: '{n} kutilmoqda…', pl_wants: '{n} yana o‘ynamoqchi!', pl_gone: '{n} chiqib ketdi', pl_other: 'Boshqa raqib', pl_call: 'Do‘stingizni chaqiring', pl_calls: 'Bot unga kutayotganingizni yozadi va shu xonani ochadigan tugma beradi.', pl_sent: 'Chaqirildi ✓', pl_off: 'Xabarlar o‘chiq', pl_many: 'Bugun ko‘p chaqirildi', pl_soon: 'Ikkingiz ham shu yerdasiz! Boshlanmoqda…', pl_old: 'Oldingi duellarim', pl_oldn: 'Tugatilmagan duellar: {n}', pl_new: 'Jonli o‘ynash' });
+I18N.en.du_how = 'These are duels you started before live play. You can still finish them: each turn has 48 hours.'; I18N.en.du_empty = 'No earlier duels.';
+I18N.en.rm_inv.pen = 'Play a live penalty duel with me on Golazo! Room';
+I18N.ru.du_how = 'Дуэли, начатые до игры вживую. Их ещё можно закончить: на каждый ход 48 часов.'; I18N.ru.du_empty = 'Прошлых дуэлей нет.';
+I18N.ru.rm_inv.pen = 'Сыграй со мной в дуэль пенальти вживую в Golazo! Комната';
+I18N.uz.du_how = 'Jonli o‘yindan oldin boshlangan duellar. Ularni hali tugatish mumkin: har bir navbat uchun 48 soat.'; I18N.uz.du_empty = 'Oldingi duellar yo‘q.';
+I18N.uz.rm_inv.pen = 'Golazo’da men bilan jonli penalti dueli o‘ynang! Xona';
+let PL = null;   // the duel on the screen: g (game), first, base (kicks already taken when it was opened), n (this kick), ks (results shown so far)
+const plOn = () => !!PL && P3?.mode === 'live';
+const plShooter = n => (n % 2 ? PL.ids.find(i => i !== PL.first) : PL.first), plMine = n => plShooter(n) === PL.me;
+const plGoals = mine => PL.ks.filter((r, n) => r === 'goal' && plMine(n) === mine).length;
+function plHud() {
+  const row = mine => {
+    const list = PL.ks.map((r, n) => [r, n]).filter(([, n]) => plMine(n) === mine).map(([r]) => r), from = Math.max(0, Math.max(list.length, plMine(PL.n) === mine && !PL.fin ? list.length + 1 : list.length) - 5);
+    return `<div class="plr${!PL.fin && plMine(PL.n) === mine ? ' on' : ''}"><b>${esc(mine ? t('du_you') : PL.name)}</b>${Array.from({ length: 5 }, (_, i) => { const r = list[from + i]; return `<i class="${r === 'goal' ? 'g' : r ? 'x' : ''}"></i>`; }).join('')}<strong>${plGoals(mine)}</strong></div>`;
+  };
+  $('p3dots').innerHTML = `<div class="plhud">${row(true)}${row(false)}</div>`; $('p3score').className = 'p3score hidden'; $('p3score').textContent = '';
+}
+const plAsk = async (path, b) => { for (let i = 0; ; i++) { try { const r = await api(path, { code: PL.code, g: PL.g, ...b }); if (r.error !== 'toofast') return r; } catch { if (i > 8) return { over: true }; } await new Promise(ok => setTimeout(ok, 500)); } };   // a weak connection: try again
+async function plWait(want, n) { const me = PL; for (;;) { const r = await plAsk('/api/pl/wait', { want, n }); if (PL !== me) return new Promise(() => {}); if (!r.again) return r.error ? { over: true } : r; } }
+async function penLive(r) {
+  p3Stop(); const v = r.pen, me = { code: r.code, g: v.gid, first: v.first, me: r.me, ids: r.players.map(p => p.id), base: v.past.length, n: v.past.length, ks: [...v.past], opp: v.opp, name: v.opp.cpu ? r.players.find(p => !p.me).name : v.opp.name, cpu: !!r.cpu, fin: false };
+  PL = me; P3 = { mode: 'live', opp: v.opp.cpu ? null : v.opp }; p3Open(); plHud();
+  const myK = clubKit(H?.team), opK = awayKit(me.opp, myK.a), keepK = P => gkKit(P, myK.a, opK.a), oppCast = keep => { const look = lookOf(me.opp); return { look, kit: keep ? keepK('o' + me.opp.id) : opK, name: me.name, num: keep ? 1 : look.n || 10 }; };
+  const hint = (k, o = {}) => { $('p3hint').textContent = rf(k, { n: me.name, ...o }); };
+  try {
+    const m = await p3Mods(); if (PL !== me || P3?.mode !== 'live') return;
+    const ctl = await m.start($('p3host'), {
+      api, t, mode: 'live', title: `${t('du_you')} ${t('cup_vs')} ${me.name}`, sfx: p3Sfx(), haptic: p3Haptic, onProgress: p3Progress, color: myK.a, stadiumColor: myK.a, seed: hashOf(me.code + me.g) % 99991,
+      nextKind: G => { me.n = me.base + G.n; me.aim = me.landed = false; if (me.n === 10 && !me.sd) { me.sd = 1; setTimeout(() => plOn() && p3Big(t('pl_sd'), 'ok'), 300); } plHud(); return plMine(me.n) ? 'pen' : 'gk'; },
+      cast: kind => (kind === 'gk' ? { shooter: oppCast(), keeper: { ...meCast(keepK('me')), num: 1 } } : { shooter: meCast(myK), keeper: oppCast(true) }),
+      kickFn: async (x, y, power, style, curl) => {
+        me.aim = false; const n = me.n, k = await plAsk('/api/pl/kick', { n, x, y, power, style, curl });
+        if (k.error || k.over) { const d = await plWait('res', n); if (d.over) { plOver(me); return new Promise(() => {}); } return { x: d.x, y: d.y, ms: d.ms, out: ['miss', 'post'].includes(d.res) ? d.res : null, final: Promise.resolve(d) }; }   // too late: the kick was taken for us
+        hint('pl_kwait'); return { ...k, final: plWait('res', n) };
+      },
+      shotFn: async () => { const s = await plWait('shot', me.n); return s.over ? s : { ...s, n: me.n + 1, taker: { name: me.name }, decided: !!(s.out || s.late), result: s.out || s.res, done: s.last }; },
+      diveFn: async (x, y, rt) => { const d = await plAsk('/api/pl/dive', { n: me.n, x, y, rt }); return d.error || d.over ? { error: 'late' } : { saved: d.res === 'saved', done: d.last }; },
+      scoreText: () => `${plGoals(true)} – ${plGoals(false)}`,
+      onState: s => { if (s.diving) $('p3hint').textContent = t(s.planned ? 'gk3_set' : 'gk3_tap'); else if (s.kind === 'gk' && !s.ready && !me.landed) hint('pl_wait'); else if (s.ready && s.kind !== 'gk') { me.aim = true; hint('pl_shoot'); rmPoll(); } },
+      onTaker: tk => { $('p3hint').textContent = `${tk.name} ${t('gkstepsup')}`; },
+      onResult: (res, word, good) => { me.landed = true; me.ks[me.n] = res; plHud(); $('p3hint').textContent = ''; p3Big(word, good ? 'ok' : 'bad'); if (good && res !== 'miss') popConfetti(); },
+      onTrail: p3Trail, onSkippable: p3Skippable, onPlan: () => { $('p3hint').textContent = t('gk3_set'); }, onHint: () => p3Nudge('p3_swipehint'),
+      onPower: p => { const k = p < 0.62 ? 'p3_soft' : p > 0.86 ? 'p3_hard' : Math.abs(p - 0.74) < 0.05 ? 'p3_perfect' : 'p3_good'; $('p3hint').textContent = t(k); },
+      onError: () => {}, onOver: () => plOver(me), onEnd: () => plEnd(me),
+    });
+    if (PL !== me || P3?.mode !== 'live') return ctl.stop();
+    P3.ctl = ctl; window.__p3 = ctl; $('p3load').classList.add('hidden');
+    if (!me.base) p3Big(me.first === me.me ? t('pl_first') : rf('pl_first2', { n: me.name }), 'ok');
+    clearInterval(RM.poll); RM.poll = setInterval(rmPoll, 3000);
+  } catch (e) { console.error(e); if (PL === me) $('p3load').innerHTML = `<b>${esc(t('p3_nogl'))}</b><button id="p3home">${esc(t('back'))}</button>`; }
+}
+function plTick() {   // the last seconds before your kick is taken for you
+  if (!plOn() || !PL.aim || PL.fin) return; const d = RM.d; if (d?.pen?.gid !== PL.g || d.pen.n !== PL.n + 1) return;
+  const left = (d.pen.until - (Date.now() + RM.off)) / 1000; if (left > 6) return;
+  $('p3hint').textContent = rf('pl_shoots', { s: Math.max(0, Math.ceil(left)) }); if (left <= 0.4) { PL.aim = false; P3.ctl?.shoot(0.5, 0.82, 0.5, 0); }
+}
+setInterval(plTick, 200);
+async function plOver(me) { if (PL !== me || me.fin) return; await rmPoll(); plEnd(me); }   // it ended without another kick: somebody left
+async function plEnd(me) {
+  if (PL !== me || me.fin) return; me.fin = true; me.aim = false; plHud(); $('p3hint').textContent = ''; $('p3skip').classList.add('hidden');
+  for (let i = 0; i < 6 && RM.code === me.code && !(RM.d?.state === 'end' && RM.d.pen?.gid === me.g); i++) { await rmPoll(); await new Promise(ok => setTimeout(ok, 250)); }
+  if (PL !== me) return; const R = RM.d?.state === 'end' ? RM.d.result : null; me.R = R; if (R?.coins && H) H.coins += R.coins;
+  if (R?.winner === me.me) { winSound(); popConfetti(); } plEndDraw();
+}
+function plEndDraw() {
+  const me = PL, R = me?.R; if (!me?.fin) return; const nb = (a, b) => `${a}\u2060–\u2060${b}`, s = nb(plGoals(true), plGoals(false)), won = R?.winner === me.me, draw = R && !R.winner, d = RM.d, gone = !RM.code || !d || d.players.length < 2, ag = d?.pen?.again || {};
+  const h = !R ? t('gameover') : won ? rf('du_endwin', { s }) : draw ? rf('du_enddraw', { s }) : rf('du_endloss', { n: me.name, s: nb(plGoals(false), plGoals(true)) }), why = R?.why === 'left' ? rf('pl_left', { n: me.name }) : R?.why === 'idle' ? t('pl_idle') : '';
+  $('p3end').innerHTML = `${golo(won ? 'golazo' : draw || !R ? 'thumbs' : 'sad', 96)}<h3>${esc(h)}</h3>${why ? `<p class="fine">${esc(why)}</p>` : ''}${R?.coins ? `<p class="fine"><b class="plus">+${R.coins}</b> ${ic('coin', 15)}</p>` : ''}
+    ${gone ? (R?.why === 'left' ? '' : `<p class="fine">${esc(rf('pl_gone', { n: me.name }))}</p>`) : ag.me ? `<p class="fine plw" role="status">${esc(rf('pl_waits', { n: me.name }))}</p>` : `${ag.opp ? `<p class="fine"><b class="plus">${esc(rf('pl_wants', { n: me.name }))}</b></p>` : ''}<button id="plagain">${esc(t('pl_again'))}</button>`}
+    ${me.cpu || d?.rnd || gone ? `<button id="plother" class="${gone ? '' : 'alt'}">${esc(t('pl_other'))}</button>` : ''}${me.cpu || !R ? '' : shareBtn('duel')}${me.cpu ? '' : `<button id="p3stk" class="alt">${stickerImg(won ? 'gg' : 'rematch', 26)} ${esc(t('stk_send'))}</button>`}<button id="p3home" class="text">${esc(t('back'))}</button>`;
+  $('p3end').classList.remove('hidden');
+}
+function plApply(p, r) {   // news about the room while the duel is on the screen
+  if (r.state === 'play') { if (!plOn() || PL.g !== r.pen.gid || PL.code !== r.code) penLive(r); return; }
+  if (r.state === 'end') { if (!plOn() || PL.code !== r.code) { PL = null; p3Stop(); show('room'); return rmRender(p); } if (PL.fin) return plEndDraw(); if (r.result.why !== 'played') setTimeout(plOver, 600, PL); }
+}
+async function plBack() {   // Back during a duel: the first tap warns, the second one leaves
+  if (PL && !PL.fin && RM.d?.state === 'play' && !$('p3load').innerHTML.includes('p3home') && Date.now() - (PL.sure || 0) > 4000) { PL.sure = Date.now(); return toast(t('pl_quit')); }
+  const c = RM.code; PL = null; p3Stop(); rmClose(); if (c) await api('/api/room/leave', { code: c }).catch(() => {}); rmPick('pen');
+}
+$('pen3d').addEventListener('click', async e => {
+  if (e.target.closest('#plagain')) { const me = PL, r = await rmAct('/api/pl/again'); if (r?.error && PL === me) { RM.code = null; plEndDraw(); } }
+  if (e.target.closest('#plother')) { const c = RM.code; PL = null; p3Stop(); rmClose(); if (c) await api('/api/room/leave', { code: c }).catch(() => {}); rmGo('rnd', 'pen'); }
+});
+// ----- calling friends from the room -----
+const plFriends = () => (DU.friends ? DU.friends.length ? `<h3 style="margin:14px 0 4px">${esc(t('pl_call'))}</h3><p class="fine" style="margin:0 0 8px">${esc(t('pl_calls'))}</p><div class="dupick">${DU.friends.slice(0, 30).map(f => { const s = PLC[RM.code + f.id]; return `<button data-plcall="${esc(f.id)}"${s ? ' disabled' : ''}>${f.club ? shieldSVG(f.club, 28) : ''}<b>${esc(f.name)}</b><small>${esc(s ? t('pl_' + s) : t('pl_call1'))}</small></button>`; }).join('')}</div>` : '' : '');
+const PLC = {};
+I18N.en.pl_call1 = 'Call'; I18N.ru.pl_call1 = 'Позвать'; I18N.uz.pl_call1 = 'Chaqirish';
+async function plLoadFriends() { if (DU.friends) return; const f = await api('/api/friends').catch(() => ({})); if (f.error) return; DU.friends = f.friends || []; if (RM.d?.g === 'pen' && RM.d.state === 'lobby' && CUR === 'room') rmRender(RM.d); }
+async function plCall(id) { const c = RM.code; if (!c || PLC[c + id]) return; const r = await api('/api/pl/call', { code: c, to: id }).catch(() => ({ error: 1 })); if (r.error) return toast(t('noserver')); PLC[c + id] = r.st; if (RM.code === c && RM.d.state === 'lobby') rmRender(RM.d); }
+async function plChallenge(id) { await rmCreate('pen'); if (RM.d?.g === 'pen') plCall(id); }   // from a friend's profile: open a room and call him
 
 // ---------- Golazo Cup ----------
 const CU = { v: null, tab: 'mine' };

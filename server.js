@@ -2420,7 +2420,19 @@ app.post('/api/imp/leave', (req, res) => {
 setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [c, r] of Object.entries(IMP)) if (r.at < cut) { impClear(r); delete IMP[c]; } }, 60 * 1000);
 
 // ---------- Last one standing and Football tic-tac-toe ----------
-const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS });
+const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS,
+  PEND: { ratingOf, keeperOf, shotXY, aimOk, track, albumGift: id => albumGift(id), lastResult, seedOf, areFriends,
+    lookOf: id => { const t = db.teams[id], p = db.profile[id]; return { id: String(id), name: p?.name || 'Player', ...who(id), color: t?.color ?? 2, look: p?.look || null, ...designOf(t) }; },
+    call: (from, to, r) => penTell(to, { en: `⚽ ${from.first_name || 'A friend'} is waiting for you in a live penalty duel! Play now: one shoots, the other saves.`, ru: `⚽ ${from.first_name || 'Друг'} ждёт тебя на дуэль пенальти вживую! Играйте прямо сейчас: один бьёт, другой отбивает.`, uz: `⚽ ${from.first_name || 'Do‘stingiz'} sizni jonli penalti duelida kutyapti! Hozir o‘ynang: biri zarba beradi, ikkinchisi qaytaradi.` }, r),
+    nudge: (to, from, r) => penTell(to, { en: `⚽ ${from.first_name || 'Your friend'} is in the room. Come back and play your penalty duel!`, ru: `⚽ ${from.first_name || 'Друг'} уже в комнате. Возвращайся на дуэль пенальти!`, uz: `⚽ ${from.first_name || 'Do‘stingiz'} xonada. Qaytib keling, penalti dueli boshlansin!` }, r) } });
+// A friend is waiting right now, so this message does not wait for the one a day. At most 6 a day, only if the player allows messages from friends, and silent at night
+function penTell(uid, m, r) {
+  const p = db.profile[uid]; if (!p?.chat || p.noRemind || p.banned || p.off?.fr) return 'off';
+  const c = (p.penCalls = p.penCalls?.d === today() ? p.penCalls : { d: today(), n: 0 }); if (c.n >= 6) return 'many'; c.n++; save();
+  const h = (new Date().getUTCHours() + 5) % 24;
+  bot.api.sendMessage(p.chat, m[p.lang] || m.en, { disable_notification: h >= 23 || h < 8, reply_markup: { inline_keyboard: [[{ text: { en: '⚽ Play now', ru: '⚽ Играть', uz: '⚽ O‘ynash' }[p.lang] || '⚽ Play now', web_app: { url: `${WEBAPP_URL}?room=${r.code}` } }]] } }).catch(() => {});
+  return 'sent';
+}
 
 const STARTED = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 app.listen(PORT, () => { console.log(`Game running at http://localhost:${PORT}`); console.log(`Admin ID: ${ADMIN || '(not set, add ADMIN_ID to .env)'}`); })

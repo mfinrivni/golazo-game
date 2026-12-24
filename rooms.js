@@ -1,12 +1,12 @@
 // Live games with friends in a private room: "Last one standing" (los, 2–8 players) and "Football tic-tac-toe" (ttt, 2 players).
-// Also "Auction" (auc, 2–6 players): its rules are in auction.js.
+// Also "Auction" (auc, 2–6 players): its rules are in auction.js. "Live penalty duel" (pen, 2 players): penlive.js.
 // Three ways in: a private room by invite, a random opponent (open rooms), or the computer. Telegram groups (groupgame.js) use the same rules.
 // Rooms live in memory, like Imposter: a server restart closes them. Only coins and the daily reward count are saved.
-module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS }) {
+module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS, PEND }) {
   const crypto = require('crypto');
   const ROOMS = {}, REWARDED_PER_DAY = 5, rnd = n => crypto.randomInt(n);
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const G = { los: { min: 2, max: 8 }, ttt: { min: 2, max: 2 }, auc: { min: 2, max: 6 } };
+  const G = { los: { min: 2, max: 8 }, ttt: { min: 2, max: 2 }, auc: { min: 2, max: 6 }, pen: { min: 2, max: 2 } };
   const LIVES = 2, TURN = 20000, TURN_FIRST = 27000, PAUSE = 5500, TTT_TURN = 45000, GRACE = 900;
 
   // ---------- question lists: only lists where EVERY right answer is known, because a wrong "no" costs a life ----------
@@ -40,7 +40,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     r.players = r.players.filter(p => !p.left);
     if (r.open) { r.open = false; r.rnd = true; }
     r.state = 'play'; r.last = null; r.coins = {}; r.winner = null; r.why = null; r.turns = 0; r.line = null;
-    if (r.g === 'los') { for (const p of r.players) { p.lives = LIVES; p.n = 0; p.place = 0; } r.order = shuffle(r.players.map(p => p.id)); r.i = -1; r.qn = 0; question(r); } else r.g === 'auc' ? AUC.start(r) : tttStart(r);
+    if (r.g === 'los') { for (const p of r.players) { p.lives = LIVES; p.n = 0; p.place = 0; } r.order = shuffle(r.players.map(p => p.id)); r.i = -1; r.qn = 0; question(r); } else r.g === 'auc' ? AUC.start(r) : r.g === 'pen' ? PEN.start(r) : tttStart(r);
   }
 
   // ---------- Last one standing ----------
@@ -155,6 +155,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     }
     if (on && r.g === 'ttt') Object.assign(v, { rows: r.b.rows.map(cat), cols: r.b.cols.map(cat), n: r.b.n, cells: r.cells, first: r.first, line: r.line });
     if (on && r.g === 'auc') Object.assign(v, AUC.view(r, uid));
+    if (on && r.g === 'pen') v.pen = PEN.view(r, uid);
     if (r.state === 'end') v.result = { winner: r.winner, name: nm(P(r, r.winner)) || null, why: r.why, coins: r.coins?.[uid] || 0 };
     return v;
   }
@@ -167,13 +168,15 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     if (me?.left) { if (me.away || req.path.endsWith('/join')) { me.left = me.away = me.cpu = false; bump(r); } else me = null; }
     return { uid: S(u.id), u, r, me };
   };
-  function close(r) { stop(r); clearTimeout(r.ct); delete ROOMS[r.code]; }
+  const PEN = require('./penlive')({ app, room, plan, bump, pay, stop, rnd, P, S, save, profile, D: { ...PEND, begin: r => start(r), view } });
+  function close(r) { stop(r); clearTimeout(r.ct); delete ROOMS[r.code]; if (r.g === 'pen') { r.state = 'end'; PEN.wake(r); } }
   function leave(r, uid) {
     const me = inn(r, uid); if (!me) return;
     if (r.g === 'auc' && ['play', 'pause'].includes(r.state)) {
       me.left = me.cpu = true; if (!r.players.some(p => !p.cpu)) return close(r);
       if (r.host === uid) r.host = r.players.find(p => !p.cpu).id; return bump(r);
     }
+    if (r.g === 'pen' && r.state === 'play') PEN.end(r, PEN.otherOf(r, uid), 'left');
     const mine = r.turn === uid; r.players = r.players.filter(p => p !== me);
     if (!r.players.some(p => !p.cpu)) return close(r);
     if (r.open && r.players.length < 2) stop(r);   // keep searching
@@ -194,7 +197,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
   app.post('/api/room/create', (req, res) => { const { u, g } = player(req, res); if (u) res.json(view(make(u, g), S(u.id))); });
 
   // a random opponent: join someone who is searching now, or start searching. Tic-tac-toe starts at once; Last one standing waits a few seconds for up to 4 players
-  const OPEN_MAX = { los: 4, ttt: 2, auc: 4 }, fresh = (r, ms = 9000) => r.players.every(p => p.cpu || Date.now() - p.seen < ms);
+  const OPEN_MAX = { los: 4, ttt: 2, auc: 4, pen: 2 }, fresh = (r, ms = 9000) => r.players.every(p => p.cpu || Date.now() - p.seen < ms);
   const searching = (g, uid) => Object.values(ROOMS).filter(r => r.open && r.g === g && r.state === 'lobby' && r.players.length < OPEN_MAX[g] && !P(r, uid) && fresh(r));
   function joined(r) {
     if (!r.open || r.players.length < 2) return; const full = r.players.length >= OPEN_MAX[r.g];
@@ -209,11 +212,15 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
   });
   app.post('/api/room/cpu', (req, res) => {
     const { u, g } = player(req, res); if (!u) return;
-    const r = make(u, g); r.cpu = true; for (let i = 0; i < (g === 'auc' ? 3 : 1); i++) r.players.push({ id: 'cpu' + (i || ''), no: g === 'auc' ? i + 1 : 0, cpu: true, name: CPU.en, ph: null, k: i + 'c0c0c0c0c' }); start(r); res.json(view(r, S(u.id)));
+    const r = make(u, g); r.cpu = true; if (g === 'pen') r.lvl = Math.max(50, Math.min(85, PEND.ratingOf(S(u.id)) ?? 55)); for (let i = 0; i < (g === 'auc' ? 3 : 1); i++) r.players.push({ id: 'cpu' + (i || ''), no: g === 'auc' ? i + 1 : 0, cpu: true, name: CPU.en, ph: null, k: i + 'c0c0c0c0c' }); start(r); res.json(view(r, S(u.id)));
   });
-  const looking = uid => ({ los: searching('los', uid).length, ttt: searching('ttt', uid).length, auc: searching('auc', uid).length });
+  const looking = uid => ({ los: searching('los', uid).length, ttt: searching('ttt', uid).length, auc: searching('auc', uid).length, pen: searching('pen', uid).length });
   setInterval(() => {   // strangers who closed the game: free the seat, so nobody waits for them
-    for (const r of Object.values(ROOMS)) if (r.open || (r.rnd && r.g !== 'auc')) for (const p of [...r.players]) if (!p.cpu && Date.now() - p.seen > (r.open ? 9000 : 30000)) leave(r, p.id);
+    for (const r of Object.values(ROOMS)) if (r.open || (r.rnd && r.g !== 'auc' && r.g !== 'pen')) for (const p of [...r.players]) if (!p.cpu && Date.now() - p.seen > (r.open ? 9000 : 30000)) leave(r, p.id);
+    for (const r of Object.values(ROOMS)) if (r.g === 'pen' && !r.cpu) {   // two friends in the room and both looking at it: it starts by itself. Gone for 25 seconds during a duel: the other one wins
+      if (r.state === 'play') { for (const p of [...r.players]) if (Date.now() - p.seen > 25000 && ROOMS[r.code] && r.state === 'play') leave(r, p.id); }
+      else if (r.state === 'lobby' && !r.open && r.players.length === 2 && !r.timer && fresh(r, 5000)) { plan(r, 2500, () => { if (r.state === 'lobby' && r.players.length === 2 && fresh(r, 7000)) start(r); else { r.deadline = 0; bump(r); } }, 0); bump(r); }
+    }
     for (const r of Object.values(ROOMS)) if (r.g === 'auc' && !r.cpu && ['play', 'pause'].includes(r.state)) for (const p of [...r.players]) if (!p.cpu && Date.now() - p.seen > 25000 && ROOMS[r.code]) { p.away = true; leave(r, p.id); }   // lost the connection: the computer plays until he is back
   }, 3000).unref?.();
   app.post('/api/room/join', (req, res) => {   // back: only return to a room this player is already in
@@ -225,6 +232,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
       for (const x of Object.values(ROOMS)) if (x !== r && inn(x, uid)) leave(x, uid);
       if (r.state === 'end') r.state = 'lobby';
       r.players.push(seat(u)); joined(r); bump(r);
+      if (r.g === 'pen' && !fresh({ players: r.players.filter(p => S(p.id) !== uid) }, 15000)) PEND.nudge(r.host, u, r);   // the friend who invited is not looking: tell him
     }
     res.json(view(r, uid));
   });
@@ -253,9 +261,9 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
   setInterval(() => { const cut = Date.now() - 30 * 60e3; for (const r of Object.values(ROOMS)) if (r.at < cut) close(r); }, 60e3).unref?.();
 
   // the bot's answer when a friend opens the invite link
-  const INV = { en: { auc: '🔨 You’re invited to an Auction! Everyone gets 100 million to buy 5 players. Join the room before it starts.', los: '🏆 You’re invited to Last one standing! Join the room before it starts.', ttt: '⭕ You’re invited to Football tic-tac-toe! Join the room to play.', b: 'Join the room', no: 'That room is closed. Start a new one in the game: Games → With friends.', p: '▶ Open the game' },
-    ru: { auc: '🔨 Тебя зовут на Аукцион! У каждого 100 миллионов на 5 игроков. Заходи в комнату до начала.', los: '🏆 Тебя зовут в игру «Последний герой»! Заходи в комнату до начала.', ttt: '⭕ Тебя зовут в футбольные крестики-нолики! Заходи в комнату.', b: 'Войти в комнату', no: 'Эта комната закрыта. Создай новую в игре: Игры → С друзьями.', p: '▶ Открыть игру' },
-    uz: { auc: '🔨 Sizni Auksionga taklif qilishdi! Har kimda 5 futbolchi uchun 100 million bor. Boshlanishidan oldin xonaga kiring.', los: '🏆 Sizni «Oxirgi qahramon» o‘yiniga taklif qilishdi! Boshlanishidan oldin xonaga kiring.', ttt: '⭕ Sizni futbol «X-O» o‘yiniga taklif qilishdi! Xonaga kiring.', b: 'Xonaga kirish', no: 'Bu xona yopilgan. O‘yinda yangisini oching: O‘yinlar → Do‘stlar bilan.', p: '▶ O‘yinni ochish' } };
+  const INV = { en: { pen: '⚽ You’re invited to a live penalty duel! You shoot, they save, then you swap. Tap to play now.', auc: '🔨 You’re invited to an Auction! Everyone gets 100 million to buy 5 players. Join the room before it starts.', los: '🏆 You’re invited to Last one standing! Join the room before it starts.', ttt: '⭕ You’re invited to Football tic-tac-toe! Join the room to play.', b: 'Join the room', no: 'That room is closed. Start a new one in the game: Games → With friends.', p: '▶ Open the game' },
+    ru: { pen: '⚽ Тебя зовут на дуэль пенальти вживую! Один бьёт, другой отбивает, потом меняетесь. Нажми и играй.', auc: '🔨 Тебя зовут на Аукцион! У каждого 100 миллионов на 5 игроков. Заходи в комнату до начала.', los: '🏆 Тебя зовут в игру «Последний герой»! Заходи в комнату до начала.', ttt: '⭕ Тебя зовут в футбольные крестики-нолики! Заходи в комнату.', b: 'Войти в комнату', no: 'Эта комната закрыта. Создай новую в игре: Игры → С друзьями.', p: '▶ Открыть игру' },
+    uz: { pen: '⚽ Sizni jonli penalti dueliga chaqirishdi! Biringiz zarba berasiz, ikkinchingiz qaytarasiz, keyin almashasiz. Bosing va o‘ynang.', auc: '🔨 Sizni Auksionga taklif qilishdi! Har kimda 5 futbolchi uchun 100 million bor. Boshlanishidan oldin xonaga kiring.', los: '🏆 Sizni «Oxirgi qahramon» o‘yiniga taklif qilishdi! Boshlanishidan oldin xonaga kiring.', ttt: '⭕ Sizni futbol «X-O» o‘yiniga taklif qilishdi! Xonaga kiring.', b: 'Xonaga kirish', no: 'Bu xona yopilgan. O‘yinda yangisini oching: O‘yinlar → Do‘stlar bilan.', p: '▶ O‘yinni ochish' } };
   const invite = (code, lang) => { const l = INV[lang] || INV.en, r = ROOMS[S(code).toUpperCase()]; return r ? { text: l[r.g], btn: l.b, q: `?room=${r.code}` } : { text: l.no, btn: l.p, q: '' }; };
   // for games in Telegram groups (groupgame.js): the same rules, shown as chat messages. retime: the clock (r.clock) starts when the message has arrived
   const engine = { start, answer, leave, P, alive, rest, stop, clean, seat, retime: (r, v) => { if (r.v === v && r.state === 'play') plan(r, r.used.length ? r.clock.turn : r.clock.first, () => miss(r, 'time', '')); } };

@@ -48,7 +48,7 @@ function ballTexture() {
 }
 
 // mode: 'pen' (penalties), 'fk' (free kicks with a wall), 'gk' (you keep goal), 'duel' (turns given by opts.nextKind),
-// 'replay' (goals played back by themselves from opts.script).
+// 'live' (as 'duel', but both players are here now: see liveKick), 'replay' (goals played back by themselves from opts.script).
 export async function start(host, opts) {
   const mode = opts.mode || 'pen';
   const { api, t, color = 0x2f7de1, sfx = {}, haptic = () => {}, onEnd, onProgress } = opts;
@@ -200,7 +200,7 @@ export async function start(host, opts) {
   function resetTurn(kind) {
     G.kind = kind; G.shot = null; G.dived = false; G.diveRes = null; G.kickAt = 0; G.pending = null; G.plan = null; G.noSave = false; mark.visible = false;
     for (const P of [S, K]) { undo(P); P.mixer.stopAllAction(); P.cur = P.fix = P.runTo = P.over = null; }
-    G.tk = 0; G.run = { left: isLeft(kind), steps: pickOne(kind === 'fk' ? [1, 2, 2, 3] : kind === 'auto' ? [1, 2, 3] : kind === 'gk' ? [0, 1, 1] : [0, 1, 1, 2]), stutter: kind !== 'fk' && rnd() < 0.2 };
+    G.tk = 0; G.run = { left: isLeft(kind), steps: pickOne(kind === 'fk' ? [1, 2, 2, 3] : kind === 'auto' ? [1, 2, 3] : mode === 'live' ? (kind === 'gk' ? [0, 1] : [1, 2]) : kind === 'gk' ? [0, 1, 1] : [0, 1, 1, 2]), stutter: kind !== 'fk' && mode !== 'live' && rnd() < 0.2 };
     K.pre = pickOne(['still', 'bounce', 'shuffle', 'wide', 'wide']); K.home = null;
     const who = castOf(kind, G); if (!(kind === 'gk' && opts.takerCast)) dress(S, who.shooter, `s${seed}:${G.n}`); dress(K, who.keeper, `k${seed}`); S.root.visible = true; G.run.left = isLeft(kind);
     if (who.wall) for (const w of WALL) { const k = JSON.stringify(who.wall.kit); if (w.worn !== k) { w.worn = k; w.setKit(who.wall.kit); } }
@@ -433,29 +433,45 @@ export async function start(host, opts) {
   async function shoot(x, y, power, curl) {
     if (G.busy || G.kind === 'gk' || G.kind === 'auto') return; G.busy = true; opts.onState?.({ kind: G.kind, kicks: G.kicks, goals: G.goals, res: G.res, ready: false });
     const style = Math.abs(curl) >= 0.3 ? 'curl' : power >= 0.86 ? 'power' : 'dip';
-    const r = await kickFn(THREE.MathUtils.clamp(x, 0, 1), THREE.MathUtils.clamp(y, 0, 1), power, style);
+    const how = mode === 'live' ? styleOf(x, y, power, curl) : style, r = await kickFn(THREE.MathUtils.clamp(x, 0, 1), THREE.MathUtils.clamp(y, 0, 1), power, how, curl); if (G.dead) return;
     if (r.error) { G.busy = false; opts.onState?.({ kind: G.kind, kicks: G.kicks, goals: G.goals, res: G.res, ready: true }); opts.onError?.(r.error); return; }
+    if (mode === 'live') return liveKick(r, how, power, curl);
     playShot(r, { style: styleOf(x, y, power, curl), power, curl }, () => { sfx.kick?.(power); haptic('heavy'); stad.flash(0.5); });
     G.kicks = r.kicks ?? G.kicks + 1; G.goals = r.goals ?? G.goals + (r.result === 'goal' ? 1 : 0); G.res.push(r.result === 'goal');
     G.pending = r;
   }
 
+  // Live duel: your friend is diving at this very shot on his own phone. You wait on the spot for a moment, run up, and if his answer
+  // is still on its way when your foot reaches the ball, time slows down until it is here. Then both of you see the same thing.
+  function liveKick(r, style, power, curl) {
+    const f = makeShot({ result: r.out || null, bx: r.x, by: r.y, kx: null }, { style, power, curl, dur: r.ms / 1000 }); let end = null;
+    r.final.then(d => { end = d; G.hold = false; });
+    const strike = () => {
+      if (!end) { G.hold = true; later(0.01, strike); return; }
+      if (end.over) { opts.onOver?.(); return; }
+      const res = end.res, dv = end.dive; f.r = { ...f.r, result: res }; launch(f); sfx.kick?.(power); haptic('heavy'); stad.flash(0.5);
+      if (dv) later(Math.min(f.tHit * 0.8, Math.max(0.03, dv.rt / 1000)), () => keeperDive(f, res === 'saved' ? f.C : spotIn(dv.x, dv.y), null));
+      G.kicks++; if (res === 'goal') G.goals++; G.res.push(res === 'goal'); G.pending = { result: res, done: end.last }; opts.onDecided?.(end);
+    };
+    later(end ? 0.4 : 1.2, () => { const hit = runUp(style); later(hit - 0.02, strike); });
+  }
+
   // ---- you are the keeper: a real player shoots, you tap or swipe where to dive ----
   const shotFn = opts.shotFn || (() => api('/api/gk3d/shot')), diveFn = opts.diveFn || ((x, y, rt) => api('/api/gk3d/dive', { x, y, rt }));
   async function keeperTurn() {
-    const s = await shotFn(); if (G.dead) return;
+    const s = await shotFn(); if (G.dead) return; if (s.over) { opts.onOver?.(); return; }
     if (s.error) { opts.onError?.(s.error); return; }
     G.shot = s; opts.onTaker?.(s.taker, s.n);
     if (opts.takerCast) { dress(S, opts.takerCast(s), `t${s.taker?.name}`); G.run.left = !!S.look?.l; placeShooter(G.spot); S.root.position.copy(S.idleAt); openCam('gk'); } S.root.visible = true;
     if (s.decided) G.noSave = true;   // it is going wide or onto the post: nothing to save (he may still dive, for show)
-    later(1.6, () => {
-      const r = { result: s.decided ? s.result : null, bx: s.x, by: s.y, kx: null }, style = rivalStyle(s.ms);
-      const f = makeShot(r, { style, power: 0.8, curl: (rnd() - 0.5) * 0.4, dur: s.ms / 1000 }), hit = runUp(style);
+    later(mode === 'live' ? 0.5 : 1.6, () => {
+      const r = { result: s.decided ? s.result : null, bx: s.x, by: s.y, kx: null }, style = s.style || rivalStyle(s.ms);
+      const f = makeShot(r, { style, power: s.pw ?? 0.8, curl: s.cu ?? (rnd() - 0.5) * 0.4, dur: s.ms / 1000 }), hit = runUp(style);
       opts.onState?.({ kind: 'gk', kicks: G.kicks, goals: G.goals, res: G.res, ready: true, diving: true, planned: !!G.plan });
       later(hit, () => {
         sfx.kick?.(0.8); stad.flash(0.4); G.kickAt = clock.elapsedTime; launch(f);
         if (!s.decided) B.fly.waitFor = true;
-        else { G.kicks = s.n ?? G.kicks + 1; G.res.push(true); G.pending = { ...s }; }
+        else { G.kicks = s.n ?? G.kicks + 1; G.res.push(true); G.pending = { ...s }; opts.onDecided?.(s); }
         if (G.plan && !G.dived) { const pl = G.plan; G.plan = null; later(0.06, () => { if (G.shot === s && !G.dived) commitDive(pl.x, pl.y, 0); }); }   // you chose before the kick: he goes now that it is struck
       });
     });
@@ -614,7 +630,7 @@ export async function start(host, opts) {
     if (avg > 26 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - 0.25)); resize(); }
     else if (avg < 14 && pr < Math.min(devicePixelRatio || 1, 2)) { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, pr + 0.25)); resize(); }
   }
-  const timeScale = () => (G.slow && clock.elapsedTime >= G.slow.from && clock.elapsedTime < G.slow.to ? 0.33 : 1);
+  const timeScale = () => (G.hold ? 0.05 : G.slow && clock.elapsedTime >= G.slow.from && clock.elapsedTime < G.slow.to ? 0.33 : 1);
   const loop = now => { if (G.dead) return; const ms = now - last, dt = Math.max(0, Math.min(0.05, ms / 1000)) * timeScale(); last = now; if (ms < 200) tune(ms); clock.elapsedTime += dt; step(dt); renderer.render(scene, camera); raf = requestAnimationFrame(loop); };
   clock.elapsedTime = 0;
   sfx.ambience?.(true);
