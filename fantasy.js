@@ -564,6 +564,12 @@ module.exports = function fantasy(ctx) {
     return { t: D[has ? 0 : 3].replace('{r}', rname(nx, p.lang || 'en')).replace('{d}', D[a.getUTCDate() === b.getUTCDate() ? 1 : 2]).replace('{t}', a.toISOString().slice(11, 16)), b: has ? L.btn : L.ibtn, u: link() };
   }
 
+  async function soon() {   // the deadline, for managers who have a team
+    const nx = F.ready ? nextRound() : null, dl = nx && nx.dl - now() < 24 * 3600e3 ? nx.dl : null; if (!dl) return () => null;
+    const has = new Set(); await store.scanSlow('fteam', (id, t) => { if ((t.sq || []).length === 15) has.add(id); });
+    return (uid, p) => (!p.off?.fan && has.has(uid) ? dl : null);
+  }
+
   // ---------- the clock: sync, lock, score, remind ----------
   let ticking = false;
   async function tick(force) {
@@ -878,5 +884,5 @@ module.exports = function fantasy(ctx) {
     const done = Object.values(F.matches).filter(m => ['FINISHED', 'AWARDED'].includes(m.s) && (+m.h === +p.c || +m.a === +p.c));
     return { pr: p.pr ?? null, tp: p.tp || 0, pos: p.pos, sum: sum.mp ? sum : null, rounds: rounds.reverse(), of: done.length, miss: done.filter(m => !F.ms[m.id]?.stats?.length).length };
   }
-  return { assists, cardOf, joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl, dailyLine, EXTRA };
+  return { assists, cardOf, joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl, dailyLine, soon, EXTRA };
 };

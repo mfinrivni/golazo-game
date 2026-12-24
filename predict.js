@@ -155,6 +155,10 @@ module.exports = function ({ app, auth, db, save, isAdmin, wallet, track, nameOf
     if (next.length) out.rem = fill(l.rem[next.length === 1 ? 0 : 1], { n: next.length, l: next.slice(0, 3).map(m => `${m.home} – ${m.away}`).join(', ') });
     return out.res || out.rem ? out : null;
   }
+  function soon() {   // the first big match today, for players who predict and haven't picked it yet
+    const big = bigOnes(), t = now(), L = Object.values(db.pred.matches).filter(m => big.has(m.id) && isOpen(m) && m.ko > t + 30 * 60e3 && m.ko < t + 24 * 3600e3).sort((a, b) => a.ko - b.ko).map(m => [m.id, m.ko]);
+    return L.length ? (uid, p) => { if (p.off?.rem) return null; const mine = require('./store').peek('pred', 'picks', String(uid)); return mine && Object.keys(mine).length ? L.find(([id]) => !mine[id])?.[1] || null : null; } : () => null;
+  }
   if (DEV) app.post('/api/pred/dev', async (req, res) => { const u = auth(req, res); if (!u) return; if (req.body.off != null) off = +req.body.off; if (req.body.pay) payWeek(); if (req.body.settle) settle(); if (req.body.fetch) await refresh(); save(); res.json({ now: now(), paid: db.pred.paid || null }); });
-  return { lines, told: (uid, p) => { p.prT = now(); }, refresh, settle, payWeek, points, bigOnes, setOff: v => { off = v; } };
+  return { soon, lines, told: (uid, p) => { p.prT = now(); }, refresh, settle, payWeek, points, bigOnes, setOff: v => { off = v; } };
 };

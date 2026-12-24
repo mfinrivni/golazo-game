@@ -1183,6 +1183,7 @@ app.post('/api/home', (req, res) => {
   if (u.first_name && p.name !== u.first_name) p.name = String(u.first_name).slice(0, 32);
   const photo = typeof u.photo_url === 'string' && /^https:\/\/([a-z0-9-]+\.)*(t\.me|telegram\.org|telesco\.pe|cdn-telegram\.org|telegram-cdn\.org)\//i.test(u.photo_url) ? u.photo_url.slice(0, 300) : null;   // the Telegram profile photo, only from Telegram's own addresses
   if (photo !== (p.photo || null)) { if (photo) p.photo = photo; else delete p.photo; }
+  { const n = p.hrs?.at(-1), z = p.tz, g = p.dga; NOTIFY.noteOpen(p, req.body.tz); if (p.hrs?.at(-1) !== n || p.tz !== z || g) save(); }   // when this player usually plays
   let back = null;
   if (p.seen && p.seen !== d && daysBetween(p.seen, d) >= 3) {   // welcome back after 3+ days away
     const away = daysBetween(p.seen, d), coins = away >= 14 ? 300 : away >= 7 ? 200 : 100, gems = away >= 14 ? 10 : away >= 7 ? 5 : 0;
@@ -2964,7 +2965,7 @@ const TABLES = require('./tables')({ app, auth, db, save, kitOf: FAN.kitOf });
 // My team: follow one club, opt-in messages about its matches
 const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME, tell, out: NOTIFY, clAssists: FAN.assists, fanCard: FAN.cardOf });
 if (MYT.fd) GPOOL.start(MYT.fd);   // current squads for Football Grid and tic-tac-toe
-FAN.EXTRA.fdId = MYT.idByName; NOTIFY.EXTRA.club = MYT.todayLine; NOTIFY.EXTRA.fan = FAN.dailyLine; NOTIFY.EXTRA.pred = PRED.lines; NOTIFY.EXTRA.sent = PRED.told;
+FAN.EXTRA.fdId = MYT.idByName; NOTIFY.EXTRA.club = MYT.todayLine; NOTIFY.EXTRA.fan = FAN.dailyLine; NOTIFY.EXTRA.pred = PRED.lines; NOTIFY.EXTRA.sent = PRED.told; NOTIFY.EXTRA.count = k => STATS.count(k); NOTIFY.EXTRA.soon = [MYT.soon, FAN.soon, PRED.soon];
 Object.assign(PREDX, { kitOf: FAN.kitOf, club: id => !!MYT.team(id), help: MYT.matchHelp });
 bot.command('myteam', ctx => { const p = NOTIFY.mine(ctx), W = WTXT[p.lang] || WTXT.en; p.chat = true; save(); ctx.reply({ en: '⭐ Pick your team and choose what I send you about it.', ru: '⭐ Выбери свою команду и что мне о ней присылать.', uz: '⭐ Jamoangizni tanlang va u haqida nimalarni yuborishimni belgilang.' }[p.lang] || '⭐ Pick your team and choose what I send you about it.', { reply_markup: new InlineKeyboard().webApp({ ru: '⭐ Моя команда', uz: '⭐ Mening jamoam' }[p.lang] || '⭐ My team', `${WEBAPP_URL}?myteam=1`) }); });
 const HELP = {

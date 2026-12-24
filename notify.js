@@ -1,6 +1,6 @@
 // What the bot sends to players, kept short: at most ONE message a day.
 // Everything that can wait (cup and battle results, friend requests, duels, prizes, Fantasy) is collected with news() and goes out in
-// one daily message, together with the streak reminder, today's match of the club the player follows and the next Fantasy deadline.
+// one daily message, sent at the hour the player usually plays, together with the streak reminder, today's match of the club the player follows and the next Fantasy deadline.
 // On Mondays it comes with a picture of last week. Only live scores and line-ups (myteam.js) are sent on their own, to players who turned them on.
 // /settings: on/off for each part, and the language. /stop and /remind turn everything off and on.
 const { InputFile } = require('grammy');
@@ -9,17 +9,17 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
   const T = {
     en: { daily: '⚽ Today’s 7 football questions are waiting. Can you find the rare answers?', streak: '🔥 Day {m} of your streak is waiting! Play today to keep your {n}-day streak going.', head: '⚽ Golazo today', weekh: '📸 Your week in Golazo: {p} points!', club: '🏟 {h} vs {a} is today at {t} ({c}).', btn: '▶ Play today', set: '⚙️ Settings',
       off: '🔕 All messages are off. Send /remind to turn them back on.', on: '🔔 Messages are on. You’ll get at most one a day. Choose what it includes in /settings.',
-      title: '⚙️ <b>Settings</b>\n\nI send you <b>at most one message a day</b>. Tap to choose what it includes.', live: '\n\nLine-ups and the live score come on their own, during the match.', alloff: '⚙️ <b>Settings</b>\n\n🔕 All messages are off.',
+      title: '⚙️ <b>Settings</b>\n\nI send you <b>at most one message a day</b>, at the time you usually play. Tap to choose what it includes.', live: '\n\nLine-ups and the live score come on their own, during the match.', alloff: '⚙️ <b>Settings</b>\n\n🔕 All messages are off.',
       rem: 'Play reminder and streak', res: 'Results: cup, battles, prizes', fr: 'Friends: requests, duels, swaps', fan: 'Fantasy: deadlines and points', week: 'Weekly picture (Mondays)', n: 'My club: match today', f: 'My club: final score', l: 'My club: line-ups', v: 'My club: live score', pick: '⭐ Follow a club', none: '🔕 Turn everything off', all: '🔔 Turn messages on', saved: 'Saved',
       c: ['Open the game', 'Messages and language', 'Help and payments', 'Play in a Telegram group'] },
     ru: { daily: '⚽ 7 футбольных вопросов дня ждут тебя. Найдёшь редкие ответы?', streak: '🔥 День {m} твоей серии ждёт! Сыграй сегодня, чтобы серия из {n} дн. не прервалась.', head: '⚽ Golazo сегодня', weekh: '📸 Твоя неделя в Golazo: {p} очк.!', club: '🏟 {h} – {a} сегодня в {t} ({c}).', btn: '▶ Играть', set: '⚙️ Настройки',
       off: '🔕 Все сообщения выключены. Чтобы включить, отправь /remind.', on: '🔔 Сообщения включены: не больше одного в день. Что в нём будет, выбирай в /settings.',
-      title: '⚙️ <b>Настройки</b>\n\nЯ присылаю <b>не больше одного сообщения в день</b>. Нажми, чтобы выбрать, что в нём будет.', live: '\n\nСоставы и live-счёт приходят отдельно, во время матча.', alloff: '⚙️ <b>Настройки</b>\n\n🔕 Все сообщения выключены.',
+      title: '⚙️ <b>Настройки</b>\n\nЯ присылаю <b>не больше одного сообщения в день</b>, в то время, когда ты обычно играешь. Нажми, чтобы выбрать, что в нём будет.', live: '\n\nСоставы и live-счёт приходят отдельно, во время матча.', alloff: '⚙️ <b>Настройки</b>\n\n🔕 Все сообщения выключены.',
       rem: 'Напоминание и серия', res: 'Итоги: кубок, битвы, призы', fr: 'Друзья: заявки, дуэли, обмены', fan: 'Fantasy: дедлайны и очки', week: 'Картинка недели (по понедельникам)', n: 'Мой клуб: матч сегодня', f: 'Мой клуб: итог матча', l: 'Мой клуб: составы', v: 'Мой клуб: live-счёт', pick: '⭐ Следить за клубом', none: '🔕 Выключить всё', all: '🔔 Включить сообщения', saved: 'Сохранено',
       c: ['Открыть игру', 'Сообщения и язык', 'Помощь и оплата', 'Играть в группе Telegram'] },
     uz: { daily: '⚽ Bugungi 7 ta futbol savoli sizni kutmoqda. Noyob javoblarni topa olasizmi?', streak: '🔥 Seriyangizning {m}-kuni kutmoqda! {n} kunlik seriya uzilmasligi uchun bugun o‘ynang.', head: '⚽ Golazo bugun', weekh: '📸 Golazo’dagi haftangiz: {p} ochko!', club: '🏟 {h} – {a} bugun soat {t} da ({c}).', btn: '▶ O‘ynash', set: '⚙️ Sozlamalar',
       off: '🔕 Barcha xabarlar o‘chirildi. Yoqish uchun /remind yuboring.', on: '🔔 Xabarlar yoqildi: kuniga ko‘pi bilan bitta. Unda nima bo‘lishini /settings’da tanlang.',
-      title: '⚙️ <b>Sozlamalar</b>\n\nMen <b>kuniga ko‘pi bilan bitta xabar</b> yuboraman. Unda nima bo‘lishini tanlash uchun bosing.', live: '\n\nTarkiblar va jonli hisob o‘yin paytida alohida keladi.', alloff: '⚙️ <b>Sozlamalar</b>\n\n🔕 Barcha xabarlar o‘chirilgan.',
+      title: '⚙️ <b>Sozlamalar</b>\n\nMen <b>kuniga ko‘pi bilan bitta xabar</b> yuboraman, odatda o‘ynaydigan vaqtingizda. Unda nima bo‘lishini tanlash uchun bosing.', live: '\n\nTarkiblar va jonli hisob o‘yin paytida alohida keladi.', alloff: '⚙️ <b>Sozlamalar</b>\n\n🔕 Barcha xabarlar o‘chirilgan.',
       rem: 'Eslatma va seriya', res: 'Natijalar: kubok, janglar, sovrinlar', fr: 'Do‘stlar: so‘rov, duel, almashuv', fan: 'Fantasy: muddat va ochkolar', week: 'Hafta rasmi (dushanba)', n: 'Klubim: bugungi o‘yin', f: 'Klubim: yakuniy hisob', l: 'Klubim: tarkiblar', v: 'Klubim: jonli hisob', pick: '⭐ Klubni kuzatish', none: '🔕 Hammasini o‘chirish', all: '🔔 Xabarlarni yoqish', saved: 'Saqlandi',
       c: ['O‘yinni ochish', 'Xabarlar va til', 'Yordam va to‘lov', 'Telegram guruhida o‘ynash'] },
   };
@@ -75,35 +75,76 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
   }
   async function bulk(list, fn, lanes = 8) { let i = 0; await Promise.all(Array.from({ length: Math.min(lanes, list.length) }, async () => { while (i < list.length) { const x = list[i++]; await fn(x, i); } })); }
 
-  // ---------- the daily message ----------
-  // db.rem remembers how far today's round has come, so after a restart it goes on from there. It never runs into the night: it stops 8 hours after it began.
-  let busy = false;
-  async function sendDaily(byClock) {
-    const d = today(); if (busy || db.reminded === d) return 0; busy = true; pics = 0; let sent = 0, failed = 0;
-    try {
-      if (db.rem?.d !== d) db.rem = { d, at: '', q: [] }; const from = db.rem.at, left = new Set(db.rem.q || []), ids = [], t0 = Date.now(), line = new Set(left);   // q: taken, but still waiting in line to be sent
-      const note = at => { db.rem = { d, at: at > db.rem.at ? at : db.rem.at, q: [...line] }; };
-      store.scan('profile', (id, p) => { if ((id > from || left.has(id)) && p.chat && !p.noRemind && !p.banned && p.dg !== d) ids.push(id); }); ids.sort();
-      save(); if (ids.length) console.log(`Daily messages: ${ids.length} players${from ? ' left' : ''}`);
-      let stop = false;
-      await bulk(ids, async (id, i) => {
-        if (stop || today() !== d || (byClock && new Date().getUTCHours() >= HOUR + 8)) { stop = true; return; }
-        const p = db.profile[id]; if (!p) return;
-        let m = null; try { m = compose(id, p); } catch (e) { console.error('Daily message:', e.message); }
-        if (m) line.add(id); else line.delete(id); note(id);
-        if (!m) { if (p.news?.length) { delete p.news; save(); } if (i % 200 === 0) await wait(0); return; }
-        try { await one(() => { if (line.delete(id)) note(id); return send(id, m); }); sent++; const q = db.profile[id]; if (q?.news) delete q.news; EXTRA.sent?.(id, q); }
-        catch (e) { if (e.error_code === 403) { const q = db.profile[id]; if (q) { q.chat = false; delete q.news; } } else { failed++; if (failed < 6) console.error('Daily message:', e.description || e.message); } }
-        save();
-      });
-      if (!stop) db.reminded = d; save(); if (ids.length) console.log(`Daily messages sent: ${sent}/${ids.length} in ${Math.round((Date.now() - t0) / 1000)} s${failed ? `, ${failed} failed` : ''}`);
-      EXTRA.done?.({ sent, failed, of: ids.length, sec: Math.round((Date.now() - t0) / 1000) });
-    } finally { busy = false; }
-    return sent;
+  // ---------- when: at the time each player usually plays ----------
+  // p.hrs keeps the last 14 hours in which the player opened the game (hours since 1970, at most one entry an hour), p.tz the phone's time zone in minutes.
+  // From 3 different days on we know the usual hour; before that it is HOUR (14:00 in Tashkent). Never between 22:00 and 9:00 on the player's own clock.
+  // A Fantasy deadline, a match of the player's club or a big match to predict can't wait: then the message comes 2 hours before it.
+  const DAYSTART = 9, DAYEND = 21, H1 = 3600e3;   // the message goes out in the hours 9..21, local time
+  const tzOf = p => (Number.isFinite(p.tz) ? p.tz : Number.isFinite(p.fav?.z) ? p.fav.z : 300);
+  const localHour = (h, tz) => ((Math.floor((h * 60 + tz) / 60) % 24) + 24) % 24, okHour = (h, tz) => { const l = localHour(h, tz); return l >= DAYSTART && l <= DAYEND; };
+  function noteOpen(p, tz) {   // the player opened the game now
+    if (Number.isInteger(tz) && Math.abs(tz) <= 840 && p.tz !== tz) p.tz = tz;
+    const h = Math.floor(Date.now() / H1), l = p.hrs || []; if (l.at(-1) !== h) p.hrs = [...l, h].slice(-14);
+    if (p.dga) { if (Date.now() - p.dga < 3 * H1) EXTRA.count?.('mopen'); delete p.dga; }   // came within 3 hours of the message
   }
-  const due = () => { const h = new Date().getUTCHours(); return h >= HOUR && h < HOUR + (db.rem?.d === today() ? 8 : 3); };
-  setInterval(() => { if (due()) sendDaily(true).catch(e => console.error('Daily messages:', e.message)); }, 5 * 60 * 1000).unref?.();
-  setTimeout(() => { if (due() && db.rem?.d === today()) sendDaily(true).catch(e => console.error('Daily messages:', e.message)); }, 20e3).unref?.();   // restarted in the middle: go on soon
+  function usualHour(p) {   // UTC hour, or null when we don't know it yet
+    const l = p.hrs || []; if (new Set(l.map(h => Math.floor(h / 24))).size < 3) return null;
+    const w = Array(24).fill(0), near = Array(24).fill(0);
+    l.forEach((h, i) => { const u = h % 24, x = 1 + i * .04; w[u] += 2 * x; w[(u + 1) % 24] += x; w[(u + 23) % 24] += x; for (const k of [u, (u + 1) % 24, (u + 23) % 24]) near[k]++; });
+    const best = w.indexOf(Math.max(...w)); return near[best] >= 3 ? best : null;   // spread over the whole day: no usual hour
+  }
+  function slotOf(p, soon) {   // the UTC hour of today's message; soon: when something can't wait (ms), or null
+    const tz = tzOf(p); let h = usualHour(p) ?? HOUR;
+    if (!okHour(h, tz)) { const want = (x => (x >= 22 || x < 3 ? DAYEND : DAYSTART))(localHour(h, tz)); h = Array.from({ length: 24 }, (_, i) => i).find(i => localHour(i, tz) === want) ?? HOUR; }   // night owls get it at 21, early birds at 9
+    if (soon) {
+      const day0 = Date.parse(today() + 'T00:00:00Z');
+      if (soon > day0 && soon < day0 + (h + 1.5) * H1) { let e = Math.floor((soon - 2 * H1 - day0) / H1); while (e < h && !okHour(e, tz)) e++; if (e >= 0 && e < h && day0 + e * H1 < soon - 20 * 60e3) h = e; }
+    }
+    return h;
+  }
+
+  // ---------- the daily message ----------
+  // p.dg = the day of the last message, noted the moment it leaves, so a restart neither repeats nor loses one.
+  let sending = false, picsDay = '';
+  async function sendTo(ids, byClock) {
+    const d = today(), t0 = Date.now(); let sent = 0, failed = 0; if (picsDay !== d) { picsDay = d; pics = 0; }
+    await bulk(ids, async (id, i) => {
+      if (i % 50 === 0) await wait(1);   // players' requests go first
+      const p = db.profile[id]; if (!p || !p.chat || p.noRemind || p.banned || p.dg === d || today() !== d) return;
+      if (byClock && !okHour(new Date().getUTCHours(), tzOf(p))) return;   // it got late: not at night
+      let m = null; try { m = compose(id, p); } catch (e) { console.error('Daily message:', e.message); }
+      if (!m) { if (p.news?.length) { delete p.news; save(); } return; }
+      try { await one(() => { const q = db.profile[id]; if (q) { q.dg = d; q.dga = Date.now(); save(); } return send(id, m); }); sent++; EXTRA.count?.('msent'); const q = db.profile[id]; if (q?.news) delete q.news; EXTRA.sent?.(id, q); }
+      catch (e) { const q = db.profile[id]; if (q) delete q.dga; if (e.error_code === 403) { if (q) { q.chat = false; delete q.news; } } else { failed++; if (failed < 6) console.error('Daily message:', e.description || e.message); } }
+      save();
+    });
+    if (sent || failed) console.log(`Daily messages sent: ${sent}/${ids.length} in ${Math.round((Date.now() - t0) / 1000)} s${failed ? `, ${failed} failed` : ''}`);
+    EXTRA.done?.({ sent, failed, of: ids.length }); return sent;
+  }
+  async function sendDaily() {   // everybody now, whatever their hour (tests)
+    const d = today(); if (sending || db.reminded === d) return 0; sending = true;
+    try { const ids = []; store.scan('profile', (id, p) => { if (p.chat && !p.noRemind && !p.banned && p.dg !== d) ids.push(id); }); const n = await sendTo(ids); db.reminded = d; save(); return n; } finally { sending = false; }
+  }
+  // The day's plan: UTC hour → players, made once a day (and after a restart), read page by page so nobody waits
+  let PLAN = null;
+  async function makePlan() {
+    const d = today(), hours = Array.from({ length: 24 }, () => []), S = await Promise.all((EXTRA.soon || []).map(async f => { try { return await f(); } catch (e) { console.error('Daily plan:', e.message); return () => null; } })); let n = 0;
+    if (db.reminded !== d) await store.scanSlow('profile', (id, p) => {
+      if (!p.chat || p.noRemind || p.banned || p.dg === d) return; let soon = null;
+      for (const f of S) try { const x = f(id, p); if (x && (!soon || x < soon)) soon = x; } catch {}
+      hours[slotOf(p, soon)].push(id); n++;
+    });
+    PLAN = { d, hours }; if (n) console.log(`Daily messages planned for ${n} players: ${hours.map((l, h) => l.length && `${String(h).padStart(2, '0')}h ${l.length}`).filter(Boolean).join(', ')} (UTC)`);
+    return PLAN;
+  }
+  async function clock() {
+    if (sending) return 0; sending = true; let n = 0;
+    try {
+      if (PLAN?.d !== today()) await makePlan();
+      for (let h = 0; h <= new Date().getUTCHours() && PLAN.d === today(); h++) if (PLAN.hours[h].length) n += await sendTo(PLAN.hours[h].splice(0), true);   // earlier hours too: what was missed while the server was off
+    } finally { sending = false; } return n;
+  }
+  setInterval(() => clock().catch(e => console.error('Daily messages:', e.message)), 60e3).unref?.();
 
   // ---------- /settings ----------
   function panel(p) {
@@ -130,5 +171,5 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
   bot.command('stop', ctx => { const p = mine(ctx); p.noRemind = true; save(); return ctx.reply(L(p.lang).off); });
   bot.command('remind', ctx => { const p = mine(ctx); p.noRemind = false; p.chat = true; save(); return ctx.reply(L(p.lang).on); });
   const setCommands = () => Promise.all(Object.entries(T).map(([l, x]) => bot.api.setMyCommands(['start', 'settings', 'support', 'play'].map((c, i) => ({ command: c, description: x.c[i] })), { scope: { type: 'all_private_chats' }, ...(l === 'en' ? {} : { language_code: l }) }))).catch(e => console.error('Commands:', e.message));
-  return { bulk, one, mine, news, compose, send, sendDaily, panel, EXTRA, T, setCommands };
+  return { noteOpen, usualHour, slotOf, makePlan, clock, bulk, one, mine, news, compose, send, sendDaily, panel, EXTRA, T, setCommands };
 };

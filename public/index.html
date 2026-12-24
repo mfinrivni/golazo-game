@@ -4297,7 +4297,7 @@ function openCat(c) { CATFROM = CUR === 'home' ? null : 'games'; HOMECAT = c; re
 function catClose() { HOMECAT = CATFROM; renderHome(); show(homeId()); }
 async function openTab(c) {   // Games and My team: shown at once, then refreshed
   HOMECAT = c; if (!H) return goHome(); const id = homeId(); clearInterval(S.timer); S.busy = false; renderHome(); show(id);
-  const h = await api('/api/home').catch(() => null); if (h && !h.error) { H = h; if (CUR === id) renderHome(); }
+  const h = await api('/api/home', { tz: -new Date().getTimezoneOffset() }).catch(() => null); if (h && !h.error) { H = h; if (CUR === id) renderHome(); }
 }
 let SHOPFROM = null;   // the shop opens from the coins and gems at the top, and Back returns there
 function openShop() { if (CUR !== 'shop') SHOPFROM = CUR; showShop(false); }
@@ -4556,7 +4556,7 @@ const LINKED = new Set(), linkOnce = k => !LINKED.has(k) && !!new URLSearchParam
 async function loadHome() {
   const had = !!H; if (had) { renderHome(); show(homeId()); }   // what we know already is shown at once
   try {
-    const [d, h] = await Promise.all([api('/api/daily'), api('/api/home')]);
+    const [d, h] = await Promise.all([api('/api/daily'), api('/api/home', { tz: -new Date().getTimezoneOffset() })]);
     window.GZ_CDN = !!h.cdn;
     if (had && CUR !== homeId()) return;   // you went on to another page meanwhile
     if (had && (d.error || h.error)) return;

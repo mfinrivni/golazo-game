@@ -98,7 +98,7 @@ and answered about 1,000 requests a second on a test computer. Only recently act
 watch.js sends the admin (ADMIN_ID) a Telegram message about: errors in the game, a restart after a crash, a failing Turso backup, Cloudflare files not working,
 memory almost full, a server that is too busy, Telegram not reaching the bot, no football results for 3 hours, and 70/90/100% of the month's traffic.
 Send /status to the bot to see how things are now. TRAFFIC_GB (default 5) is the traffic your Render plan includes. MEMORY_MB is only needed if /status shows the wrong memory.
-Daily messages go out at about 25 a second (100,000 players: a little over an hour) and go on where they stopped after a restart.
+Each player gets the daily message at the hour they usually play (see "Daily message" below), about 25 messages a second. A restart neither repeats nor loses one.
 
 ## If something breaks
 - Render > Logs shows errors. "Startup stopped" means TURSO_URL or TURSO_TOKEN is wrong. The game refuses to start with empty data on purpose.
@@ -223,13 +223,12 @@ links (`t.me/<bot>?start=fl_CODE`).
 - **/start the first time:** a welcome picture (`assets/welcome-en.jpg`, `-ru`, `-uz`) with what the game has and three
   buttons: Play, Fantasy, Tables. The language follows the player's Telegram language (Russian, Uzbek, otherwise
   English), and the app starts in that language too. Later /start messages are a short "welcome back".
-- **Daily reminder** at 14:00 Tashkent (`REMIND_HOUR_UTC`, default 9) for players who haven't played today. With a
-  streak of 2+ days it says which streak day is waiting.
-- **Streak last call** at 22:00 Tashkent (`REMIND2_HOUR_UTC`, default 17) for players with a streak of 2+ days who still
-  haven't played. The game day ends at 05:00 Tashkent (midnight UTC), so it says how many hours are left. Players
-  with a streak freeze get a gentler version.
-- **Golazo Fantasy:** 24 hours before each deadline (managers get a heads-up; players active in the last week without
-  a team get an invite, at most every 2 weeks) and 3 hours before (managers only).
+- **Daily message:** at most one a day, at the hour the player usually plays. The bot learns it from the last 14 hours in which
+  the player opened the game, on at least 3 different days. Until then it is 14:00 Tashkent (`REMIND_HOUR_UTC`, default 9).
+  It only goes out between 9:00 and 22:00 on the player's own clock.
+- When something can't wait (a Fantasy deadline, a match of the player's club, a big match to predict), it comes about
+  2 hours before that instead, if this is earlier than usual.
+- `/stats` shows how many messages went out in 7 days and how many players came within 3 hours.
 - /stop turns all of these off for that player, /remind turns them back on. `/remindnow` (admin) sends today's
   reminders immediately for testing.
 

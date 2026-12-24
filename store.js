@@ -400,6 +400,15 @@ function scan(col, fn, noFlush) {   // read every record of a per-player collect
     last = rows[rows.length - 1].k;
   }
 }
+async function scanSlow(col, fn, page = 1000) {   // the same, but players' requests get their turn between two pages
+  if (!S.sql) { for (const [id, v] of Object.entries(S.root[col] || {})) fn(id, v); return; }
+  flush(false, true); const L = lazyCol(col); let last = L.pre;
+  for (;;) {
+    const rows = S.sql.all('SELECT k, v FROM docs WHERE k > ? AND k < ? ORDER BY k LIMIT ?', last, L.end, page); if (!rows.length) break;
+    for (const r of rows) { const id = dec(r.k.slice(L.pre.length)), e = L.cache.get(id); if (e?.none) continue; fn(id, e ? e.v : JSON.parse(r.v)); }
+    last = rows[rows.length - 1].k; await new Promise(r => setTimeout(r, 5));
+  }
+}
 function count(col) { if (!S.sql) return Object.keys(S.root[col] || {}).length; flush(false, true); const L = lazyCol(col); return S.sql.get('SELECT COUNT(*) AS n FROM docs WHERE k > ? AND k < ?', L.pre, L.end).n; }
 function index(col, fn, version = '') {   // a small summary of every record (e.g. club ratings), kept in memory for searching
   const I = S.indexes[col] = { fn, map: new Map() };
@@ -442,7 +451,7 @@ function verify() {
 
 module.exports = {
   verify,
-  open, openSync, save, flush: () => flush(true), scan, count, index, purgeUser, stats, pushRemote,
+  open, openSync, save, flush: () => flush(true), scan, scanSlow, count, index, purgeUser, stats, pushRemote,
   get db() { return S.db; }, get ready() { return S.ready; },
   // Only for reading (tables, rankings): the shared data as it is, without noting every row as maybe changed. Never write to what this returns.
   peek: (...p) => resolve(p),

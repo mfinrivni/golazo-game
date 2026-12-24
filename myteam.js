@@ -448,6 +448,10 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     const id = +p.fav?.t, m = Object.values(M.m).filter(x => (+x.h.id === id || +x.a.id === id) && x.ko > now() && x.ko < now() + 24 * 3600e3 && ['TIMED', 'SCHEDULED'].includes(x.s)).sort((a, b) => a.ko - b.ko)[0];
     return m ? { h: m.h.n, a: m.a.n, c: CN[m.c] || '', t: clock(m.ko, p.fav.z) } : null;
   }
+  function soon() {   // the next match of each club in the coming 24 hours, for those who want to hear about it
+    const at = new Map(); for (const x of Object.values(M.m)) if (x.ko > now() && x.ko < now() + 24 * 3600e3 && ['TIMED', 'SCHEDULED'].includes(x.s)) for (const id of [+x.h.id, +x.a.id]) if (!(at.get(id) < x.ko)) at.set(id, x.ko);
+    return (uid, p) => (p.fav?.o?.n ? at.get(+p.fav.t) || null : null);
+  }
   const team = id => { const t = M.teams[id]; if (!t) return null; const k = kitOf(t.f, +id); return { t: +id, n: t.n, k: { a: k.a, b: k.b, p: k.p } }; };
   // help for a prediction: the place in this competition, the last five games and the top scorer of both clubs
   function matchHelp(hid, aid, comp) {
@@ -461,5 +465,5 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     };
     return { h: one(hid), a: one(aid) };
   }
-  return { shareData, matchHelp, tick, todayLine, team, idByName, on: () => !!KEY && Object.keys(M.teams).length > 0, fd: KEY ? fdLow : null };
+  return { shareData, matchHelp, tick, todayLine, soon, team, idByName, on: () => !!KEY && Object.keys(M.teams).length > 0, fd: KEY ? fdLow : null };
 };
