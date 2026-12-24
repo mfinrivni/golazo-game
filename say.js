@@ -1,6 +1,7 @@
 // The bot's messages to players in English, Russian and Uzbek. {x} are filled in by say(lang, key, {x: …}).
 const T = {
   en: {
+    real_squad: '🎁 Your club has new players! {n} real footballers took the rookies’ places, and {s} ({r}) is your new star. You also get {c} coins.', real_squad0: '🎁 Your club has new players: {n} real footballers took the rookies’ places. You also get {c} coins.', b_squad: 'See my squad',
     week_prize: '🏆 You finished #{i} in last week’s global table with {p} points. +{g} gems!', clan_prize: '🛡️ Your clan “{n}” finished #{i} last week. +{g} gems!', sticker: '💬 {n} sent you a sticker.', b_request2: 'Open friends',
     friends_now: '🤝 You and {n} are now friends in Golazo Daily.', friend_link: '🤝 {n} opened your link. You’re now friends in Golazo Daily.', friend_ask: '👋 {n} wants to be your friend in Golazo Daily.', friend_yes: '🤝 {n} accepted your friend request.', b_request: 'See request',
     imp: '🕵️ You’re invited to a game of Imposter! Join the room before it starts.', b_room: 'Join the room',
@@ -19,6 +20,7 @@ const T = {
     delete_ask: 'This deletes your club, cards, coins, gems, scores and leagues for good. Gems you bought cannot be restored. To go ahead, send:\n/deleteme confirm', deleted: 'Your data has been deleted. Payment records Telegram keeps are not affected. Thanks for playing.',
   },
   ru: {
+    real_squad: '🎁 В твоём клубе новые игроки! Настоящих футболистов вместо новичков: {n}, а твоя новая звезда — {s} ({r}). И ещё {c} монет тебе.', real_squad0: '🎁 В твоём клубе новые игроки! Настоящих футболистов вместо новичков: {n}. И ещё {c} монет тебе.', b_squad: 'Мой состав',
     week_prize: '🏆 Ты занял(а) #{i} место в общей таблице прошлой недели: {p} очк. +{g} кристаллов!', clan_prize: '🛡️ Твой клан «{n}» занял #{i} место на прошлой неделе. +{g} кристаллов!', sticker: '💬 {n} прислал(а) тебе стикер.', b_request2: 'Открыть друзей',
     friends_now: '🤝 Теперь вы с {n} друзья в Golazo Daily.', friend_link: '🤝 {n} открыл(а) твою ссылку. Теперь вы друзья в Golazo Daily.', friend_ask: '👋 {n} хочет добавить тебя в друзья в Golazo Daily.', friend_yes: '🤝 {n} принял(а) твою заявку в друзья.', b_request: 'Открыть заявку',
     imp: '🕵️ Тебя зовут в игру «Самозванец»! Заходи в комнату до начала.', b_room: 'Войти в комнату',
@@ -37,6 +39,7 @@ const T = {
     delete_ask: 'Это навсегда удалит твой клуб, карточки, монеты, кристаллы, очки и лиги. Купленные кристаллы вернуть нельзя. Чтобы продолжить, отправь:\n/deleteme confirm', deleted: 'Твои данные удалены. Записи об оплате, которые хранит Telegram, не затронуты. Спасибо за игру!',
   },
   uz: {
+    real_squad: '🎁 Klubingizda yangi futbolchilar! Boshlovchi o‘yinchilar o‘rniga {n} ta haqiqiy futbolchi keldi, yangi yulduzingiz — {s} ({r}). Yana {c} tanga sizga.', real_squad0: '🎁 Klubingizda yangi futbolchilar: boshlovchi o‘yinchilar o‘rniga {n} ta haqiqiy futbolchi keldi. Yana {c} tanga sizga.', b_squad: 'Mening tarkibim',
     week_prize: '🏆 O‘tgan haftaning umumiy jadvalida #{i} o‘rin: {p} ochko. +{g} kristall!', clan_prize: '🛡️ «{n}» klaningiz o‘tgan hafta #{i} o‘rinni oldi. +{g} kristall!', sticker: '💬 {n} sizga stiker yubordi.', b_request2: 'Do‘stlarni ochish',
     friends_now: '🤝 Siz va {n} endi Golazo Daily’da do‘stsiz.', friend_link: '🤝 {n} havolangizni ochdi. Endi Golazo Daily’da do‘stsiz.', friend_ask: '👋 {n} Golazo Daily’da siz bilan do‘st bo‘lmoqchi.', friend_yes: '🤝 {n} do‘stlik so‘rovingizni qabul qildi.', b_request: 'So‘rovni ko‘rish',
     imp: '🕵️ Sizni «Josus» o‘yiniga taklif qilishdi! Boshlanishidan oldin xonaga kiring.', b_room: 'Xonaga kirish',

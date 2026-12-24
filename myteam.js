@@ -7,7 +7,7 @@
 // Fixtures, scores and tables come from football-data.org (free plan: no daily limit, scores a few minutes behind).
 // Each match is fetched once and shared by every fan, so the cost doesn't grow with the number of players.
 const { InputFile } = require('grammy'), card = require('./lineupcard'), PF = require('./playerfind');
-module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT, tell, clAssists, fanCard }) {
+module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT, tell, out, clAssists, fanCard }) {
   const save = () => { void db.mt; saveAll(); };   // reading db.mt marks the row as changed for the store
   const KEY = (process.env.FOOTBALL_DATA_KEY || '').trim();
   const URL_ = (process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4').replace(/\/$/, '');
@@ -90,9 +90,8 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ''));
   const clock = (ms, z) => { const d = new Date(ms + (Number.isFinite(z) ? z : 300) * 60e3); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   const kb = p => new InlineKeyboard().webApp(L(p).btn, WEBAPP_URL);
-  const pause = () => new Promise(r => setTimeout(r, 45));
   async function send(uid, text, p) {
-    try { const r = await bot.api.sendMessage(uid, text, { reply_markup: kb(p) }); return r?.message_id ?? null; }
+    try { const r = await out.one(() => bot.api.sendMessage(uid, text, { reply_markup: kb(p) })); return r?.message_id ?? null; }
     catch (e) { if (e.error_code === 403 && db.profile[uid]) { db.profile[uid].chat = false; save(); } return null; }
   }
   const board = (m, p) => {
@@ -155,7 +154,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
       const P = [await pic(m, lu, own, lang, cache), await pic(m, lu, oth, lang, cache)], C = CAPL[lang];
       const me = own === 'H' ? m.h : m.a, op = own === 'H' ? m.a : m.h, fo = own === 'H' ? lu.H.f : lu.A.f, ff = own === 'H' ? lu.A.f : lu.H.f;
       const caption = fill(C.t, { h: hx(m.h.n), a: hx(m.a.n), c: CN[m.c] || '', k: clock(m.ko, p.fav?.z) }) + `\n\n${hx(me.n)}${fo ? ': ' + fo : ''}\n${hx(op.n)}${ff ? ': ' + ff : ''}\n\n` + fill(C.sw, { o: hx(op.n) });
-      const r = await bot.api.sendMediaGroup(uid, P.map((x, i) => ({ type: 'photo', media: x.id || new InputFile(x.buf, `lineup-${i + 1}.jpg`), ...(i ? {} : { caption, parse_mode: 'HTML' }) })));
+      const r = await out.one(() => bot.api.sendMediaGroup(uid, P.map((x, i) => ({ type: 'photo', media: x.id || new InputFile(x.buf, `lineup-${i + 1}.jpg`), ...(i ? {} : { caption, parse_mode: 'HTML' }) }))));
       if (Array.isArray(r)) r.forEach((msg, i) => { const ph = msg?.photo?.at?.(-1); if (ph?.file_id) P[i].id = ph.file_id; });   // later fans get the uploaded pictures again
       return true;
     } catch (e) {
@@ -181,7 +180,9 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
         if (!S.l && hl && t >= m.ko - 50 * 60e3 && t < m.ko + 20 * 60e3 && (S.lt || 0) < 6 && now() - (S.la || 0) > 7 * 60e3 && fansOf(m, 'l').length && hl.left() > LU_RESERVE) {
           S.la = now(); S.lt = (S.lt || 0) + 1; save();
           let lu = null; try { lu = await lineups(m); } catch (e) { console.log('My team line-ups:', e.message); }
-          if (lu) { S.l = 1; save(); const cache = new Map(); for (const [uid, p, mine] of fansOf(m, 'l')) { await sendLineups(m, lu, uid, p, mine, cache); await pause(); } }
+          if (lu) { S.l = 1; save(); const cache = new Map(), rest = [], had = new Set();
+            for (const f of fansOf(m, 'l')) { const g = f[1].lang || 'en'; if (had.has(g)) { rest.push(f); continue; } had.add(g); await sendLineups(m, lu, ...f, cache); }   // the first fan of each language uploads the pictures, the others get them again
+            await out.bulk(rest, ([uid, p, mine]) => sendLineups(m, lu, uid, p, mine, cache)); }
         }
         // live board: one message per fan, edited when something changes
         const on = ['IN_PLAY', 'PAUSED', 'FINISHED', 'AWARDED'].includes(m.s);
@@ -192,13 +193,13 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
             for (let i = Lv.sa; i < (m.sa ?? 0); i++) Lv.g.push([m.a.n, `${m.sh ?? 0}–${i + 1}`]);
           }
           Lv.sh = m.sh ?? 0; Lv.sa = m.sa ?? 0;
-          const key = `${m.s}|${m.sh}|${m.sa}|${m.min || ''}`;
+          const watching = fansOf(m, 'v'), key = `${m.s}|${m.sh}|${m.sa}|${watching.length > 800 ? '' : m.min || ''}`;   // Telegram allows about 30 messages a second: with many fans only goals and breaks are updated, not every minute
           const changed = key !== Lv.key; Lv.key = key;
-          for (const [uid, p] of fansOf(m, 'v')) {
+          await out.bulk(watching, async ([uid, p]) => {
             const mid = Lv.u[uid];
-            if (!mid) { if (['FINISHED', 'AWARDED'].includes(m.s)) continue; Lv.u[uid] = await send(uid, board(m, p), p) || -1; await pause(); }
-            else if (changed && mid > 0) { try { await bot.api.editMessageText(uid, mid, board(m, p), { reply_markup: kb(p) }); } catch (e) { if (!/not modified/i.test(e.description || e.message || '')) console.log('My team live:', e.message); } await pause(); }
-          }
+            if (!mid) { if (['FINISHED', 'AWARDED'].includes(m.s)) return; Lv.u[uid] = await send(uid, board(m, p), p) || -1; }
+            else if (changed && mid > 0) { try { await out.one(() => bot.api.editMessageText(uid, mid, board(m, p), { reply_markup: kb(p) })); } catch (e) { if (!/not modified/i.test(e.description || e.message || '')) console.log('My team live:', e.message); } }
+          });
           save();
           if (['FINISHED', 'AWARDED'].includes(m.s)) M.live[m.id] = { done: 1, u: {}, g: Lv.g, key: Lv.key, sh: Lv.sh, sa: Lv.sa };
         }

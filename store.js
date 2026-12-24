@@ -14,7 +14,8 @@ const fs = require('fs'), path = require('path');
 // Collections keyed by player id that are loaded on demand
 const LAZY = ['profile', 'teams', 'wallet', 'premium', 'free', 'seen', 'plays', 'trivia', 'seenCar', 'draft', 'fteam'];
 // Containers whose entries are stored as separate rows (everything else is stored as one row)
-const SPLIT = ['scores', 'scores/*', 'wordle', 'wordle/*', 'grid', 'grid/*', 'grid/*/users', 'cup', 'cup/reg', 'cup/cups',
+const SPLIT = ['scores', 'scores/*', 'wordle', 'wordle/*', 'grid', 'grid/*', 'grid/*/users', 'cup', 'cup/r', 'cup/r/*', 'cup/w', 'cup/w/*',   // (cup/reg and cup/cups: before 25 Dec 2026, one row a week)
+  'cup/reg', 'cup/cups',
   'pred', 'pred/picks', 'pred/matches', 'keepy', 'keepy/best', 'counts', 'leagues', 'clans', 'challenges', 'dailySet', 'ai',
   'gridDef', 'weekPaid', 'clanPaid', 'redeemed', 'payments', 'codes', 'duels', 'seasons', 'seasons/*',
   'groups', 'stat', 'mtc', 'mtc/sq', 'mtc/m', 'mtc/sc', 'fan', 'fan/players', 'fan/leagues', 'fan/ms'];

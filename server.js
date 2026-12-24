@@ -170,6 +170,8 @@ const isAdminId = id => !!(ADMIN && String(id) === ADMIN);
 
 // ---------- API ----------
 const app = express();
+let WATCH = null;   // watch.js: tells the admin when something is wrong
+app.use((req, res, next) => (WATCH ? WATCH.meter(req, res, next) : next()));
 app.use(express.json());
 app.get('/health', (req, res) => res.send('ok'));
 
@@ -214,7 +216,7 @@ async function cdnCheck() {
     if (!theirs) why = 'answer ' + r.status; else if (Object.keys(ours).some(f => theirs[f] !== ours[f])) why = 'its files are not the same as here: upload the new ones';
     else { const g = await fetch(CDN.url + '/3d/p/players.glb', { method: 'HEAD', signal: AbortSignal.timeout(8000) }); if (!g.ok) why = 'players.glb: ' + g.status; }
   } catch (e) { why = e.name === 'TimeoutError' ? 'no answer' : e.cause?.code || e.message; }
-  CDN.on = !why; if (CDN.on !== was || CDN.first == null) console.log(CDN.on ? `3D files come from ${CDN.url}` : `3D files come from this server (${CDN.url}: ${why})`); CDN.first = false;
+  CDN.why = why; CDN.on = !why; if (CDN.on !== was || CDN.first == null) console.log(CDN.on ? `3D files come from ${CDN.url}` : `3D files come from this server (${CDN.url}: ${why})`); CDN.first = false;
 }
 if (CDN.url) { cdnCheck(); setInterval(cdnCheck, 5 * 60e3).unref(); } else if (process.env.FILES_URL) console.log('FILES_URL must look like https://name.pages.dev');
 app.get('/3d/p/:f', (req, res, next) => {
@@ -439,13 +441,46 @@ function newCard(t, p, rating, free) {   // free: it only fills a gap in a forma
   ensureFin(c); return (t.cards[id] = c);
 }
 function firstSquad(name, color) {
-  const t = { name, color, cards: {}, slots: [], next: 0, got: [] }, star = crypto.randomInt(11);   // the star is always in the starting 11
+  const t = { name, color, cards: {}, slots: [], next: 0, got: [], fs: 1 }, star = crypto.randomInt(11);   // the star is always in the starting 11
   t.slots = POS.map((pos, i) => {
     const p = i === star ? freePlayer(t, pos, x => rarityOf(x.cap) === 'rare' && x.cap >= 82) : freePlayer(t, pos);
     const c = newCard(t, p, i === star ? 80 + crypto.randomInt(3) : 60 + crypto.randomInt(16)); t.got.push(p.id); return c.id;
   });
   return t;
 }
+// ---------- Clubs from before 24 Dec 2026 began with rookies: they get what new clubs get (once) ----------
+// Every rookie is replaced in his own place by a real player of the same position, never a weaker one; one of the starting 11 is a star rated 80–82
+// (a club without rookies gets the star as an extra player). Coins spent on training rookies come back, plus a gift.
+const spentOn = c => { let n = (c.xp || 0) * upCost(c.rating); if (c.rating > 55 || c.xp) for (let r = 48; r < c.rating; r++) n += upCost(r) * sessionsNeeded(r); return Math.round(n); };   // rookies began at 40–55
+function realSquad(uid) {
+  const t = db.teams[uid]; if (!t || t.fs) return null;
+  t.fs = 1; if (t.cards.c0?.pid || t.got?.length >= 18 && !Object.values(t.cards).some(c => !c.pid)) return null;   // a new kind of club already
+  const old = Object.values(t.cards).filter(c => !c.pid), first = old.filter(c => t.slots.slice(0, 11).includes(c.id)), star = first.length ? first[crypto.randomInt(first.length)] : null;
+  t.next = Math.max(t.next || 0, ...Object.keys(t.cards).map(k => parseInt(k.slice(1)) + 1 || 0)); t.got ||= [];
+  const mine = () => new Set(Object.values(t.cards).map(c => c.pid));
+  const pick = (pos, min, ok) => freePlayer(t, pos, p => ok(p) && p.cap > min) || (l => l[crypto.randomInt(Math.max(1, Math.min(8, l.length)))])(PLAYERS.filter(p => p.pos === pos && p.cap > min && !mine().has(p.id)).sort((a, b) => a.cap - b.cap));   // none left of the ordinary ones: one of the next best
+  const isStar = p => rarityOf(p.cap) === 'rare' && p.cap >= 82, isCommon = p => rarityOf(p.cap) === 'common';
+  let back = 0, n = 0, got = null; const was = [];
+  for (const c of old) {
+    const top = c === star, need = Math.min(c.rating, 88), p = pick(c.pos, Math.max(need, top ? 80 : 60), top ? isStar : isCommon); if (!p) continue;
+    was.push([c.id, c.rating, c.xp || 0]); back += spentOn(c); delete t.cards[c.id];
+    const x = newCard(t, p, Math.max(need, top ? 80 + crypto.randomInt(3) : 60 + crypto.randomInt(16))); delete t.cards[x.id]; x.id = c.id; t.cards[c.id] = x; t.got.push(p.id); n++; if (top) got = x;
+  }
+  if (!got) { const p = pick(['DEF', 'MID', 'FWD'][crypto.randomInt(3)], 80, isStar); if (p) { got = newCard(t, p, 80 + crypto.randomInt(3)); t.got.push(p.id); } }
+  if (!n && !got) return null;
+  const coins = Math.round(back / 10) * 10 + 300; wallet(uid).coins += coins; t.was = was;
+  t.up = { n, star: got ? { name: got.short || got.name, rating: got.rating, id: got.id } : null, coins };
+  return t.up;
+}
+async function upgradeClubs() {
+  if (db.mig?.real) return; let clubs = 0, coins = 0; const ids = []; store.scan('teams', (id, t) => { if (!t.fs) ids.push(id); });
+  for (const [i, id] of ids.entries()) {
+    if (i % 50 === 49) await new Promise(r => setImmediate(r));
+    try { const u = realSquad(id); if (u) { clubs++; coins += u.coins; tell(id, 'res', sayTo(id, u.star ? 'real_squad' : 'real_squad0', { n: u.n, s: u.star?.name, r: u.star?.rating, c: u.coins }), { btn: sayTo(id, 'b_squad'), url: `${WEBAPP_URL}?team=1`, key: 'real' }); } save(); } catch (e) { console.error('Real squad', id, e.message); }
+  }
+  db.mig = { ...(db.mig || {}), real: today() }; save(); if (ids.length) { console.log(`Clubs with real players now: ${clubs} of ${ids.length}`); if (ADMIN && clubs) bot.api.sendMessage(ADMIN, `✅ ${clubs} clubs got real players instead of rookies, and a star each. ${coins} coins given in total.`).catch(() => {}); }
+}
+setTimeout(() => upgradeClubs().catch(e => console.error('Clubs:', e)), 6000);
 const BLOCK = ['fuck', 'shit', 'nazi', 'hitler', 'porn', 'cunt', 'bitch', 'dick', 'sex', 'admin'];
 function cleanName(n, max = 20) {
   n = String(n || '').trim().replace(/\s+/g, ' ');
@@ -474,8 +509,8 @@ const teamOf = (req, res) => {
 };
 app.post('/api/team', (req, res) => {
   const { u, t } = teamOf(req, res); if (!u) return;
-  if (t) Object.values(t.cards).forEach(ensureFin);
-  res.json({ team: t || null, coins: wallet(u.id).coins, gems: wallet(u.id).gems, welcome: !profile(u.id).welcome, sell: SELL, squad: squadBoosts(t), chem: t ? chemistry(t) : null });
+  let up; if (t) { if (!t.fs) { realSquad(u.id); save(); } Object.values(t.cards).forEach(ensureFin); if (t.up) { up = t.up; delete t.up; save(); } }   // up: shown once
+  res.json({ up, team: t || null, coins: wallet(u.id).coins, gems: wallet(u.id).gems, welcome: !profile(u.id).welcome, sell: SELL, squad: squadBoosts(t), chem: t ? chemistry(t) : null });
 });
 app.post('/api/team/create', (req, res) => {
   const { u, t } = teamOf(req, res); if (!u) return;
@@ -765,10 +800,9 @@ app.post('/api/admin/broadcast', async (req, res) => {
   broadcasting = true; res.json({ started: true });
   let sent = 0;
   const ids = []; store.scan('profile', (id, p) => { if (p.chat && !p.banned) ids.push(id); });
-  for (const id of ids) {
-    try { await bot.api.sendMessage(id, text, { reply_markup: new InlineKeyboard().webApp('▶ Play', WEBAPP_URL) }); sent++; } catch (e) { if (e.error_code === 403 && db.profile[id]) { db.profile[id].chat = false; save(); } }
-    await new Promise(r => setTimeout(r, 60));
-  }
+  await NOTIFY.bulk(ids, async id => {
+    try { await NOTIFY.one(() => bot.api.sendMessage(id, text, { reply_markup: new InlineKeyboard().webApp('▶ Play', WEBAPP_URL) })); sent++; } catch (e) { if (e.error_code === 403 && db.profile[id]) { db.profile[id].chat = false; save(); } }
+  });
   broadcasting = false; save(); if (ADMIN) bot.api.sendMessage(ADMIN, `📣 Broadcast sent to ${sent} players.`).catch(() => {});
 });
 
@@ -1548,25 +1582,40 @@ const CUP_HOUR = Number(process.env.CUP_HOUR_UTC ?? 15);   // 15:00 UTC = 20:00 
 const CUP_ROUNDS = ['md1', 'md2', 'md3', 'r16', 'qf', 'sf', 'final'];
 const CUP_PRIZE = { champion: { gems: 100 }, final: { gems: 50 }, sf: { gems: 25 }, qf: { gems: 10 }, r16: { coins: 300 }, group: { coins: 100 } };
 const CUP_BOTS = ['Tashkent Tigers', 'Samarkand FC', 'Bukhara Stars', 'Navoi United', 'Fergana Lions', 'Khiva Warriors', 'Andijan Eagles', 'Namangan City', 'Termez Rovers', 'Nukus Falcons', 'Karshi Comets', 'Jizzakh Giants', 'Urgench Athletic', 'Kokand Rangers', 'Margilan Wanderers', 'Chirchiq Steel', 'Almalyk Miners', 'Angren Blues', 'Gulistan Hawks', 'Zarafshan Gold', 'Shahrisabz Royals', 'Denau Dynamo', 'Bekabad Sparta', 'Kattakurgan Stars', 'Yangiyer Rockets', 'Chust Athletic', 'Asaka Motors', 'Quvasoy City', 'Sirdaryo Sharks', 'Romitan Rovers', 'Kitob Knights', 'Boysun Bears'];
-db.cup ||= {}; db.cup.reg ||= {}; db.cup.cups ||= {};   // both parts, even if one went missing
+// db.cup.w[week][cup id] = a cup, db.cup.r[week][player id] = signed up: every cup and every sign-up is a row of its own, so thousands of clubs are fine.
+db.cup ||= {}; db.cup.w ||= {}; db.cup.r ||= {};
+for (const [wk, cups] of Object.entries(store.peek('cup', 'cups') || {})) { if (!db.cup.w[wk]) db.cup.w[wk] = Object.fromEntries(cups.map(c => [c.id, c])); }   // before 25 Dec 2026 a week's cups were one block, and sign-ups one list
+for (const [wk, ids] of Object.entries(store.peek('cup', 'reg') || {})) { if (!db.cup.r[wk]) db.cup.r[wk] = Object.fromEntries(ids.map(id => [id, 1])); }
+delete db.cup.cups; delete db.cup.reg; save();
 const wkOf = ms => weekKey(weekStart(new Date(ms)));
 const cupTime = (wk, r) => Date.parse(wk + 'T00:00:00Z') + r * 864e5 + CUP_HOUR * 36e5;
-const cupNow = () => db.cup.cups[wkOf(Date.now())] || null;
+const cupsOf = wk => Object.keys(store.peek('cup', 'w', wk) || {});   // ids of a week's cups
+const cupGet = id => db.cup.w[String(id).slice(0, 10)]?.[id] || null;
+const regList = wk => Object.keys(store.peek('cup', 'r', wk) || {}), REGN = {};   // REGN: how many signed up, counted once
+const regCount = wk => (REGN[wk] ??= regList(wk).length);
+const CUPOF = new Map();   // week → which cup each club plays in
+function cupIdOf(wk, uid) {
+  let m = CUPOF.get(wk); const ids = cupsOf(wk); if (!ids.length) return null;
+  if (!m || m.n !== ids.length) { m = { n: ids.length, map: new Map() }; for (const id of ids) for (const c of store.peek('cup', 'w', wk, id).clubs) if (!c.bot) m.map.set(c.id, id); CUPOF.set(wk, m); }
+  return m.map.get(String(uid)) || ids[0];
+}
+const breathe = () => new Promise(r => setImmediate(r)), calm = n => new Promise(r => (n > 30 ? setTimeout(r, 60) : setImmediate(r)));   // calm: with many cups, players' requests get their turn between two cups (600 cups take about a minute)
 const langOf = id => db.profile[id]?.lang || 'en', sayTo = (id, k, v) => say(langOf(id), k, v);
 const tkt = (ms, l = 'en') => new Date(ms).toLocaleString({ ru: 'ru-RU', uz: 'uz-Latn-UZ' }[l] || 'en-GB', { timeZone: 'Asia/Tashkent', weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ' ' + say(l, 'tashkent');
 const drawTime = wk => cupTime(wk, 0) - 3 * 36e5;   // the draw is 3 hours before matchday 1, so everyone sees their group
 // New sign-ups go into this week's cup until its first kick-off, then into next week's
-const regWeek = () => { const wk = wkOf(Date.now()); return !db.cup.cups[wk] && Date.now() < drawTime(wk) ? wk : wkOf(Date.now() + 7 * 864e5); };
+const regWeek = () => { const wk = wkOf(Date.now()); return !cupsOf(wk).length && Date.now() < drawTime(wk) ? wk : wkOf(Date.now() + 7 * 864e5); };
 function botXI(rating) {
   const take = (pos, n) => { const near = (BY_POS[pos] || []).filter(p => p.cap >= rating - 7 && p.cap <= rating + 4), list = near.length >= n ? near : BY_POS[pos];
     return list.map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, p]) => ({ id: 'b-' + p.id, name: p.short || p.name, pos, r: p.cap })); };
   return [...take('GK', 1), ...take('DEF', 4), ...take('MID', 3), ...take('FWD', 3)];
 }
-function cupDraw(wk, uids, times) {
-  const clubs = uids.filter(id => db.teams[id]).map(id => ({ id: String(id), name: db.teams[id].name, color: db.teams[id].color || 0, crest: db.teams[id].crest || null, rating: teamRating(db.teams[id]) })).sort((a, b) => b.rating - a.rating);
+async function cupDraw(wk, uids, times) {
+  const clubs = []; for (const [i, id] of uids.entries()) { if (i % 100 === 99) await breathe(); if (db.teams[id]) clubs.push(({ id: String(id), name: db.teams[id].name, color: db.teams[id].color || 0, crest: db.teams[id].crest || null, rating: teamRating(db.teams[id]) })); }
+  clubs.sort((a, b) => b.rating - a.rating);
   const out = [];
   for (let k = 0; k < Math.max(1, Math.ceil(clubs.length / 32)); k++) {
-    const real = clubs.slice(k * 32, k * 32 + 32); if (!real.length) break;
+    const real = clubs.slice(k * 32, k * 32 + 32); if (!real.length) break; if (k) await breathe();
     const avg = Math.round(real.reduce((a, c) => a + c.rating, 0) / real.length), names = CUP_BOTS.slice().sort(() => Math.random() - 0.5);
     const all = [...real]; while (all.length < 32) { const r = clamp(avg + crypto.randomInt(15) - 8, 45, 95); all.push({ id: 'bot' + all.length, name: names.pop(), color: crypto.randomInt(6), rating: r, bot: true, xi: botXI(r) }); }
     all.sort((a, b) => b.rating - a.rating);
@@ -1622,24 +1671,38 @@ function cupPlayRound(cup) {
   }
   save();
 }
-function cupDrawNews(cups) {
-  for (const cup of cups) cup.groups.forEach((G, g) => G.forEach(ci => { const c = cup.clubs[ci]; if (c.bot) return;
+async function cupDrawNews(wk) {
+  for (const id of cupsOf(wk)) { const cup = cupGet(id); await calm(cupsOf(wk).length); cup.groups.forEach((G, g) => G.forEach(ci => { const c = cup.clubs[ci]; if (c.bot) return;
     const others = G.filter(x => x !== ci).map(x => cup.clubs[x].name).join(', ');
-    tell(c.id, 'res', sayTo(c.id, 'cup_draw', { k: cup.name, c: c.name, g: 'ABCDEFGH'[g], o: others, t: tkt(cup.times[0], langOf(c.id)) }), { btn: sayTo(c.id, 'b_group'), url: `${WEBAPP_URL}?cup=1`, key: 'cup' }); }));
+    tell(c.id, 'res', sayTo(c.id, 'cup_draw', { k: cup.name, c: c.name, g: 'ABCDEFGH'[g], o: others, t: tkt(cup.times[0], langOf(c.id)) }), { btn: sayTo(c.id, 'b_group'), url: `${WEBAPP_URL}?cup=1`, key: 'cup' }); })); }
 }
-function cupTick() {
-  const now = Date.now(), wk = wkOf(now);
-  if (!db.cup.cups[wk] && now >= drawTime(wk) && db.cup.reg[wk]?.length) { db.cup.cups[wk] = cupDraw(wk, db.cup.reg[wk]); delete db.cup.reg[wk]; cupDrawNews(db.cup.cups[wk]); save(); }
-  for (const [k, cups] of Object.entries(db.cup.cups)) for (const cup of cups) {
-    while (!cup.done && (k !== wk || now >= cup.times[cup.round])) cupPlayRound(cup);   // catch up missed rounds too
-  }
-  for (const k of Object.keys(db.cup.cups)) if (k < wkOf(now - 28 * 864e5)) delete db.cup.cups[k];
+let CUPBUSY = false;
+async function cupStart(wk, times) {   // the draw: everything is worked out first and saved in one go, so a restart in the middle just draws again
+  const from = times ? regWeek() : wk, cups = await cupDraw(wk, regList(from), times); if (!cups.length) return 0;
+  db.cup.w[wk] = Object.fromEntries(cups.map(c => [c.id, c])); delete db.cup.r[from]; delete REGN[from]; CUPOF.delete(wk); save();
+  await cupDrawNews(wk); return cups.length;
 }
-setTimeout(() => cupTick(), 5000); setInterval(() => cupTick(), 60e3);
-const myCup = uid => { const cups = cupNow() || db.cup.cups[wkOf(Date.now() - 7 * 864e5)] || []; return cups.find(c => c.clubs.some(x => x.id === String(uid))) || cups[0] || null; };
+const cupDue = (cup, wk, now) => !cup.done && (cup.wk !== wk || now >= cup.times[cup.round]);
+async function cupTick() {
+  if (CUPBUSY) return; CUPBUSY = true;
+  try {
+    const now = Date.now(), wk = wkOf(now);
+    if (!cupsOf(wk).length && now >= drawTime(wk) && regCount(wk)) await cupStart(wk);
+    for (const k of Object.keys(store.peek('cup', 'w') || {})) {
+      if (k < wkOf(now - 14 * 864e5)) { delete db.cup.w[k]; CUPOF.delete(k); save(); continue; }
+      for (const id of cupsOf(k)) while (cupDue(store.peek('cup', 'w', k, id), wk, now)) { cupPlayRound(cupGet(id)); await calm(cupsOf(k).length); }   // one cup at a time; missed rounds are caught up too
+    }
+    for (const k of Object.keys(store.peek('cup', 'r') || {})) if (k < wk) {   // the server was off at the draw: these clubs go into the next cup
+      const to = regWeek(), r = (db.cup.r[to] ||= {}); for (const id of regList(k)) r[id] = 1; delete db.cup.r[k]; delete REGN[k]; delete REGN[to]; save();
+    }
+  } finally { CUPBUSY = false; }
+}
+const cupTock = () => cupTick().catch(e => console.error('Cup:', e));
+setTimeout(cupTock, 5000); setInterval(cupTock, 60e3);
+const myCup = uid => { const id = cupIdOf(wkOf(Date.now()), uid) || cupIdOf(wkOf(Date.now() - 7 * 864e5), uid); return id ? store.peek('cup', 'w', id.slice(0, 10), id) : null; };   // only for reading: cupGet(id) to change it
 function cupView(uid) {
-  const cup = myCup(uid), wk = regWeek(), reg = db.cup.reg[wk] || [];
-  const v = { hour: CUP_HOUR, reg: { wk, open: true, closes: drawTime(wk), joined: reg.includes(String(uid)), count: reg.length }, prizes: CUP_PRIZE, rounds: CUP_ROUNDS };
+  const cup = myCup(uid), wk = regWeek(), reg = store.peek('cup', 'r', wk) || {};
+  const v = { hour: CUP_HOUR, reg: { wk, open: true, closes: drawTime(wk), joined: !!reg[String(uid)], count: regCount(wk) }, prizes: CUP_PRIZE, rounds: CUP_ROUNDS };
   if (!cup) return v;
   const ci = cup.clubs.findIndex(c => c.id === String(uid));
   v.cup = { id: cup.id, name: cup.name, wk: cup.wk, round: cup.round, times: cup.times, done: cup.done, champion: cup.champion ?? null, me: ci,
@@ -1649,24 +1712,29 @@ function cupView(uid) {
     tactic: ci >= 0 ? cup.tac[ci] || 'balanced' : null };
   return v;
 }
-const cupHome = uid => { const v = cupView(uid); if (v.cup && v.cup.me >= 0 && !v.cup.done) { const f = v.cup.fixtures.find(x => !x.res && (x.h === v.cup.me || x.a === v.cup.me)); return { playing: true, out: !f, at: v.cup.times[v.cup.round], opp: f ? v.cup.clubs[f.h === v.cup.me ? f.a : f.h].name : null, round: v.cup.round }; } return { joined: v.reg.joined, count: v.reg.count, closes: v.reg.closes }; };
-app.post('/api/cup', (req, res) => { const u = auth(req, res); if (!u) return; cupTick(); res.json({ ...cupView(u.id), admin: isAdmin(u) }); });
+const cupHome = uid => {   // the small line on the home screen
+  const cup = myCup(uid), wk = regWeek(), ci = cup && !cup.done ? cup.clubs.findIndex(c => c.id === String(uid)) : -1;
+  if (ci >= 0) { const f = cup.fixtures.find(x => !x.res && (x.h === ci || x.a === ci)); return { playing: true, out: !f, at: cup.times[cup.round], opp: f ? cup.clubs[f.h === ci ? f.a : f.h].name : null, round: cup.round }; }
+  return { joined: !!store.peek('cup', 'r', wk, String(uid)), count: regCount(wk), closes: drawTime(wk) };
+};
+app.post('/api/cup', (req, res) => { const u = auth(req, res); if (!u) return; const c = myCup(u.id), wk = wkOf(Date.now()); while (c && cupDue(c, wk, Date.now())) cupPlayRound(cupGet(c.id)); cupTock(); res.json({ ...cupView(u.id), admin: isAdmin(u) }); });
 app.post('/api/cup/join', (req, res) => {
   const u = auth(req, res); if (!u) return;
   if (!db.teams[u.id]) return res.status(400).json({ error: 'team' });
-  const wk = regWeek(), reg = (db.cup.reg[wk] ||= []); if (!reg.includes(String(u.id))) reg.push(String(u.id)); track(u.id, 'cup_join'); save();
+  const wk = regWeek(), reg = (db.cup.r[wk] ||= {}), n = regCount(wk); if (!reg[String(u.id)]) { reg[String(u.id)] = 1; REGN[wk] = n + 1; } track(u.id, 'cup_join'); save();
   res.json(cupView(u.id));
 });
-app.post('/api/cup/leave', (req, res) => { const u = auth(req, res); if (!u) return; const wk = regWeek(); db.cup.reg[wk] = (db.cup.reg[wk] || []).filter(x => x !== String(u.id)); save(); res.json(cupView(u.id)); });
+function cupQuit(uid) { const wk = regWeek(), reg = db.cup.r[wk], n = regCount(wk); if (reg?.[String(uid)]) { delete reg[String(uid)]; REGN[wk] = n - 1; save(); } }
+app.post('/api/cup/leave', (req, res) => { const u = auth(req, res); if (!u) return; cupQuit(u.id); res.json(cupView(u.id)); });
 app.post('/api/cup/tactic', (req, res) => {
   const u = auth(req, res); if (!u) return;
   const cup = myCup(u.id), ci = cup ? cup.clubs.findIndex(c => c.id === String(u.id)) : -1;
   if (ci < 0 || cup.done || !TACTIC[req.body.tactic]) return res.status(400).json({ error: 'cup' });
-  cup.tac[ci] = req.body.tactic; save(); res.json({ ok: true, tactic: cup.tac[ci] });
+  cupGet(cup.id).tac[ci] = req.body.tactic; save(); res.json({ ok: true, tactic: req.body.tactic });
 });
 app.post('/api/cup/match', (req, res) => {   // replay any played match, seen from your side if you played in it
   const u = auth(req, res); if (!u) return;
-  const cup = Object.values(db.cup.cups).flat().find(c => c.id === req.body.cup), f = cup?.fixtures[req.body.i];
+  const cup = cupGet(req.body.cup), f = cup?.fixtures[req.body.i];
   if (!f?.res) return res.status(404).json({ error: 'match' });
   const ci = cup.clubs.findIndex(c => c.id === String(u.id)), away = ci >= 0 && f.a === ci, H = cup.clubs[away ? f.a : f.h], A = cup.clubs[away ? f.h : f.a], R = f.res;
   const flipSide = s => (away ? (s === 'me' ? 'opp' : 'me') : s);
@@ -1674,16 +1742,16 @@ app.post('/api/cup/match', (req, res) => {   // replay any played match, seen fr
     me: away ? R.ag : R.hg, them: away ? R.hg : R.ag, pens: R.pens && (away ? [R.pens[1], R.pens[0]] : R.pens), win: R.hg === R.ag && !R.pens ? null : (winnerOf(f) === (away ? f.a : f.h)),
     ev: R.ev.map(e => ({ ...e, side: flipSide(e.side) })), motm: R.motm && { ...R.motm, side: flipSide(R.motm.side) }, stats: { poss: away ? [R.stats.poss[1], R.stats.poss[0]] : R.stats.poss, shots: away ? [R.stats.shots[1], R.stats.shots[0]] : R.stats.shots }, round: f.r, cupName: cup.name });
 });
-app.post('/api/cup/admin', (req, res) => {   // for testing: draw now and play rounds without waiting
+app.post('/api/cup/admin', async (req, res) => {   // for testing: draw now and play rounds without waiting
   const u = auth(req, res); if (!u) return; if (!isAdmin(u)) return res.status(403).json({ error: 'admin' });
   const wk = wkOf(Date.now());
   if (req.body.action === 'draw') {
-    if (cupNow()?.some(c => !c.done)) return res.status(400).json({ error: 'running' });
-    const rw = regWeek(), uids = db.cup.reg[rw] || []; if (!uids.length) return res.status(400).json({ error: 'empty' });
+    if (CUPBUSY || cupsOf(wk).some(id => !store.peek('cup', 'w', wk, id).done)) return res.status(400).json({ error: 'running' });
+    if (!regCount(regWeek())) return res.status(400).json({ error: 'empty' });
     const start = Date.now() + 60 * 60e3;   // first round in an hour, then every 24 hours (or press "play next round")
-    db.cup.cups[wk] = cupDraw(wk, uids, CUP_ROUNDS.map((_, r) => start + r * 864e5)); delete db.cup.reg[rw]; cupDrawNews(db.cup.cups[wk]);
+    CUPBUSY = true; try { await cupStart(wk, CUP_ROUNDS.map((_, r) => start + r * 864e5)); } finally { CUPBUSY = false; }
   }
-  if (req.body.action === 'next') { const cup = (cupNow() || []).find(c => !c.done); if (!cup) return res.status(400).json({ error: 'none' }); cupPlayRound(cup); }
+  if (req.body.action === 'next') { const cup = cupGet(cupsOf(wk).find(id => !store.peek('cup', 'w', wk, id).done) || ''); if (!cup) return res.status(400).json({ error: 'none' }); cupPlayRound(cup); }
   save(); res.json({ ...cupView(u.id), admin: true });
 });
 
@@ -2573,6 +2641,10 @@ NOTIFY = require('./notify')({ bot, db, store, save, profile, InlineKeyboard, WE
     if (k === 'duel') { const d = db.duels[id]; return !!d && (d.step >= 4 || d.status || String(duelWho(d, d.step)) === String(uid)); }
     return true;
   } });
+WATCH = require('./watch')({ bot, app, db, store, save, ADMIN, isAdminId: id => isAdminId(id), extra: () => [
+  ...(CDN.url && CDN.first === false ? [{ key: 'cdn', bad: !CDN.on, text: `The 3D files don't come from Cloudflare now (${CDN.why}). Players get them from Render, which uses up its traffic.`, fine: 'The 3D files come from Cloudflare again.', line: `3D files: ${CDN.on ? 'from Cloudflare' : 'from this server'}` }] : []),
+  ...(process.env.FOOTBALL_DATA_KEY && db.pred?.fetched ? [{ key: 'foot', bad: Date.now() - db.pred.fetched > 3 * 3600e3, text: 'No new football results for more than 3 hours. football-data.org may be down, or the key stopped working.', fine: 'Football results arrive again.', line: `Football results: ${Math.round((Date.now() - db.pred.fetched) / 60e3)} min ago` }] : [])] });
+NOTIFY.EXTRA.done = r => { if (r.failed > 20 && r.failed > r.of * .05) WATCH.alert('daily', `Daily messages: ${r.failed} of ${r.of} could not be sent.`); };
 STATS.command(bot);
 bot.command('whoami', ctx => ctx.reply(`Your Telegram ID: ${ctx.from.id}\nAdmin ID this server loaded: ${!ADMIN ? '(none, ADMIN_ID is empty)' : isAdminId(ctx.from.id) ? ADMIN : 'set, ends in …' + ADMIN.slice(-2)}\nYou are admin here: ${isAdminId(ctx.from.id) ? 'YES ✅' : 'NO ❌'}\nServer started: ${STARTED}`));
 bot.command('remindnow', async ctx => {   // admin only: see today's message as you would get it (nobody else gets anything)
@@ -2610,7 +2682,7 @@ bot.command('deleteme', ctx => {
   delete db.teams[id]; delete db.wallet[id]; delete db.premium[id]; delete db.free[id]; delete db.seen[id];
   delete db.plays[id]; delete db.trivia?.[id]; delete db.seenCar?.[id]; delete db.draft?.[id];
   if (db.pred?.picks) delete db.pred.picks[id];
-  if (db.keepy?.best) delete db.keepy.best[id];
+  if (db.keepy?.best) delete db.keepy.best[id]; cupQuit(id);
   for (const day of Object.values(db.wordle || {})) delete day[id];
   for (const g of Object.values(db.grid || {})) if (g.users) delete g.users[id];
   for (const day of Object.values(db.scores)) delete day[id];
@@ -2890,7 +2962,7 @@ const FAN = require('./fantasy')({ app, bot, tell, db, store, save, auth, profil
 // league tables of the top five leagues (football-data.org, the predictor's key)
 const TABLES = require('./tables')({ app, auth, db, save, kitOf: FAN.kitOf });
 // My team: follow one club, opt-in messages about its matches
-const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME, tell, clAssists: FAN.assists, fanCard: FAN.cardOf });
+const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME, tell, out: NOTIFY, clAssists: FAN.assists, fanCard: FAN.cardOf });
 if (MYT.fd) GPOOL.start(MYT.fd);   // current squads for Football Grid and tic-tac-toe
 FAN.EXTRA.fdId = MYT.idByName; NOTIFY.EXTRA.club = MYT.todayLine; NOTIFY.EXTRA.fan = FAN.dailyLine; NOTIFY.EXTRA.pred = PRED.lines; NOTIFY.EXTRA.sent = PRED.told;
 Object.assign(PREDX, { kitOf: FAN.kitOf, club: id => !!MYT.team(id), help: MYT.matchHelp });
@@ -2936,3 +3008,4 @@ if (BASE) {   // hosted: Telegram sends updates to us (works with hosts that sle
   bot.start({ allowed_updates: BOT_UPDATES, onStart: () => { console.log('Bot is listening for /start'); syncMenu(); GROUP.setCommands(); NOTIFY.setCommands(); } })
     .catch(e => { console.error(/409|Conflict/i.test(e.message) ? '\n❌ Another copy of this bot is already running (another terminal, another folder, or a server like Render).\n   Only one copy can run at a time. Stop the other one, then npm start again.\n' : 'Bot stopped: ' + e.message); process.exit(1); });
 }
+app.use((err, req, res, next) => WATCH.errors(err, req, res, next));   // last: a request that failed

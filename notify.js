@@ -57,22 +57,53 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
     }
     return bot.api.sendMessage(uid, m.text.slice(0, 4000), { reply_markup: m.kb, link_preview_options: { is_disabled: true } });
   }
-  let busy = false;
-  async function sendDaily() {
-    const d = today(); if (busy || db.reminded === d) return 0; busy = true; pics = 0;
-    const ids = []; store.scan('profile', (id, p) => { if (p.chat && !p.noRemind && !p.banned && p.dg !== d) ids.push(id); });
-    let sent = 0;
-    for (const id of ids) {
-      const p = db.profile[id]; if (!p) continue;
-      let m = null; try { m = compose(id, p); } catch (e) { console.error('Daily message:', e.message); }
-      p.dg = d; if (!m) { if (p.news?.length) { delete p.news; } continue; }
-      try { await send(id, m); sent++; delete p.news; EXTRA.sent?.(id, p); } catch (e) { if (e.error_code === 403) { p.chat = false; delete p.news; } else console.error('Daily message:', e.description || e.message); }
-      save(); await new Promise(r => setTimeout(r, 60));   // stay well under Telegram's limit
+  // ---------- sending to many players ----------
+  // Telegram allows about 30 messages a second for the whole bot. Everything sent to many players goes through here: 25 a second at most,
+  // several on their way at once, and when Telegram says "slow down" everybody waits and the message is sent again, not lost.
+  const GAP = 40; let slot = 0, hold = 0;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function turn() { for (;;) { const now = Date.now(); if (now < hold) { await wait(hold - now + 20); continue; } slot = Math.max(slot + GAP, now); if (slot > now) await wait(slot - now); if (Date.now() < hold) continue; return; } }
+  async function one(fn) {   // tries until it is sent, or until it can't be (blocked the bot, wrong message)
+    for (let k = 0, net = 0; ; k++) {
+      await turn();
+      try { return await fn(); } catch (e) {
+        if (e.error_code === 429 && k < 8) { hold = Math.max(hold, Date.now() + ((e.parameters?.retry_after || 3) + .5) * 1000); continue; }
+        if ((!e.error_code || e.error_code >= 500) && net++ < 2) { await wait(1500 * net); continue; }   // Telegram or the network hiccuped
+        throw e;
+      }
     }
-    db.reminded = d; busy = false; save(); if (ids.length) console.log(`Daily messages sent: ${sent}/${ids.length}`);
+  }
+  async function bulk(list, fn, lanes = 8) { let i = 0; await Promise.all(Array.from({ length: Math.min(lanes, list.length) }, async () => { while (i < list.length) { const x = list[i++]; await fn(x, i); } })); }
+
+  // ---------- the daily message ----------
+  // db.rem remembers how far today's round has come, so after a restart it goes on from there. It never runs into the night: it stops 8 hours after it began.
+  let busy = false;
+  async function sendDaily(byClock) {
+    const d = today(); if (busy || db.reminded === d) return 0; busy = true; pics = 0; let sent = 0, failed = 0;
+    try {
+      if (db.rem?.d !== d) db.rem = { d, at: '', q: [] }; const from = db.rem.at, left = new Set(db.rem.q || []), ids = [], t0 = Date.now(), line = new Set(left);   // q: taken, but still waiting in line to be sent
+      const note = at => { db.rem = { d, at: at > db.rem.at ? at : db.rem.at, q: [...line] }; };
+      store.scan('profile', (id, p) => { if ((id > from || left.has(id)) && p.chat && !p.noRemind && !p.banned && p.dg !== d) ids.push(id); }); ids.sort();
+      save(); if (ids.length) console.log(`Daily messages: ${ids.length} players${from ? ' left' : ''}`);
+      let stop = false;
+      await bulk(ids, async (id, i) => {
+        if (stop || today() !== d || (byClock && new Date().getUTCHours() >= HOUR + 8)) { stop = true; return; }
+        const p = db.profile[id]; if (!p) return;
+        let m = null; try { m = compose(id, p); } catch (e) { console.error('Daily message:', e.message); }
+        if (m) line.add(id); else line.delete(id); note(id);
+        if (!m) { if (p.news?.length) { delete p.news; save(); } if (i % 200 === 0) await wait(0); return; }
+        try { await one(() => { if (line.delete(id)) note(id); return send(id, m); }); sent++; const q = db.profile[id]; if (q?.news) delete q.news; EXTRA.sent?.(id, q); }
+        catch (e) { if (e.error_code === 403) { const q = db.profile[id]; if (q) { q.chat = false; delete q.news; } } else { failed++; if (failed < 6) console.error('Daily message:', e.description || e.message); } }
+        save();
+      });
+      if (!stop) db.reminded = d; save(); if (ids.length) console.log(`Daily messages sent: ${sent}/${ids.length} in ${Math.round((Date.now() - t0) / 1000)} s${failed ? `, ${failed} failed` : ''}`);
+      EXTRA.done?.({ sent, failed, of: ids.length, sec: Math.round((Date.now() - t0) / 1000) });
+    } finally { busy = false; }
     return sent;
   }
-  setInterval(() => { const h = new Date().getUTCHours(); if (h >= HOUR && h < HOUR + 3) sendDaily().catch(e => { busy = false; console.error('Daily messages:', e.message); }); }, 5 * 60 * 1000).unref?.();
+  const due = () => { const h = new Date().getUTCHours(); return h >= HOUR && h < HOUR + (db.rem?.d === today() ? 8 : 3); };
+  setInterval(() => { if (due()) sendDaily(true).catch(e => console.error('Daily messages:', e.message)); }, 5 * 60 * 1000).unref?.();
+  setTimeout(() => { if (due() && db.rem?.d === today()) sendDaily(true).catch(e => console.error('Daily messages:', e.message)); }, 20e3).unref?.();   // restarted in the middle: go on soon
 
   // ---------- /settings ----------
   function panel(p) {
@@ -99,5 +130,5 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
   bot.command('stop', ctx => { const p = mine(ctx); p.noRemind = true; save(); return ctx.reply(L(p.lang).off); });
   bot.command('remind', ctx => { const p = mine(ctx); p.noRemind = false; p.chat = true; save(); return ctx.reply(L(p.lang).on); });
   const setCommands = () => Promise.all(Object.entries(T).map(([l, x]) => bot.api.setMyCommands(['start', 'settings', 'support', 'play'].map((c, i) => ({ command: c, description: x.c[i] })), { scope: { type: 'all_private_chats' }, ...(l === 'en' ? {} : { language_code: l }) }))).catch(e => console.error('Commands:', e.message));
-  return { mine, news, compose, send, sendDaily, panel, EXTRA, T, setCommands };
+  return { bulk, one, mine, news, compose, send, sendDaily, panel, EXTRA, T, setCommands };
 };

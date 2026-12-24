@@ -822,6 +822,7 @@ input.miss{box-shadow:0 0 0 3px var(--red)!important}.lfhint{display:block;margi
 .revl{display:grid;gap:8px;margin:12px 0}.revq{background:rgba(6,23,13,.6);border:1px solid rgba(244,247,242,.12);border-left:4px solid var(--red);border-radius:12px;padding:10px 12px}.revq.ok{border-left-color:var(--ok)}
 .revq p{margin:0 0 5px;font:600 14px/1.3 Barlow,sans-serif}.revq .rvme{display:flex;justify-content:space-between;gap:8px;font:800 1.15rem/1.15 "Barlow Condensed",sans-serif}.revq .rvme b{color:var(--card);white-space:nowrap}.revq small{display:block;margin-top:4px;color:var(--dim);font:600 13px/1.35 Barlow,sans-serif}.revq small b{color:var(--chalk);font-weight:600}
 .ennx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}.ennx button{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px;text-align:left;border-radius:12px;background:rgba(6,23,13,.6);border:1px solid rgba(244,247,242,.16);color:var(--chalk);font:800 1.1rem/1.1 "Barlow Condensed",sans-serif;min-width:0}.ennx svg{width:36px;height:36px;flex:none}
+.upbox{text-align:center}.upbox>:first-child{margin:0 auto 10px}
 .prelsk{display:none}.prel>.prelsk{display:block;margin-top:10px}.prel>*:not(.prelsk):not(.backbtn):not(.shophead):not(.fan-head):not(.seg):not(h2){display:none!important}
 @supports (transition-behavior:allow-discrete){.sheet,.guide{transition:opacity .22s ease-in,display .22s allow-discrete}.sheet.hidden,.guide.hidden{opacity:0;pointer-events:none}.sheet .sheetin,.guide>*{transition:transform .22s cubic-bezier(.5,0,.8,.4)}.sheet.hidden .sheetin{transform:translateY(100%)}.guide.hidden>*{transform:scale(.94)}}
 @media (prefers-reduced-motion:reduce){.sheet,.guide,.sheet .sheetin,.guide>*{transition:none}}
@@ -4551,6 +4552,7 @@ $('mxbody').onclick = e => {
   const b = e.target.closest('[data-mx]'); if (!b) return;
   ({ club: () => openClub(), pred: () => openPred(), tables: () => openFantasy('tables', null, 'matches'), scorers: () => openFantasy('scorers', null, 'matches'), cmp: () => openCompare(), fan: () => openFantasy('home', null, 'matches') })[b.dataset.mx]();
 };
+const LINKED = new Set(), linkOnce = k => !LINKED.has(k) && !!new URLSearchParams(location.search).get(k) && !!LINKED.add(k);   // a page opened from a message opens once, then Home is Home
 async function loadHome() {
   const had = !!H; if (had) { renderHome(); show(homeId()); }   // what we know already is shown at once
   try {
@@ -4568,8 +4570,9 @@ async function loadHome() {
     if (IM.pending) { const c = IM.pending; IM.pending = null; return impJoin(c); }
     if (DU.pending) { const id = DU.pending; DU.pending = null; return openDuel(id); }
     if (AL.pending) { AL.pending = false; return openAlbum(); }
-    if (new URLSearchParams(location.search).get('cup')) return openCup();
-    if (new URLSearchParams(location.search).get('friends')) return openLeagues('friends');
+    if (linkOnce('cup')) return openCup();
+    if (linkOnce('team')) return openTeam();
+    if (linkOnce('friends')) return openLeagues('friends');
     if (CL.pending) { const c = CL.pending; CL.pending = null; await api('/api/clans/join', { code: c }); return openLeagues('clans'); }
     if (FN.pending) { const c = FN.pending; FN.pending = null; const j = await api('/api/fan/league/join', { code: c }); return openFantasy(j.error ? 'home' : 'league', j.code); }
     if (FN.open) { FN.open = false; return openFantasy(); }
@@ -4639,9 +4642,9 @@ function homeMeta() {
 }
 setInterval(() => { if (H && !$('home').classList.contains('hidden')) homeMeta(); }, 30000);
 
-Object.assign(I18N.en, { nonet: 'No connection. Check your internet and try again.', noserver: 'The game server didn’t answer. Try again in a moment.', fill_code: 'Type the code first', fill_name: 'Type something first', tn_design: 'Design', tn_look: 'Player', tn_stad: 'Stadium', tn_sbc: 'Tasks', tn_stats: 'Stats', car_rest: 'more clubs to show', al_tilep1: '{n} packet', rv_title: 'Right answers', rv_none: 'No answer', rv_rare: 'Best answers', rv_easy: 'Easy ones', rv_next: 'Play next' });
-Object.assign(I18N.ru, { nonet: 'Нет связи. Проверь интернет и попробуй ещё раз.', noserver: 'Сервер игры не ответил. Попробуй через минуту.', fill_code: 'Сначала введи код', fill_name: 'Сначала напиши что-нибудь', tn_design: 'Форма', tn_look: 'Игрок', tn_stad: 'Стадион', tn_sbc: 'Задания', tn_stats: 'Цифры', car_rest: 'ещё скрыто клубов', al_tilep1: 'Пакетиков: {n}', rv_title: 'Правильные ответы', rv_none: 'Без ответа', rv_rare: 'Лучшие ответы', rv_easy: 'Простые', rv_next: 'Играть дальше' });
-Object.assign(I18N.uz, { nonet: 'Aloqa yo‘q. Internetni tekshirib, qayta urinib ko‘ring.', noserver: 'O‘yin serveri javob bermadi. Birozdan keyin urinib ko‘ring.', fill_code: 'Avval kodni yozing', fill_name: 'Avval biror narsa yozing', tn_design: 'Forma', tn_look: 'O‘yinchi', tn_stad: 'Stadion', tn_sbc: 'Vazifa', tn_stats: 'Hisob', car_rest: 'ta klub yashirin', al_tilep1: '{n} ta paket', rv_title: 'To‘g‘ri javoblar', rv_none: 'Javob yo‘q', rv_rare: 'Eng yaxshi javoblar', rv_easy: 'Osonlari', rv_next: 'Keyingi o‘yin' });
+Object.assign(I18N.en, { up_title: 'New players for your club!', up_text: '{n} real footballers took the places of your rookies.', up_text0: 'Every club gets a new star.', up_star: '{s} ({r}) is your new star.', up_ok: 'See my squad', nonet: 'No connection. Check your internet and try again.', noserver: 'The game server didn’t answer. Try again in a moment.', fill_code: 'Type the code first', fill_name: 'Type something first', tn_design: 'Design', tn_look: 'Player', tn_stad: 'Stadium', tn_sbc: 'Tasks', tn_stats: 'Stats', car_rest: 'more clubs to show', al_tilep1: '{n} packet', rv_title: 'Right answers', rv_none: 'No answer', rv_rare: 'Best answers', rv_easy: 'Easy ones', rv_next: 'Play next' });
+Object.assign(I18N.ru, { up_title: 'Новые игроки в твоём клубе!', up_text: 'Настоящих футболистов вместо новичков: {n}.', up_text0: 'Каждый клуб получает новую звезду.', up_star: 'Твоя новая звезда — {s} ({r}).', up_ok: 'Мой состав', nonet: 'Нет связи. Проверь интернет и попробуй ещё раз.', noserver: 'Сервер игры не ответил. Попробуй через минуту.', fill_code: 'Сначала введи код', fill_name: 'Сначала напиши что-нибудь', tn_design: 'Форма', tn_look: 'Игрок', tn_stad: 'Стадион', tn_sbc: 'Задания', tn_stats: 'Цифры', car_rest: 'ещё скрыто клубов', al_tilep1: 'Пакетиков: {n}', rv_title: 'Правильные ответы', rv_none: 'Без ответа', rv_rare: 'Лучшие ответы', rv_easy: 'Простые', rv_next: 'Играть дальше' });
+Object.assign(I18N.uz, { up_title: 'Klubingizda yangi futbolchilar!', up_text: 'Boshlovchi o‘yinchilar o‘rniga {n} ta haqiqiy futbolchi keldi.', up_text0: 'Har bir klub yangi yulduz oladi.', up_star: 'Yangi yulduzingiz — {s} ({r}).', up_ok: 'Mening tarkibim', nonet: 'Aloqa yo‘q. Internetni tekshirib, qayta urinib ko‘ring.', noserver: 'O‘yin serveri javob bermadi. Birozdan keyin urinib ko‘ring.', fill_code: 'Avval kodni yozing', fill_name: 'Avval biror narsa yozing', tn_design: 'Forma', tn_look: 'O‘yinchi', tn_stad: 'Stadion', tn_sbc: 'Vazifa', tn_stats: 'Hisob', car_rest: 'ta klub yashirin', al_tilep1: '{n} ta paket', rv_title: 'To‘g‘ri javoblar', rv_none: 'Javob yo‘q', rv_rare: 'Eng yaxshi javoblar', rv_easy: 'Osonlari', rv_next: 'Keyingi o‘yin' });
 // ---------- Play (the daily match) ----------
 function startTimer(left) { S.left = left ?? 25; tick(); clearInterval(S.timer); S.timer = setInterval(() => { S.left--; tick(); if (S.left <= 0) submit(false); }, 1000); }
 function render(label, score, left) {
@@ -4903,6 +4906,7 @@ const teamSet = r => { T.coins = r.coins; T.gems = r.gems; T.t = r.team; T.sel =
 async function openTeam() {
   const r = await openWith(H && !H.team ? 'newteam' : 'team', '/api/team'); if (!r || r.error) return;
   teamSet(r);
+  if (r.up) setTimeout(() => { const s = r.up.star, c = s && r.team.cards[s.id]; notice(`<div class="upbox">${c ? cardSVG(c, 150) : ic('gift', 64)}<h2>${esc(t('up_title'))}</h2><p>${esc(rf(r.up.n ? 'up_text' : 'up_text0', { n: r.up.n }))}${s ? ' ' + esc(rf('up_star', { s: s.name, r: s.rating })) : ''}</p><p class="wbgift"><b>+${r.up.coins}</b> ${ic('coin', 20)}</p></div>`, esc(t('up_ok'))); }, 500);
   if (!r.team) { $('ncolors').innerHTML = dots(T.color, 'data-nc'); show('newteam'); return; }
   renderTeam();
 }

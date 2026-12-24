@@ -94,6 +94,12 @@ and answered about 1,000 requests a second on a test computer. Only recently act
   or move to Turso's paid plan.
 - Players can make up to 90 requests every 10 seconds (far more than playing needs); spammers get "Slow down".
 
+## The bot tells you when something is wrong
+watch.js sends the admin (ADMIN_ID) a Telegram message about: errors in the game, a restart after a crash, a failing Turso backup, Cloudflare files not working,
+memory almost full, a server that is too busy, Telegram not reaching the bot, no football results for 3 hours, and 70/90/100% of the month's traffic.
+Send /status to the bot to see how things are now. TRAFFIC_GB (default 5) is the traffic your Render plan includes. MEMORY_MB is only needed if /status shows the wrong memory.
+Daily messages go out at about 25 a second (100,000 players: a little over an hour) and go on where they stopped after a restart.
+
 ## If something breaks
 - Render > Logs shows errors. "Startup stopped" means TURSO_URL or TURSO_TOKEN is wrong. The game refuses to start with empty data on purpose.
 - "Backup to Turso failed (will retry)" in the logs: Turso can't be reached. The game keeps working and sends the backlog when it's back.
