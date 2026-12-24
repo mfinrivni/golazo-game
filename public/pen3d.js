@@ -1,7 +1,7 @@
 // Golazo · the 3D football games: penalty, free kick, goalkeeper, duel turns and goal replays. Loaded only when needed.
 // The players are put together in player3d.js: every one has his own look, kit, name and number.
 import * as THREE from 'three';
-import { loadPlayers, makePlayer, releasePlayers, randomLook, cleanLook, rigOf } from './player3d.js';
+import { loadPlayers, makePlayer, releasePlayers, randomLook, cleanLook, rigOf, warmPlayers, breath } from './player3d.js';
 import { makeMoves, undo, hand, foot, stretch, crouch, bendW, posOf, flight, ss, bump } from './moves3d.js';
 import { buildStadium } from './stadium3d.js';
 import { buildGolo } from './golo3d.js';
@@ -89,7 +89,7 @@ export async function start(host, opts) {
     pos.needsUpdate = true; col.needsUpdate = true;
   }
 
-  await loadPlayers(onProgress);
+  await loadPlayers(onProgress); await breath(); await warmPlayers(renderer);
   // opts.cast(kind, G) says who is on the pitch this turn: { shooter, keeper, wall: { kit, seed } }, each { look, kit, name, num }
   const seed = opts.seed ?? 1, castOf = (kind, G) => opts.cast?.(kind, G) || {};
   const first = castOf(mode === 'gk' ? 'gk' : mode === 'fk' ? 'fk' : 'pen', { n: 0, item: opts.script?.[0], first: true });

@@ -44,7 +44,7 @@ export function loadPlayers(onProgress) {
 }
 async function load(onProgress) {
   const total = 2.45e6, got = {}, up = () => onProgress?.(Math.min(1, Object.values(got).reduce((a, b) => a + b, 0) / total));
-  const tex = async (n, srgb, size) => { const t = await new THREE.TextureLoader().loadAsync(DIR + n + '.webp' + V); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; got[n] = size; up(); return t; };
+  const tex = async (n, srgb, size) => { const t = await new THREE.TextureLoader().loadAsync(DIR + n + '.webp' + V); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; try { await t.image.decode?.(); } catch {} got[n] = size; up(); return t; };
   const glb = new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(DIR + 'players.glb' + V, res, e => { got.glb = e.loaded; up(); }, rej));
   const [g, heads, masks, headsN, body, bodyN, pants, pantsN, hairA, hairB] = await Promise.all([glb, tex('heads', 1, 51e3), tex('masks', 0, 23e3), tex('heads_n', 0, 86e3), tex('body', 0, 38e3), tex('body_n', 0, 56e3), tex('pants', 0, 12e3), tex('pants_n', 0, 13e3), tex('hair_a', 0, 223e3), tex('hair_b', 0, 186e3)]);
   const parts = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isSkinnedMesh) parts[o.name] = o; });
@@ -57,6 +57,9 @@ async function load(onProgress) {
   got.glb = total; up(); return A;
 }
 
+// Lets the screen draw between two heavy steps, so the page never stands still for a second
+export const breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); if (document.hidden) c.port2.postMessage(0); else requestAnimationFrame(() => c.port2.postMessage(0)); });
+export async function warmPlayers(renderer) { if (A) for (const t of Object.values(A.tex)) { renderer.initTexture(t); await breath(); } }   // pictures go to the graphics chip one at a time
 export const rigOf = () => ({ scene: A.gltf.scene, clips: A.clips });   // for moves3d.js
 // give the graphics memory back when a game closes (the files stay in memory, so the next game starts at once)
 export function releasePlayers() { if (!A) return; Object.values(A.tex).forEach(t => t.dispose()); Object.values(A.parts).forEach(m => m.geometry.dispose()); A.shells.forEach(g => g.dispose?.()); [NECK, BUN, BAND, STRAND].forEach(g => g?.dispose()); }

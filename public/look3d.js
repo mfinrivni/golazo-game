@@ -1,6 +1,6 @@
 // Golazo · "My player": a live 3D preview of your own player while you choose his look.
 import * as THREE from 'three';
-import { loadPlayers, makePlayer, releasePlayers } from './player3d.js';
+import { loadPlayers, makePlayer, releasePlayers, warmPlayers, breath } from './player3d.js';
 
 // host: the box to draw in. who: { look, kit, name, num, role }. Returns { set, view, cheer, picture, stop }.
 export async function startLook(host, who, { onProgress, reduced = false } = {}) {
@@ -14,7 +14,7 @@ export async function startLook(host, who, { onProgress, reduced = false } = {})
   const rim = new THREE.DirectionalLight(0xbfe0ff, 1.7); rim.position.set(2.6, 2.6, -3); scene.add(rim);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(.95, 48), new THREE.MeshStandardMaterial({ color: 0x2c8a4b, roughness: .95 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const ring = new THREE.Mesh(new THREE.RingGeometry(.86, .9, 64), new THREE.MeshBasicMaterial({ color: 0xf4f7f2, transparent: true, opacity: .75 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .003; scene.add(ring);
-  await loadPlayers(onProgress); host.prepend(canvas);
+  await breath(); await loadPlayers(onProgress); await breath(); await warmPlayers(renderer); host.prepend(canvas);
   let P = null, cur = null, role = '', view = 'body', dead = false, raf = 0, yaw = -.3, want = -.3, drag = null, t = 0, still = false;   // still: he looks straight ahead while you choose a face
   const turn = new THREE.Group(); scene.add(turn);
   const play = (name, once) => { const a = P.mixer.clipAction(P.clips[name]); a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!once; if (cur && cur !== a) a.crossFadeFrom(cur, .25, false); a.play(); cur = a; };
@@ -23,7 +23,7 @@ export async function startLook(host, who, { onProgress, reduced = false } = {})
     if (P && role === who.role) P.dress(who.look, who.kit, { name: who.name, num: who.num });
     else { P?.dispose(); role = who.role; P = makePlayer(who.look, who.kit, { role, name: who.name, num: who.num }); turn.add(P.root); cur = null; still = false; play(role === 'gk' ? 'gk_idle' : 'idle'); P.mixer.addEventListener('finished', () => { if (!dead) play(role === 'gk' ? 'gk_idle' : 'idle'); }); }
   }
-  set({});
+  set({}); await breath(); try { await renderer.compileAsync(scene, cam); } catch {} await breath();   // the shaders are built while the loading bar still moves
   const V = (x, y, z) => new THREE.Vector3(x, y, z), at = V(0, .95, 0), pos = V(0, 1.15, 5);
   // where the camera stands: the whole player, his head, or his boots
   const goal = () => { const h = P.root.scale.y, a = cam.aspect, d = Math.max(1, .74 / a); return view === 'head' ? { p: V(0, 1.69 * h + .02, 1.42 * Math.max(1, 1 / a)), l: V(0, 1.665 * h, 0) } : view === 'feet' ? { p: V(0, .75, 2.2 * Math.max(1, 1 / a)), l: V(0, .3, 0) } : { p: V(0, 1.25, 4.9 * d * Math.max(1, h)), l: V(0, .97 * h + .07, 0) }; };

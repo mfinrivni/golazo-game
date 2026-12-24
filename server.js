@@ -89,10 +89,12 @@ const match = (q, typed) => ANS.find(q, typed)[0] || null;   // spelling mistake
 // Early on (few players) we use the order in prompts.json: first answers = most obvious.
 // As more people play, real answer counts take over.
 function rate(prompt, answer) {
-  const c = (db.counts[prompt.id] ||= {});
+  const c = (db.counts[prompt.id] ||= {}), out = rateOf(prompt, answer, c);
+  c[answer] = (c[answer] || 0) + 1; return out;
+}
+function rateOf(prompt, answer, c) {   // how rare an answer is, without counting it
   const total = Object.values(c).reduce((a, b) => a + b, 0);
   const mine = c[answer] || 0;
-  c[answer] = mine + 1;
   const idx = prompt.answers.findIndex(a => a[0] === answer);
   const seedR = prompt.answers.length > 1 ? idx / (prompt.answers.length - 1) : 0;
   const liveR = total ? 1 - mine / total : seedR;
@@ -273,7 +275,7 @@ app.post('/api/answer', (req, res) => {
   const r = ans ? { ...rate(p, ans), answer: ANS.country(ans, profile(u.id).lang || 'en') } : { points: 0, label: late ? 'Too slow' : typed ? 'Miss' : 'Skipped', answer: null };
   const sq = ans && squadBoost(u.id, r.label); if (sq) { r.points += sq.add; r.squad = sq; }
   if (r.answer && r.points > (me.best?.p || 0)) me.best = { a: r.answer, l: r.label, p: r.points };
-  me.answered[p.id] = true; me.marks = (me.marks || '') + ({ 'Top corner': 'T', Screamer: 'S', Volley: 'V', 'Tap-in': 'P' }[r.label] || 'M');
+  me.answered[p.id] = true; (me.given ||= {})[p.id] = { a: ans || typed.slice(0, 40), p: r.points }; me.marks = (me.marks || '') + ({ 'Top corner': 'T', Screamer: 'S', Volley: 'V', 'Tap-in': 'P' }[r.label] || 'M');
   if (ans) { track(u.id, 'goal'); if (r.label === 'Top corner') track(u.id, 'top'); }
   if (Object.keys(me.answered).length >= 7) track(u.id, 'daily_done');
   if (r.points > 0) addDaily(u.id, u.first_name, 'match', r.points); else me.m = matchPts(me);
@@ -281,6 +283,17 @@ app.post('/api/answer', (req, res) => {
   wallet(u.id).coins += Math.round(r.points / 2);
   save();
   res.json({ ...r, total: matchPts(me), day: me.total });
+});
+
+// after the match: every question you have answered today, with the best and the easiest answers
+app.post('/api/daily/review', (req, res) => {
+  const u = userFrom(req.body.initData); if (!u) return res.status(401).json({ error: 'auth' });
+  const d = today(), me = db.scores[d]?.[u.id], lang = profile(u.id).lang || 'en', nm = a => ANS.country(a, lang);
+  res.json({ list: daily(d).filter(p => me?.answered?.[p.id]).map(p => {
+    const c = db.counts[p.id] || {}, g = me.given?.[p.id], by = p.answers.map(a => [a[0], rateOf(p, a[0], c).points]).sort((x, y) => y[1] - x[1]);
+    const rare = by.slice(0, 3).map(x => x[0]), easy = by.slice(3).slice(-2).map(x => x[0]).reverse();
+    return { q: qOf(p, lang), a: g?.a ? (g.p ? nm(g.a) : g.a) : '', pts: g?.p || 0, rare: rare.map(nm), easy: easy.map(nm) };
+  }) });
 });
 
 app.post('/api/leaderboard', (req, res) => {
@@ -1023,6 +1036,7 @@ app.post('/api/stadium/collect', (req, res) => {
 });
 app.post('/api/stadium/upgrade', (req, res) => {
   const { u, t, s, w } = stadiumReq(req, res); if (!t) return;
+  if (req.body.lvl != null && +req.body.lvl !== s.lvl) return res.json({ error: 'changed', ...stadiumView(t), coins: w.coins, gems: w.gems });   // a second tap: this level is already built
   const nx = STADIUM[s.lvl]; if (!nx) return res.status(400).json({ error: 'max' });
   if (w.coins < nx.cost) return res.status(400).json({ error: 'coins' });
   const got = stStored(s);   // pay out the ticket money first so nothing is lost
@@ -2616,6 +2630,7 @@ app.post('/api/album/free', (req, res) => {
 app.post('/api/album/buy', (req, res) => {
   const u = auth(req, res); if (!u) return; const a = albumOf(u.id), d = today(), w = wallet(u.id);
   if (a.buy.d !== d) a.buy = { d, n: 0 };
+  if (req.body.left != null && +req.body.left !== BUY_PER_DAY - a.buy.n) return res.json({ error: 'changed', ...albumView(u.id) });   // a second tap: this one is already bought
   if (a.buy.n >= BUY_PER_DAY) return res.json({ error: 'limit' });
   if (w.coins < PACKET_COST) return res.json({ error: 'coins' });
   w.coins -= PACKET_COST; a.buy.n++; a.packets++; save(); res.json(albumView(u.id));

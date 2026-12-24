@@ -31,6 +31,7 @@ input{width:100%;padding:14px;border-radius:10px;border:3px solid var(--chalk);b
 .fb{min-height:2.2em;font:800 1.6rem "Barlow Condensed",sans-serif;color:var(--card);margin-top:8px}
 .score{font:800 5rem/1 "Barlow Condensed",sans-serif}
 .row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+html,body{overflow-x:clip}   /* a page sliding in must not make the screen wider: the bottom bar would jump */
 .hidden{display:none!important}
 .box{background:rgba(0,0,0,.22);border-radius:12px;padding:12px;margin-bottom:10px}
 .chip{background:rgba(0,0,0,.28);border-radius:8px;padding:5px 9px;font-size:13px;font-weight:600;white-space:nowrap}
@@ -159,6 +160,10 @@ button.tile.has3d{justify-content:flex-start;padding-bottom:10px}button.tile.has
 .t3-pen3d{height:116px;right:-8px}.t3-fk3d{height:92px;right:-18px}.t3-gk3d{height:80px;right:-12px;bottom:2px}.t3-duel{height:86px;right:-8px}.t3-battle{height:126px;right:0;bottom:-22px}
 button.tile.has3d::after{content:"";position:absolute;right:-30px;bottom:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,251,224,.2),transparent 65%);z-index:0;pointer-events:none}
 button.tile.has3d:active .t3d{transform:scale(1.05)}
+#playrow{grid-template-columns:1fr}#playrow .tile{min-height:96px;justify-content:center;padding:10px 150px 10px 14px}#playrow .tile>span{display:block}#playrow .tile br{display:none}#playrow .tile small{display:block;max-width:none;margin-top:4px;line-height:1.3}
+#playrow .t3d{right:14px;bottom:auto;top:50%;translate:0 -50%;height:98px}#playrow .t3-fk3d{height:92px;right:8px}#playrow .t3-gk3d{height:80px;right:6px}
+#keepytile svg.art{position:absolute;right:36px;top:50%;translate:0 -50%;width:78px;height:78px;margin:0}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(180deg,transparent,rgba(4,16,9,.84) 52%,rgba(4,16,9,.92));pointer-events:none}.hero .clubline{z-index:2}
 
 button.tile b{font:800 1.3rem/1.05 "Barlow Condensed",sans-serif}
 button.tile small{font:600 12.5px/1.35 Barlow,sans-serif;color:var(--dim)}
@@ -559,7 +564,6 @@ button.gs svg{flex:none;border-radius:2px}
 .sbempty{padding:18px 0;text-align:center}
 .sbbar{position:sticky;bottom:calc(68px + var(--sb));display:flex;flex-direction:column;gap:2px;padding:8px 0 4px;background:linear-gradient(180deg,transparent,rgba(4,16,9,.9) 30%)}
 .sbbar button{margin:0}
-.sbbtn{display:flex;align-items:center;justify-content:center;gap:8px}
 
 /* ===== Stadium ===== */
 #start{margin:8px -16px 10px;line-height:0;border-top:1px solid rgba(244,247,242,.1);border-bottom:1px solid rgba(244,247,242,.1)}
@@ -571,7 +575,8 @@ button.gs svg{flex:none;border-radius:2px}
 .gdslide.in{animation:rise .35s both}.gdart{height:118px;display:grid;place-items:center;margin:8px 0 6px}.gdart svg.art{width:104px;height:104px}
 .gdpair{display:flex;align-items:flex-end;gap:12px}.gdslide h2{margin:6px 0 8px;font-size:26px}.gdslide p{margin:0 0 6px;color:var(--dim);line-height:1.45;min-height:4.4em}
 .gddots{display:flex;justify-content:center;gap:7px;margin:12px 0 14px}.gddots i{width:8px;height:8px;border-radius:50%;background:rgba(244,247,242,.25)}.gddots i.on{background:var(--card);width:22px;border-radius:4px}
-#sethelp{margin-top:12px}
+#sethelp{margin:14px 0 10px}#sethelp+#setx{margin-top:0}
+#csbody #csplay{margin-top:12px}#dubody #dunew{margin:12px 0 14px}
 .today{margin:12px 0;padding:12px;border-radius:16px;background:linear-gradient(160deg,rgba(6,23,13,.82),rgba(6,23,13,.55));border:1px solid rgba(244,247,242,.14)}
 .tdhead{display:flex;align-items:center;gap:12px}.tdhead>div:nth-child(2){flex:1;min-width:0}.tdhead b{font-size:17px}.tdhead small{display:block;color:var(--dim);font-size:12px}
 .tdring{width:50px;height:50px;flex:none;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--card) calc(var(--p) * 1%),rgba(244,247,242,.15) 0)}
@@ -680,7 +685,7 @@ button.stkbtn{width:auto;min-height:36px;padding:4px 8px;background:rgba(244,247
 .lktip{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;font-size:12px;font-weight:600;color:var(--chalk);opacity:.85;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .lktabs{position:sticky;top:calc(min(46vh,400px) + var(--st));z-index:3;margin:0 -4px;padding:12px 4px 8px;background:linear-gradient(#17502f 80%,transparent)}
 .lktabs button{padding:11px 2px;font-size:1.08rem;min-height:46px}
-#colors{display:block}
+
 .lkpics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .lkpics.six{grid-template-columns:repeat(6,1fr);gap:6px}
 .lkpic{position:relative;aspect-ratio:1;min-height:0;padding:0;border-radius:14px;overflow:hidden;border:2px solid rgba(244,247,242,.14);background:rgba(6,23,13,.5)}
@@ -726,7 +731,8 @@ button.stkbtn{width:auto;min-height:36px;padding:4px 8px;background:rgba(244,247
 .stbtn small{color:var(--dim);font-weight:600;font-size:12px}
 
 /* ===== Wordle ===== */
-.wgrid{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0 6px;--s:min(50px,calc((100vw - 40px - (var(--n) - 1) * 6px) / var(--n)))}
+.wgrid{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0 6px;--s:min(50px,calc((100vw - 40px - (var(--n) - 1) * 6px) / var(--n)),max(30px,calc((100vh - var(--st) - 408px) / 6)))}
+#wordle .backbtn{margin-bottom:2px}#wordle .qhead{margin:0}
 .wrow{display:grid;grid-template-columns:repeat(var(--n),var(--s));gap:6px}
 .wt{width:var(--s);height:var(--s);display:grid;place-items:center;border:2px solid rgba(244,247,242,.2);border-radius:8px;font:800 calc(var(--s) * .56) "Barlow Condensed",sans-serif;color:var(--chalk);background:rgba(4,16,9,.35);text-transform:uppercase}
 .wt.f{border-color:rgba(244,247,242,.6);animation:wpop .12s ease-out}
@@ -746,6 +752,7 @@ button.stkbtn{width:auto;min-height:36px;padding:4px 8px;background:rgba(244,247
 .wkeys{display:flex;flex-direction:column;gap:6px;margin:8px -8px 0;user-select:none;-webkit-user-select:none}
 .wkeys>div{display:flex;justify-content:center;gap:5px}
 button.wk{flex:1;max-width:40px;width:auto;height:52px;margin:0;padding:0;border-radius:7px;font:800 1.15rem "Barlow Condensed",sans-serif;background:rgba(244,247,242,.16);color:var(--chalk);touch-action:manipulation}
+@media (max-height:700px){button.wk{height:45px}}
 button.wk.wide{flex:1.6;max-width:66px;font-size:.95rem}
 button.wk.g{background:var(--ok);color:var(--ink)}
 button.wk.y{background:#f0a830;color:var(--ink)}
@@ -802,6 +809,22 @@ button.packbtn:active svg.packsvg{transform:translateY(2px) rotate(-2deg)}
 .shbtn svg{vertical-align:-4px;margin-right:4px}
 .sheetin{width:100%;max-width:460px;background:#0b2617;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + var(--sb));border-top:2px solid var(--card);animation:sheetup .3s cubic-bezier(.2,.9,.3,1)}
 @keyframes sheetup{from{transform:translateY(100%)}}
+/* page heads: Back on the left, coins and rating on the right */
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.toprow .backbtn{margin:0}.toprow+h2{margin:0 0 8px}
+/* My team: five short ways into the club, one row, so the pitch comes right after */
+.tmnav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.tmnav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:76px;margin:0;padding:6px 2px 7px;border-radius:12px;overflow:hidden;background:rgba(6,23,13,.6);border:1px solid rgba(244,247,242,.14);color:var(--chalk);font:800 .95rem/1 "Barlow Condensed",sans-serif;min-width:0}
+.tmnav button>span{flex:1;display:flex;align-items:center;justify-content:center;gap:2px;min-height:0}.tmnav svg{flex:none}.tmnav img{height:46px;width:auto;display:block;border-radius:8px}.tmnav .stadiumart,.tmnav .mini svg{width:58px;height:auto;border-radius:6px}
+.p3load b{animation:ldpulse 1s ease-in-out infinite alternate}@keyframes ldpulse{from{opacity:1}to{opacity:.45}}
+/* empty box: shake, red edge and a word under it */
+input.miss{box-shadow:0 0 0 3px var(--red)!important}.lfhint{display:block;margin:6px 2px 0;font:600 13px Barlow,sans-serif;color:var(--card)}
+/* daily match: right answers after the whistle */
+.revl{display:grid;gap:8px;margin:12px 0}.revq{background:rgba(6,23,13,.6);border:1px solid rgba(244,247,242,.12);border-left:4px solid var(--red);border-radius:12px;padding:10px 12px}.revq.ok{border-left-color:var(--ok)}
+.revq p{margin:0 0 5px;font:600 14px/1.3 Barlow,sans-serif}.revq .rvme{display:flex;justify-content:space-between;gap:8px;font:800 1.15rem/1.15 "Barlow Condensed",sans-serif}.revq .rvme b{color:var(--card);white-space:nowrap}.revq small{display:block;margin-top:4px;color:var(--dim);font:600 13px/1.35 Barlow,sans-serif}.revq small b{color:var(--chalk);font-weight:600}
+.ennx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}.ennx button{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px;text-align:left;border-radius:12px;background:rgba(6,23,13,.6);border:1px solid rgba(244,247,242,.16);color:var(--chalk);font:800 1.1rem/1.1 "Barlow Condensed",sans-serif;min-width:0}.ennx svg{width:36px;height:36px;flex:none}
+.prelsk{display:none}.prel>.prelsk{display:block;margin-top:10px}.prel>*:not(.prelsk):not(.backbtn):not(.shophead):not(.fan-head):not(.seg):not(h2){display:none!important}
+@supports (transition-behavior:allow-discrete){.sheet,.guide{transition:opacity .22s ease-in,display .22s allow-discrete}.sheet.hidden,.guide.hidden{opacity:0;pointer-events:none}.sheet .sheetin,.guide>*{transition:transform .22s cubic-bezier(.5,0,.8,.4)}.sheet.hidden .sheetin{transform:translateY(100%)}.guide.hidden>*{transform:scale(.94)}}
+@media (prefers-reduced-motion:reduce){.sheet,.guide,.sheet .sheetin,.guide>*{transition:none}}
 .sheetbody{display:flex;gap:14px;align-items:flex-start}
 .sheetbody>div:last-child{flex:1;min-width:0}
 .sheetpack{flex:none;animation:bob2 2.4s ease-in-out infinite}
@@ -894,16 +917,16 @@ button.packbtn:active svg.packsvg{transform:translateY(2px) rotate(-2deg)}
 .swapbar #swaptxt svg{flex:none}
 .swapbar b{color:var(--ok)}
 .swapbar button{width:auto;margin:0;padding:8px}
-.toast{position:fixed;left:50%;bottom:calc(86px + var(--sb));transform:translateX(-50%);z-index:60;background:var(--card);color:var(--ink);font:800 1.15rem "Barlow Condensed",sans-serif;padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.4);white-space:nowrap}
+.toast{position:fixed;left:50%;top:calc(10px + var(--st));pointer-events:none;transform:translateX(-50%);z-index:60;background:var(--card);color:var(--ink);font:800 1.15rem "Barlow Condensed",sans-serif;padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.4);white-space:nowrap}
 .toast.on{animation:toastin .35s cubic-bezier(.2,1.4,.4,1)}
 .toast{white-space:normal;width:max-content;max-width:calc(100vw - 32px);text-align:center;line-height:1.15}
-.toast.off{animation:toastout .22s ease-in forwards}@keyframes toastout{to{transform:translate(-50%,16px);opacity:0}}
+.toast.off{animation:toastout .22s ease-in forwards}@keyframes toastout{to{transform:translate(-50%,-16px);opacity:0}}
 .loadbar{position:fixed;left:0;right:0;top:0;height:3px;z-index:90;pointer-events:none;opacity:0;overflow:hidden}
 .loadbar i{position:absolute;top:0;bottom:0;left:0;width:40%;border-radius:0 3px 3px 0;background:linear-gradient(90deg,rgba(255,210,63,0),var(--card));box-shadow:0 0 8px rgba(255,210,63,.6)}
 .loadbar.run{opacity:1;transition:opacity .15s}.loadbar.run i{animation:loadrun 1.1s cubic-bezier(.4,0,.2,1) infinite}@keyframes loadrun{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
 .loadbar.done{opacity:0;transition:opacity .35s .1s}.loadbar.done i{left:0;width:100%;transform:none;transition:width .2s}
 @media (prefers-reduced-motion:reduce){.toast.off{animation:none;opacity:0}.loadbar.run i{animation:none;width:100%}}
-@keyframes toastin{from{transform:translate(-50%,30px);opacity:0}}
+@keyframes toastin{from{transform:translate(-50%,-30px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#ptilt,#ptilt.lvl svg,.swapbar,.toast.on{animation:none!important}}
 
 /* ===== Squad boost ===== */
@@ -1223,6 +1246,10 @@ button.life:disabled{opacity:.3}
 .hchip{display:inline-flex;align-items:center;gap:5px;background:rgba(244,247,242,.1);border-radius:7px;padding:2px 8px;font:800 .95rem "Barlow Condensed",sans-serif;animation:pop2 .4s}
 .hchip svg{border-radius:2px}
 .trail{position:relative;padding-left:6px;margin-bottom:8px}
+.trail.many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;padding-left:4px}.trail.many::before{display:none}.trail.many .step{padding:2px 0;gap:4px}.trail.many .step b{font-size:1.02rem;line-height:1.05;padding:5px 8px;white-space:normal}.trail.many .step svg{width:27px;height:27px}.trail.many .step .sn{width:15px;height:15px;font-size:.65rem;line-height:15px}
+.trail .rest{grid-column:1/-1;display:flex;align-items:center;gap:8px;font:600 13px Barlow,sans-serif;color:var(--dim);padding:2px 0 0 4px}.trail .rest i{font:800 1.05rem "Barlow Condensed",sans-serif;font-style:normal;color:var(--ink);background:var(--card);border-radius:999px;padding:1px 9px}
+#career #cinput{position:sticky;bottom:calc(70px + var(--sb));z-index:3;margin:8px -8px 0;padding:8px;border-radius:14px;background:rgba(9,38,22,.94);box-shadow:0 0 0 1px rgba(244,247,242,.12)}#career #cinput .lform{margin:0}
+#career .backbtn{margin-bottom:4px}#career .qhead{margin:0}#career #cdots{margin:4px 0 8px}#career .mystery{padding:6px 12px;margin-bottom:6px}#career .mystery>svg:first-child,#career .mystery .sil{width:62px;height:62px}
 .trail::before{content:"";position:absolute;left:26px;top:14px;bottom:14px;width:3px;background:repeating-linear-gradient(180deg,rgba(255,210,63,.7) 0 6px,transparent 6px 12px);background-size:3px 12px;animation:flow 1s linear infinite}
 @keyframes flow{to{background-position:0 12px}}
 .step{position:relative;display:flex;align-items:center;gap:10px;padding:5px 0}
@@ -1569,6 +1596,9 @@ button.mt-hero{width:100%;margin:0;text-align:left;color:#fff;font:inherit}
 .cat-daily b{color:#10261a;text-shadow:none;font-size:1.7rem}.cat-daily small{color:rgba(16,38,26,.8);text-shadow:none;font-weight:600}
 .cat-daily .catscore{position:absolute;top:14px;right:14px;text-align:right;color:#10261a}
 .cat-daily .catscore b{display:block;font-size:2.2rem;text-shadow:none}.cat-daily .catscore small{color:rgba(16,38,26,.75)}
+.catc .catimg{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34%);mask-image:linear-gradient(90deg,transparent 0,#000 34%)}
+#games .catgrid{grid-template-columns:1fr;gap:12px}#games .catc{min-height:clamp(140px,calc((100vh - 236px)/3),215px);padding:18px}#games .catc b{font-size:1.75rem}#games .catc small{font-size:.92rem;max-width:62%}#games .catc .catimg{height:88%;max-height:180px;right:14px;bottom:6%;-webkit-mask-image:none;mask-image:none}#games .catc .art,#games .catc>svg{width:92px;height:92px;top:50%;translate:0 -50%;right:20px}
+#games .cat-daily small{max-width:76%}
 .cat-3d{background:linear-gradient(150deg,#1b3a8a,#0b1446)}
 .cat-friends .art{width:46px;height:46px}.cat-friends{background:linear-gradient(150deg,#a22b6a,#4a1036)}
 .cat-squad{grid-column:1 / -1;min-height:110px;background:linear-gradient(150deg,#1f7a48,#0c3a21)}
@@ -1664,13 +1694,13 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
   </section>
 
   <section id="wheel" class="hidden">
-    <div class="shophead"><h2 data-i="spin"></h2><div class="wallet row2"><span class="pill" id="wc"></span><span class="pill" id="wg"></span></div></div>
+    <div class="toprow"><button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button><div class="wallet row2"><span class="pill" id="wc"></span><span class="pill" id="wg"></span></div></div>
+    <h2 data-i="spin"></h2>
     <div class="wwrap"><svg id="wsvg" viewBox="-172 -188 344 362" role="button" tabindex="0" aria-label="Prize wheel"></svg></div>
     <button id="wgo"></button>
     <p id="wmsg" class="fine" style="text-align:center;margin-top:8px"></p>
     <div class="legend" id="wleg"></div>
     <p class="fine" data-i="wfair"></p>
-    <button id="wback" class="text" data-i="back"></button>
   </section>
 
   <section id="trivia" class="hidden">
@@ -1840,9 +1870,9 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
   </section>
 
   <section id="achv" class="hidden">
-    <div class="shophead"><h2 data-i="achv"></h2></div>
+    <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
+    <h2 data-i="achv"></h2>
     <div id="achlist"></div>
-    <button id="achback" class="text" data-i="back"></button>
   </section>
 
   <section id="leagues" class="hidden">
@@ -1898,11 +1928,10 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
   </section>
 
   <section id="team" class="hidden">
-    <div class="shophead"><h2 id="tname"></h2><div class="wallet row2"><span class="pill" id="tc"></span><span class="pill" id="ovr"></span></div></div>
+    <div class="toprow"><button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button><div class="wallet row2"><span class="pill" id="tc"></span><span class="pill" id="ovr"></span></div></div>
+    <h2 id="tname"></h2>
     <button id="welcome" class="gift hidden"></button>
-    <div class="dots" id="colors"></div>
-    <button class="stbtn" id="tostadium"></button>
-    <div class="clubbtns"><button class="alt sbbtn" id="tosbc" data-i="sbc"></button><button class="alt sbbtn" id="tostats" data-i="cs_title"></button></div>
+    <div class="tmnav" id="tmnav"><button id="todesign"></button><button id="tolook"></button><button id="tostadium"></button><button id="tosbc"></button><button id="tostats"></button></div>
     <div class="formbar"><div class="forms" id="forms"></div><button id="bestxi" class="alt" data-i="bestxi"></button></div>
     <div class="pitchbox" id="pitch"></div>
     <div class="boosts" id="tchem"></div>
@@ -1922,10 +1951,13 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
     <p data-i="fulltime"></p>
     <div class="score" id="final">0</div>
     <button id="share" style="margin:16px 0 0" data-i="challenge"></button>
+    <div id="endrev"></div>
+    <div id="endnext"></div>
     <h2 style="margin-top:18px" data-i="table"></h2>
     <div id="lb"></div>
   </section>
 <section id="fan" class="hidden fan" aria-labelledby="fantitle">
+  <button class="backbtn fanback" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
   <div class="fan-head"><div><h2 id="fantitle">Golazo Fantasy</h2><small data-i="fn_sub"></small></div>
     <svg class="fan-stars" viewBox="0 0 64 48" width="64" height="48" aria-hidden="true"><path d="M30 4c1.2 8.3 3.7 10.8 12 12-8.3 1.2-10.8 3.7-12 12-1.2-8.3-3.7-10.8-12-12 8.3-1.2 10.8-3.7 12-12z" fill="#36d7ff"/><path d="M50 22c.7 4.8 2.2 6.3 7 7-4.8.7-6.3 2.2-7 7-.7-4.8-2.2-6.3-7-7 4.8-.7 6.3-2.2 7-7z" fill="#d7deee"/><path d="M12 28c.5 3.4 1.6 4.5 5 5-3.4.5-4.5 1.6-5 5-.5-3.4-1.6-4.5-5-5 3.4-.5 4.5-1.6 5-5z" fill="#ffd23f"/></svg></div>
   <div id="fbody"></div>
@@ -2376,21 +2408,33 @@ addEventListener('pointerdown', e => { LOAD.tap = performance.now(); LOAD.btn = 
 function loadStart() {
   if (performance.now() - LOAD.tap > 450) return false;
   LOAD.n++; const btn = LOAD.btn;
-  if (LOAD.n === 1) { clearTimeout(LOAD.timer); LOAD.timer = setTimeout(() => { LOAD.on = true; const b = $('loadbar'); b.className = 'loadbar run'; if (btn?.isConnected && btn.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) LOAD.busy = btn.animate([{ opacity: 1 }, { opacity: 0.6 }, { opacity: 1 }], { duration: 900, iterations: Infinity, easing: 'ease-in-out' }); }, 220); }
+  if (LOAD.n === 1) { clearTimeout(LOAD.timer); LOAD.timer = setTimeout(() => { LOAD.on = true; const b = $('loadbar'); b.className = 'loadbar run'; if (btn?.isConnected && btn.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) LOAD.busy = btn.animate([{ opacity: 1 }, { opacity: 0.6 }, { opacity: 1 }], { duration: 900, iterations: Infinity, easing: 'ease-in-out' }); }, 120); }
   return true;
 }
 function loadEnd() {
   if (--LOAD.n > 0) return; LOAD.n = 0; clearTimeout(LOAD.timer); LOAD.busy?.cancel(); LOAD.busy = null;
   if (LOAD.on) { LOAD.on = false; const b = $('loadbar'); b.className = 'loadbar done'; setTimeout(() => { if (!LOAD.on) b.className = 'loadbar'; }, 380); }
 }
+const FLY = new Map();   // requests on their way that a tap started
 async function api(path, body = {}) {
+  // a second tap on the same button while its first request is still on the way is dropped, so nothing is paid or sent twice
+  const tapped = performance.now() - LOAD.tap < 450, key = tapped ? path + JSON.stringify(body) : '', was = tapped && FLY.get(key);
+  if (was) { if (LOAD.btn && was.btn === LOAD.btn && was.tap !== LOAD.tap) return new Promise(() => {}); return structuredClone(await was.p); }
+  const p = apiSend(path, body, tapped);
+  if (tapped) { FLY.set(key, { btn: LOAD.btn, tap: LOAD.tap, p }); p.catch(() => {}).finally(() => FLY.delete(key)); }
+  return p;
+}
+async function apiSend(path, body, tapped) {
   const mine = loadStart();
   try {
     const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData, ...body }) });
     if (r.status === 429) { toast(t('toofast')); return { error: 'toofast' }; }   // too many requests in a few seconds
     return await r.json();
-  } finally { if (mine) loadEnd(); }
+  } catch (e) { if (tapped) netToast(); e.net = true; throw e; }
+  finally { if (mine) loadEnd(); }
 }
+function netToast() { const n = performance.now(); if (n - (netToast.at || -9e9) < 1500) return; netToast.at = n; toast(t('nonet')); tg?.HapticFeedback?.notificationOccurred?.('error'); }   // no internet, or the server didn't answer
+addEventListener('unhandledrejection', e => { if (e.reason?.net) e.preventDefault(); });
 const SECTIONS = ['player', 'cmp', 'who', 'invite', 'games', 'gdaily', 'g3d', 'gfriends', 'gsquad', 'club', 'matches', 'fan', 'album', 'duels', 'profile', 'design', 'look', 'pen3d', 'cupsec', 'cstats', 'bmatch', 'grid', 'pred', 'keepy', 'gk', 'draft', 'sbc', 'stad', 'wordle', 'imp', 'room', 'admin', 'achv', 'home', 'play', 'trivia', 'shop', 'wheel', 'leagues', 'newteam', 'team', 'end', 'bmenu', 'arena', 'career'];
 const TABOF = { player: 'matches', cmp: 'matches', who: 'games', invite: 'home', games: 'games', gdaily: 'games', g3d: 'games', gfriends: 'games', duels: 'games', pen3d: 'games', grid: 'games', keepy: 'games', gk: 'games', draft: 'games', wordle: 'games', imp: 'games', room: 'games', trivia: 'games', career: 'games', arena: 'games', end: 'games', play: 'games', gsquad: 'myteam', album: 'myteam', design: 'myteam', look: 'myteam', cupsec: 'myteam', cstats: 'myteam', bmatch: 'myteam', sbc: 'myteam', stad: 'myteam', bmenu: 'myteam', team: 'myteam', newteam: 'myteam', club: 'matches', matches: 'matches', fan: 'matches', pred: 'matches', profile: 'leagues', leagues: 'leagues', home: 'home', wheel: 'home', achv: 'home', admin: 'home', shop: 'home' };
 let CUR = 'home';
@@ -2398,7 +2442,7 @@ const BACK = {
   album: () => (AL.view === 'swap' ? (AL.view = 'album', AL.swap = null, renderAlbum()) : goHome()),
   who: () => goHome(), invite: () => goHome(), duels: () => goHome(), team: () => goHome(),
   gdaily: () => catClose(), g3d: () => catClose(), gfriends: () => catClose(), club: () => clubBack(), player: () => playerBack(), cmp: () => cmpBack(), shop: () => shopBack(),
-  design: () => openTeam(), look: () => lookBack(),
+  design: () => dsBack(), look: () => lookBack(),
   profile: () => (PRF.from === 'home' ? goHome() : openLeagues('friends')),
   play: () => { clearInterval(S.timer); S.busy = false; goHome(); },
   trivia: () => { clearInterval(S.timer); if (TV) cancelAnimationFrame(TV.raf); TV = null; goHome(); },
@@ -2411,14 +2455,14 @@ const BACK = {
   wheel: () => goHome(),
   leagues: () => (LG.code ? openLeagues('mine') : null),
   imp: () => impLeave(), room: () => rmLeave(),
-  fan: () => { if (FN.view === 'myteam' && FN.mtPick) { FN.mtPick = false; return renderFan(); } if (FN.view === 'scorers' && FN.scBack) { FN.scBack = false; return fanGo('tables'); } if (['tables', 'scorers', 'myteam', 'home'].includes(FN.view) && FN.from && FN.from !== 'tables') { const f = FN.from; FN.from = null; return f === 'profile' ? openProfile(undefined, PRF?.from || 'friends') : f === 'club' ? openClub() : f === 'matches' ? openMatches() : goHome(); } if (FN.view === 'myteam' && FN.from === 'tables') { FN.from = null; return fanGo('tables'); } const to = FN.view === 'market' ? 'transfers' : FN.view === 'league' ? 'board' : 'home'; FN.slot = null; FN.sel = null; fanGo(to); },
+  fan: () => { if (FN.view === 'myteam' && FN.mtPick) { FN.mtPick = false; return renderFan(); } if (FN.view === 'scorers' && FN.scBack) { FN.scBack = false; return fanGo('tables'); } if (['tables', 'scorers', 'myteam', 'home'].includes(FN.view) && FN.from && FN.from !== 'tables') { const f = FN.from; FN.from = null; return f === 'profile' ? openProfile(undefined, PRF?.from || 'friends') : f === 'club' ? openClub() : f === 'matches' ? openMatches() : goHome(); } if (FN.view === 'myteam' && FN.from === 'tables') { FN.from = null; return fanGo('tables'); } if (FN.view === 'home') return openMatches(); const to = FN.view === 'market' ? 'transfers' : FN.view === 'league' ? 'board' : 'home'; FN.slot = null; FN.sel = null; fanGo(to); },
 };
 const OVERLAYS = ['fsheet', 'shsheet', 'stpick', 'guide', 'notice', 'gsheet', 'calsheet', 'settings', 'rsheet', 'psheet', 'sheet'];
-function canBack() {
+function canBack() {   // is there a page to go back to?
   if (OVERLAYS.some(o => !$(o).classList.contains('hidden'))) return true;
   if (!$('prize').classList.contains('hidden') || (!$('opening').classList.contains('hidden') && O.stage === 'sum')) return true;
   if (CUR === 'leagues') return !!LG.code;
-  if (CUR === 'fan') return FN.view !== 'home' || !!FN.from;
+  if (CUR === 'fan') return true;
   return !!BACK[CUR];
 }
 function goBack() {
@@ -2426,13 +2470,36 @@ function goBack() {
   if (!$('prize').classList.contains('hidden')) return collectPrize();
   if (!$('opening').classList.contains('hidden')) { if (O.stage === 'sum') closeOpening('shop'); return; }
   if (T.swap) { T.swap = false; return renderTeam(); }
-  navHint('back'); BACK[CUR]?.();
+  navHint('back'); RET.on = performance.now(); BACK[CUR]?.();
 }
 function syncBack() { const b = tg?.BackButton; if (!b) return; canBack() || T.swap ? b.show() : b.hide(); }
 tg?.BackButton?.onClick(goBack);
 setInterval(syncBack, 400);
 // where the next page comes from: forward pages slide in from the right, Back from the left, tabs from their side
 let NAVDIR = null;
+// Back returns to the place on the page where you were. Any new tap or swipe ends that.
+const RET = { on: 0, y: {}, want: null }, SEEN = new Set();
+const pageKey = id => (id === 'fan' ? 'fan:' + FN.view : id === 'leagues' ? 'lg:' + LG.view + (LG.code || '') : id);
+const retStop = () => { RET.on = 0; RET.want = null; };
+addEventListener('pointerdown', retStop, true); addEventListener('wheel', retStop, { passive: true });
+function retScroll() { const w = RET.want; if (w && w.id === CUR && performance.now() < w.until) { if (Math.abs(scrollY - w.y) > 2) scrollTo(0, w.y); return true; } return false; }
+const goingBack = () => RET.on && performance.now() - RET.on < 6000;
+// The page opens at once with moving grey blocks, and the answer from the server fills it. The returned function ends the wait: false = go back to where you were.
+let CURTAB = 'home';
+function pre(id, tab, again) {
+  if ((CUR === id && !again) || (goingBack() && SEEN.has(id))) { if (CUR !== id) show(id, tab); return () => SEEN.add(id); }
+  const from = CUR, ftab = CURTAB, y = scrollY, el = $(id); let sk = el.querySelector(':scope>.prelsk');
+  if (!sk) { sk = document.createElement('div'); sk.className = 'prelsk'; sk.setAttribute('aria-hidden', 'true'); sk.innerHTML = skel(4, 74); el.appendChild(sk); }
+  if (from !== id) show(id, tab); el.classList.add('prel'); syncBack();
+  return ok => { el.classList.remove('prel'); if (ok !== false) return SEEN.add(id); if (CUR === id && from !== id) { navHint('back'); show(from, ftab); scrollTo(0, y); } };
+}
+// opens a page and asks the server for it. Gives null when you have already gone to another page.
+async function openWith(id, path, body, tab) {
+  const end = pre(id, tab); let r;
+  try { r = await api(path, body); } catch (e) { end(false); throw e; }
+  if (CUR !== id) return $(id).classList.remove('prel'), null;
+  end(!r.error); return r;
+}
 const navHint = d => { NAVDIR = { d, t: performance.now() }; };
 const TABI = { home: 0, games: 1, myteam: 2, matches: 3, leagues: 4 };
 const EASE_OUT = 'cubic-bezier(.2,.8,.2,1)';
@@ -2455,6 +2522,7 @@ function pageIn(el, prev, tabTo) {
     c.animate([{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], { duration: 290, delay: 30 + i * 38, easing: EASE_OUT, fill: 'backwards', id: 'pg' }); i++;
   }
 }
+const pageRest = (ms = 320) => new Promise(r => setTimeout(r, REDUCED ? 0 : ms));   // heavy 3D work waits until the page has finished sliding in
 function tabMark(key) {   // the yellow bar under the tab slides to the new tab
   const nav = $('tabs'), b = nav.querySelector(`button[data-tab="${key}"]`);
   nav.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
@@ -2467,10 +2535,15 @@ function show(id, tab) {
   if (CUR === 'pen3d' && id !== 'pen3d') p3Stop();   // free the 3D scene when leaving
   if (CUR === 'stad' && id !== 'stad') stadViewStop();
   if (CUR === 'look' && id !== 'look') lookStop();
-  const prev = CUR; CUR = id; window.MUS?.scene(null);
+  if (id !== CUR) {
+    RET.y[pageKey(CUR)] = scrollY; $(CUR)?.classList.remove('prel');
+    RET.want = goingBack() && RET.y[pageKey(id)] > 0 ? { id, y: RET.y[pageKey(id)], until: performance.now() + 2500 } : null; RET.on = 0;
+    if (toast.at && performance.now() - toast.at > 1200) toastOff();
+  }
+  const prev = CUR; CUR = id; CURTAB = tab || TABOF[id] || id; window.MUS?.scene(null);
   document.body.classList.toggle('ucl', id === 'fan');   // Golazo Fantasy has its own night-blue colours
   SECTIONS.forEach(s => $(s).classList.toggle('hidden', s !== id));
-  window.scrollTo(0, 0);
+  if (!retScroll()) window.scrollTo(0, 0); else requestAnimationFrame(retScroll);
   $('tabs').classList.toggle('hidden', ['play', 'arena', 'trivia', 'wordle', 'keepy', 'gk', 'bmatch', 'pen3d', 'look'].includes(id));
   tabMark(tab || TABOF[id] || id);
   if (id !== prev) pageIn($(id), prev, tab || TABOF[id] || id); else NAVDIR = null;   // a page that only re-draws itself doesn't slide again
@@ -2585,7 +2658,10 @@ function designStart(tm) {
   const c = tm.color ?? 2, w = c === 3 ? 6 : 3;
   return { tab: 'crest', kit: tm.kit ? { ...tm.kit } : { a: c, b: w, p: 0, s: w, k: c }, crest: tm.crest ? { ...tm.crest } : { s: 0, a: c, b: w, p: c % 2 === 0 ? 1 : 3, y: 0, t: initials(tm.name) } };
 }
-function openDesign() { if (!T.t) return; DS = designStart(T.t); show('design'); dsRender(); scrollTo(0, 0); }
+let DSFROM = null;   // the page the designer was opened from: My team, your club or your profile
+const dsBack = () => (DSFROM === 'gsquad' ? openTab('squad') : DSFROM === 'profile' ? openProfile(null, PRF?.from || 'home') : openTeam());
+async function designFrom() { const from = CUR; await loadTeam(); if (!T.t) return openTeam(); if (CUR === from) openDesign(); }
+function openDesign() { if (!T.t) return; if (CUR !== 'design') DSFROM = CUR; DS = designStart(T.t); show('design'); dsRender(); scrollTo(0, 0); }
 const dsTeam = () => ({ name: T.t.name, kit: DS.kit, crest: DS.crest });
 function dsPreview() { const tm = dsTeam(); $('dsprev').innerHTML = `<div>${shieldSVG(tm, 92)}</div><div>${kitSVG(clubKit(tm), 82)}</div>`; }
 function dsRender() {
@@ -3305,11 +3381,10 @@ function renderTeam() {
   pillSet($('tc'), 'coin', T.coins);
   const chb = chemOf(tm).bonus, base = Math.round(sl.slice(0, 11).reduce((a, id) => a + tm.cards[id].rating, 0) / 11);
   $('ovr').innerHTML = `<span class="ovr">${Math.min(99, base + chb)}</span>${esc(t('ovr'))}${chb ? ` <small class="chemv">+${chb}</small>` : ''}`;
-  $('colors').innerHTML = `<button class="stbtn dsbtn" id="todesign"><span class="dsmini">${shieldSVG(tm, 38)}${kitSVG(clubKit(tm), 30)}</span><span><b>${esc(t('ds_btn'))}</b><small>${esc(t('ds_sub'))}</small></span></button>`;
-  $('colors').insertAdjacentHTML('beforeend', `<button class="stbtn dsbtn lkbtn" id="tolook">${lookBtn()}</button>`);
+  { const sd = tm.stadium || { lvl: 1, seats: tm.color || 0 }, it = (id, pic, k) => { $(id).innerHTML = `<span>${pic}</span>${esc(t(k))}`; };   // one row of shortcuts, then the pitch
+    it('todesign', shieldSVG(tm, 28) + kitSVG(clubKit(tm), 23), 'tn_design'); it('tolook', lookBtn().match(/<img[^>]*>|<svg[\s\S]*?<\/svg>/)?.[0] || ic('ball', 34), 'tn_look');
+    it('tostadium', `<i class="mini">${stadiumArt(sd.lvl, sd.seats, false, 58)}</i>`, 'tn_stad'); it('tosbc', '<svg viewBox="0 0 36 36" width="36" height="36"><rect x="7" y="5" width="22" height="27" rx="4" fill="#f4f7f2"/><rect x="13" y="2.5" width="10" height="6" rx="2" fill="#ffd23f"/><path d="M11.500 15l2 2 3.500-4M11.500 23.500l2 2 3.500-4" fill="none" stroke="#1f9d55" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15.500h5.500M20 24h5.500" stroke="#0b2617" stroke-width="2.200" stroke-linecap="round" opacity=".6"/></svg>', 'tn_sbc'); it('tostats', '<svg viewBox="0 0 36 36" width="36" height="36"><rect x="5" y="19" width="7" height="12" rx="2" fill="#3d8bef"/><rect x="14.500" y="12" width="7" height="19" rx="2" fill="#ffd23f"/><rect x="24" y="5" width="7" height="26" rx="2" fill="#2fbf71"/></svg>', 'tn_stats'); }
   $('todesign').onclick = openDesign; $('tolook').onclick = () => openLook('team');
-  { const sd = tm.stadium || { lvl: 1, name: `${tm.name} Arena`, seats: tm.color || 0 };
-    $('tostadium').innerHTML = `<span class="mini">${stadiumArt(sd.lvl, sd.seats, false, 118)}</span><span><b>${esc(sd.name)}</b><small>${esc(t('stlevel').replace('{n}', sd.lvl))} · ${esc(t('stopen'))}</small></span>`; }
   $('welcome').classList.toggle('hidden', !T.welcome);
   $('welcome').innerHTML = `${ART.gift()}<span><b>${esc(t('welcomepk'))}</b><small>${esc(t('welcomesub'))}</small></span>`;
   $('forms').innerHTML = Object.keys(FORMS).map(f => `<button class="fchip${f === formOf(tm) ? ' on' : ''}" data-form="${f}">${f}</button>`).join('');
@@ -3358,8 +3433,10 @@ function closeSheet() { $('psheet').classList.add('hidden'); }
 function toast(msg) {
   const e = $('toast'); e.textContent = msg; e.classList.remove('hidden', 'on', 'off'); void e.offsetWidth; e.classList.add('on');
   clearTimeout(toast.t); clearTimeout(toast.t2);
-  toast.t = setTimeout(() => { e.classList.add('off'); toast.t2 = setTimeout(() => e.classList.add('hidden'), 220); }, 2600 + Math.max(0, String(msg).length - 30) * 40);   // longer messages stay a little longer
+  toast.at = performance.now(); toast.t = setTimeout(toastOff, 2600 + Math.max(0, String(msg).length - 30) * 40);   // longer messages stay a little longer
 }
+
+function toastOff() { const e = $('toast'); clearTimeout(toast.t); clearTimeout(toast.t2); toast.at = 0; if (e.classList.contains('hidden')) return; e.classList.add('off'); toast.t2 = setTimeout(() => e.classList.add('hidden'), 220); }
 
 // ---------- Squad boost ----------
 const FINS = ['Tap-in', 'Volley', 'Screamer', 'Top corner'];
@@ -3443,7 +3520,7 @@ $('today').addEventListener('click', async e => {
   }
   const b = e.target.closest('[data-td]'); if (b && !b.classList.contains('done')) CHECK_OPEN[b.dataset.td]?.();
 });
-$('designtile').onclick = async () => { if (!H?.team) return openTeam(); await openTeam(); openDesign(); };
+$('designtile').onclick = () => (H?.team ? designFrom() : openTeam());
 
 // ---------- Small message popup (streak freeze, welcome back) ----------
 function notice(html, go, onGo) {
@@ -3495,7 +3572,7 @@ async function loadRanked() {
 }
 function renderRanked() {
   const r = RK, m = r.me, next = r.divs[m.div + 1], floor = r.divs[m.div], pct = next ? Math.round((m.pts - floor) / (next - floor) * 100) : 100;
-  $('rkcard').innerHTML = `<div class="rkc"><div class="rkb">${divBadge(m.div, 54)}</div><div class="rki"><small>${esc(t('rk_title'))} · ${esc(r.season)}</small><b>${esc(divName(m.div))}</b>
+  $('rkcard').innerHTML = `<div class="rkc"><div class="rkb">${divBadge(m.div, 54)}</div><div class="rki"><small>${esc(t('rk_title'))} · ${esc(dayText(r.season))}</small><b>${esc(divName(m.div))}</b>
       <div class="rkbar"><i style="width:${pct}%"></i></div><small>${next ? esc(t('rk_next').replace('{n}', next - m.pts).replace('{d}', divName(m.div + 1))) : esc(t('rk_top'))} · ${m.pts} ${esc(t('rk_pts'))}</small></div></div>
     <div class="rkmeta"><span>${esc(t('rk_wl'))} <b>${m.w}–${m.l}</b></span><span>${m.rank ? esc(t('rk_rank').replace('{r}', m.rank).replace('{n}', m.players)) : ''}</span><span>${esc(t('rk_left').replace('{n}', m.left))}</span></div>
     <p class="fine rknote">${esc(t('rk_note'))} ${esc(t('rk_ends').replace('{t}', timeLeft(r.ends)))}</p>
@@ -3529,7 +3606,7 @@ async function renderFriends() {
     ${r.friends.length ? `<div class="frlist">${all.map(row).join('')}</div>` : `<div class="lcard empty">${golo('wave', 110)}<b>${esc(t('fr_none'))}</b><p class="fine" style="margin:4px 0 0">${esc(t('fr_none2'))}</p></div>`}`;
   $('frcopy').onclick = () => { navigator.clipboard?.writeText(r.code).catch(() => {}); toast(t('fr_copied')); };
   $('frshare').onclick = () => shareLink(r.link, t('fr_sharetxt'));
-  const add = async () => { const code = $('fradd').value.trim().toUpperCase(); if (!code) return; const x = await api('/api/friends/add', { code }); $('frmsg').textContent = x.error ? t('fr_err_' + x.error) : x.friends ? t('fr_added') : t('fr_sent').replace('{n}', x.name); if (x.friends) renderFriends(); };
+  const add = async () => { const code = $('fradd').value.trim().toUpperCase(); if (!code) return needText($('fradd')); const x = await api('/api/friends/add', { code }); $('frmsg').textContent = x.error ? t('fr_err_' + x.error) : x.friends ? t('fr_added') : t('fr_sent').replace('{n}', x.name); if (x.friends) renderFriends(); };
   $('fraddb').onclick = add; $('fradd').onkeydown = e => { if (e.key === 'Enter') add(); };
 }
 $('lbody').addEventListener('click', async e => {
@@ -3548,7 +3625,7 @@ function renderProfile() {
   const stat = (v, k) => `<div class="pfst"><b>${v}</b><small>${esc(t(k))}</small></div>`;
   const pick = PRF.pick === 'fav' ? `<div class="pfpick">${Object.keys(FAVCLUBS).map(k => `<button class="alt" data-fav="${k}">${favChip(k)}</button>`).join('')}<button class="text" data-fav="">${esc(t('pf_none'))}</button></div>`
     : PRF.pick === 'nat' ? `<div class="pfpick flags">${Object.keys(FLAGS).sort().map(k => `<button class="alt" data-nat="${k}">${flagTag(k, 30)}<small>${k}</small></button>`).join('')}<button class="text" data-nat="">${esc(t('pf_none'))}</button></div>` : '';
-  $('pfbody').innerHTML = `<div class="pfhero">${c ? `<div class="pfcrest">${shieldSVG(c, 84)}</div>` : ''}<div class="pfwho"><h2>${avatar(r)} ${flagTag(r.nat, 26)} ${esc(r.name)}</h2>${c ? `<b>${esc(c.name)}</b><small>${esc(t('ovr'))} ${c.rating} · ${esc(t('stlevel').replace('{n}', c.stadium))}</small>` : ''}${r.since ? `<small>${esc(t('pf_since').replace('{d}', r.since))}</small>` : ''}</div>${c ? `<div class="pfkit">${kitSVG(clubKit(c), 46)}</div>` : ''}</div>
+  $('pfbody').innerHTML = `<div class="pfhero">${c ? `<div class="pfcrest">${shieldSVG(c, 84)}</div>` : ''}<div class="pfwho"><h2>${avatar(r)} ${flagTag(r.nat, 26)} ${esc(r.name)}</h2>${c ? `<b>${esc(c.name)}</b><small>${esc(t('ovr'))} ${c.rating} · ${esc(t('stlevel').replace('{n}', c.stadium))}</small>` : ''}${r.since ? `<small>${esc(t('pf_since').replace('{d}', dayText(r.since)))}</small>` : ''}</div>${c ? `<div class="pfkit">${kitSVG(clubKit(c), 46)}</div>` : ''}</div>
     ${r.ranked ? `<div class="pfrank">${divBadge(r.ranked.div, 34)}<span><b>${esc(divName(r.ranked.div))}</b><small>${r.ranked.pts} ${esc(t('rk_pts'))}</small></span></div>` : ''}
     <div class="pfstats">${stat(st.days, 'pf_days')}${stat(`${ic('fire', 18)}${st.streak}`, 'pf_streak')}${stat(st.best, 'pf_best')}${stat(`${st.bw}–${st.bl}`, 'pf_battles')}${stat(c ? c.cupWins : 0, 'pf_cups')}${stat(c ? c.cards : 0, 'pf_cards')}${stat(r.friends, 'pf_friends')}${stat(st.week, 'pf_week')}</div>
     <div class="pfrow"><span>${esc(t('pf_fav'))}</span><b class="pffav">${r.fav?.t ? fShirtK(r.fav.k, 28) + esc(r.fav.n) : r.fav ? favChip(r.fav) : esc(t('pf_none'))}</b>${r.self ? `<button class="text" ${r.mt ? 'data-pfclub' : 'data-pick="fav"'}>${esc(t('pf_choose'))}</button>` : ''}</div>
@@ -3556,7 +3633,7 @@ function renderProfile() {
     ${pick}
     ${r.ach.length ? `<h3>${esc(t('pf_ach'))}</h3><div class="pfach">${r.ach.map(id => badgeSVG(id, true)).join('')}</div>` : ''}
     <div class="pfbtns">${r.self ? (c ? `<button id="pfdesign" class="alt">${esc(t('pf_design'))}</button>` : '') : `<button id="pfduel">${esc(t('du_challenge'))}</button><button id="pfstk" class="alt">${stickerImg('hello', 26)} ${esc(t('stk_send'))}</button><button id="pfremove" class="text">${esc(t('fr_remove'))}</button>`}</div>`;
-  $('pfdesign') && ($('pfdesign').onclick = async () => { await openTeam(); openDesign(); });
+  $('pfdesign') && ($('pfdesign').onclick = designFrom);
   $('pfduel') && ($('pfduel').onclick = () => plChallenge(r.id));
   $('pfstk') && ($('pfstk').onclick = () => sendSticker(r.id, r.name));
   $('pfremove') && ($('pfremove').onclick = async e => {
@@ -3580,18 +3657,27 @@ const dt = (ms, o) => {
   const day = [o.weekday && (o.weekday === 'long' ? UZD : UZDS)[d.getDay()], o.day && `${d.getDate()}-${o.month === 'long' ? UZM[d.getMonth()] : UZM[d.getMonth()].slice(0, 3)}`].filter(Boolean).join(', ');
   return [day, o.hour && `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`].filter(Boolean).join(o.day ? ', ' : ' ');
 };
+const dayText = iso => {   // 2026-12-24 → 24 December 2026; 2026-12 → December 2026
+  const [y, m, d] = String(iso).split('-').map(Number); if (!y || !m) return String(iso);
+  if (LANG === 'uz') return d ? `${d}-${UZM[m - 1]} ${y}` : `${UZM[m - 1]} ${y}`;
+  return new Date(y, m - 1, d || 1).toLocaleDateString(LANG === 'ru' ? 'ru-RU' : 'en-GB', { ...(d ? { day: 'numeric' } : {}), month: 'long', year: 'numeric' }).replace(/ г\.$/, '');
+};
 const DUR = { en: { d: 'd', h: 'h', m: 'm', s: 's' }, ru: { d: ' д', h: ' ч', m: ' мин', s: ' с' }, uz: { d: ' kun', h: ' soat', m: ' daq', s: ' s' } }, dur = (n, u) => n + (DUR[LANG] || DUR.en)[u];   // 5d 8h, 5 д 8 ч, 5 kun 8 soat
 const timeLeft = ms => { const d = Math.max(0, ms - Date.now()); const dd = Math.floor(d / 864e5), h = Math.floor(d % 864e5 / 36e5), m = Math.floor(d % 36e5 / 6e4); return dd ? dur(dd, 'd') + ' ' + dur(h, 'h') : dur(h, 'h') + ' ' + dur(m, 'm'); };
 const rowHtml = (r, prizes) => `<div class="lrow${r.me ? ' me' : ''}${prizes ? ' pz' : ''}${prizes && r.rank <= 3 ? ' top' + r.rank : ''}">${prizes ? (r.rank <= prizes.length ? `<span class="lprize">${ic('gem', 13)}<b>${prizes[r.rank - 1]}</b></span>` : '<span></span>') : ''}<span class="rk">${r.rank <= 3 ? ART.medal(r.rank - 1) : r.rank}</span><span class="nm">${avatar(r)}<span class="nmt">${esc(r.name)}${r.me ? ` <i>${esc(t('you'))}</i>` : ''}</span></span><b>${r.points}</b></div>`;
 async function openLeagues(view) {
   if (view) LG.view = view;
-  const r = await api('/api/leagues'); if (r.error) return;
-  LG.data = r; LG.code = null;
-  $('lweek').innerHTML = `${ART.clock()}<b>${esc(t('weekends'))} ${timeLeft(r.ends)}</b>`;
-  document.querySelectorAll('#lseg button').forEach(b => b.classList.toggle('on', b.dataset.v === LG.view));
-  $('lseg').classList.remove('hidden');
-  if (LG.view === 'clans') { await renderClans(); return show('leagues'); }
-  if (LG.view === 'friends') { await renderFriends(); return show('leagues'); }
+  document.querySelectorAll('#lseg button').forEach(b => b.classList.toggle('on', b.dataset.v === LG.view)); $('lseg').classList.remove('hidden');
+  const end = pre('leagues', undefined, true), v0 = LG.view; let r;
+  try {
+    r = await api('/api/leagues'); if (r.error) return end(false);
+    LG.data = r; LG.code = null;
+    $('lweek').innerHTML = `${ART.clock()}<b>${esc(t('weekends'))} ${timeLeft(r.ends)}</b>`;
+    if (CUR !== 'leagues' || LG.view !== v0) return;
+    if (v0 === 'clans') await renderClans(); if (v0 === 'friends') await renderFriends();
+  } catch (e) { end(false); throw e; }
+  if (CUR !== 'leagues' || LG.view !== v0) return; end();
+  if (v0 === 'clans' || v0 === 'friends') return show('leagues');
   if (LG.view === 'global') {
     const meRow = r.me.rank > 30 ? rowHtml({ rank: r.me.rank, name: H?.team?.name || t('you'), points: r.me.points, me: true }, r.prizes) : '';
     $('lbody').innerHTML = `<div class="lcard hero2"><div><small>${esc(t('yourweek'))}</small><b>${r.me.points}</b></div><div><small>${esc(t('rank'))}</small><b>${r.me.rank || '—'}</b></div><div><small>${esc(t('players2'))}</small><b>${r.players}</b></div></div>
@@ -4085,7 +4171,18 @@ $('roombody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.targ
 // ---------- Who am I? ----------
 ART.who = () => `<svg class="art" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="18" r="10" fill="#0a2015" stroke="#ffd23f" stroke-width="2.500"/><path d="M9 49c0-12 8-18 19-18s19 6 19 18z" fill="#0a2015" stroke="#ffd23f" stroke-width="2.500"/><text x="28" y="24" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="800" font-size="17" fill="#ffd23f">?</text></svg>`;
 const WH = { d: null, names: [], busy: false, t: 0 };
-async function openWho() { const r = await api('/api/who').catch(() => ({ error: 1 })); if (r.error) return toast(t('noserver')); WH.names = r.names || []; WH.d = r; WH.busy = false; show('who'); whoRender(); }
+// a button next to an empty box: say what is missing instead of doing nothing
+function needText(inp, msg) {
+  inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake', 'miss'); inp.focus(); tg?.HapticFeedback?.notificationOccurred?.('warning');
+  const box = inp.closest('.lform') || inp, old = box.parentNode.querySelector(':scope>.lfhint'); old?.remove();
+  const h = document.createElement('small'); h.className = 'lfhint'; h.setAttribute('role', 'status'); h.textContent = msg || t(/code/i.test(inp.id) || inp.id === 'fradd' ? 'fill_code' : 'fill_name'); box.after(h);
+  const off = () => { inp.classList.remove('miss', 'shake'); h.remove(); inp.removeEventListener('input', off); }; inp.addEventListener('input', off); setTimeout(off, 3500);
+}
+addEventListener('click', e => {
+  const b = e.target.closest?.('.lform button'); if (!b || b.disabled) return; const inp = b.parentNode.querySelector('input');
+  if (inp && !inp.value.trim()) { e.stopPropagation(); e.preventDefault(); needText(inp); }
+}, true);
+async function openWho() { const r = await openWith('who', '/api/who'); if (!r) return; if (r.error) return toast(t('noserver')); WH.names = r.names || []; WH.d = r; WH.busy = false; show('who'); whoRender(); }
 function whoClue(c) {
   if (c.k === 'pos') return rf('wh_pos', { v: t('fn_posl_' + c.v).toLowerCase() }); if (c.k === 'nat') return rf('wh_nat', { v: natName(c.v), l: c.l });
   if (c.k === 'hon') { const [k, v] = c.v.split(':'); return rf('wh_h_' + k, { v: v || '' }); } return rf('wh_' + c.k, { v: c.v });
@@ -4122,7 +4219,7 @@ async function whoSend(path, body = {}) {
 }
 const nameHits = (names, q) => { q = tnorm(q).trim(); return q.length < 3 ? [] : names.filter(n => { const x = tnorm(n); return x.startsWith(q) || x.split(' ').some(w => w.startsWith(q)); }).slice(0, 5); };
 $('whobody').addEventListener('input', e => { if (e.target.id === 'whin') $('whsug').innerHTML = nameHits(WH.names, e.target.value).map(n => `<button data-whn="${esc(n)}">${esc(n)}</button>`).join(''); });
-$('whobody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'whin') { e.preventDefault(); if (e.target.value.trim()) whoSend('guess', { text: e.target.value }); } });
+$('whobody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'whin') { e.preventDefault(); if (e.target.value.trim()) whoSend('guess', { text: e.target.value }); else needText(e.target); } });
 $('whobody').addEventListener('click', e => {
   const n = e.target.closest('[data-whn]'); if (n) { $('whin').value = n.dataset.whn; $('whsug').innerHTML = ''; return; }   // fills the box; the player still presses Guess
   const b = e.target.closest('[data-wh]'); if (!b) return; const k = b.dataset.wh;
@@ -4132,7 +4229,7 @@ $('whobody').addEventListener('click', e => {
 
 // ---------- Invite friends ----------
 const INV = { d: null };
-async function openInvite() { const r = await api('/api/invite').catch(() => ({ error: 1 })); if (r.error) return toast(t('noserver')); INV.d = r; show('invite'); invRender(); }
+async function openInvite() { const r = await openWith('invite', '/api/invite'); if (!r) return; if (r.error) return toast(t('noserver')); INV.d = r; show('invite'); invRender(); }
 function invRender(got) {
   const d = INV.d, max = d.steps.at(-1).n, nx = d.steps.find(s => d.n < s.n), rn = r => RAR[r].label;
   $('invbody').innerHTML = `<div class="shophead"><h2>${esc(t('invite2'))}</h2></div>
@@ -4259,7 +4356,9 @@ const natCode = n => {   // football-data writes countries in English; our flags
 };
 async function openPlayer(id, back) {
   clearTimeout(PLY.timer);
-  const from = { cur: CUR, id: CLB.id, y: scrollY, sort: CLB.sort }, r = await api('/api/player', { id });
+  const from = { cur: CUR, id: CLB.id, y: scrollY, sort: CLB.sort }, end = pre('player', undefined, true); let r;
+  try { r = await api('/api/player', { id }); } catch (e) { end(false); throw e; }
+  if (CUR !== 'player') return; end(!r.error && r.enabled);
   if (r.error || !r.enabled) { toast(t(r.error === 'player' ? 'pl_gone' : 'noserver')); if (back) openMatches(); return; }
   if (!back) { PLBACK.push(from); if (PLBACK.length > 40) PLBACK.shift(); }
   PLY.d = r; PLY.tries = 0; clearTimeout(CLB.timer); show('player'); renderPlayer(); scrollTo(0, 0); syncBack(); plPoll();
@@ -4367,7 +4466,9 @@ const plOrd = n => (LANG === 'en' ? n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' :
 async function openClub(quiet, id) {
   clearTimeout(CLB.timer);
   if (!quiet) { CLB.id = id || null; if (!id) CLBACK.length = 0; }
-  const want = CLB.id, r = await api('/api/myteam/club', want ? { t: want } : {}); if (want !== CLB.id) return; if (r.error) { toast(t('noserver')); return; }
+  const want = CLB.id, end = quiet ? null : pre('club', undefined, CUR === 'club'); let r;
+  try { r = await api('/api/myteam/club', want ? { t: want } : {}); } catch (e) { end?.(false); throw e; }
+  if (want !== CLB.id || (end && CUR !== 'club')) return; end?.(!r.error); if (r.error) { toast(t('noserver')); return; }
   CLB.d = r; if (!quiet) CLB.tries = 0;
   if (!quiet || CUR !== 'club') show('club');
   renderClub();
@@ -4451,8 +4552,11 @@ $('mxbody').onclick = e => {
   ({ club: () => openClub(), pred: () => openPred(), tables: () => openFantasy('tables', null, 'matches'), scorers: () => openFantasy('scorers', null, 'matches'), cmp: () => openCompare(), fan: () => openFantasy('home', null, 'matches') })[b.dataset.mx]();
 };
 async function loadHome() {
+  const had = !!H; if (had) { renderHome(); show(homeId()); }   // what we know already is shown at once
   try {
     const [d, h] = await Promise.all([api('/api/daily'), api('/api/home')]);
+    if (had && CUR !== homeId()) return;   // you went on to another page meanwhile
+    if (had && (d.error || h.error)) return;
     if (d.error || h.error) { $('status').textContent = t('open'); H = null; show('home'); return; }
     H = h; LANG = h.lang; S.bot = h.bot; S.total = h.myTotal;
     S.prompts = d.prompts.filter(p => !d.answered.includes(p.id)); S.i = 0;
@@ -4474,7 +4578,7 @@ async function loadHome() {
     if (new URLSearchParams(location.search).get('myteam') && !FN.mdone) { FN.mdone = true; return openClub(); }
     if (LG.pending) { const c = LG.pending; LG.pending = null; const j = await api('/api/leagues/join', { code: c }); if (!j.error) { await openLeagues('mine'); return openLeague(j.code); } }
     if (PENDING) { if (H.team) { const id = PENDING; PENDING = null; startBattle('friend', id); } else { openTeam(); } return; }
-  } catch { $('status').textContent = t('noserver'); show('home'); }
+  } catch { if (had) return; $('status').textContent = t('noserver'); show('home'); }
 }
 function countdown() {
   const n = new Date(), next = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1), ms = next - n;
@@ -4505,7 +4609,7 @@ function renderHome() {
   renderToday(); renderHomeExtra();
   $('dueltile').innerHTML = `${H.looking?.pen ? `<i class="newb">${H.looking.pen}</i>` : ''}${art3d('duel')}<b>${esc(t('du_title'))}${H.duelTurn ? `<i class="newb">${H.duelTurn}</i>` : ''}</b><small>${H.duelTurn ? `<span class="live">${esc(t('du_tilen').replace('{n}', H.duelTurn))}</span>` : esc(t('pl_tile'))}</small>`;
   const al = H.album;
-  $('albumtile').innerHTML = `<span class="altile">${albumMini()}</span><b>${esc(t('al_title'))}${al?.packets || al?.swaps ? `<i class="newb">${(al.packets || 0) + (al.swaps || 0)}</i>` : ''}</b><small>${al ? `${al.n}/${al.of}${al.packets ? ` · <span class="live">${esc(t('al_tilep').replace('{n}', al.packets))}</span>` : al.free ? ` · <span class="live">${esc(t('al_free'))}</span>` : ''}` : esc(t('al_tile'))}</small>`;
+  $('albumtile').innerHTML = `<span class="altile">${albumMini()}</span><b>${esc(t('al_title'))}${al?.packets || al?.swaps ? `<i class="newb">${(al.packets || 0) + (al.swaps || 0)}</i>` : ''}</b><small>${al ? `${al.n}/${al.of}${al.packets ? ` · <span class="live">${esc(t(al.packets === 1 ? 'al_tilep1' : 'al_tilep').replace('{n}', al.packets))}</span>` : al.free ? ` · <span class="live">${esc(t('al_free'))}</span>` : ''}` : esc(t('al_tile'))}</small>`;
   $('designtile').innerHTML = `<span class="tdsg">${tm ? shieldSVG(H.team, 40) + kitSVG(clubKit(H.team), 32) : shieldSVG(null, 40)}</span><b>${esc(t('ds_title'))}</b><small>${esc(tm ? t('ds_tile') : t('nocl'))}</small>`;
   $('looktile').innerHTML = lookBtn();
   $('pen3dtile').innerHTML = `${art3d('pen3d')}<span><b>${esc(t('p3'))}<i class="newb">3D</i></b><br><small>${`${g.pen3d ?? 3} ${esc(t('left'))} · ${esc(t('p3tile'))}`}</small></span>`;
@@ -4534,6 +4638,9 @@ function homeMeta() {
 }
 setInterval(() => { if (H && !$('home').classList.contains('hidden')) homeMeta(); }, 30000);
 
+Object.assign(I18N.en, { nonet: 'No connection. Check your internet and try again.', noserver: 'The game server didn’t answer. Try again in a moment.', fill_code: 'Type the code first', fill_name: 'Type something first', tn_design: 'Design', tn_look: 'Player', tn_stad: 'Stadium', tn_sbc: 'Tasks', tn_stats: 'Stats', car_rest: 'more clubs to show', al_tilep1: '{n} packet', rv_title: 'Right answers', rv_none: 'No answer', rv_rare: 'Best answers', rv_easy: 'Easy ones', rv_next: 'Play next' });
+Object.assign(I18N.ru, { nonet: 'Нет связи. Проверь интернет и попробуй ещё раз.', noserver: 'Сервер игры не ответил. Попробуй через минуту.', fill_code: 'Сначала введи код', fill_name: 'Сначала напиши что-нибудь', tn_design: 'Форма', tn_look: 'Игрок', tn_stad: 'Стадион', tn_sbc: 'Задания', tn_stats: 'Цифры', car_rest: 'ещё скрыто клубов', al_tilep1: 'Пакетиков: {n}', rv_title: 'Правильные ответы', rv_none: 'Без ответа', rv_rare: 'Лучшие ответы', rv_easy: 'Простые', rv_next: 'Играть дальше' });
+Object.assign(I18N.uz, { nonet: 'Aloqa yo‘q. Internetni tekshirib, qayta urinib ko‘ring.', noserver: 'O‘yin serveri javob bermadi. Birozdan keyin urinib ko‘ring.', fill_code: 'Avval kodni yozing', fill_name: 'Avval biror narsa yozing', tn_design: 'Forma', tn_look: 'O‘yinchi', tn_stad: 'Stadion', tn_sbc: 'Vazifa', tn_stats: 'Hisob', car_rest: 'ta klub yashirin', al_tilep1: '{n} ta paket', rv_title: 'To‘g‘ri javoblar', rv_none: 'Javob yo‘q', rv_rare: 'Eng yaxshi javoblar', rv_easy: 'Osonlari', rv_next: 'Keyingi o‘yin' });
 // ---------- Play (the daily match) ----------
 function startTimer(left) { S.left = left ?? 25; tick(); clearInterval(S.timer); S.timer = setInterval(() => { S.left--; tick(); if (S.left <= 0) submit(false); }, 1000); }
 function render(label, score, left) {
@@ -4571,14 +4678,22 @@ async function submit(skip) {
 async function goHome() { clearInterval(S.timer); S.mode = 'daily'; S.busy = false; await loadHome(); }
 async function end() {
   clearInterval(S.timer); S.mode = 'daily'; show('end'); $('final').textContent = S.total;
+  $('endrev').innerHTML = skel(2, 60); endNext();
+  api('/api/daily/review').then(r => { $('endrev').innerHTML = r.list?.length ? `<h3 style="margin:18px 0 0">${esc(t('rv_title'))}</h3><div class="revl">${r.list.map(revRow).join('')}</div>` : ''; }).catch(() => { $('endrev').innerHTML = ''; });
   try { const lb = await api('/api/leaderboard'); $('lb').innerHTML = lb.map((x, i) => `<div class="row"><span>${i + 1}. ${esc(x.name)}</span><b>${x.total}</b></div>`).join(''); } catch {}
+}
+const revRow = x => `<div class="revq${x.pts ? ' ok' : ''}"><p>${esc(x.q)}</p><div class="rvme"><span>${x.pts ? '✓ ' + esc(x.a) : x.a ? '✕ ' + esc(x.a) : '✕ ' + esc(t('rv_none'))}</span><b>${x.pts ? '+' + x.pts : 0}</b></div><small>${esc(t('rv_rare'))}: <b>${esc(x.rare.join(', '))}</b></small>${x.easy.length ? `<small>${esc(t('rv_easy'))}: <b>${esc(x.easy.join(', '))}</b></small>` : ''}</div>`;
+function endNext() {   // what is still open today
+  const g = H?.games || {}, open = [[!H?.who?.done, 'who', ART.who, openWho], [!H?.wordle?.done, 'wordle', ART.wordle, openWordle], [(g.career ?? 1) > 0, 'career', ART.career, startCareer], [true, 'grid', ART.grid, openGrid], [true, 'trivia', ART.trivia, startTrivia]].filter(x => x[0]).slice(0, 4);
+  $('endnext').innerHTML = `<h3 style="margin:16px 0 0">${esc(t('rv_next'))}</h3><div class="ennx">${open.map(([, k, art], i) => `<button data-en="${i}">${art()}<span>${esc(t(k))}</span></button>`).join('')}</div>`;
+  $('endnext').querySelectorAll('[data-en]').forEach((b, i) => (b.onclick = () => open[i][3]()));
 }
 function shareLink(url, text) { const l = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`; tg?.openTelegramLink ? tg.openTelegramLink(l) : window.open(l); }
 
 // ---------- Shop ----------
 async function showShop(locked) {
   clearInterval(S.timer); S.mode = 'daily'; S.busy = false;
-  const s = await api('/api/status'); if (s.error) return;
+  const s = await openWith('shop', '/api/status', {}, TABOF[SHOPFROM] || 'home'); if (!s || s.error) return;
   SH = s;
   pillSet($('sc'), 'coin', s.coins); pillSet($('sg'), 'gem', s.gems);
   const base = s.packs[0].gems / s.packs[0].stars;
@@ -4631,7 +4746,7 @@ function wheelButton() {
 }
 async function openWheel(fromTab) {
   clearInterval(S.timer);
-  const s = await api('/api/status'); if (s.error) return;
+  const s = await openWith('wheel', '/api/status'); if (!s || s.error) return;
   W.data = s; SH = s; buildWheel(s.wheel);
   if (!s.spinReady && !W.spinning) W.angle = restAngle(s.lastSlice, s.wheel.length);
   W.ptr = 0; drawWheel(); wheelButton();
@@ -4704,7 +4819,7 @@ let TV = null;
 const RING_C = 2 * Math.PI * 19;
 async function startTrivia() {
   clearInterval(S.timer);
-  const r = await api('/api/trivia/start');
+  const r = await openWith('trivia', '/api/trivia/start'); if (!r) return;
   if (r.locked) { toast(t('triviadone')); return goHome(); }
   if (r.error) return goHome();
   TV = { res: [], streak: 0, coins: 0 };
@@ -4782,9 +4897,11 @@ const T = { t: null, coins: 0, sel: null, swap: false, msg: '', color: 0 };
 const upCost = r => Math.round(10 + Math.pow(r - 40, 1.6) / 3);
 const needS = r => (r < 70 ? 3 : 4);
 const dots = (cur, attr) => COLORS.map((c, i) => `<button class="dot${cur === i ? ' on' : ''}" ${attr}="${i}" style="background:${c}" aria-label="color ${i + 1}"></button>`).join('');
+async function loadTeam() { const r = await api('/api/team'); if (!r.error) teamSet(r); return r; }
+const teamSet = r => { T.coins = r.coins; T.gems = r.gems; T.t = r.team; T.sel = null; T.swap = false; T.msg = ''; T.welcome = r.welcome; T.sellv = r.sell; };
 async function openTeam() {
-  const r = await api('/api/team'); if (r.error) return;
-  T.coins = r.coins; T.gems = r.gems; T.t = r.team; T.sel = null; T.swap = false; T.msg = ''; T.welcome = r.welcome; T.sellv = r.sell;
+  const r = await openWith(H && !H.team ? 'newteam' : 'team', '/api/team'); if (!r || r.error) return;
+  teamSet(r);
   if (!r.team) { $('ncolors').innerHTML = dots(T.color, 'data-nc'); show('newteam'); return; }
   renderTeam();
 }
@@ -5202,9 +5319,10 @@ function cMyst(solved, reveal) {
   $('cmyst').innerHTML = `${mysterySVG(solved === true)}<div class="mtxt2"><small>${esc(reveal ? t('itwas') : t('whoishe'))}</small><b>${reveal ? esc(reveal.answer) : `${C.view.points} <em>${esc(t('pts'))}</em>`}</b><div class="hchips">${chips.join('')}</div></div>`;
 }
 function cTrail(newFrom, all) {
-  const v = C.view, clubs = all || v.clubs;
+  const v = C.view, clubs = all || v.clubs, many = (all ? clubs.length : v.n) > 5, rest = all ? 0 : v.n - clubs.length;
+  $('tl').classList.toggle('many', many);
   $('tl').innerHTML = clubs.map((c, i) => `<div class="step${i >= newFrom ? ' in' : ''}" style="--i:${i - newFrom}"><span class="sn">${i + 1}</span>${crestSVG(c, 34)}<b>${esc(c)}</b></div>`).join('')
-    + (all ? '' : Array.from({ length: v.n - clubs.length }, (_, i) => `<div class="step ghost"><span class="sn">${clubs.length + i + 1}</span><span class="gcrest">?</span><b>${esc(t('unknownclub'))}</b></div>`).join(''));
+    + (many && rest ? `<div class="rest"><i>+${rest}</i>${esc(rf('car_rest', { n: rest }))}</div>` : all ? '' : Array.from({ length: rest }, (_, i) => `<div class="step ghost"><span class="sn">${clubs.length + i + 1}</span><span class="gcrest">?</span><b>${esc(t('unknownclub'))}</b></div>`).join(''));
 }
 function cRender(newFrom = 0) {
   const v = C.view, h = v.hint;
@@ -5222,8 +5340,8 @@ function cRender(newFrom = 0) {
   $('cgo').disabled = C.busy; $('cskip').disabled = C.busy;
 }
 async function startCareer() {
-  const d = await api('/api/career/start');
-  if (d.locked) { toast(t('carlocked')); return; }
+  const d = await openWith('career', '/api/career/start'); if (!d) return;
+  if (d.locked) { toast(t('carlocked')); return goHome(); }
   if (d.error) return;
   C = { busy: false, left: d.left, results: [], names: d.names || [], view: d, done: [] };
   $('cend').classList.add('hidden'); $('cgame').classList.remove('hidden'); $('cfb').textContent = ''; $('cg').value = ''; $('csug').innerHTML = '';
@@ -5239,9 +5357,9 @@ function cSuggest() {
   $('csug').innerHTML = hits.map(n => `<button data-sug="${esc(n)}">${esc(n)}</button>`).join('');
 }
 async function cGuess(value, giveUp) {
-  if (!C || C.busy) return; const v = (value ?? $('cg').value).trim(); if (!giveUp && !v) return;
+  if (!C || C.busy) return; const v = (value ?? $('cg').value).trim(); if (!giveUp && !v) return needText($('cg'));
   C.busy = true; $('csug').innerHTML = ''; cRender(99);
-  const d = await api(giveUp ? '/api/career/skip' : '/api/career/guess', { answer: v });
+  let d; try { d = await api(giveUp ? '/api/career/skip' : '/api/career/guess', { answer: v }); } catch { d = { error: 'net' }; }
   if (d.error) { C.busy = false; return cRender(99); }
   if (!d.correct && !d.failed && !d.skipped) {
     C.busy = false; C.view = d.view; beep(false); tg?.HapticFeedback?.notificationOccurred('error');
@@ -5306,7 +5424,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') goBack(); })
 document.addEventListener('click', e => { if (e.target.closest('[data-goback]')) goBack(); });
 $('mcard').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'toach') return renderAch(); if (b.dataset.mid) claimMission(b.dataset.mid, b); };
 $('achlist').onclick = e => { const b = e.target.closest('button'); if (b?.dataset.aid) claimMission(b.dataset.aid, b); };
-$('achback').onclick = goHome;
 $('repq').onclick = () => openReport('prompt'); $('rept').onclick = () => openReport('trivia');
 $('rsend').onclick = sendReport; $('rx').onclick = () => $('rsheet').classList.add('hidden');
 $('rsheet').onclick = e => { if (e.target.id === 'rsheet') $('rsheet').classList.add('hidden'); };
@@ -5541,6 +5658,7 @@ const lookPush = () => LK?.ctl?.set({ look: LK.look, kit: lookKit(), role: LK.ro
 async function openLook(from) {
   lookStop(); const me = LK = { from, tab: 0, role: 'field', look: null, ctl: null };
   show('look'); $('lkbody').innerHTML = ''; $('lkload').classList.remove('hidden'); $('lkload').innerHTML = `<b>${esc(t('p3_loading'))}</b><div class="stbar"><i id="lkbar" style="width:4%"></i></div>`; $('lktip').classList.add('hidden');
+  await pageRest(); if (LK !== me) return;
   try { P3M = await import('/player3d.js'); } catch { if (LK === me) goBack(); return; }
   if (LK !== me) return;
   me.look = { ...myLook() }; if (!me.look.n) me.look.n = 10; renderLook();
@@ -5697,7 +5815,7 @@ function albumSticker(id, n = 1, w = 96) {   // one sticker (or its empty slot)
 }
 async function openAlbum(view) {
   if (CUR !== 'album') { $('albody').innerHTML = skel(3, 90); show('album'); }
-  const r = await api('/api/album'); if (r.error) return;
+  const r = await openWith('album', '/api/album'); if (!r || r.error) return;
   AL.data = r; AL.view = view || 'album'; AL.swap = null; renderAlbum(); show('album'); scrollTo(0, 0);
 }
 function renderAlbum() {
@@ -5743,7 +5861,7 @@ $('albody').addEventListener('click', async e => {
     return;
   }
   if (b.id === 'alfree') { done(await api('/api/album/free')); return toast(t('al_gotfree')); }
-  if (b.id === 'albuy') { const r = await api('/api/album/buy'); if (r.error) return toast(t(r.error === 'coins' ? 'nocoins' : 'al_buylimit')); if (H) H.coins = r.coins; return done(r); }
+  if (b.id === 'albuy') { if (performance.now() - (AL.buyAt || -9e9) < 700) return; const r = await api('/api/album/buy', { left: AL.data.buyLeft }); AL.buyAt = performance.now(); if (r.error === 'changed') return done({ ...r, error: undefined }); if (r.error) return toast(t(r.error === 'coins' ? 'nocoins' : 'al_buylimit')); if (H) H.coins = r.coins; return done(r); }
   if (b.id === 'alclaim') { const r = await api('/api/album/claim', { page: ALB[AL.page].id }); if (r.error) return; done(r); winSound(); popConfetti(); if (r.album) goldRain(); return toast(t(r.album ? 'al_doneall' : 'al_claimed')); }
   if (b.dataset.alpg) { AL.page = +b.dataset.alpg; return renderAlbum(); }
   if (b.dataset.alyes || b.dataset.alno) { const r = await api('/api/album/answer', { id: b.dataset.alyes || b.dataset.alno, ok: !!b.dataset.alyes }); if (r.error === 'spare') toast(t('al_gone')); else if (r.swapped) { toast(t('al_swapped')); popConfetti(); } return done(r); }
@@ -5934,15 +6052,21 @@ const fanEditable = () => !!FN.v?.next && !(FN.v.live && FN.v.me?.base);
 const fanHasTeam = () => (FN.v?.me?.sq || []).length === 15;
 async function openFantasy(view = 'home', arg, from) {
   clearInterval(FN.timer); FN.from = from || null; FN.scBack = false;
-  const [v, , mt] = await Promise.all([api('/api/fan'), fanPlayers(), api('/api/myteam', { lite: 1 })]);
-  if (v.error) return toast(t('noserver'));
+  const tab = FN.from === 'club' ? 'club' : 'matches', end = pre('fan', tab, CUR === 'fan'); let v, mt;
+  try { [v, , mt] = await Promise.all([api('/api/fan'), fanPlayers(), api('/api/myteam', { lite: 1 })]); } catch (e) { end(false); throw e; }
+  if (CUR !== 'fan') return; if (v.error) { end(false); return toast(t('noserver')); }
   if (mt && !mt.error) FN.mtLite = mt;
   FN.v = v; FN.skew = v.now - Date.now(); FN.draft = fanDraft(v); FN.sel = null;
-  await fanGo(view, arg, true);
-  show('fan', FN.from === 'club' ? 'club' : 'matches');
+  await fanGo(view, arg, true); if (CUR !== 'fan') return; end();
+  show('fan', tab);
   FN.timer = setInterval(() => { if (CUR !== 'fan') return clearInterval(FN.timer); const el = $('fleft'); if (el && FN.v?.next) el.textContent = fLeft(FN.v.next.dl - fNow()); }, 20e3);
 }
+let FANGO = 0;
 async function fanGo(view, arg, quiet) {
+  const n = ++FANGO, end = quiet ? null : pre('fan', undefined, true);
+  try { await fanGo2(view, arg, quiet, () => n === FANGO && (quiet || CUR === 'fan')); } finally { if (n === FANGO) end?.(); }
+}
+async function fanGo2(view, arg, quiet, live) {
   if (view === 'board') await fanBoardLoad();
   if (view === 'league' && !(await fanLeagueLoad(arg))) { view = 'board'; await fanBoardLoad(); }
   if (view === 'points' && !(await fanRoundLoad(arg))) view = 'home';
@@ -5951,12 +6075,13 @@ async function fanGo(view, arg, quiet) {
   if (view === 'scorers') await scLoad(arg);
   if (view === 'myteam') { FN.mtPick = false; await mtLoad(); }
   if (view === 'transfers' || view === 'pick') FN.sel = null;
+  if (!live()) return;
   FN.view = view; renderFan(); if (!quiet) window.scrollTo(0, 0);
 }
 const FDCREDIT = 'Football data provided by the Football-Data.org API';   // their terms ask for this sentence, word for word
 function renderFan() {
   const v = FN.v, html = { home: fanHomeHTML, pick: fanPickHTML, transfers: fanTransHTML, market: fanMarketHTML, points: fanPointsHTML, fixtures: fanFixturesHTML, board: fanBoardHTML, league: fanLeagueHTML, rules: fanRulesHTML, tables: fanTablesHTML, scorers: scHTML, myteam: mtHTML }[FN.view] || fanHomeHTML;
-  $('fbody').innerHTML = html();
+  $('fbody').innerHTML = html(); document.querySelector('#fan .fanback').classList.toggle('hidden', FN.view !== 'home');
   $('fbody').classList.remove('fan-in'); void $('fbody').offsetWidth; $('fbody').classList.add('fan-in');
   $('fsrc').textContent = FN.view === 'myteam' || FN.view === 'scorers' || (FN.view === 'tables' && FTN[FN.tc]) ? FDCREDIT : v?.src === 'fake' ? 'Test data' : v?.src === 'hl' ? t('fn_data_hl') : FDCREDIT;
   if (FN.view === 'market') fanList();
@@ -6425,7 +6550,7 @@ const CBAR_TOP = ['album', 'duels', 'profile', 'design', 'cstats', 'sbc', 'draft
 const CBAR_NO = ['fan', 'pred', 'player', 'cmp', 'club', 'matches', 'leagues'];   // tables with numbers on the right: the bar would cover them, and coins play no part there
 function syncCbar() {
   if (!H) return;
-  const on = !$('tabs').classList.contains('hidden') && !CBAR_NO.includes(CUR) && (CBAR_TOP.includes(CUR) || scrollY > 110);   // coins play no part in Golazo Fantasy
+  const on = !$('tabs').classList.contains('hidden') && !CBAR_NO.includes(CUR) && (CUR === 'team' ? $('forms').getBoundingClientRect().bottom < 0 : CBAR_TOP.includes(CUR) || scrollY > 110);   // coins play no part in Golazo Fantasy
   $('cbar').classList.toggle('on', on);
   if (on || !$('c9').dataset.v) { pillSet($('c9'), 'coin', H.coins); pillSet($('g9'), 'gem', H.gems); }
 }
@@ -6492,11 +6617,11 @@ async function openDuel(id) {
 
 // ---------- Live penalty duel: both players on the pitch at once (rooms.js keeps the room, penlive.js decides every kick) ----------
 Object.assign(I18N.en, { pen: 'Penalty duel', pen_1: 'You play at the same time: one shoots, the other saves that very shot. Then you swap.', pen_2: 'Your kick: swipe towards the goal. You have 15 seconds.', pen_3: 'Your save: tap where to dive when he strikes the ball.', pen_4: 'Five kicks each. Still level? Sudden death. Win +60 coins, draw +30, lose +15.',
-  pl_tile: 'Live: one shoots, the other saves', pl_shoot: 'Your kick! Swipe to shoot', pl_shoots: 'Swipe now! {s}', pl_wait: '{n} is taking aim. Get ready!', pl_kwait: '{n} is ready on the line…', pl_sd: 'Sudden death!', pl_first: 'You shoot first', pl_first2: '{n} shoots first', pl_quit: 'Leave now and you lose. Tap Back again to leave.', pl_left: '{n} left the duel', pl_idle: 'Nobody was there for two kicks', pl_again: 'Play again', pl_waits: 'Waiting for {n}…', pl_wants: '{n} wants to play again!', pl_gone: '{n} has left', pl_other: 'Another opponent', pl_call: 'Call a friend', pl_calls: 'The bot tells them you are waiting, with a button that opens this room.', pl_sent: 'Called ✓', pl_off: 'Messages off', pl_many: 'Called a lot today', pl_soon: 'Both here! Starting…', pl_old: 'My earlier duels', pl_oldn: 'Duels to finish: {n}', pl_new: 'Play live now' });
+  pl_tile: 'Live: one shoots, the other saves', pl_shoot: 'Your kick! Swipe to shoot', pl_shoots: 'Swipe now! {s}', pl_wait: '{n} is taking aim. Get ready!', pl_kwait: '{n} is ready on the line…', pl_sd: 'Sudden death!', pl_first: 'You shoot first', pl_first2: '{n} shoots first', pl_quit: 'Leave now and you lose. Tap Back again to leave.', pl_left: '{n} left the duel', pl_idle: 'Nobody was there for two kicks', pl_again: 'Play again', pl_waits: 'Waiting for {n}…', pl_wants: '{n} wants to play again!', pl_away: '{n} has left', pl_other: 'Another opponent', pl_call: 'Call a friend', pl_calls: 'The bot tells them you are waiting, with a button that opens this room.', pl_sent: 'Called ✓', pl_off: 'Messages off', pl_many: 'Called a lot today', pl_soon: 'Both here! Starting…', pl_old: 'My earlier duels', pl_oldn: 'Duels to finish: {n}', pl_new: 'Play live now' });
 Object.assign(I18N.ru, { pen: 'Дуэль пенальти', pen_1: 'Вы играете одновременно: один бьёт, другой отбивает этот же удар. Потом меняетесь.', pen_2: 'Твой удар: проведи пальцем к воротам. У тебя 15 секунд.', pen_3: 'Твой сейв: когда соперник ударит по мячу, нажми, куда прыгать.', pen_4: 'По пять ударов. Ничья? Бьёте до первого промаха. Победа +60 монет, ничья +30, поражение +15.',
-  pl_tile: 'Вживую: один бьёт, другой отбивает', pl_shoot: 'Твой удар! Проведи пальцем к воротам', pl_shoots: 'Бей! {s}', pl_wait: '{n} целится. Приготовься!', pl_kwait: '{n} уже на линии ворот…', pl_sd: 'До промаха!', pl_first: 'Ты бьёшь первым', pl_first2: 'Первый бьёт {n}', pl_quit: 'Если выйти сейчас, ты проиграешь. Чтобы выйти, нажми «Назад» ещё раз.', pl_left: '{n} вышел из дуэли', pl_idle: 'Два удара подряд никого не было', pl_again: 'Сыграть ещё', pl_waits: 'Ждём: {n}…', pl_wants: '{n} хочет сыграть ещё!', pl_gone: '{n} вышел', pl_other: 'Другой соперник', pl_call: 'Позови друга', pl_calls: 'Бот напишет ему, что ты ждёшь, и даст кнопку в эту комнату.', pl_sent: 'Позвали ✓', pl_off: 'Сообщения выключены', pl_many: 'Сегодня уже звали', pl_soon: 'Оба на месте! Начинаем…', pl_old: 'Мои прошлые дуэли', pl_oldn: 'Дуэлей не закончено: {n}', pl_new: 'Играть вживую' });
+  pl_tile: 'Вживую: один бьёт, другой отбивает', pl_shoot: 'Твой удар! Проведи пальцем к воротам', pl_shoots: 'Бей! {s}', pl_wait: '{n} целится. Приготовься!', pl_kwait: '{n} уже на линии ворот…', pl_sd: 'До промаха!', pl_first: 'Ты бьёшь первым', pl_first2: 'Первый бьёт {n}', pl_quit: 'Если выйти сейчас, ты проиграешь. Чтобы выйти, нажми «Назад» ещё раз.', pl_left: '{n} вышел из дуэли', pl_idle: 'Два удара подряд никого не было', pl_again: 'Сыграть ещё', pl_waits: 'Ждём: {n}…', pl_wants: '{n} хочет сыграть ещё!', pl_away: '{n} вышел', pl_other: 'Другой соперник', pl_call: 'Позови друга', pl_calls: 'Бот напишет ему, что ты ждёшь, и даст кнопку в эту комнату.', pl_sent: 'Позвали ✓', pl_off: 'Сообщения выключены', pl_many: 'Сегодня уже звали', pl_soon: 'Оба на месте! Начинаем…', pl_old: 'Мои прошлые дуэли', pl_oldn: 'Дуэлей не закончено: {n}', pl_new: 'Играть вживую' });
 Object.assign(I18N.uz, { pen: 'Penalti dueli', pen_1: 'Bir vaqtda o‘ynaysiz: biringiz zarba berasiz, ikkinchingiz shu zarbani qaytarasiz. Keyin almashasiz.', pen_2: 'Sizning zarbangiz: darvoza tomon suring. 15 soniya bor.', pen_3: 'Sizning seyvingiz: raqib to‘pni tepganda qayerga sakrashni bosing.', pen_4: 'Har biringizga beshta zarba. Durangmi? Birinchi xatogacha davom etasiz. G‘alaba +60 tanga, durang +30, mag‘lubiyat +15.',
-  pl_tile: 'Jonli: biri uradi, biri qaytaradi', pl_shoot: 'Sizning zarbangiz! Darvozaga suring', pl_shoots: 'Uring! {s}', pl_wait: '{n} mo‘ljallayapti. Tayyor turing!', pl_kwait: '{n} darvozada tayyor…', pl_sd: 'Birinchi xatogacha!', pl_first: 'Birinchi siz urasiz', pl_first2: 'Birinchi {n} uradi', pl_quit: 'Hozir chiqsangiz, yutqazasiz. Chiqish uchun «Orqaga»ni yana bosing.', pl_left: '{n} dueldan chiqib ketdi', pl_idle: 'Ketma-ket ikki zarbada hech kim bo‘lmadi', pl_again: 'Yana o‘ynash', pl_waits: '{n} kutilmoqda…', pl_wants: '{n} yana o‘ynamoqchi!', pl_gone: '{n} chiqib ketdi', pl_other: 'Boshqa raqib', pl_call: 'Do‘stingizni chaqiring', pl_calls: 'Bot unga kutayotganingizni yozadi va shu xonani ochadigan tugma beradi.', pl_sent: 'Chaqirildi ✓', pl_off: 'Xabarlar o‘chiq', pl_many: 'Bugun ko‘p chaqirildi', pl_soon: 'Ikkingiz ham shu yerdasiz! Boshlanmoqda…', pl_old: 'Oldingi duellarim', pl_oldn: 'Tugatilmagan duellar: {n}', pl_new: 'Jonli o‘ynash' });
+  pl_tile: 'Jonli: biri uradi, biri qaytaradi', pl_shoot: 'Sizning zarbangiz! Darvozaga suring', pl_shoots: 'Uring! {s}', pl_wait: '{n} mo‘ljallayapti. Tayyor turing!', pl_kwait: '{n} darvozada tayyor…', pl_sd: 'Birinchi xatogacha!', pl_first: 'Birinchi siz urasiz', pl_first2: 'Birinchi {n} uradi', pl_quit: 'Hozir chiqsangiz, yutqazasiz. Chiqish uchun «Orqaga»ni yana bosing.', pl_left: '{n} dueldan chiqib ketdi', pl_idle: 'Ketma-ket ikki zarbada hech kim bo‘lmadi', pl_again: 'Yana o‘ynash', pl_waits: '{n} kutilmoqda…', pl_wants: '{n} yana o‘ynamoqchi!', pl_away: '{n} chiqib ketdi', pl_other: 'Boshqa raqib', pl_call: 'Do‘stingizni chaqiring', pl_calls: 'Bot unga kutayotganingizni yozadi va shu xonani ochadigan tugma beradi.', pl_sent: 'Chaqirildi ✓', pl_off: 'Xabarlar o‘chiq', pl_many: 'Bugun ko‘p chaqirildi', pl_soon: 'Ikkingiz ham shu yerdasiz! Boshlanmoqda…', pl_old: 'Oldingi duellarim', pl_oldn: 'Tugatilmagan duellar: {n}', pl_new: 'Jonli o‘ynash' });
 I18N.en.du_how = 'These are duels you started before live play. You can still finish them: each turn has 48 hours.'; I18N.en.du_empty = 'No earlier duels.';
 I18N.en.rm_inv.pen = 'Play a live penalty duel with me on Golazo! Room';
 I18N.ru.du_how = 'Дуэли, начатые до игры вживую. Их ещё можно закончить: на каждый ход 48 часов.'; I18N.ru.du_empty = 'Прошлых дуэлей нет.';
@@ -6565,7 +6690,7 @@ function plEndDraw() {
   const me = PL, R = me?.R; if (!me?.fin) return; const nb = (a, b) => `${a}\u2060–\u2060${b}`, s = nb(plGoals(true), plGoals(false)), won = R?.winner === me.me, draw = R && !R.winner, d = RM.d, gone = !RM.code || !d || d.players.length < 2, ag = d?.pen?.again || {};
   const h = !R ? t('gameover') : won ? rf('du_endwin', { s }) : draw ? rf('du_enddraw', { s }) : rf('du_endloss', { n: me.name, s: nb(plGoals(false), plGoals(true)) }), why = R?.why === 'left' ? rf('pl_left', { n: me.name }) : R?.why === 'idle' ? t('pl_idle') : '';
   $('p3end').innerHTML = `${golo(won ? 'golazo' : draw || !R ? 'thumbs' : 'sad', 96)}<h3>${esc(h)}</h3>${why ? `<p class="fine">${esc(why)}</p>` : ''}${R?.coins ? `<p class="fine"><b class="plus">+${R.coins}</b> ${ic('coin', 15)}</p>` : ''}
-    ${gone ? (R?.why === 'left' ? '' : `<p class="fine">${esc(rf('pl_gone', { n: me.name }))}</p>`) : ag.me ? `<p class="fine plw" role="status">${esc(rf('pl_waits', { n: me.name }))}</p>` : `${ag.opp ? `<p class="fine"><b class="plus">${esc(rf('pl_wants', { n: me.name }))}</b></p>` : ''}<button id="plagain">${esc(t('pl_again'))}</button>`}
+    ${gone ? (R?.why === 'left' ? '' : `<p class="fine">${esc(rf('pl_away', { n: me.name }))}</p>`) : ag.me ? `<p class="fine plw" role="status">${esc(rf('pl_waits', { n: me.name }))}</p>` : `${ag.opp ? `<p class="fine"><b class="plus">${esc(rf('pl_wants', { n: me.name }))}</b></p>` : ''}<button id="plagain">${esc(t('pl_again'))}</button>`}
     ${me.cpu || d?.rnd || gone ? `<button id="plother" class="${gone ? '' : 'alt'}">${esc(t('pl_other'))}</button>` : ''}${me.cpu || !R ? '' : shareBtn('duel')}${me.cpu ? '' : `<button id="p3stk" class="alt">${stickerImg(won ? 'gg' : 'rematch', 26)} ${esc(t('stk_send'))}</button>`}<button id="p3home" class="text">${esc(t('back'))}</button>`;
   $('p3end').classList.remove('hidden');
 }
@@ -6594,7 +6719,7 @@ const CU = { v: null, tab: 'mine' };
 const cupRound = r => t('cup_r' + r);
 const cupWhen = ts => dt(ts, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const cupPrizeTxt = p => (p.gems ? `${p.gems} ${t('gemsW')}` : `${p.coins} ${t('coinsW')}`);
-async function openCup() { const r = await api('/api/cup'); if (r.error) return; CU.v = r; show('cupsec'); renderCup(); }
+async function openCup() { const r = await openWith('cupsec', '/api/cup'); if (!r || r.error) return; CU.v = r; show('cupsec'); renderCup(); }
 function renderCup() {
   const v = CU.v, c = v.cup, me = c?.me ?? -1, inCup = c && me >= 0, live = c && !c.done;
   const next = inCup && live ? c.fixtures.find(f => !f.res && (f.h === me || f.a === me)) : null;
@@ -6640,7 +6765,7 @@ $('cuptile').onclick = openCup;
 const CS = { data: null, sort: 'g', pos: 'ALL', all: false };
 const CS_COLS = [['apps', 'cs_apps'], ['g', 'cs_g'], ['a', 'cs_a'], ['y', 'cs_y'], ['r', 'cs_r'], ['cs', 'cs_cs'], ['motm', 'cs_motm']];
 const CS_ICON = { apps: ic('shirt', 16), g: ic('ball', 16), a: ic('assist', 16), y: ic('yellow', 16), r: ic('red', 16), cs: ic('glove', 16), motm: ic('star', 16) };
-async function openClubStats() { const r = await api('/api/team/stats'); if (r.error) return openTeam(); CS.data = r; show('cstats'); renderClubStats(); }
+async function openClubStats() { const r = await openWith('cstats', '/api/team/stats'); if (!r) return; if (r.error) return openTeam(); CS.data = r; show('cstats'); renderClubStats(); }
 function renderClubStats() {
   const d = CS.data, T = d.team, posRows = d.players.filter(p => CS.pos === 'ALL' || p.pos === CS.pos), rows = CS.all ? posRows : posRows.filter(p => p.apps || p.xi), hidden = posRows.length - rows.length;
   rows.sort((a, b) => (b[CS.sort] - a[CS.sort]) || (b.apps - a.apps) || (b.rating - a.rating));
@@ -6679,7 +6804,7 @@ function gridCat(c) {
   return `<span class="gcat"><svg viewBox="0 0 30 20" width="34" height="23" preserveAspectRatio="none">${FLAGS[c.v] || ''}</svg><small>${esc(natName(c.v))}</small></span>`;
 }
 async function openGrid() {
-  const r = await api('/api/grid', { names: !GD.names }); if (r.error) return;
+  const r = await openWith('grid', '/api/grid', { names: !GD.names }); if (!r || r.error) return;
   if (r.names) GD.names = r.names.map(([id, name, nat, short]) => ({ id, name, nat, k: tnorm(name), w: [...new Set(tnorm(name + ' ' + (short || '')).split(' ').filter(Boolean))] }));
   GD.v = r; show('grid'); renderGrid();
 }
@@ -6771,7 +6896,7 @@ const COMPN = { CL: 'Champions League', PL: 'Premier League', PD: 'LaLiga', SA: 
 Object.assign(I18N.en, { pr_rules: 'Exact score: 5 points. Right result and goal difference: 3. Right result: 2. One match a day can count ×2. Every point pays {c} coins.', pr_big: 'Big matches', pr_mine: 'My picks', pr_x2: 'Count ×2', pr_x2on: '×2 is on', pr_x2ok: 'This match counts twice', pr_x2mv: 'Moved: this match counts twice now', pr_x2used: 'Your ×2 match of this day has already started.', pr_x2pick: 'Set a score first.', pr_help: 'Form and table', pr_yourclub: 'Your club', pr_ht: 'Half-time', pr_nowp: 'now +{p}', pr_place: 'Place', pr_goals: 'Goals', pr_form: 'Last 5', pr_top: 'Top scorer', pr_nofo: 'Not known yet', pr_fr: 'Friends', pr_all: 'All players', pr_prize: 'The top 3 of the week win {a}, {b} and {c} gems.', pr_lastw: 'Last week’s winners', pr_nofr: 'None of your friends has made a prediction this week.', pr_addfr: 'Invite friends', pr_nobig: 'No big matches in the next 7 days. Look under All.', pr_nomine: 'Your finished predictions appear here.' });
 Object.assign(I18N.ru, { pr_rules: 'Точный счёт: 5 очков. Исход и разница мячей: 3. Исход: 2. Один матч в день можно удвоить (×2). Каждое очко даёт монеты: {c}.', pr_big: 'Большие матчи', pr_mine: 'Мои прогнозы', pr_x2: 'Удвоить ×2', pr_x2on: '×2 включено', pr_x2ok: 'Очки за этот матч удвоятся', pr_x2mv: '×2 теперь на этом матче', pr_x2used: 'Матч с ×2 в этот день уже начался.', pr_x2pick: 'Сначала поставь счёт.', pr_help: 'Форма и таблица', pr_yourclub: 'Твой клуб', pr_ht: 'Перерыв', pr_nowp: 'сейчас +{p}', pr_place: 'Место', pr_goals: 'Голы', pr_form: 'Последние 5', pr_top: 'Бомбардир', pr_nofo: 'Пока неизвестно', pr_fr: 'Друзья', pr_all: 'Все игроки', pr_prize: 'Топ-3 недели получают кристаллы: {a}, {b} и {c}.', pr_lastw: 'Победители прошлой недели', pr_nofr: 'Никто из друзей ещё не сделал прогноз на этой неделе.', pr_addfr: 'Пригласить друзей', pr_nobig: 'В ближайшие 7 дней больших матчей нет. Смотри вкладку «Все».', pr_nomine: 'Здесь появятся твои сыгравшие прогнозы.' });
 Object.assign(I18N.uz, { pr_rules: 'Aniq hisob: 5 ochko. Natija va gollar farqi: 3. Natija: 2. Kuniga bitta o‘yinni ikki baravar (×2) qilish mumkin. Har bir ochko {c} tanga.', pr_big: 'Katta o‘yinlar', pr_mine: 'Bashoratlarim', pr_x2: '×2 qilish', pr_x2on: '×2 yoqilgan', pr_x2ok: 'Bu o‘yin ochkolari ikki baravar bo‘ladi', pr_x2mv: '×2 endi shu o‘yinda', pr_x2used: 'Shu kungi ×2 o‘yiningiz boshlanib bo‘lgan.', pr_x2pick: 'Avval hisobni belgilang.', pr_help: 'Forma va jadval', pr_yourclub: 'Klubingiz', pr_ht: 'Tanaffus', pr_nowp: 'hozir +{p}', pr_place: 'O‘rin', pr_goals: 'Gollar', pr_form: 'So‘nggi 5 o‘yin', pr_top: 'To‘purar', pr_nofo: 'Hali noma’lum', pr_fr: 'Do‘stlar', pr_all: 'Hamma', pr_prize: 'Haftaning eng yaxshi 3 nafari {a}, {b} va {c} kristall oladi.', pr_lastw: 'O‘tgan hafta g‘oliblari', pr_nofr: 'Bu hafta do‘stlaringizdan hech kim bashorat qilmagan.', pr_addfr: 'Do‘stlarni taklif qilish', pr_nobig: 'Keyingi 7 kunda katta o‘yin yo‘q. «Hammasi»ga qarang.', pr_nomine: 'Yakunlangan bashoratlaringiz shu yerda chiqadi.' });
-async function openPred(tab) { const r = await api('/api/pred'); if (r.error) return; PR.data = r; if (tab) PR.tab = tab; PR.help = null; show('pred'); renderPred(); predPoll(); }
+async function openPred(tab) { const r = await openWith('pred', '/api/pred'); if (!r || r.error) return; PR.data = r; if (tab) PR.tab = tab; PR.help = null; show('pred'); renderPred(); predPoll(); }
 function predPoll() {   // real scores while matches are being played
   clearTimeout(PR.poll); if (!PR.data?.matches.some(m => m.live)) return;
   PR.poll = setTimeout(async () => {
@@ -6990,6 +7115,8 @@ function gkScene() {
     <rect width="360" height="190" fill="url(#gksky)"/><circle cx="40" cy="26" r="16" fill="#fffbe0" opacity=".25"/><circle cx="320" cy="26" r="16" fill="#fffbe0" opacity=".25"/>${crowd}${boards}${stripes}
     <path d="M60 470 L120 226 L240 226 L300 470" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2"/><path d="M140 226 Q180 240 220 226" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/><ellipse cx="180" cy="262" rx="4" ry="1.6" fill="#fff"/>
     <g id="gktaker"></g><g id="gkball"></g>
+    <g d="M140 226 Q180 240 220 226" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/><ellipse cx="180" cy="262" rx="4" ry="1.6" fill="#fff"/>
+    <g id="gktaker"></g><g id="gkball"></g>
     <g id="gknet" stroke="rgba(255,255,255,.13)" stroke-width="1">${net}</g>
     <rect x="0" y="40" width="14" height="430" fill="#f4f7f2"/><rect x="346" y="40" width="14" height="430" fill="#f4f7f2"/><rect x="0" y="34" width="360" height="14" fill="#f4f7f2"/>
     <rect x="12" y="46" width="2" height="424" fill="rgba(0,0,0,.25)"/><rect x="346" y="46" width="2" height="424" fill="rgba(0,0,0,.25)"/>
@@ -7201,7 +7328,7 @@ const sbcRewardArt = (c, w) => c.reward.pack ? packSVG(c.reward.pack, { club: 3,
 const sbcRewardName = c => c.reward.pack ? t('pack_' + c.reward.pack) : `${c.reward.coins} ${t('coinsW')}`;
 async function openSbc() {
   if (!T.t) { const r = await api('/api/team'); if (r.error || !r.team) return openTeam(); T.t = r.team; T.coins = r.coins; }
-  const r = await api('/api/sbc'); if (r.error) return;
+  const r = await openWith('sbc', '/api/sbc'); if (!r || r.error) return;
   SB = { list: r.list, resetAt: r.resetAt, cur: null, pick: [], sure: false }; show('sbc'); renderSbc();
 }
 function renderSbc() {
@@ -7304,14 +7431,14 @@ async function stadView(s, grow) {
   if (STV_NO3D || STV?.loading || !window.WebGL2RenderingContext) return;
   STV = { loading: true, key };
   try {
-    const m = await import('/stadium3d.js');
+    await pageRest(); const m = await import('/stadium3d.js'); await pageRest(60);
     if (CUR !== 'stad' || !STV) return;
     const ctl = m.view(host, o); host.classList.add('st3d'); STV = { ctl, key };
     if (STV.key !== `${ST.lvl}|${ST.seats}|${ST.name}`) stadView(ST);
   } catch (e) { STV_NO3D = true; STV = null; host.classList.remove('st3d'); host.innerHTML = stadiumArt(s.lvl, s.seats, grow); }
 }
 async function openStadium() {
-  const r = await api('/api/stadium'); if (r.error) return r.error === 'team' ? openTeam() : null;
+  const r = await openWith('stad', '/api/stadium'); if (!r) return; if (r.error) return r.error === 'team' ? openTeam() : null;
   ST = { ...r, from: ST?.from }; show('stad'); renderStadium();
 }
 function renderStadium(grow = false) {
@@ -7337,23 +7464,24 @@ $('stad').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.id === 'stcollect') {
     const r = await api('/api/stadium/collect'); if (r.error) return;
-    ST = r; tone(1320, 0.08, 'triangle', 0.05); flyTo($('stcollect'), $('stc'), 'coin', 8); if (H) H.coins = r.coins; await pwait(500); renderStadium(); toast(`+${fmtN(r.got)} ${t('coinsW')}`);
+    ST = { ...r, from: ST.from }; tone(1320, 0.08, 'triangle', 0.05); flyTo($('stcollect'), $('stc'), 'coin', 8); if (H) H.coins = r.coins; await pwait(500); renderStadium(); toast(`+${fmtN(r.got)} ${t('coinsW')}`);
   }
   if (b.id === 'stupbtn') {
     if (ST.coins < ST.next.cost) { toast(t('nocoins')); return; }
-    const r = await api('/api/stadium/upgrade'); if (r.error) return toast(r.error === 'coins' ? t('nocoins') : '…');
-    ST = r; if (H) H.coins = r.coins; renderStadium(true); $('start').classList.remove('boom'); void $('start').offsetWidth; $('start').classList.add('boom');
+    if (performance.now() - (ST.upAt || -9e9) < 1200) return;   // a double tap builds one level, not two
+    const r = await api('/api/stadium/upgrade', { lvl: ST.lvl }); if (r.error === 'changed') { ST = { ...ST, ...r }; return renderStadium(); } if (r.error) return toast(r.error === 'coins' ? t('nocoins') : '…');
+    ST = { ...r, from: ST.from, upAt: performance.now() }; if (H) H.coins = r.coins; renderStadium(true); $('start').classList.remove('boom'); void $('start').offsetWidth; $('start').classList.add('boom');
     roar(2.2, 0.1); winSound(); popConfetti(); tg?.HapticFeedback?.notificationOccurred?.('success'); toast(t('stupgraded'));
     $('start').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
   }
-  if (b.dataset.seat != null) { const r = await api('/api/stadium/style', { seats: +b.dataset.seat }); if (!r.error) { ST = r; renderStadium(); } }
+  if (b.dataset.seat != null) { const r = await api('/api/stadium/style', { seats: +b.dataset.seat }); if (!r.error) { ST = { ...r, from: ST.from }; renderStadium(); } }
   if (b.id === 'stsave') {
     const r = await api('/api/stadium/style', { name: $('stnamein').value });
-    if (r.error) return toast(t('badname')); ST = r; renderStadium(); toast(t('stsaved'));
+    if (r.error) return toast(t('badname')); ST = { ...r, from: ST.from }; renderStadium(); toast(t('stsaved'));
   }
 });
-$('sttile').onclick = async () => { await openStadium(); if (ST) ST.from = 'home'; };
-$('tostadium').onclick = async () => { await openStadium(); if (ST) ST.from = 'team'; };
+$('sttile').onclick = () => { ST = { ...ST, from: 'home' }; openStadium(); };
+$('tostadium').onclick = () => { ST = { ...ST, from: 'team' }; openStadium(); };
 $('nox').onclick = closeNotice; $('notice').addEventListener('click', e => { if (e.target.id === 'notice') closeNotice(); });
 $('badge').onclick = e => { e.stopPropagation(); openProfile(null, 'home'); };   // the header around it opens the club
 $('dsbody').onclick = e => { const b = e.target.closest('[data-ds]'); if (!b) return; const [o, k] = b.dataset.ds.split('.'); DS[o][k] = +b.dataset.v; dsRender(); };
@@ -7367,14 +7495,14 @@ $('dssave').onclick = async () => {
   const r = await api('/api/team/design', { kit: DS.kit, crest: DS.crest });
   if (r.error) return toast(t(r.error === 'name' ? 'ds_bad' : 'ds_fail'));
   T.t = r.team; if (H?.team) Object.assign(H.team, { kit: r.team.kit, crest: r.team.crest, color: r.team.color });
-  toast(t('ds_saved')); openTeam();
+  navHint('back'); await dsBack(); toast(t('ds_saved'));
 };
 
 // ---------- Footballer Wordle ----------
 let WD = null;
 const WKEYS = ['QWERTYUIOP', 'ASDFGHJKL', '+ZXCVBNM-'];
 async function openWordle() {
-  const r = await api('/api/wordle'); if (r.error) return;
+  const r = await openWith('wordle', '/api/wordle'); if (!r || r.error) return;
   WD = { ...r, cur: '', busy: false }; show('wordle'); renderWordle();
 }
 function wTile(ch, st, i) { return `<span class="wt${ch ? ' f' : ''}${st ? ' ' + st : ''}" style="--d:${i * 0.22}s">${ch || ''}</span>`; }
@@ -7493,7 +7621,7 @@ $('again').onclick = () => { $('fire').classList.remove('hidden'); startSolo(A.t
 $('ahome').onclick = () => { $('fire').classList.remove('hidden'); goHome(); };
 $('packs').onclick = e => { const b = e.target.closest('button'); if (b) buyGems(b.dataset.pack); };
 $('wsvg').onclick = spinWheel; $('wsvg').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spinWheel(); } };
-$('wgo').onclick = spinWheel; $('pok').onclick = collectPrize; $('wback').onclick = () => goHome();
+$('wgo').onclick = spinWheel; $('pok').onclick = collectPrize;
 
 $('mini').onclick = openTeam; $('clubline').onclick = openTeam;
 $('packrow').onclick = e => { const b = e.target.closest('button'); if (b) packSheet(b.dataset.pk); };
