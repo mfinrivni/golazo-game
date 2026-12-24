@@ -4555,6 +4555,7 @@ async function loadHome() {
   const had = !!H; if (had) { renderHome(); show(homeId()); }   // what we know already is shown at once
   try {
     const [d, h] = await Promise.all([api('/api/daily'), api('/api/home')]);
+    window.GZ_CDN = !!h.cdn;
     if (had && CUR !== homeId()) return;   // you went on to another page meanwhile
     if (had && (d.error || h.error)) return;
     if (d.error || h.error) { $('status').textContent = t('open'); H = null; show('home'); return; }

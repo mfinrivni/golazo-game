@@ -37,15 +37,30 @@ export function lookFromFace(tr, seed) {
 
 // ---------- loading (once, shared by every game) ----------
 let A = null, LOADING = null;
-const V = '?v=2', DIR = '/3d/p/';
+const VER = '?v=2', DIR = '/3d/p/';
 export function loadPlayers(onProgress) {
   if (A) { onProgress?.(1); return Promise.resolve(A); }
   return (LOADING ||= load(onProgress).catch(e => { LOADING = null; throw e; }));
 }
+// The files may come from a file host (see FILES_URL on the server). If it is blocked or stands still on this phone, they are taken from the game's own server.
+const ownFirst = () => { try { return +localStorage.getItem('golazo.own') > Date.now(); } catch { return false; } };
 async function load(onProgress) {
-  const total = 2.45e6, got = {}, up = () => onProgress?.(Math.min(1, Object.values(got).reduce((a, b) => a + b, 0) / total));
+  if (!globalThis.GZ_CDN || ownFirst()) return loadFrom(ownFirst() ? '&own=1' : '', onProgress);
+  try { return await loadFrom('', onProgress, await fetchMoving(DIR + 'players.glb' + VER, onProgress)); }
+  catch { try { localStorage.setItem('golazo.own', String(Date.now() + 7 * 864e5)); } catch {} return loadFrom('&own=1', onProgress); }
+}
+async function fetchMoving(url, onProgress) {   // the big file first: given up (and its connection freed) when nothing arrives for 7 seconds
+  const stop = new AbortController(); let last = performance.now(); const timer = setInterval(() => { if (performance.now() - last > 7000) stop.abort(); }, 500);
+  try {
+    const r = await fetch(url, { signal: stop.signal }); if (!r.ok) throw new Error(r.status);
+    const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; last = performance.now(); parts.push(value); n += value.length; onProgress?.(Math.min(.74, n / 2.45e6)); }
+    return URL.createObjectURL(new Blob(parts));
+  } finally { clearInterval(timer); }
+}
+async function loadFrom(own, onProgress, glbUrl) {
+  const V = VER + own, total = 2.45e6, got = {}, up = () => onProgress?.(Math.min(1, Object.values(got).reduce((a, b) => a + b, 0) / total));
   const tex = async (n, srgb, size) => { const t = await new THREE.TextureLoader().loadAsync(DIR + n + '.webp' + V); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; try { await t.image.decode?.(); } catch {} got[n] = size; up(); return t; };
-  const glb = new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(DIR + 'players.glb' + V, res, e => { got.glb = e.loaded; up(); }, rej));
+  const glb = new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(glbUrl || DIR + 'players.glb' + V, x => { if (glbUrl) URL.revokeObjectURL(glbUrl); res(x); }, e => { got.glb = e.loaded; up(); }, rej));
   const [g, heads, masks, headsN, body, bodyN, pants, pantsN, hairA, hairB] = await Promise.all([glb, tex('heads', 1, 51e3), tex('masks', 0, 23e3), tex('heads_n', 0, 86e3), tex('body', 0, 38e3), tex('body_n', 0, 56e3), tex('pants', 0, 12e3), tex('pants_n', 0, 13e3), tex('hair_a', 0, 223e3), tex('hair_b', 0, 186e3)]);
   const parts = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isSkinnedMesh) parts[o.name] = o; });
   // each mesh stores its points in its own small box: B brings them back to metres in the T-pose (feet at 0, arms along x, facing z)
@@ -53,6 +68,7 @@ async function load(onProgress) {
   const bind = new Map(); for (const [n, m] of Object.entries(parts)) { const i = m.skeleton.bones.findIndex(b => b.name === 'Hips'); bind.set(n, inv.clone().multiply(m.skeleton.boneInverses[i < 0 ? hipI : i])); }
   const c = document.createElement('canvas'); c.width = 512; c.height = 768; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(masks.image, 0, 0, 512, 768);
   try { await Promise.race([Promise.all([document.fonts.load('800 46px "Barlow Condensed"', 'A1')]), new Promise(r => setTimeout(r, 1200))]); } catch {}   // names and numbers use the app's own letters
+  if (A) return A;   // the other try was faster
   A = { gltf: g, parts, bind, headInv: new THREE.Matrix4().fromArray(g.scene.userData.head), tex: { heads, masks, headsN, body, bodyN, pants, pantsN, hairA, hairB }, mask: x.getImageData(0, 0, 512, 768).data, clips: Object.fromEntries(g.animations.map(a => [a.name, a])), shells: new Map() };
   got.glb = total; up(); return A;
 }

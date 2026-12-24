@@ -21,7 +21,10 @@ const SPLIT = ['scores', 'scores/*', 'wordle', 'wordle/*', 'grid', 'grid/*', 'gr
 const KEEP_DAYS = +process.env.KEEP_SCORE_DAYS || 21;          // older days of scores stay in the file, not in memory
 const CACHE_MAX = +process.env.CACHE_PLAYERS || 6000;          // per collection: player records kept in memory at most
 const BIG = 256 * 1024, BIG_EVERY = 20e3; // rows bigger than 256 KB are checked at most every 20 s
-const REMOTE_EVERY = +process.env.BACKUP_EVERY_SEC * 1000 || 10e3;
+// How often changes go to Turso. With a real disk (a mounted one, like Render's paid disk) nothing is lost in a crash, so once a minute is enough
+// and costs far fewer writes. Without one (the free plan) every 10 seconds. BACKUP_EVERY_SEC in the settings always wins.
+const realDisk = () => { try { return !!process.env.DATA_DIR && fs.statSync(process.env.DATA_DIR).dev !== fs.statSync(__dirname).dev; } catch { return false; } };
+const remoteEvery = () => +process.env.BACKUP_EVERY_SEC * 1000 || (realDisk() ? 60e3 : 10e3);
 
 const LAZYSET = new Set(LAZY);
 const PAT = SPLIT.map(s => s.split('/'));
@@ -315,10 +318,10 @@ function loadShared() {
 function finishOpen() {
   loadShared();
   setInterval(sweep, 30e3).unref();
-  if (S.remote) setInterval(() => pushRemote(), REMOTE_EVERY).unref();
+  if (S.remote) setInterval(() => pushRemote(), remoteEvery()).unref();
   const bye = sig => { try { flush(true); } catch (e) { console.error(e.message); } Promise.race([S.remote ? pushRemote() : null, new Promise(r => setTimeout(r, 20e3))]).finally(() => process.exit(sig === 'SIGINT' ? 130 : 0)); };
   process.once('SIGTERM', () => bye('SIGTERM')); process.once('SIGINT', () => bye('SIGINT'));
-  console.log(`Database: ${S.file} (${S.engine})${S.remote ? ', live backup to Turso on' : ''}`);
+  console.log(`Database: ${S.file} (${S.engine})${S.remote ? `, live backup to Turso every ${remoteEvery() / 1000} s` : ''}`);
   return S.db;
 }
 function legacyJson() { const f = path.join(__dirname, 'data.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; }
@@ -440,5 +443,7 @@ module.exports = {
   verify,
   open, openSync, save, flush: () => flush(true), scan, count, index, purgeUser, stats, pushRemote,
   get db() { return S.db; }, get ready() { return S.ready; },
+  // Only for reading (tables, rankings): the shared data as it is, without noting every row as maybe changed. Never write to what this returns.
+  peek: (...p) => resolve(p),
   _S: S, _flatten: flatten,
 };

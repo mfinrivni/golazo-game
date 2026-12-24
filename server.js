@@ -174,8 +174,10 @@ app.use(express.json());
 app.get('/health', (req, res) => res.send('ok'));
 
 // ---------- Limits against spam: requests per player and per network address ----------
-// A player can make 90 requests every 10 seconds (far more than playing needs); an address 600 (many phones can share one).
-const LIMITS = { user: [90, 10e3], ip: [600, 10e3] }, hits = new Map();
+// A player can make 90 requests every 10 seconds (far more than playing needs). Telegram signs who the player is, so real players
+// are counted one by one, however many phones share one address (mobile operators put thousands behind one).
+// The address limit is only for requests without a valid Telegram signature.
+const LIMITS = { user: [90, 10e3], ip: [300, 10e3] }, hits = new Map();
 const clientIp = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'x';
 function overLimit(key, [max, win]) {
   const now = Date.now(); let h = hits.get(key);
@@ -185,9 +187,8 @@ function overLimit(key, [max, win]) {
 setInterval(() => { const now = Date.now(); for (const [k, h] of hits) if (now - h.t > 60e3) hits.delete(k); }, 60e3).unref();
 app.use('/api', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');   // answers are personal: never kept by phones or the CDN
-  if (overLimit('ip:' + clientIp(req), LIMITS.ip)) return res.status(429).json({ error: 'toofast' });
   const u = req.body?.initData ? userFrom(req.body.initData) : null;
-  if (u && overLimit('u:' + u.id, LIMITS.user)) return res.status(429).json({ error: 'toofast' });
+  if (u ? overLimit('u:' + u.id, LIMITS.user) : overLimit('ip:' + clientIp(req), LIMITS.ip)) return res.status(429).json({ error: 'toofast' });
   next();
 });
 
@@ -202,6 +203,24 @@ app.get(['/terms.html', '/privacy.html'], (req, res) => {
 // /vendor and /3d never change under the same name (3D files carry ?v=N), so they are kept for a year;
 // the game's own pages and scripts are checked for a newer version every time (a quick "not changed" answer).
 const PUB = path.join(__dirname, 'public'), ZIPPED = new Map();
+// The big 3D files can come from a free file host (Cloudflare Pages: FILES_URL in the settings), so they don't use up this server's traffic.
+// The host's list of files must match ours exactly. If it doesn't, or the host doesn't answer, players get the files from here as before.
+const CDN = { url: /^https:\/\/[a-z0-9.-]+$/i.test((process.env.FILES_URL || '').trim().replace(/\/+$/, '')) || (DEV_MODE === 'true' && process.env.FILES_URL) ? process.env.FILES_URL.trim().replace(/\/+$/, '') : '', on: false, files: null };
+const cdnFiles = () => (CDN.files ||= Object.fromEntries(fs.readdirSync(path.join(PUB, '3d/p')).filter(f => f !== 'opts.webp').sort().map(f => [f, crypto.createHash('sha1').update(fs.readFileSync(path.join(PUB, '3d/p', f))).digest('hex')])));
+async function cdnCheck() {
+  const was = CDN.on; let why = '';
+  try {
+    const r = await fetch(CDN.url + '/files.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) }), theirs = r.ok ? await r.json() : null, ours = cdnFiles();
+    if (!theirs) why = 'answer ' + r.status; else if (Object.keys(ours).some(f => theirs[f] !== ours[f])) why = 'its files are not the same as here: upload the new ones';
+    else { const g = await fetch(CDN.url + '/3d/p/players.glb', { method: 'HEAD', signal: AbortSignal.timeout(8000) }); if (!g.ok) why = 'players.glb: ' + g.status; }
+  } catch (e) { why = e.name === 'TimeoutError' ? 'no answer' : e.cause?.code || e.message; }
+  CDN.on = !why; if (CDN.on !== was || CDN.first == null) console.log(CDN.on ? `3D files come from ${CDN.url}` : `3D files come from this server (${CDN.url}: ${why})`); CDN.first = false;
+}
+if (CDN.url) { cdnCheck(); setInterval(cdnCheck, 5 * 60e3).unref(); } else if (process.env.FILES_URL) console.log('FILES_URL must look like https://name.pages.dev');
+app.get('/3d/p/:f', (req, res, next) => {
+  if (!CDN.on || req.query.own || !Object.hasOwn(cdnFiles(), req.params.f)) return next();
+  res.setHeader('Cache-Control', 'public, max-age=3600'); res.redirect(302, `${CDN.url}/3d/p/${req.params.f}?v=${encodeURIComponent(String(req.query.v || 1))}`);
+});
 const TEXT = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
@@ -718,7 +737,7 @@ app.post('/api/admin', (req, res) => {
   store.scan('profile', (id, p) => { users++; if (p.chat) botUsers++; if ((p.seen || p.last || '') >= wk) week++; });
   store.scan('wallet', (id, w) => { gems += w.gems || 0; });
   res.json({
-    users, botUsers, today: Object.keys(db.scores[d] || {}).length,
+    users, botUsers, today: Object.keys(store.peek('scores', d) || {}).length,
     week, teams: store.count('teams'), leagues: Object.keys(db.leagues).length,
     packs: (db.packLog || []).length, payments: db.payments.length, stars, gems,
     reports: (db.reports || []).filter(r => !r.done).slice(-40).reverse(),
@@ -757,15 +776,24 @@ app.post('/api/admin/broadcast', async (req, res) => {
 const weekStart = (d = new Date()) => { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x; };
 const weekKey = st => st.toISOString().slice(0, 10);
 const weekDates = st => Array.from({ length: 7 }, (_, i) => new Date(st.getTime() + i * 864e5).toISOString().slice(0, 10));
-const nameOf = uid => db.profile[uid]?.name || Object.values(db.scores).find(day => day[uid])?.[uid]?.name || 'Player';
-const WEEK_CACHE = new Map();   // week → points per player, worked out at most every 5 s (it reads every score of the week)
+const nameOf = uid => db.profile[uid]?.name || Object.values(store.peek('scores') || {}).find(day => day[uid])?.[uid]?.name || 'Player';
+const WEEK_CACHE = new Map();   // week → points per player. New points are added to it at once (addDaily); the full count is repeated now and then, less often when it takes long
 function weekTotals(st) {
   const k = weekKey(st), c = WEEK_CACHE.get(k);
-  if (c && Date.now() - c.at < 5000) return c.tot;
-  const tot = {};
-  for (const d of weekDates(st)) for (const [uid, x] of Object.entries(db.scores[d] || {})) tot[uid] = (tot[uid] || 0) + (x.total || 0);
-  WEEK_CACHE.clear(); WEEK_CACHE.set(k, { at: Date.now(), tot });
+  if (c && Date.now() - c.at < c.keep) return c.tot;
+  const tot = {}, t0 = performance.now();
+  for (const d of weekDates(st)) { const day = store.peek('scores', d); for (const uid in day) tot[uid] = (tot[uid] || 0) + (day[uid].total || 0); }
+  for (const x of WEEK_CACHE.keys()) if (WEEK_CACHE.size > 1 && x !== weekKey(weekStart())) WEEK_CACHE.delete(x);
+  WEEK_CACHE.set(k, { at: Date.now(), tot, keep: Math.min(60e3, Math.max(5000, (performance.now() - t0) * 200)) });
   return tot;
+}
+// Everyone's place this week. With few players it is always fresh; with thousands it is sorted again at most every few seconds.
+let WEEK_ORDER = null;
+function weekOrder(st) {
+  const tot = weekTotals(st), k = weekKey(st), o = WEEK_ORDER;
+  if (o && o.k === k && Date.now() - o.at < o.keep) return o;
+  const t0 = performance.now(), list = Object.entries(tot).sort((a, b) => b[1] - a[1]), rank = new Map(list.map(([id], i) => [id, i + 1])), ms = performance.now() - t0;
+  return (WEEK_ORDER = { k, at: Date.now(), keep: list.length < 2000 ? 0 : Math.min(30e3, Math.max(3000, ms * 200)), list, rank });
 }
 // ---------- Daily score: every daily game adds to one total (Today's match, Career, Trivia, Wordle, Grid) ----------
 // x.total is the whole day; x.m is Today's match alone; x.g holds the other games' points by name.
@@ -784,12 +812,12 @@ let TOP_CACHE = { d: '', at: 0, list: [] };   // today's top 10, worked out at m
 function topToday(n) {
   const d = today();
   if (TOP_CACHE.d !== d || Date.now() - TOP_CACHE.at > 3000) {
-    const best = [];
-    for (const [uid, x] of Object.entries(db.scores[d] || {})) {
-      if (best.length === 10 && x.total <= best[9].total) continue;
-      best.push({ name: x.name, total: x.total, ...who(uid) }); best.sort((a, b) => b.total - a.total); if (best.length > 10) best.pop();
+    const best = [], day = store.peek('scores', d);
+    for (const uid in day) {
+      const x = day[uid]; if (best.length === 10 && x.total <= best[9].total) continue;
+      best.push({ uid, name: x.name, total: x.total }); best.sort((a, b) => b.total - a.total); if (best.length > 10) best.pop();
     }
-    TOP_CACHE = { d, at: Date.now(), list: best };
+    TOP_CACHE = { d, at: Date.now(), list: best.map(({ uid, ...x }) => ({ ...x, ...who(uid) })) };
   }
   return TOP_CACHE.list.slice(0, n);
 }
@@ -924,9 +952,8 @@ app.post('/api/leagues', (req, res) => {
   const mine = (p.leagues || []).map(c => db.leagues[c]).filter(Boolean).map(lg => {
     const rows = leagueRows(lg, u.id, tot); return { code: lg.code, name: lg.name, members: lg.members.length, rank: rows.find(r => r.me)?.rank || 0, leader: rows[0]?.name || '' };
   });
-  const global = Object.entries(tot).sort((a, b) => b[1] - a[1]);
-  const myRank = global.findIndex(([id]) => String(id) === String(u.id));
-  res.json({ ends: st.getTime() + 7 * 864e5, mine, me: { points: tot[u.id] || 0, rank: myRank + 1 },
+  const { list: global, rank } = weekOrder(st);
+  res.json({ ends: st.getTime() + 7 * 864e5, mine, me: { points: tot[u.id] || 0, rank: rank.get(String(u.id)) || 0 },
     global: global.slice(0, 30).map(([id, pts], i) => ({ rank: i + 1, name: nameOf(id), ...who(id), points: pts, me: String(id) === String(u.id) })), prizes: WEEK_PRIZES, players: global.length });
 });
 app.post('/api/leagues/create', (req, res) => {
@@ -1128,7 +1155,7 @@ app.post('/api/home', (req, res) => {
     w.coins += coins; w.gems += gems; back = { away, coins, gems };
   }
   if (p.seen !== d) { STATS.opened(p); p.seen = d; save(); }
-  res.json({
+  res.json({ cdn: CDN.on || undefined,
     uid: u.id, bot: BOT_USERNAME, looking: ROOM.looking(u.id), lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
     coins: w.coins, gems: w.gems, invites: p.invites || 0, games: gamesLeft(u.id), spinReady: p.lastSpin !== d,
@@ -1460,15 +1487,21 @@ function rankedResult(uid, m, myR, oppR) {
   if (div > oldDiv) track(uid, 'promoted');
   return { before, pts: r.pts, delta: r.pts - before, div, oldDiv, left: RANKED_PER_DAY - r.n, next: DIVS[div + 1] ?? null, floor: DIVS[div] };
 }
+let SEASON_ORDER = null;   // everyone who played this month, best first (sorted again at most every few seconds when there are thousands)
+function seasonOrder(key) {
+  const o = SEASON_ORDER; if (o && o.key === key && Date.now() - o.at < o.keep) return o.list;
+  const t0 = performance.now(), list = Object.entries(store.peek('seasons', key) || {}).filter(([, r]) => r.w + r.l > 0).sort((a, b) => b[1].pts - a[1].pts);
+  SEASON_ORDER = { key, at: Date.now(), keep: list.length < 2000 ? 0 : Math.min(30e3, Math.max(3000, (performance.now() - t0) * 200)), list }; return list;
+}
 function seasonTable(key, n = 20) {
-  return Object.entries(db.seasons[key] || {}).filter(([, r]) => r.w + r.l > 0).sort((a, b) => b[1].pts - a[1].pts).slice(0, n)
+  return seasonOrder(key).slice(0, n)
     .map(([id, r], i) => ({ rank: i + 1, id, name: db.profile[id]?.name || 'Player', club: db.teams[id] ? { name: db.teams[id].name, color: db.teams[id].color || 0, crest: db.teams[id].crest || null } : null, pts: r.pts, div: divOfPts(r.pts) }));
 }
 async function settleSeason() {   // pay last month's season once: a prize by final division, extra gems for the top 3
   const key = prevSeasonKey(), flag = 'S:' + key;
   if (db.weekPaid[flag]) return;
   db.weekPaid[flag] = true; save();
-  const rows = Object.entries(db.seasons[key] || {}).filter(([, r]) => r.w + r.l > 0).sort((a, b) => b[1].pts - a[1].pts);
+  const rows = seasonOrder(key);
   for (const [i, [uid, r]] of rows.entries()) {
     const tier = TIER_OF(divOfPts(r.pts)), pz = SEASON_PRIZE[tier], top = i < 3 && r.pts >= DIVS[6] ? [100, 60, 30][i] : 0, w = wallet(uid);
     w.coins += pz.coins; w.gems += pz.gems + top; save();
@@ -1480,7 +1513,7 @@ app.post('/api/ranked', (req, res) => {
   const u = userFrom(req.body.initData);
   if (!u) return res.status(401).json({ error: 'auth' });
   const me = rankedOf(u.id), r = db.seasons[seasonKey()]?.[u.id], left = r && r.day === today() ? RANKED_PER_DAY - r.n : RANKED_PER_DAY;
-  const all = Object.entries(db.seasons[seasonKey()] || {}).filter(([, x]) => x.w + x.l > 0), rank = all.filter(([, x]) => x.pts > me.pts).length + 1;
+  const all = seasonOrder(seasonKey()), rank = all.filter(([, x]) => x.pts > me.pts).length + 1;
   res.json({ season: seasonKey(), ends: seasonEnds(), me: { ...me, left, rank: r ? rank : null, players: all.length }, divs: DIVS, prizes: SEASON_PRIZE, perDay: RANKED_PER_DAY, top: seasonTable(seasonKey()) });
 });
 
@@ -1657,7 +1690,7 @@ app.post('/api/cup/admin', (req, res) => {   // for testing: draw now and play r
 // ---------- Keepie-uppie: juggle as long as you can. Weekly high-score table ----------
 const KEEPY_DAY_CAP = 150;   // most coins a day from juggling
 const keepyBoard = () => { db.keepy ||= {}; const k = weekKey(weekStart()); if (db.keepy.week !== k) db.keepy = { week: k, best: {} }; return db.keepy; };
-const keepyTop = uid => { const kb = keepyBoard(); const all = Object.entries(kb.best).sort((a, b) => b[1] - a[1]);
+const keepyTop = uid => { const kb = keepyBoard(); const all = Object.entries(store.peek('keepy', 'best') || kb.best).sort((a, b) => b[1] - a[1]);
   return { top: all.slice(0, 10).map(([id, s], i) => ({ rank: i + 1, name: nameOf(id), ...who(id), score: s, me: String(id) === String(uid) })), rank: all.findIndex(([id]) => String(id) === String(uid)) + 1, players: all.length }; };
 app.post('/api/keepy/start', (req, res) => {
   const u = auth(req, res); if (!u) return;
@@ -1976,7 +2009,7 @@ db.clans ||= {}; db.clanPaid ||= {};
 const clanCode = () => { let c; do { c = Array.from({ length: 6 }, () => CODE_ABC[crypto.randomInt(CODE_ABC.length)]).join(''); } while (db.clans[c] || db.leagues[c]); return c; };
 function clanScores(st) {
   const tot = weekTotals(st);
-  return Object.values(db.clans).map(c => ({ code: c.code, name: c.name, color: c.color, members: c.members.length, points: c.members.reduce((a, m) => a + (tot[m] || 0), 0) }))
+  return Object.values(store.peek('clans') || {}).map(c => ({ code: c.code, name: c.name, color: c.color, members: c.members.length, points: c.members.reduce((a, m) => a + (tot[m] || 0), 0) }))
     .sort((a, b) => b.points - a.points || b.members - a.members).map((c, i) => ({ ...c, rank: i + 1 }));
 }
 function settleClans() {
@@ -2780,7 +2813,7 @@ function shareInput(uid, kind, last, ids) {   // last: the week picture shows la
   const me = { name: share.cleanName(p.name || 'Player'), seed: seedOf(uid), sub: st >= 2 ? S.streak.replace('{n}', st) : club || '' };
   const I = { kind, lang, date: d, bot: BOT_USERNAME, me };
   if (kind === 'daily') {
-    const day = db.scores[d] || {}, mine = day[uid]; if (!mine || !Object.keys(mine.answered || {}).length) return null;
+    const day = store.peek('scores', d) || {}, mine = day[uid]; if (!mine || !Object.keys(mine.answered || {}).length) return null;
     const all = Object.values(day).filter(x => Object.keys(x.answered || {}).length), mt = matchPts(mine);
     I.d = { total: mt, marks: mine.marks || '', rank: 1 + all.filter(x => matchPts(x) > mt).length, of: all.length };
   } else if (kind === 'wordle') {
