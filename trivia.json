@@ -11524,5 +11524,29 @@
 "q_ru": "Какой клуб называют «Чайки» (The Seagulls)?",
 "q_uz": "Qaysi klub «Chayqalar» (The Seagulls) deb ataladi?",
 "k": "nk"
+},
+{
+"q": "Which team has never won the World Cup?",
+"o": [
+"Uruguay",
+"Netherlands",
+"England",
+"Spain"
+],
+"a": 1,
+"q_ru": "Какая сборная ни разу не была чемпионом мира?",
+"q_uz": "Qaysi terma jamoa hech qachon jahon chempioni bo‘lmagan?",
+"o_ru": [
+"Уругвай",
+"Нидерланды",
+"Англия",
+"Испания"
+],
+"o_uz": [
+"Urugvay",
+"Niderlandiya",
+"Angliya",
+"Ispaniya"
+]
 }
 ]

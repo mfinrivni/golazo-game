@@ -250,6 +250,23 @@ links (`t.me/<bot>?start=fl_CODE`).
 - /stop turns all of these off for that player, /remind turns them back on. `/remindnow` (admin) sends today's
   reminders immediately for testing.
 
+## Adverts in channels (`ads.js`)
+- Send `/ad futbol_uz` to the bot (only `ADMIN_ID` can): you get a link for that channel only, and the finished advert in Uzbek,
+  Russian and English (picture + text + button) with that link inside. Forward the one you need to the channel's admin.
+- `/ad futbol_uz 150000` also keeps the price, so `/stats` can say what one new player cost. `/ad` alone lists your links,
+  `/ad futbol_uz delete` removes one.
+- `/stats` and the Admin screen show for every advert: how many new people pressed Start, opened the game, played, came back the next
+  day and after a week, and how many Stars they paid.
+- A new player is greeted in the language of the post he came from. The first question of his first game is the one in the picture.
+- The texts are in `ads.js`, the pictures in `assets/ad-uz.jpg`, `-ru`, `-en`.
+- **The bot's own page** (what people read before they press Start) is `ABOUT` in `server.js`. The bot sends it to Telegram by itself when it has changed.
+- **New players** see one window and then an easy quiz of 7 questions (`FIRST_Q` in `server.js`). The 4 pages of the guide are in Settings > How to play.
+
+## Giving Stars back (`refund.js`)
+- Send `/refund` to the bot (only `ADMIN_ID` can): the last 10 payments, each with a button. The bot asks once more, then the Stars go back,
+  the gems of that payment are taken back (as many as the player still has) and he gets a message.
+- It works for your own test purchase too: all the Stars come back to your account.
+
 ## My team (follow one club)
 Players pick one club (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1 or Champions League clubs) at the top of the
 **Matches** tab, on any club's page ("Make this my club"), on their profile, or with `/myteam` in the bot. The **Change**

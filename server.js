@@ -207,7 +207,8 @@ app.get(['/terms.html', '/privacy.html'], (req, res) => {
 });
 // ---------- Files: the page, its code, pictures and 3D files (files.js) ----------
 const FILES = require('./files').files({ app, DEV: DEV_MODE === 'true' });
-STATS = require('./stats')({ app, db, save, userFrom, profile, today, daysBetween, isAdminId: id => isAdminId(id) });
+const ADS = require('./ads')({ db, save, today, BOT: BOT_USERNAME });   // a link of its own for every advert
+STATS = require('./stats')({ app, db, save, userFrom, profile, today, daysBetween, isAdminId: id => isAdminId(id), ADS });
 if (DEV_MODE === 'true') app.post('/api/dev/verify', (req, res) => res.json(store.verify()));   // tests only: is everything in memory saved?
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -283,6 +284,7 @@ app.post('/api/leaderboard', (req, res) => {
 
 // ---------- Trivia: "quiz shootout", 7 questions a game, 3 games a day ----------
 const TRIVIA_GAMES = 3, TRIVIA_LEN = 7, TRIVIA_MS = 20000;
+const FIRST_Q = [711, 2, 3, 4, 6, 7, 8, 9, 12, 14, 15, 16, 21, 22, 23, 24, 25, 27, 28, 31, 32, 37, 38, 39, 40, 42, 47, 52, 53, 54, 55, 56, 65, 66, 76, 78, 79, 86, 90, 98, 100, 120, 121, 143, 151, 152, 168, 192, 202, 218, 566, 574, 622];   // the very first game: only well-known things (numbers of questions in trivia.json; new questions are always added at its end). 711 is the question in the advert's picture (assets/ad-*.jpg): it comes first, so people find the answer they came for
 const TS = {};   // live game per player
 const triviaDay = uid => { const day = (db.trivia ||= {}); return (day[uid] = day[uid]?.date === today() ? day[uid] : { date: today(), games: 0, seen: day[uid]?.seen || [] }); };
 function triviaQ(s) {
@@ -301,9 +303,9 @@ app.post('/api/trivia/start', (req, res) => {
   if (!u) return res.status(401).json({ error: 'auth' });
   const me = triviaDay(u.id);
   if (me.games >= TRIVIA_GAMES) return res.json({ locked: true, games: TRIVIA_GAMES });
-  let pool = TRIVIA.map((q, i) => i).filter(i => !me.seen.includes(i));
+  let pool = me.seen.length ? TRIVIA.map((q, i) => i).filter(i => !me.seen.includes(i)) : [...FIRST_Q];
   if (pool.length < TRIVIA_LEN) { me.seen = []; pool = TRIVIA.map((q, i) => i); }
-  pool.sort(() => Math.random() - 0.5); me.games++;
+  pool.sort(() => Math.random() - 0.5); if (!me.seen.length) pool.sort((a, b) => (b === FIRST_Q[0]) - (a === FIRST_Q[0])); me.games++;
   const kinds = {}, qs = pool.filter(i => { const k = TRIVIA[i].k; return !k || (kinds[k] = (kinds[k] || 0) + 1) <= 2; }).slice(0, TRIVIA_LEN);   // at most two of the same type in a game
   for (const i of pool) { if (qs.length >= TRIVIA_LEN) break; if (!qs.includes(i)) qs.push(i); }
   const s = TS[u.id] = { qs, i: 0, right: 0, streak: 0, best: 0, coins: 0, fifty: true, skip: true, res: [], lang: profile(u.id).lang || 'en' };
@@ -727,14 +729,14 @@ const adminOnly = (req, res) => { const u = userFrom(req.body.initData); if (!is
 app.post('/api/admin', (req, res) => {
   if (!adminOnly(req, res)) return;
   const d = today(), wk = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
-  const stars = db.payments.reduce((a, x) => a + (x.stars || 0), 0);
+  const paid = db.payments.filter(x => !x.back), stars = paid.reduce((a, x) => a + (x.stars || 0), 0);   // back: Stars given back (refund.js)
   let users = 0, botUsers = 0, week = 0, gems = 0;
   store.scan('profile', (id, p) => { users++; if (p.chat) botUsers++; if ((p.seen || p.last || '') >= wk) week++; });
   store.scan('wallet', (id, w) => { gems += w.gems || 0; });
   res.json({
     users, botUsers, today: Object.keys(store.peek('scores', d) || {}).length,
     week, teams: store.count('teams'), leagues: Object.keys(db.leagues).length,
-    packs: (db.packLog || []).length, payments: db.payments.length, stars, gems,
+    packs: (db.packLog || []).length, payments: paid.length, stars, gems,
     reports: (db.reports || []).filter(r => !r.done).slice(-40).reverse(),
     server: store.stats(), stats: STATS.report(),
   });
@@ -2570,6 +2572,7 @@ bot.command('start', ctx => {
   delete p.grp;
   p.name = String(ctx.from.first_name || p.name || 'Player').slice(0, 32); p.chat = true;
   if (isNew) p.lang = tgLang(ctx.from.language_code);
+  if (/^ad_/i.test(m)) ADS.start(m, p, isNew);   // from an advert in a channel
   const real = /^(?:pl_(\d{1,9})|vs_(\d{1,9})_(\d{1,9}))_(\w{1,20})$/.exec(m);   // the link under a shared picture of one or two real players
   if (m.startsWith('ref_') || real) {
     const rid = real ? real[4] : m.slice(4);
@@ -2622,7 +2625,7 @@ WATCH = require('./watch')({ bot, app, db, store, save, ADMIN, isAdminId: id => 
   ...FILES.state(),
   ...(process.env.FOOTBALL_DATA_KEY && db.pred?.fetched ? [{ key: 'foot', bad: Date.now() - db.pred.fetched > 3 * 3600e3, text: 'No new football results for more than 3 hours. football-data.org may be down, or the key stopped working.', fine: 'Football results arrive again.', line: `Football results: ${Math.round((Date.now() - db.pred.fetched) / 60e3)} min ago` }] : [])] });
 NOTIFY.EXTRA.done = r => { if (r.failed > 20 && r.failed > r.of * .05) WATCH.alert('daily', `Daily messages: ${r.failed} of ${r.of} could not be sent.`); };
-STATS.command(bot);
+STATS.command(bot); ADS.command(bot, isAdminId);
 bot.command('whoami', ctx => ctx.reply(`Your Telegram ID: ${ctx.from.id}\nAdmin ID this server loaded: ${!ADMIN ? '(none, ADMIN_ID is empty)' : isAdminId(ctx.from.id) ? ADMIN : 'set, ends in …' + ADMIN.slice(-2)}\nYou are admin here: ${isAdminId(ctx.from.id) ? 'YES ✅' : 'NO ❌'}\nServer started: ${STARTED}`));
 bot.command('remindnow', async ctx => {   // admin only: see today's message as you would get it (nobody else gets anything)
   if (!isAdminId(ctx.from.id)) return;
@@ -2693,9 +2696,11 @@ bot.on('message:successful_payment', ctx => {
   if (db.payments.some(x => x.charge === pay.telegram_payment_charge_id)) return; // never credit twice
   wallet(uid).gems += GEM_PACKS[pack].gems;
   db.payments.push({ uid, pack, stars: pay.total_amount, charge: pay.telegram_payment_charge_id, at: Date.now() });
-  save(); store.flush(); store.pushRemote?.(true);   // paid for: into the backup at once
+  ADS.paid(profile(uid), pay.total_amount); keepNow();
   ctx.reply(say(ctxLang(ctx), 'gems_added', { n: GEM_PACKS[pack].gems }));
 });
+const keepNow = () => { save(); store.flush(); store.pushRemote?.(true); };   // about money: into the backup at once
+require('./refund')({ bot, db, nameOf, isAdminId, keepNow, gemsOf: pack => GEM_PACKS[pack]?.gems || 0, tell: (uid, n) => bot.api.sendMessage(uid, sayTo(uid, 'stars_back', { n })).catch(() => {}), onBack: x => ADS.paid(db.profile[x.uid], -x.stars) });
 
 // ---------- Sticker album: 6 pages × 12, packets of 4, page prizes, swaps with friends ----------
 const ALBUM_PAGES = ['golo', 'flags', 'kits', 'legends', 'uzb', 'gear'], ALBUM_N = 12;
@@ -2955,6 +2960,7 @@ const HELP = {
   ru: 'ℹ️ <b>Что я умею</b>\n\n/start – открыть игру\n/myteam – следить за клубом: следующий матч, составы, результат\n/live – матчи, которые идут сейчас: счёт, голы, статистика\n/settings – какие сообщения присылать, и язык\n/play – игры в вашей группе\n/support – написать нам\n/stop – больше не присылать сообщения\n/terms · /privacy · /deleteme',
   uz: 'ℹ️ <b>Nimalar qila olaman</b>\n\n/start – o‘yinni ochish\n/myteam – klubingizni kuzatish: keyingi o‘yin, tarkiblar, natija\n/live – hozirgi o‘yinlar: hisob, gollar, statistika\n/settings – qaysi xabarlar kelishi va til\n/play – guruhingizda o‘yinlar\n/support – bizga yozish\n/stop – xabarlarni to‘xtatish\n/terms · /privacy · /deleteme',
 };
+const HELP_ADMIN = '\n\n🛠 <b>Only you see this</b>\n/stats – how many came, came back and what they play\n/ad – a link and a finished advert for a channel\n/refund – give Stars back\n/status – does everything work\n/remindnow – today’s message, sent only to you';
 // Inline mode (needed by Telegram for sharing to chats): typing @bot in any chat offers an invite to the game
 bot.on('message', async (ctx, next) => {
   if (ctx.chat.type !== 'private') return next();
@@ -2966,7 +2972,7 @@ bot.on('message', async (ctx, next) => {
   const p = db.profile[ctx.from.id];
   if (p?.sup && Date.now() - p.sup < 3600e3 && (text || m.photo || m.document) && !text.startsWith('/')) return toSupport(ctx, text.slice(0, 2000));
   if (text && !text.startsWith('/')) { const l = ctxLang(ctx); return ctx.reply(say(l, 'other'), { reply_markup: new InlineKeyboard().webApp(say(l, 'b_open'), WEBAPP_URL) }); }
-  if (text.startsWith('/')) { const l = ctxLang(ctx); return ctx.reply(HELP[l] || HELP.en, { parse_mode: 'HTML', reply_markup: new InlineKeyboard().webApp(say(l, 'b_open'), WEBAPP_URL) }); }   // /help, and any command the bot doesn't have
+  if (text.startsWith('/')) { const l = ctxLang(ctx); return ctx.reply((HELP[l] || HELP.en) + (isAdminId(ctx.from.id) ? HELP_ADMIN : ''), { parse_mode: 'HTML', reply_markup: new InlineKeyboard().webApp(say(l, 'b_open'), WEBAPP_URL) }); }   // /help, and any command the bot doesn't have
   return next();
 });
 bot.on('inline_query', ctx => {
@@ -2979,6 +2985,22 @@ bot.catch(err => console.error('Bot error:', err.message));
 // the chat's menu button always opens the game's current address (no old or mistyped link left in BotFather's menu button)
 const syncMenu = () => (/^https:\/\//.test(WEBAPP_URL || '') ? bot.api.setChatMenuButton({ menu_button: { type: 'web_app', text: 'Play', web_app: { url: WEBAPP_URL } } })
   .then(() => console.log('Menu button opens', WEBAPP_URL), e => console.error('Menu button:', e.message)) : null);
+// The bot's own page: the line under its name (at most 120 letters) and what people read before they press Start (at most 512). Telegram gets it only when it has changed
+const ABOUT = {
+  en: ['⚽ Free football game: daily quiz, “Who am I?”, 3D penalties, your own club, live scores. Play with friends!',
+    '⚽ How well do you know football?\n\nGolazo Daily is a free football game inside Telegram.\n\n🧠 Quiz, “Who am I?” and guess the footballer, new every day\n🥅 3D penalties, free kicks and goalkeeper mode\n👕 Build your own club and beat your friends\n🌟 Fantasy and score predictions\n🔴 Live scores, line-ups and tables\n\nNothing to download. Press Start and play 👇'],
+  ru: ['⚽ Бесплатная футбольная игра: викторина, «Кто я?», 3D-пенальти, свой клуб, матчи онлайн. Играй с друзьями!',
+    '⚽ Насколько хорошо ты знаешь футбол?\n\nGolazo Daily: бесплатная футбольная игра прямо в Telegram.\n\n🧠 Викторина, «Кто я?» и «Угадай футболиста», новое каждый день\n🥅 3D-пенальти, штрафные и режим вратаря\n👕 Собери свой клуб и обыграй друзей\n🌟 Фэнтези и прогнозы на матчи\n🔴 Матчи онлайн, составы и таблицы\n\nНичего не нужно скачивать. Жми кнопку внизу и играй 👇'],
+  uz: ['⚽ Bepul futbol o‘yini: viktorina, “Men kimman?”, 3D penalti, o‘z klubingiz, jonli natijalar. Do‘stlar bilan o‘ynang!',
+    '⚽ Futbolni qanchalik bilasiz?\n\nGolazo Daily: Telegram ichidagi bepul futbol o‘yini.\n\n🧠 Viktorina, “Men kimman?” va “Futbolchini toping”, har kuni yangi\n🥅 3D penaltilar, jarima zarbalari va darvozabon rejimi\n👕 O‘z klubingizni tuzing va do‘stlaringizni yuting\n🌟 Fantasy va hisob bashoratlari\n🔴 Jonli o‘yinlar, tarkiblar va jadvallar\n\nHech narsa yuklab olinmaydi. Pastdagi tugmani bosing va o‘ynang 👇'],
+};
+async function syncAbout() {
+  const v = crypto.createHash('sha1').update(JSON.stringify(ABOUT)).digest('hex').slice(0, 12); if (db.about === v) return;
+  try {
+    for (const [c, l] of [['', 'en'], ['ru', 'ru'], ['be', 'ru'], ['uk', 'ru'], ['kk', 'ru'], ['ky', 'ru'], ['uz', 'uz']]) { const o = c ? { language_code: c } : {}; await bot.api.setMyShortDescription(ABOUT[l][0], o); await bot.api.setMyDescription(ABOUT[l][1], o); }   // the same languages as tgLang
+    db.about = v; save(); console.log('The text on the bot’s page has been updated');
+  } catch (e) { console.error('Text on the bot’s page:', e.description || e.message); }
+}
 const BASE = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL;
 const BOT_UPDATES = ['message', 'pre_checkout_query', 'callback_query', 'inline_query', 'my_chat_member'];   // inline_query: typing @bot in a chat, and sharing pictures
 if (BASE) {   // hosted: Telegram sends updates to us (works with hosts that sleep)
@@ -2986,9 +3008,9 @@ if (BASE) {   // hosted: Telegram sends updates to us (works with hosts that sle
   const secretToken = crypto.createHash('sha256').update('hook:' + BOT_TOKEN).digest('hex').slice(0, 48);   // Telegram sends this back with every update
   app.post(hook, webhookCallback(bot, 'express', { secretToken }));
   bot.init().then(() => bot.api.setWebhook(BASE + hook, { allowed_updates: BOT_UPDATES, secret_token: secretToken }))
-    .then(() => { console.log('Bot webhook set'); syncMenu(); GROUP.setCommands(); NOTIFY.setCommands(); }, e => console.error('Webhook error:', e.message));
+    .then(() => { console.log('Bot webhook set'); syncMenu(); syncAbout(); GROUP.setCommands(); NOTIFY.setCommands(); }, e => console.error('Webhook error:', e.message));
 } else {
-  bot.start({ allowed_updates: BOT_UPDATES, onStart: () => { console.log('Bot is listening for /start'); syncMenu(); GROUP.setCommands(); NOTIFY.setCommands(); } })
+  bot.start({ allowed_updates: BOT_UPDATES, onStart: () => { console.log('Bot is listening for /start'); syncMenu(); syncAbout(); GROUP.setCommands(); NOTIFY.setCommands(); } })
     .catch(e => { console.error(/409|Conflict/i.test(e.message) ? '\n❌ Another copy of this bot is already running (another terminal, another folder, or a server like Render).\n   Only one copy can run at a time. Stop the other one, then npm start again.\n' : 'Bot stopped: ' + e.message); process.exit(1); });
 }
 app.use((err, req, res, next) => WATCH.errors(err, req, res, next));   // last: a request that failed
