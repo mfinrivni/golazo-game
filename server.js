@@ -2861,6 +2861,8 @@ function shareInput(uid, kind, last, ids) {   // last: the week picture shows la
     const x = wordleOf(d), w = wordleMe(uid, d); if (!w.done) return null;
     I.title = `${S.wordle} #${x.no}`;
     I.d = { won: !!w.won, tries: WORDLE_TRIES, len: x.w.length, rows: w.g.map(g => wordleScore(g, x.w).split('')), streak: p.wst?.last === d ? p.wst.n : 0 };
+  } else if (kind === 'who') {
+    I.d = WHO.result(uid); if (!I.d) return null;
   } else if (kind === 'grid') {
     const g = gridDay(d).users[uid]; if (!g || !g.cells.some(Boolean) && !g.done) return null;
     I.title = `${S.grid} #${dayNo(d) - WORDLE_START + 1}`;

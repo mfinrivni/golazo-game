@@ -45,5 +45,6 @@ module.exports = function ({ app, auth, save, db, profile, wallet, who, today, t
     finish(u, p, m, 0); save(); res.json(view(u.id, { wrong: true, was: { name: x.n, nat: x.c, pts: 0 } }));
   });
   const home = uid => { const m = db.profile[uid]?.who; return m?.d === today() ? { i: m.i, done: m.i >= PER_DAY, pts: total(m) } : { i: 0, done: false, pts: 0 }; };
-  return { home, setOf, answers, clues };
+  const result = uid => { const m = db.profile[uid]?.who; return m?.d === today() && m.r.length >= PER_DAY ? { total: total(m), r: m.r.map(x => [x, PTS.indexOf(x) + 1]) } : null; };   // for the shared picture: points and how many clues, no names
+  return { home, setOf, answers, clues, result };
 };
