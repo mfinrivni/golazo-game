@@ -652,7 +652,7 @@ module.exports = function fantasy(ctx) {
   }
   app.post('/api/fan/cl', (req, res) => {   // Champions League table and knockout ties
     const a = auth(req, res); if (!a) return;
-    res.json({ table: uclTable(), ko: knockouts(), clubs: clubsOut() });
+    res.json({ table: uclTable(), ko: knockouts(), clubs: clubsOut(), src: KIND });
   });
   app.get('/health/table', (req, res) => {   // nothing personal: is the table right on the live server?
     const rows = uclTable().rows.map(r => F.clubs[r[0]]?.name || '?'), sig = rows.map(sigOf);

@@ -233,9 +233,10 @@ links (`t.me/<bot>?start=fl_CODE`).
   reminders immediately for testing.
 
 ## My team (follow one club)
-Players pick one club (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1 or Champions League clubs) from the
-**My team** tile on Home, the button on the Tables screen, or `/myteam` in the bot. Then they switch on what they want;
-everything is off until they do, and /stop silences it too:
+Players pick one club (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1 or Champions League clubs) at the top of the
+**Matches** tab, on any club's page ("Make this my club"), on their profile, or with `/myteam` in the bot. The **Change**
+button next to the club changes it; the message switches stay as they were. **Alerts** on the club's page switches the
+messages; everything is off until they do, and /stop silences it too:
 - **Next match:** a line in the daily message on the day the club plays.
 - **Line-ups and live board:** one message about 40 minutes before kick-off: a picture with both line-ups (`lineupcard.js`)
   and the button "Live board", which opens the game in the app. When there are no line-ups, a short text with the same
@@ -247,7 +248,7 @@ behind; a paid plan (about €12 a month) makes them live with no code changes. 
 so more players don't use more requests. New file: `myteam.js`.
 
 ## Live games (`live.js`)
-Matches > Live games shows every game of yesterday, today and tomorrow in the Champions League, the top five leagues, the
+The **Matches** tab shows every game of yesterday, today and tomorrow in the Champions League, the top five leagues, the
 Championship, the Eredivisie and the Liga Portugal. Tapping a game opens its board: score, minute, goals, stats (possession,
 shots, xG, corners, cards, passes ...), events and line-ups. The pages ask again every 30 seconds while they are open.
 - The answers (`/live.json`, `/live/ID.json`) are the same for everybody and are kept ready in memory, so many people can watch at once.
@@ -261,7 +262,8 @@ shots, xG, corners, cards, passes ...), events and line-ups. The pages ask again
   `FOOTBALL_DATA_GAP` (milliseconds between two football-data requests, default 6500; 3000 with a paid plan).
 
 ## Tables (Champions League and the top 5 leagues)
-The **Tables** tile on Home (and the Tables button in Fantasy) opens league tables:
+**Tables** in the Matches tab (and the Tables button in Fantasy) opens league tables, with the top scorers and assists of
+the same competition next to them:
 - **Champions League** table (36 clubs, with the round of 16 / play-off / out places) and **Knockouts** (each tie with
   both legs, the aggregate score, extra time, penalties and who goes through). Both are worked out from the matches
   Golazo Fantasy already downloads from Highlightly, so they cost no extra requests. The knockout pairs appear as soon

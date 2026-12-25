@@ -344,9 +344,10 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     if (hit.length !== 1) { const sc = all.map(x => [x, Math.max(like(name, x[1].f), like(name, x[1].n))]).filter(x => x[1]).sort((a, b) => b[1] - a[1]); hit = sc.length && (sc.length < 2 || sc[0][1] > sc[1][1]) ? [sc[0][0]] : []; }
     const id = hit.length ? +hit[0][0] : null; names1.set(name, id); return id;
   }
+  const favOf = p => (p?.fav ? { ...p.fav, o: { n: !!p.fav.o?.n, l: !!(p.fav.o?.l || p.fav.o?.v), f: !!p.fav.o?.f } } : null);   // v: the old live score switch counts as line-ups and live board
   app.post('/api/myteam/club', (req, res) => {
     const a = auth(req, res); if (!a) return;
-    const fav = db.profile[a.id]?.fav || null, id = +(req.body.t || fav?.t || 0);
+    const fav = favOf(db.profile[a.id]), id = +(req.body.t || fav?.t || 0);
     if (!KEY) return res.json({ enabled: false });
     if (!id) return res.json({ enabled: true, fav: null });
     const d = clubData(id); if (!d) return res.status(400).json({ error: 'team' });
@@ -355,11 +356,16 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
 
   // ---------- the app ----------
   const teamList = () => Object.entries(M.teams).map(([id, t]) => { const k = kitOf(t.f, +id); return [+id, t.n, t.t, t.c, { a: k.a, b: k.b, p: k.p }, t.f]; }).sort((a, b) => a[1].localeCompare(b[1]));
+  function nextOf(id) {   // the next game in one line: o = the other club, h = at home, s = the score when it is being played
+    const cs = M.teams[id]?.c || []; for (const c of cs) freshen(c); if (!cs.some(c => C.m[c])) return undefined;   // the lists aren't here yet
+    const m = lastNext(id).next; if (!m) return null; const h = +m.h.id === +id;
+    return { i: m.id, ko: m.ko, h, o: (h ? m.a : m.h).n, s: ['IN_PLAY', 'PAUSED'].includes(m.s) ? [m.sh ?? 0, m.sa ?? 0] : null };
+  }
   app.post('/api/myteam', async (req, res) => {
     const a = auth(req, res); if (!a) return;
-    const p = db.profile[a.id] || {}, fav = p.fav ? { ...p.fav, o: { n: !!p.fav.o?.n, l: !!(p.fav.o?.l || p.fav.o?.v), f: !!p.fav.o?.f } } : null;
+    const fav = favOf(db.profile[a.id]);
     const out = { enabled: !!KEY, lu: !!hl, fav, teams: req.body.list ? teamList() : undefined };
-    if (fav?.t && req.body.lite) { const t = M.teams[fav.t]; out.team = t ? { id: fav.t, n: t.n, k: (k => ({ a: k.a, b: k.b, p: k.p }))(kitOf(t.f, fav.t)) } : null; return res.json(out); }   // the Fantasy page card
+    if (fav?.t && req.body.lite) { const t = M.teams[fav.t]; out.team = t ? { id: fav.t, n: t.n, k: (k => ({ a: k.a, b: k.b, p: k.p }))(kitOf(t.f, fav.t)) } : null; out.nx = nextOf(fav.t); return res.json(out); }   // the club at the top of the Matches page
     if (fav?.t) {
       const tm = lastNext(fav.t), t = M.teams[fav.t];
       out.team = t ? { id: fav.t, n: t.n, f: t.f, c: t.c, k: (k => ({ a: k.a, b: k.b, p: k.p }))(kitOf(t.f, fav.t)) } : null;
