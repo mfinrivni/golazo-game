@@ -111,7 +111,7 @@ and answered about 1,000 requests a second on a test computer. Only recently act
 ## The bot tells you when something is wrong
 watch.js sends the admin (ADMIN_ID) a Telegram message about: errors in the game, a restart after a crash, a failing Turso backup, Cloudflare files not working,
 memory almost full, a server that is too busy, Telegram not reaching the bot, no football results for 3 hours, and 70/90/100% of the month's traffic.
-Send /status to the bot to see how things are now. TRAFFIC_GB (default 5) is the traffic your Render plan includes. MEMORY_MB is only needed if /status shows the wrong memory.
+Send /status to the bot to see how things are now: also how many KB one player takes, and apart from that what the server sends to its own backup. TRAFFIC_GB (default 5) is the traffic your Render plan includes. MEMORY_MB is only needed if /status shows the wrong memory.
 Each player gets the daily message at the hour they usually play (see "Daily message" below), about 25 messages a second. A restart neither repeats nor loses one.
 
 ## If something breaks

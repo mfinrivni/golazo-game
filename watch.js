@@ -32,16 +32,17 @@ module.exports = function ({ bot, app, db, store, save, ADMIN, isAdminId, extra 
   };
 
   // ---------- traffic: what this server has sent this month, answers and the backup to Turso (the free plan includes 5 GB) ----------
-  let out = 0, copied = 0;   // out: answers sent since the last minute · copied: the part of store.sent() that is counted already
-  const month = () => new Date().toISOString().slice(0, 7), T = () => (db.traffic?.m === month() ? db.traffic : (db.traffic = { m: month(), b: 0 })), TD = () => { const t = T(), d = new Date().toISOString().slice(0, 10); if (t.d !== d) { t.d = d; t.x = 0; } return t; };   // b: this month · x: today (d)
-  function meter(req, res, next) { const s = req.socket, a = s._gz ?? s.bytesWritten; res.once('close', () => { const b = s.bytesWritten; if (b > (s._gz ?? a)) out += b - (s._gz ?? a); s._gz = b; }); next(); }
+  let out = 0, theirs = 0, copied = 0;   // since the last minute: all answers · the part that went to players · copied: the part of store.sent() that is counted already
+  const month = () => new Date().toISOString().slice(0, 7), T = () => (db.traffic?.m === month() ? db.traffic : (db.traffic = { m: month(), b: 0 })), TD = () => { const t = T(), d = new Date().toISOString().slice(0, 10); if (t.d !== d) { t.d = d; t.x = t.y = 0; } return t; };   // b: this month · today (d): x for players, y for the server's own work (the backup, checks from outside)
+  function meter(req, res, next) { const s = req.socket, a = s._gz ?? s.bytesWritten; const own = /^\/(health|handover|tg\/)/.test(req.path); res.once('close', () => { const b = s.bytesWritten, n = b - (s._gz ?? a); if (n > 0) { out += n; if (!own) theirs += n; } s._gz = b; }); next(); }
+  const copying = () => (store.sent?.() || 0) - copied;
   const used = () => T().b + out;
 
   // ---------- every minute ----------
   const loop = monitorEventLoopDelay({ resolution: 20 }); loop.enable(); let slow = 0, tick = 0, busy = 0;
   const memLimit = () => { const c = process.constrainedMemory?.() || 0; return c > 64e6 && c < 64 * GB ? c : (+process.env.MEMORY_MB || 512) * 1024 * 1024; };
   async function check() {
-    tick++; const t = TD(), c = store.sent?.() || 0; out += c - copied; copied = c; t.b += out; t.x += out; out = 0; db.alive = { t: Date.now(), i: ME }; save();
+    tick++; const t = TD(), c = copying(); copied += c; t.b += out + c; t.x += theirs; t.y = (t.y || 0) + out - theirs + c; out = theirs = 0; db.alive = { t: Date.now(), i: ME }; save();
     busy = Math.round(loop.percentile(99) / 1e6); loop.reset(); slow = busy > 700 ? slow + 1 : 0;
     state('busy', slow >= 5, `The server has been too busy for ${slow} minutes: players wait ${(busy / 1000).toFixed(1)} s or more. If it happens often, it is time for a bigger Render plan.`, 'The server is fast again.');
     const mem = process.memoryUsage().rss, lim = memLimit();
@@ -53,11 +54,11 @@ module.exports = function ({ bot, app, db, store, save, ADMIN, isAdminId, extra 
   }
   setInterval(() => check().catch(e => console.error('Watch:', e.message)), 60e3).unref();
 
-  const ago = ms => { const m = Math.round(ms / 60e3); return m < 90 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' days'; };
+  const size = b => (b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB'), ago = ms => { const m = Math.round(ms / 60e3); return m < 90 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' days'; };
   function status() {
-    const s = store.stats(), t = TD(), n = db.stat?.[t.d]?.a || 0, day = t.x + out;
+    const s = store.stats(), t = TD(), n = db.stat?.[t.d]?.a || 0, c = copying();
     return [bad.size ? '⚠️ Problems now:\n' + [...bad.values()].map(x => '• ' + x.split('\n')[0]).join('\n') : '✅ Everything works', '', `Running for ${ago(Date.now() - started)}`, `Memory: ${Math.round(process.memoryUsage().rss / 1048576)} of ${Math.round(memLimit() / 1048576)} MB`,
-      `Slowest answers last minute: ${busy || Math.round(loop.percentile(99) / 1e6)} ms`, `Traffic this month: ${((t.b + out) / GB).toFixed(2)} of ${Math.round(LIMIT / GB)} GB`, ...(n ? [`Today: ${n} player${n > 1 ? 's' : ''}, ${(day / 1048576).toFixed(1)} MB, about ${Math.round(day / 1024 / n)} KB each`] : []), `Database: ${s.rows ?? '?'} rows`, s.backup ? `Turso backup: ${s.backup.error ? 'failing' : 'on'}, ${s.backup.waiting} waiting` : 'Turso backup: off', ...(extra?.() || []).filter(x => x.line).map(x => x.line)].join('\n');
+      `Slowest answers last minute: ${busy || Math.round(loop.percentile(99) / 1e6)} ms`, `Traffic this month: ${((t.b + out + c) / GB).toFixed(2)} of ${Math.round(LIMIT / GB)} GB`, ...(n ? [`Today: ${n} player${n > 1 ? 's' : ''}, about ${Math.round((t.x + theirs) / 1024 / n)} KB each`] : []), `The server's own backup today: ${size((t.y || 0) + out - theirs + c)}`, `Database: ${s.rows ?? '?'} rows`, s.backup ? `Turso backup: ${s.backup.error ? 'failing' : 'on'}, ${s.backup.waiting} waiting` : 'Turso backup: off', ...(extra?.() || []).filter(x => x.line).map(x => x.line)].join('\n');
   }
   bot.command('status', (ctx, next) => (isAdminId(ctx.from?.id) && ctx.chat.type === 'private' ? ctx.reply(status()) : next()));
   return { alert, state, status, errors, meter, check, used };
