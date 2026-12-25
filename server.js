@@ -781,12 +781,18 @@ function weekTotals(st) {
   WEEK_CACHE.set(k, { at: Date.now(), tot, keep: Math.min(60e3, Math.max(5000, (performance.now() - t0) * 200)) });
   return tot;
 }
+// In every table the same points give the same place and the same prize (1, 1, 3), and the order is always the same, also after a restart.
+const placed = (list, points) => { let p = 0; return list.map((x, i) => (p = i && points(list[i - 1]) === points(x) ? p : i + 1)); };   // the places for a list that is sorted already
+const byId = (a, b) => (a < b ? -1 : 1);
+function places(tot) {
+  const list = Object.entries(tot).sort((a, b) => b[1] - a[1] || byId(a[0], b[0])), P = placed(list, x => x[1]); return { list, rank: new Map(list.map(([id], i) => [id, P[i]])) };
+}
 // Everyone's place this week. With few players it is always fresh; with thousands it is sorted again at most every few seconds.
 let WEEK_ORDER = null;
 function weekOrder(st) {
   const tot = weekTotals(st), k = weekKey(st), o = WEEK_ORDER;
   if (o && o.k === k && Date.now() - o.at < o.keep) return o;
-  const t0 = performance.now(), list = Object.entries(tot).sort((a, b) => b[1] - a[1]), rank = new Map(list.map(([id], i) => [id, i + 1])), ms = performance.now() - t0;
+  const t0 = performance.now(), { list, rank } = places(tot), ms = performance.now() - t0;
   return (WEEK_ORDER = { k, at: Date.now(), keep: list.length < 2000 ? 0 : Math.min(30e3, Math.max(3000, ms * 200)), list, rank });
 }
 // ---------- Daily score: every daily game adds to one total (Today's match, Career, Trivia, Wordle, Grid) ----------
@@ -808,20 +814,21 @@ function topToday(n) {
   if (TOP_CACHE.d !== d || Date.now() - TOP_CACHE.at > 3000) {
     const best = [], day = store.peek('scores', d);
     for (const uid in day) {
-      const x = day[uid]; if (best.length === 10 && x.total <= best[9].total) continue;
-      best.push({ uid, name: x.name, total: x.total }); best.sort((a, b) => b.total - a.total); if (best.length > 10) best.pop();
+      const x = day[uid], z = best[9]; if (z && (x.total < z.total || (x.total === z.total && uid > z.uid))) continue;
+      best.push({ uid, name: x.name, total: x.total }); best.sort((a, b) => b.total - a.total || byId(a.uid, b.uid)); if (best.length > 10) best.pop();
     }
     TOP_CACHE = { d, at: Date.now(), list: best.map(({ uid, ...x }) => ({ ...x, ...who(uid) })) };
   }
   return TOP_CACHE.list.slice(0, n);
 }
-const WEEK_PRIZES = [30, 20, 10];   // gems for the global top 3 each week
+const WEEK_PRIZES = [30, 20, 10];   // gems for the places 1 to 3 each week. Who shares a place gets the same prize (at most 10 players)
 function settleLastWeek() {
   const prev = new Date(weekStart().getTime() - 7 * 864e5), key = weekKey(prev);
   if (db.weekPaid[key]) return;
   db.weekPaid[key] = true;
-  const top = Object.entries(weekTotals(prev)).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  top.forEach(([uid, pts], i) => {
+  const { list, rank } = places(weekTotals(prev)), top = list.filter(([uid, p]) => p > 0 && rank.get(uid) <= 3).slice(0, 10);
+  top.forEach(([uid, pts]) => {
+    const i = rank.get(uid) - 1;
     wallet(uid).gems += WEEK_PRIZES[i];
     tell(uid, 'res', sayTo(uid, 'week_prize', { i: i + 1, p: pts, g: WEEK_PRIZES[i] }));
   });
@@ -831,11 +838,11 @@ const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => { let c; do { c = Array.from({ length: 6 }, () => CODE_ABC[crypto.randomInt(CODE_ABC.length)]).join(''); } while (db.leagues[c]); return c; };
 const leagueLink = code => `https://t.me/${BOT_USERNAME}?start=league_${code}`;
 function leagueRows(lg, uid, tot) {
-  return lg.members.map(m => ({ name: nameOf(m), ...who(m), points: tot[m] || 0, me: String(m) === String(uid) }))
-    .sort((a, b) => b.points - a.points).map((r, i) => ({ ...r, rank: i + 1 }));
+  const rows = lg.members.map(m => ({ name: nameOf(m), ...who(m), points: tot[m] || 0, me: String(m) === String(uid) })).sort((a, b) => b.points - a.points), P = placed(rows, r => r.points);
+  return rows.map((r, i) => ({ ...r, rank: P[i] }));
 }
 function joinLeague(uid, code) {
-  const lg = db.leagues[String(code || '').toUpperCase().trim()];
+  const lg = db.leagues[String(code || '').toUpperCase().trim()];   // (upper case, so no trick word can get through)
   if (!lg) return { error: 'code' };
   const p = profile(uid); p.leagues ||= [];
   if (lg.members.map(String).includes(String(uid))) return { lg };
@@ -948,7 +955,7 @@ app.post('/api/leagues', (req, res) => {
   });
   const { list: global, rank } = weekOrder(st);
   res.json({ ends: st.getTime() + 7 * 864e5, mine, me: { points: tot[u.id] || 0, rank: rank.get(String(u.id)) || 0 },
-    global: global.slice(0, 30).map(([id, pts], i) => ({ rank: i + 1, name: nameOf(id), ...who(id), points: pts, me: String(id) === String(u.id) })), prizes: WEEK_PRIZES, players: global.length });
+    global: global.slice(0, 30).map(([id, pts]) => ({ rank: rank.get(id), name: nameOf(id), ...who(id), points: pts, me: String(id) === String(u.id) })), prizes: WEEK_PRIZES, players: global.length });
 });
 app.post('/api/leagues/create', (req, res) => {
   const u = userFrom(req.body.initData);
@@ -972,7 +979,7 @@ app.post('/api/leagues/leave', (req, res) => {
   const u = userFrom(req.body.initData);
   if (!u) return res.status(401).json({ error: 'auth' });
   const lg = db.leagues[req.body.code], p = profile(u.id);
-  if (!lg) return res.status(400).json({ error: 'code' });
+  if (!lg?.members) return res.status(400).json({ error: 'code' });
   lg.members = lg.members.filter(m => String(m) !== String(u.id)); p.leagues = (p.leagues || []).filter(c => c !== lg.code);
   if (!lg.members.length) delete db.leagues[lg.code]; else if (String(lg.owner) === String(u.id)) lg.owner = lg.members[0];
   save(); res.json({ ok: true });
@@ -981,7 +988,7 @@ app.post('/api/leagues/table', (req, res) => {
   const u = userFrom(req.body.initData);
   if (!u) return res.status(401).json({ error: 'auth' });
   const lg = db.leagues[req.body.code];
-  if (!lg || !lg.members.map(String).includes(String(u.id))) return res.status(404).json({ error: 'code' });
+  if (!lg?.members || !lg.members.map(String).includes(String(u.id))) return res.status(404).json({ error: 'code' });
   const st = weekStart();
   res.json({ code: lg.code, name: lg.name, link: leagueLink(lg.code), ends: st.getTime() + 7 * 864e5, rows: leagueRows(lg, u.id, weekTotals(st)) });
 });
@@ -1485,22 +1492,22 @@ function rankedResult(uid, m, myR, oppR) {
 let SEASON_ORDER = null;   // everyone who played this month, best first (sorted again at most every few seconds when there are thousands)
 function seasonOrder(key) {
   const o = SEASON_ORDER; if (o && o.key === key && Date.now() - o.at < o.keep) return o.list;
-  const t0 = performance.now(), list = Object.entries(store.peek('seasons', key) || {}).filter(([, r]) => r.w + r.l > 0).sort((a, b) => b[1].pts - a[1].pts);
+  const t0 = performance.now(), list = Object.entries(store.peek('seasons', key) || {}).filter(([, r]) => r.w + r.l > 0).sort((a, b) => b[1].pts - a[1].pts || byId(a[0], b[0]));
   SEASON_ORDER = { key, at: Date.now(), keep: list.length < 2000 ? 0 : Math.min(30e3, Math.max(3000, (performance.now() - t0) * 200)), list }; return list;
 }
 function seasonTable(key, n = 20) {
-  return seasonOrder(key).slice(0, n)
-    .map(([id, r], i) => ({ rank: i + 1, id, name: db.profile[id]?.name || 'Player', club: db.teams[id] ? { name: db.teams[id].name, color: db.teams[id].color || 0, crest: db.teams[id].crest || null } : null, pts: r.pts, div: divOfPts(r.pts) }));
+  const top = seasonOrder(key).slice(0, n), P = placed(top, x => x[1].pts);
+  return top.map(([id, r], i) => ({ rank: P[i], id, name: db.profile[id]?.name || 'Player', club: db.teams[id] ? { name: db.teams[id].name, color: db.teams[id].color || 0, crest: db.teams[id].crest || null } : null, pts: r.pts, div: divOfPts(r.pts) }));
 }
 async function settleSeason() {   // pay last month's season once: a prize by final division, extra gems for the top 3
   const key = prevSeasonKey(), flag = 'S:' + key;
   if (db.weekPaid[flag]) return;
   db.weekPaid[flag] = true; save();
-  const rows = seasonOrder(key);
+  const rows = seasonOrder(key), P = placed(rows, x => x[1].pts);
   for (const [i, [uid, r]] of rows.entries()) {
-    const tier = TIER_OF(divOfPts(r.pts)), pz = SEASON_PRIZE[tier], top = i < 3 && r.pts >= DIVS[6] ? [100, 60, 30][i] : 0, w = wallet(uid);
+    const tier = TIER_OF(divOfPts(r.pts)), pz = SEASON_PRIZE[tier], top = P[i] <= 3 && r.pts >= DIVS[6] ? [100, 60, 30][P[i] - 1] : 0, w = wallet(uid);
     w.coins += pz.coins; w.gems += pz.gems + top; save();
-    { tell(uid, 'res', sayTo(uid, 'season', { k: key, t: sayList(langOf(uid), 'tiers')[tier], o: top ? sayTo(uid, 'overall', { n: i + 1 }) : '', c: pz.coins, g: pz.gems + top ? sayTo(uid, 'plus_gems', { n: pz.gems + top }) : '' })); }
+    { tell(uid, 'res', sayTo(uid, 'season', { k: key, t: sayList(langOf(uid), 'tiers')[tier], o: top ? sayTo(uid, 'overall', { n: P[i] }) : '', c: pz.coins, g: pz.gems + top ? sayTo(uid, 'plus_gems', { n: pz.gems + top }) : '' })); }
   }
 }
 setInterval(() => { if (new Date().getUTCDate() <= 3) settleSeason().catch(e => console.error('Season:', e.message)); }, 10 * 60e3).unref();
@@ -1719,8 +1726,8 @@ app.post('/api/cup/admin', async (req, res) => {   // for testing: draw now and 
 // ---------- Keepie-uppie: juggle as long as you can. Weekly high-score table ----------
 const KEEPY_DAY_CAP = 150;   // most coins a day from juggling
 const keepyBoard = () => { db.keepy ||= {}; const k = weekKey(weekStart()); if (db.keepy.week !== k) db.keepy = { week: k, best: {} }; return db.keepy; };
-const keepyTop = uid => { const kb = keepyBoard(); const all = Object.entries(store.peek('keepy', 'best') || kb.best).sort((a, b) => b[1] - a[1]);
-  return { top: all.slice(0, 10).map(([id, s], i) => ({ rank: i + 1, name: nameOf(id), ...who(id), score: s, me: String(id) === String(uid) })), rank: all.findIndex(([id]) => String(id) === String(uid)) + 1, players: all.length }; };
+const keepyTop = uid => { const kb = keepyBoard(); const { list, rank } = places(store.peek('keepy', 'best') || kb.best);
+  return { top: list.slice(0, 10).map(([id, s]) => ({ rank: rank.get(id), name: nameOf(id), ...who(id), score: s, me: String(id) === String(uid) })), rank: rank.get(String(uid)) || 0, players: list.length }; };
 app.post('/api/keepy/start', (req, res) => {
   const u = auth(req, res); if (!u) return;
   GS['k' + u.id] = { at: Date.now() };
@@ -2038,15 +2045,16 @@ db.clans ||= {}; db.clanPaid ||= {};
 const clanCode = () => { let c; do { c = Array.from({ length: 6 }, () => CODE_ABC[crypto.randomInt(CODE_ABC.length)]).join(''); } while (db.clans[c] || db.leagues[c]); return c; };
 function clanScores(st) {
   const tot = weekTotals(st);
-  return Object.values(store.peek('clans') || {}).map(c => ({ code: c.code, name: c.name, color: c.color, members: c.members.length, points: c.members.reduce((a, m) => a + (tot[m] || 0), 0) }))
-    .sort((a, b) => b.points - a.points || b.members - a.members).map((c, i) => ({ ...c, rank: i + 1 }));
+  const all = Object.values(store.peek('clans') || {}).map(c => ({ code: c.code, name: c.name, color: c.color, members: c.members.length, points: c.members.reduce((a, m) => a + (tot[m] || 0), 0) }))
+    .sort((a, b) => b.points - a.points || b.members - a.members || byId(a.code, b.code)), P = placed(all, c => c.points);
+  return all.map((c, i) => ({ ...c, rank: P[i] }));
 }
 function settleClans() {
   const prev = new Date(weekStart().getTime() - 7 * 864e5), key = weekKey(prev);
   if (db.clanPaid[key]) return; db.clanPaid[key] = true;
-  clanScores(prev).filter(c => c.points > 0).slice(0, 3).forEach((c, i) => db.clans[c.code].members.forEach(uid => {
-    wallet(uid).gems += CLAN_PRIZES[i];
-    tell(uid, 'res', sayTo(uid, 'clan_prize', { n: c.name, i: i + 1, g: CLAN_PRIZES[i] }));
+  clanScores(prev).filter(c => c.points > 0 && c.rank <= 3).slice(0, 6).forEach(c => db.clans[c.code].members.forEach(uid => {
+    const g = CLAN_PRIZES[c.rank - 1]; wallet(uid).gems += g;
+    tell(uid, 'res', sayTo(uid, 'clan_prize', { n: c.name, i: c.rank, g }));
   }));
   save();
 }

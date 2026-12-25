@@ -1,9 +1,8 @@
 // League tables for the top five leagues, from football-data.org (the same free key as the score predictor).
 // The free plan has no daily limit (10 calls a minute), so the five tables are refreshed every 30 minutes.
+const { ask, KEY } = require('./football');
 module.exports = function ({ app, auth, db, save, kitOf }) {
-  const KEY = (process.env.FOOTBALL_DATA_KEY || '').trim();
-  const URL_ = (process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4').replace(/\/$/, '');
-  const EVERY = 30 * 60e3, GAP = 7000;
+  const EVERY = 30 * 60e3;
   // places: Champions League (incl. qualifying), Europa/Conference League, relegation play-off, relegation (from the bottom)
   const COMPS = {
     PL: { cl: 4, eu: 2, po: 0, rel: 3 }, PD: { cl: 4, eu: 2, po: 0, rel: 3 }, SA: { cl: 4, eu: 2, po: 0, rel: 3 },
@@ -14,9 +13,7 @@ module.exports = function ({ app, auth, db, save, kitOf }) {
   const AT = {}, seen = c => Math.max(AT[c] || 0, db.tables[c]?.at || 0);   // AT: when a table was last looked at. It is not saved: a table is written (and sent to the backup) only when something in it changed
   let busy = false;
   async function fetchOne(code) {
-    const r = await fetch(`${URL_}/competitions/${code}/standings`, { headers: { 'X-Auth-Token': KEY } });
-    if (!r.ok) throw new Error(`football-data ${r.status} ${(await r.text()).slice(0, 120)}`);
-    const j = await r.json();
+    const j = await ask(`/competitions/${code}/standings`);
     const tot = (j.standings || []).find(s => s.type === 'TOTAL') || (j.standings || [])[0];
     if (!tot?.table?.length) throw new Error('no table yet');
     const rows = tot.table.map(x => {
@@ -35,7 +32,6 @@ module.exports = function ({ app, auth, db, save, kitOf }) {
         if (!force && Date.now() - seen(code) < EVERY - 60e3) continue;
         try { await fetchOne(code); } catch (e) { db.tables[code] = { ...(t || {}), err: e.message }; console.log(`⚠️  Table ${code}:`, e.message); }
         save();
-        await new Promise(r => setTimeout(r, GAP));
       }
     } finally { busy = false; }
   }

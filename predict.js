@@ -2,9 +2,9 @@
 // Score predictor: real fixtures from football-data.org (free key in FOOTBALL_DATA_KEY).
 // Exact score 5 points, right result and goal difference 3, right result 2. One match a day can count twice (×2). Each point pays 20 coins.
 // The three best of the week (Monday to Sunday) win gems. Results and a reminder go out in the one daily message (notify.js).
+const { ask, KEY } = require('./football');
 module.exports = function ({ app, auth, db, save, isAdmin, wallet, track, nameOf, who, weekStart, weekKey, tell, DEV, X }) {
   // X: what other parts of the game add once they are ready: kitOf(name, id), club(id) → true when it has a page, help(home, away, competition)
-  const KEY = (process.env.FOOTBALL_DATA_KEY || '').trim(), URL_ = (process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4').replace(/\/$/, '');
   const COMPS = ['CL', 'PL', 'PD', 'SA', 'BL1', 'FL1'], COIN = 20, PRIZES = [50, 30, 15];
   const DONE = ['FINISHED', 'AWARDED'], OPEN = ['SCHEDULED', 'TIMED'], OFF = ['POSTPONED', 'CANCELLED', 'SUSPENDED'], DAY = 864e5;
   db.pred ||= {}; db.pred.matches ||= {}; db.pred.picks ||= {}; db.pred.fetched ||= 0;   // always written through db.pred: the store sees changes only that way
@@ -40,9 +40,7 @@ module.exports = function ({ app, auth, db, save, isAdmin, wallet, track, nameOf
   async function refresh() {
     if (!KEY || busy) return; busy = true;
     try {
-      const r = await fetch(`${URL_}/matches?competitions=${COMPS.join(',')}&dateFrom=${ymd(now() - 2 * DAY)}&dateTo=${ymd(now() + 7 * DAY)}`, { headers: { 'X-Auth-Token': KEY }, signal: AbortSignal.timeout(25000) });
-      if (!r.ok) { console.log('⚠️  Fixtures feed answered', r.status, (await r.text()).slice(0, 160)); db.pred.fetched = Date.now() - 10 * 60e3; return; }
-      apply((await r.json()).matches || []);
+      apply((await ask(`/matches?competitions=${COMPS.join(',')}&dateFrom=${ymd(now() - 2 * DAY)}&dateTo=${ymd(now() + 7 * DAY)}`)).matches || []);
     } catch (e) { console.log('⚠️  Fixtures feed error:', e.message); db.pred.fetched = Date.now() - 10 * 60e3; }
     finally { busy = false; }
   }

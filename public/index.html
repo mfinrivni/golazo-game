@@ -572,7 +572,7 @@ button.gs svg{flex:none;border-radius:2px}
 .guide{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:calc(18px + var(--st)) 18px calc(18px + var(--sb));background:rgba(3,12,7,.86);backdrop-filter:blur(6px)}
 .gdin{position:relative;width:100%;max-width:380px;padding:22px 20px 18px;border-radius:22px;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(255,210,63,.16),rgba(6,23,13,.96) 60%);border:1px solid rgba(255,210,63,.35)}
 #gdskip{position:absolute;top:8px;right:8px;width:auto;padding:6px 10px;min-height:0;font-size:14px}
-.gdslide.in{animation:rise .35s both}.gdart{height:118px;display:grid;place-items:center;margin:8px 0 6px}.gdart svg.art{width:104px;height:104px}
+.gdslide.in{animation:rise .35s both}.gdart{height:142px;display:grid;place-items:center;margin:13px 0 0}.gdart svg.art{width:104px;height:104px}
 .gdpair{display:flex;align-items:flex-end;gap:12px}.gdslide h2{margin:6px 0 8px;font-size:26px}.gdslide p{margin:0 0 6px;color:var(--dim);line-height:1.45;min-height:4.4em}
 .gddots{display:flex;justify-content:center;gap:7px;margin:12px 0 14px}.gddots i{width:8px;height:8px;border-radius:50%;background:rgba(244,247,242,.25)}.gddots i.on{background:var(--card);width:22px;border-radius:4px}
 #sethelp{margin:14px 0 10px}#sethelp+#setx{margin-top:0}
@@ -3529,10 +3529,10 @@ window.finishRow = c => {
 // ---------- Guide for new players (4 short screens; Settings > How to play opens it again) ----------
 const GUI = { i: 0 };
 const GUIDE = [
-  { art: () => golo('wave', 150), k: 1 },
+  { art: () => golo('wave', 142), k: 1 },
   { art: () => `<span class="gdpair">${shieldSVG(H?.team || { name: 'Golazo FC', color: 2, crest: { s: 0, a: 2, b: 3, p: 1, y: 1, t: 'GFC' } }, 70)}${kitSVG(clubKit(H?.team || { color: 2, kit: { a: 2, b: 3, p: 1, s: 3, k: 2 } }), 58)}</span>`, k: 2 },
   { art: () => `<span class="gdpair"><svg viewBox="0 0 32 32" width="74" height="74"><use href="#sCoin"/></svg><svg viewBox="0 0 32 32" width="74" height="74"><use href="#sGem"/></svg></span>`, k: 3 },
-  { art: () => golo('trophy', 150), k: 4 },
+  { art: () => golo('trophy', 142), k: 4 },
 ];
 function openGuide() { GUI.i = 0; renderGuide(); $('guide').classList.remove('hidden'); syncBack(); }
 function closeGuide() { $('guide').classList.add('hidden'); syncBack(); try { localStorage.setItem('golazo.guide', '1'); } catch {} }

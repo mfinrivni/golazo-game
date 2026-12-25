@@ -6,11 +6,10 @@
 //   f  full time: the score and the place in the table, in the next daily message
 // Fixtures, scores and tables come from football-data.org (free plan: no daily limit, scores a few minutes behind).
 // Each match is fetched once and shared by every fan, so the cost doesn't grow with the number of players.
-const { InputFile } = require('grammy'), card = require('./lineupcard'), PF = require('./playerfind');
+const { InputFile } = require('grammy'), card = require('./lineupcard'), PF = require('./playerfind'), FD = require('./football');
 module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT, tell, out, clAssists, fanCard, count, onMatches }) {
   const save = () => saveAll();
-  const KEY = (process.env.FOOTBALL_DATA_KEY || '').trim();
-  const URL_ = (process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4').replace(/\/$/, '');
+  const KEY = FD.KEY;
   const COMPS = ['PL', 'PD', 'SA', 'BL1', 'FL1', 'CL'];
   const MIN = 60e3, DONE = ['FINISHED', 'AWARDED'];
   db.mt ||= {}; const M = db.mt;   // every game and every note about a sent message is a row of its own
@@ -18,23 +17,8 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   if (!M.lv) { for (const S of Object.values(M.sent)) { if (S.l) S.ld = 1; if (S.f) S.fd = 1; if (S.p) S.pd = 1; } M.lv = 1; saveAll(); }   // the first start with the live board: what was sent before stays sent
   const now = () => Date.now() + (DEV ? M.off || 0 : 0);
 
-  // ---------- football-data, one call at a time (10 calls a minute is shared with the tables and the predictor) ----------
-  // two lines: live scores, line-ups and results first; club pages and squads only when nobody else is waiting
-  const GAP = +process.env.FOOTBALL_DATA_GAP || 6500, hi = [], lo = []; let pumping = false, last = 0;   // a paid plan allows more: FOOTBALL_DATA_GAP=3000 (milliseconds between two requests)
-  async function pump() {
-    if (pumping) return; pumping = true;
-    while (hi.length || lo.length) {
-      const wait = Math.min(GAP, last + GAP - Date.now()); if (wait > 0) await new Promise(r => setTimeout(r, wait));
-      const j = hi.shift() || lo.shift(); last = Date.now();
-      try {
-        const r = await fetch(URL_ + j.path, { headers: { 'X-Auth-Token': KEY }, signal: AbortSignal.timeout(25000) });
-        if (!r.ok) throw new Error(`football-data ${r.status} ${(await r.text()).slice(0, 100)}`);
-        j.ok(await r.json());
-      } catch (e) { j.no(e); }
-    }
-    pumping = false;
-  }
-  const fd = (path, low) => new Promise((ok, no) => { low === 'first' ? lo.unshift({ path, ok, no }) : (low ? lo : hi).push({ path, ok, no }); pump(); });
+  // football-data (football.js): live scores, line-ups and results go first; club pages and squads only when nobody else is waiting
+  const fd = (path, low) => FD.ask(path, low ? 2 : 0, low === 'first');
   const fdLow = path => fd(path, true);
 
   // ---------- who follows whom ----------
@@ -261,7 +245,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   function askMore(id, want) {   // want: rec = number, value, contract · sum = minutes, starts, cards
     let x = PP.get(id); if (!x) { if (PP.size > 1500) PP.delete(PP.keys().next().value); PP.set(id, x = {}); }
     for (const k of want) {
-      const A = ask[k]; if ((x[k + 'At'] || 0) > Date.now() - 12 * 3600e3 || A.off > Date.now() || lo.length > 12) continue;
+      const A = ask[k]; if ((x[k + 'At'] || 0) > Date.now() - 12 * 3600e3 || A.off > Date.now() || FD.waiting() > 12) continue;
       once('p' + k + id, async () => {
         A.n++; let got = null;
         try {
