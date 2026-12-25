@@ -301,7 +301,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     const k = d.comps.filter(c => c.k), S = d.sum, U = d.ucl?.sum, has = k.length || S, sum = x => k.reduce((s, c) => s + c[x], 0), cl = d.comps.find(c => c.c === 'CL');
     const g = Math.max(sum('g'), S?.g || 0), a = has ? Math.max(sum('a'), S?.a || 0) : null, mp = has ? Math.max(sum('mp'), S?.mp || 0) || null : null;
     const main = k.filter(c => c.tg && c.g && c.g <= c.tg), wait = d.comps.some(c => c.w);
-    return { g: wait && !has ? null : g, a, mp, ga: a == null ? null : g + a, pen: has ? sum('pen') : null, gpm: sum('g') && sum('mp') ? Math.round(sum('g') / sum('mp') * 100) / 100 : has ? 0 : null,
+    return { g: wait && !has ? null : g, a, mp, ga: a == null ? null : g + a, pen: has ? sum('pen') : null, gpm: g && mp ? Math.round(g / mp * 100) / 100 : has ? 0 : null,   // gpm: of the two numbers that are shown
       sh: main.length ? Math.round(main.reduce((s, c) => s + c.g, 0) / main.reduce((s, c) => s + c.tg, 0) * 100) : has ? 0 : null, cl: cl && !cl.w ? cl.g : null, min: U && !d.ucl.miss ? U.min : null, fp: U ? d.ucl.tp : null, pr: d.ucl?.pr ?? null };
   }
   // ---------- find a player by name ----------

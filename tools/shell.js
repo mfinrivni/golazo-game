@@ -29,6 +29,7 @@
       if (!b) return; b = G.b = ''; const n = +mem.get('golazo.owns') || 0; mem.set('golazo.owns', n + 1); mem.set('golazo.r', tries + 1); mem.set('golazo.own', Date.now() + [.2, 2, 24, 168][Math.min(n + !!slow, 3)] * 36e5);
     },
     text: l => (I18N[l] ? Promise.resolve(true) : (busy[l] ||= get('script', l + '.js').then(() => !!I18N[l], () => false).finally(() => { delete busy[l]; }))),
+    late: n => (busy[n] ||= get('script', n).catch(e => { delete busy[n]; throw e; })),   // code that is only loaded when it is needed (card.js)
     async json(n) {
       const own = () => fetch(url(n, 1)).then(r => (r.ok ? r.json() : Promise.reject(r.status))); if (!b) return own();
       try { return await fetch(url(n), { integrity: F[n][1], signal: AbortSignal.timeout?.(8e3) }).then(r => (r.ok ? r.json() : Promise.reject(r.status))); } catch { return own(); }

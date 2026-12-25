@@ -2844,9 +2844,10 @@ app.post('/api/sticker/clan', (req, res) => {
 const clanWall = c => (c.wall || []).map(x => ({ name: db.profile[x.from]?.name || 'Player', ...who(x.from), s: x.s, at: x.at }));
 
 // ---------- Share a result as a picture ----------
-// The picture is drawn here from the result this server saved (never from numbers the phone sends), then Telegram
+// The phone shows the picture by itself (public/card.js, from the data it gets here with "see"). The one that is sent is drawn on this server, from the
+// result it saved itself (never from numbers the phone sends), then Telegram
 // shares it: to any chat with a "Play" button under it (a prepared message), to a story, or saved to the phone.
-const SHARE_PER_DAY = 40, PREP = new Map();   // "player:picture" → the prepared Telegram message for it
+const SHARE_PER_DAY = 40, PREP = new Map(), SEEN = new Map();   // PREP: "player:picture" → the prepared Telegram message for it · SEEN: player → the data of the picture he is looking at, so exactly that one is sent
 setInterval(() => { const now = Date.now() / 1000; for (const [k, v] of PREP) if (v.exp < now) PREP.delete(k); }, 3600e3).unref();
 function shareInput(uid, kind, last, ids) {   // last: the week picture shows last week (also on Mondays, when the new week has just begun)
   const p = profile(uid), d = today(), lang = ['en', 'ru', 'uz'].includes(p.lang) ? p.lang : 'en', S = share.L[lang];
@@ -2906,10 +2907,11 @@ app.post('/api/share', async (req, res) => {
   const u = auth(req, res); if (!u) return;
   const kind = String(req.body.kind || ''); if (!share.KINDS.includes(kind)) return res.status(400).json({ error: 'kind' });
   const real = kind === 'player' || kind === 'versus', ids = real ? [req.body.id, req.body.id2].map(x => Math.floor(+x) || 0) : null;
-  const I = shareInput(u.id, kind, false, ids); if (!I) return res.json({ error: 'nothing' });
+  const was = req.body.key && SEEN.get(u.id), I = was && was.key === req.body.key && was.I.kind === kind ? was.I : shareInput(u.id, kind, false, ids); if (!I) return res.json({ error: 'nothing' });
   const link = `https://t.me/${BOT_USERNAME}?start=` + (kind === 'player' ? `pl_${ids[0]}_${u.id}` : kind === 'versus' ? `vs_${ids[0]}_${ids[1]}_${u.id}` : `ref_${u.id}`), text = share.caption(I), storyText = text.split('\n')[0].slice(0, 190);
   const p = profile(u.id); if (p.shareDay?.d !== today()) p.shareDay = { d: today(), n: 0 };
   if (!share.ok() || p.shareDay.n >= SHARE_PER_DAY) return res.json({ fallback: true, text, link });
+  if (req.body.see) { const key = share.keyOf(I); SEEN.delete(u.id); SEEN.set(u.id, { key, I }); if (SEEN.size > 2000) SEEN.delete(SEEN.keys().next().value); share.wake(); return res.json({ I, key, text, link }); }   // the phone draws this for the player to look at, and asks for the one to send right after
   let key; try { key = await share.make(I); } catch (e) { console.warn('Share picture failed:', e.message); return res.json({ fallback: true, text, link }); }
   p.shareDay.n++; save();
   const S = share.L[I.lang] || share.L.en, msg = await preparedShare(u.id, key, I, text, link, kind === 'player' ? S.plook : kind === 'versus' ? S.vlook : null);

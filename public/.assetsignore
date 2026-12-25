@@ -2,5 +2,6 @@
 .*
 /*.html
 /art.js
+/card.js
 /app/page.html
 /app/build.json

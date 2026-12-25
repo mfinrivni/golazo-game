@@ -8,7 +8,7 @@ const crypto = require('crypto'), zlib = require('zlib'), fs = require('fs'), pa
 const C = zlib.constants, YEAR = 'public, max-age=31536000, immutable', CHECK = 'public, no-cache';
 const pick = req => { const a = String(req.headers['accept-encoding'] || ''); return /\bbr\b/.test(a) ? 'br' : /\bgzip\b/.test(a) ? 'gzip' : ''; };
 const br = (b, q) => zlib.brotliCompressSync(b, { params: { [C.BROTLI_PARAM_QUALITY]: q, [C.BROTLI_PARAM_SIZE_HINT]: b.length } });
-const NOT = /^(index|terms|privacy)\.html$|^app\/(page\.html|build\.json)$|^files\.json$|^art\.js$|^_|(^|\/)\./;   // files of public/ that the file host doesn't need
+const NOT = /^(index|terms|privacy)\.html$|^app\/(page\.html|build\.json)$|^files\.json$|^(art|card)\.js$|^_|(^|\/)\./;   // files of public/ that the file host doesn't need
 const sha = (b, enc = 'hex') => crypto.createHash('sha1').update(b).digest(enc);
 
 // Every answer of the game (res.json): 2 to 6 times smaller. Short ones go as they are. When the phone already has exactly this answer

@@ -800,7 +800,8 @@ button.packbtn:active svg.packsvg{transform:translateY(2px) rotate(-2deg)}
 .sheet{position:fixed;inset:0;z-index:48;background:rgba(4,16,9,.7);display:flex;align-items:flex-end;justify-content:center;animation:fadein .2s}
 .shin{text-align:center}
 .shprev{position:relative;margin:0 auto 12px;height:min(46vh,430px);aspect-ratio:4/5;max-width:100%;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(90deg,var(--pitch) 0 20px,var(--stripe) 20px 40px);box-shadow:0 10px 30px rgba(0,0,0,.45)}
-#shimg{width:100%;height:100%;object-fit:cover;display:block;animation:fadein .25s}
+#shimg,#shcard svg{width:100%;height:100%;object-fit:cover;display:block;animation:fadein .25s}#shcard{height:100%}
+#shsheet button.shwait{animation:shwait .9s ease-in-out infinite}@keyframes shwait{50%{opacity:.5}}
 .shload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;font:600 .95rem Barlow,sans-serif;color:var(--dim);background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%) 0 0/250% 100%;animation:skel 1.3s linear infinite}
 #shsend{width:100%;margin:0}
 .shrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.shrow button{margin:0}
@@ -2136,7 +2137,7 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
   </div>
 </div>
 <div id="cbar" class="cbar" aria-hidden="true"><span class="pill" data-shop id="c9"></span><span class="pill" data-shop id="g9"></span></div>
-<div id="shsheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheetin shin"><div class="shprev"><img id="shimg" class="hidden" alt="" width="1080" height="1350"><div id="shload" class="shload"></div></div><button id="shsend" disabled></button><div class="shrow"><button id="shstory" class="alt" disabled></button><button id="shsave" class="alt" disabled></button></div><button id="shclose" class="text"></button></div></div>
+<div id="shsheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheetin shin"><div class="shprev"><div id="shcard" class="hidden"></div><img id="shimg" class="hidden" alt="" width="1080" height="1350"><div id="shload" class="shload"></div></div><button id="shsend" disabled></button><div class="shrow"><button id="shstory" class="alt" disabled></button><button id="shsave" class="alt" disabled></button></div><button id="shclose" class="text"></button></div></div>
 <div id="stpick" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheetin"><h3 id="sttitle" style="margin:0 0 8px"></h3><div id="stgrid" class="stgrid"></div><button id="stclose" class="text"></button></div></div>
 <div id="opening" class="opening hidden" role="dialog" aria-modal="true">
   <svg class="orays" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
@@ -2432,7 +2433,8 @@ Object.assign(I18N.ru, { lk_title: 'Мой игрок', lk_sub: 'Выбери л
 Object.assign(I18N.uz, { lk_title: 'Mening futbolchim', lk_sub: 'Yuzi, sochi, butsasi va raqamini tanlang', lk_tip: 'Aylantirish uchun suring. Harakatini ko‘rish uchun bosing.', lk_field: 'Futbolchi', lk_gk: 'Darvozabon', lk_t0: 'Yuz', lk_t1: 'Soch', lk_t2: 'Gavda', lk_t3: 'Kiyim', lk_f: 'Yuz', lk_s: 'Teri rangi', lk_b: 'Soqol', lk_h: 'Soch turmagi', lk_c: 'Soch va soqol rangi', lk_w: 'Gavda tuzilishi', lk_w0: 'Ozg‘in', lk_w1: 'Oddiy', lk_w2: 'Baquvvat', lk_tt: 'Bo‘yi', lk_o: 'Butsa', lk_v: 'Yeng', lk_v0: 'Kalta', lk_v1: 'Uzun', lk_k: 'Getra', lk_k0: 'Baland', lk_k1: 'Past', lk_g: 'Darvozabon qo‘lqopi', lk_j: 'Darvozada kiyadi', lk_j0: 'Shorti', lk_j1: 'Uzun shim', lk_x: 'Qo‘shimcha', lk_x1: 'Bosh bog‘ichi', lk_x2: 'Tatuirovka', lk_x4: 'Qishki qo‘lqop', lk_x8: 'Sardor bog‘ichi', lk_x16: 'Termo kiyim', lk_l: 'Zarba oyog‘i', lk_l0: 'O‘ng', lk_l1: 'Chap', lk_n: 'Raqam', lk_saved: 'Saqlandi. U barcha 3D o‘yinlarda chiqadi.' });
 // Where files come from (tools/shell.js): in the built page the code, texts, pictures and 3D files come from the file host, or from our server when the
 // host doesn't work on this phone. Opened straight from index.html (no build) everything is on our server.
-const SRC = window.GZ || { b: '', f: p => p, off() {}, text: async l => !!I18N[l], json: () => fetch('/names/base.json').then(r => r.json()) };
+const SRC = window.GZ || { b: '', f: p => p, off() {}, text: async l => !!I18N[l], json: () => fetch('/names/base.json').then(r => r.json()),
+  late: n => new Promise((ok, no) => { const e = document.createElement('script'); e.src = '/' + n; e.onload = ok; e.onerror = no; document.head.append(e); }) };   // late: code that is only loaded when it is needed
 const t = k => I18N[LANG]?.[k] ?? I18N.en?.[k] ?? k;
 async function langTo(l) { if (!(await SRC.text(l))) return false; LANG = l; try { localStorage.setItem('golazo.lang', l); } catch {} return true; }   // the texts of a language are loaded when it is needed
 const mods = async (...L) => { const go = own => Promise.all(L.map(f => import(own ? location.origin + f : SRC.f(f)))); if (!SRC.b) return go(1); try { return await Promise.race([go(), new Promise((_, no) => setTimeout(no, 25e3, 'slow'))]); } catch (e) { SRC.off(e === 'slow'); return go(1); } };   // 3D code: all of it from one place (the whole address, because a script from the file host would look for a short one there)
@@ -4506,7 +4508,7 @@ function renderPlayer() {
   if (known.length) {
     h += `<h3 class="clh">${esc(t('pl_comps'))}</h3><div class="pltb"><div class="pltr hd"><span></span><i>${esc(t('cl_apps'))}</i><i>⚽</i><i>🅰️</i></div>${r.comps.map(c => `<div class="pltr"><span style="min-width:0"><b>${esc(CLN[c.c])}</b><small>${esc(c.k ? [c.rg && c.rg <= 50 ? rf('pl_rg', { n: plOrd(c.rg) }) : '', c.ra && c.ra <= 50 ? rf('pl_ra', { n: plOrd(c.ra) }) : ''].filter(Boolean).join(' · ') : t('pl_nog'))}</small></span>${c.k ? [c.mp || '–', c.g, c.a].map(v => `<i class="${v && v !== '–' ? '' : 'z'}">${v}</i>`).join('') : '<i class="z">–</i><i class="z">0</i><i class="z">–</i>'}</div>`).join('')}</div>`;
     const main = known.filter(c => c.tg && c.g && c.g <= c.tg), sh = main.length ? Math.round(main.reduce((s, c) => s + c.g, 0) / main.reduce((s, c) => s + c.tg, 0) * 100) : 0;
-    const L = [tot('g') && tot('mp') && [t('pl_gpm'), (tot('g') / tot('mp')).toLocaleString(fLoc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })], sh && [t('pl_share'), sh + '%'], pen && [t('pl_pens'), pen]].filter(x => x && !/NaN|∞/.test(x[1]));
+    const L = [G && P && [t('pl_gpm'), (G / P).toLocaleString(fLoc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })], sh && [t('pl_share'), sh + '%'], pen && [t('pl_pens'), pen]].filter(x => x && !/NaN|∞/.test(x[1]));
     if (L.length) h += `<h3 class="clh">${esc(t('pl_facts'))}</h3>${facts(L)}`;
   }
   if (S) h += facts([[t('pl_mins'), S.min.toLocaleString(fLoc())], [t('pl_start'), S.st], [t('pl_yel'), S.y], [t('pl_red'), S.r]]).replace('class="pltb"', 'class="pltb" style="margin-top:8px"');
@@ -6155,44 +6157,63 @@ $('albody').addEventListener('click', async e => {
 const STK = { cb: null, checked: false };
 const golo = (pose, w = 110) => `<img class="golo" src="${SRC.f(`/golo/${pose}.webp`)}" width="${w}" height="${w}" alt="" decoding="async">`;   // Golo in 3D (drawn from public/golo3d.js)
 const stickerImg = (s, w = 72) => `<img class="stk" src="${SRC.f(`/stickers/${encodeURIComponent(s)}.png`)}" width="${w}" height="${w}" alt="" loading="lazy">`;
-// ---------- Share a result as a picture (drawn by the server from the saved result) ----------
-const SHR = { kind: null, r: null };
+// ---------- Share a result as a picture ----------
+// The phone shows the picture at once: it draws it itself with the server's own drawing file (card.js). The one that is really sent is drawn by the server
+// at the same time, so nobody can change it. A phone that can't draw it shows the server's picture.
+const SHR = { kind: null, more: null, q: null, r: null, p: null, wait: '', n: 0 };   // q: what the phone draws · r: the server's picture (p: on its way) · wait: a button that was tapped before it was there
+let CARDS = null;
+const cards = () => (CARDS ||= (async () => {
+  const x = document.createElement('canvas').getContext('2d'), F = document.fonts, some = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]).catch(() => {});
+  await Promise.all([SRC.late('card.js'), F?.load && some(Promise.all(['800 40px "Barlow Condensed"', '600 40px "Barlow Condensed"', '600 40px Barlow'].map(f => F.load(f, 'Golaя'))), 1500)]);
+  return GolazoCard({ art: window.GolazoArt, golo: p => SRC.f(`/golo/${p}.webp`), cyr: 'Barlow Condensed', width: (s, size, f, w) => { x.font = `${w} ${size}px "${f}",sans-serif`; return x.measureText(s).width; } });
+})().catch(e => { CARDS = null; throw e; }));
+async function cardShow(I) {   // → the picture as SVG, or null
+  try { const c = await Promise.race([cards(), new Promise((_, no) => setTimeout(no, 5000, new Error('slow')))]); return c.svgCard(I, false).replace(/\bid="/g, 'id="shc-').replace(/url\(#/g, 'url(#shc-'); } catch { return null; }
+}
 const tgv = v => !!tg?.isVersionAtLeast?.(v);
 const absUrl = u => new URL(u, location.href).href;
 const shareBtn = (kind, cls = 'alt') => `<button class="${cls} shbtn" data-share="${kind}">${ic('share', 18)} ${esc(t('sh_btn'))}</button>`;
+const shareAsk = () => (SHR.p ||= api('/api/share', { kind: SHR.kind, ...SHR.more, key: SHR.q.key }).catch(() => ({ error: 'net' })));   // the server's picture of what the phone shows (key)
 async function openShare(kind, more) {
-  SHR.kind = kind; SHR.r = null;
-  const img = $('shimg'); img.classList.add('hidden'); img.removeAttribute('src');
+  const n = ++SHR.n, here = () => SHR.n === n && !$('shsheet').classList.contains('hidden'), open = on => { for (const id of ['shsend', 'shstory', 'shsave']) $(id).disabled = !on; };
+  const no = r => { closeShare(); if (r.fallback) shareLink(r.link, r.text); else if (r.error !== 'net') toast(t('sh_none')); };   // fallback: pictures are off on this server, so the words are shared
+  Object.assign(SHR, { kind, more, q: null, r: null, p: null, wait: '' });
+  const img = $('shimg'), card = $('shcard'); img.classList.add('hidden'); img.removeAttribute('src'); card.classList.add('hidden'); card.innerHTML = '';
   $('shload').classList.remove('hidden'); $('shload').textContent = t('sh_making');
   $('shsend').innerHTML = `${ic('share', 20)} ${esc(t('sh_send'))}`; $('shstory').innerHTML = `${ic('story', 18)} ${esc(t('sh_story'))}`; $('shsave').innerHTML = `${ic('save', 18)} ${esc(t('sh_save'))}`; $('shclose').textContent = t('back');
-  for (const id of ['shsend', 'shstory', 'shsave']) $(id).disabled = true;
+  for (const id of ['shsend', 'shstory', 'shsave']) $(id).classList.remove('shwait'); open(false);
   $('shstory').classList.toggle('hidden', !(tg?.shareToStory && tgv('7.8')));
   $('shsheet').classList.remove('hidden'); syncBack();
-  const r = await api('/api/share', { kind, ...more });
-  if (SHR.kind !== kind || $('shsheet').classList.contains('hidden')) return;
-  if (r.error) { closeShare(); toast(t('sh_none')); return; }
-  if (r.fallback) { closeShare(); return shareLink(r.link, r.text); }   // pictures are off on this server: share the words as before
-  SHR.r = r;
-  img.onload = () => { img.classList.remove('hidden'); $('shload').classList.add('hidden'); for (const id of ['shsend', 'shstory', 'shsave']) $(id).disabled = false; };
+  const q = await api('/api/share', { kind, ...more, see: 1 }).catch(() => ({ error: 'net' })); if (!here()) return;
+  if (q.error || q.fallback) return no(q);
+  SHR.q = q; const p = shareAsk(), s = await cardShow(q.I); if (!here()) return;
+  if (s) { card.innerHTML = s; card.classList.remove('hidden'); $('shload').classList.add('hidden'); open(true); return; }
+  const r = await p; if (!here()) return; if (r.error || r.fallback) return no(r);
+  img.onload = () => { img.classList.remove('hidden'); $('shload').classList.add('hidden'); open(true); };
   img.onerror = () => { $('shload').textContent = t('sh_err'); $('shsend').disabled = false; };
-  img.src = r.pre;   // a smaller one: the full picture goes from the server to Telegram
-  if (!$('shstory').classList.contains('hidden')) fetch(r.story, { method: 'HEAD' }).catch(() => {});   // the story picture is drawn on first ask: ask now, without loading it
+  img.src = r.pre;
 }
 const closeShare = () => { $('shsheet').classList.add('hidden'); SHR.kind = null; syncBack(); };
-async function shareSend() {
-  const r = SHR.r; if (!r) return;
+async function shareSend(r) {
   if (r.msg && tg?.shareMessage && tgv('8.0')) return tg.shareMessage(r.msg, ok => { if (ok) { toast(t('sh_sent')); closeShare(); } });
   if (!tg?.initData && navigator.canShare) {   // a phone browser outside Telegram: its own share menu, with the picture
     try { const b = await (await fetch(r.img)).blob(), f = new File([b], r.file, { type: 'image/jpeg' }); if (navigator.canShare({ files: [f] })) return await navigator.share({ files: [f], text: `${r.text}\n${r.link}` }); } catch {}
   }
   shareLink(r.link, r.text);
 }
-$('shsheet').addEventListener('click', e => {
-  const b = e.target.closest('button'), r = SHR.r;
+$('shsheet').addEventListener('click', async e => {
+  const b = e.target.closest('button'), n = SHR.n;
   if (e.target.id === 'shsheet' || b?.id === 'shclose') return closeShare();
-  if (!b || !r) return;
+  if (!b || !SHR.q || SHR.wait) return;
   tg?.HapticFeedback?.selectionChanged?.();
-  if (b.id === 'shsend') shareSend();
+  if (!SHR.r) {   // tapped before the server's picture was ready: the button waits for it
+    SHR.wait = b.id; b.classList.add('shwait'); const r = await shareAsk(); if (SHR.n !== n) return; b.classList.remove('shwait'); SHR.wait = '';
+    if ($('shsheet').classList.contains('hidden')) return;
+    if (!r.img) { SHR.p = null; if (b.id === 'shsend' && r.error !== 'net') return shareLink(SHR.q.link, SHR.q.text); return toast(t(b.id === 'shsend' ? 'noserver' : 'sh_err')); }   // no picture: the words can still be sent. The next tap asks again
+    SHR.r = r;
+  }
+  const r = SHR.r;
+  if (b.id === 'shsend') shareSend(r);
   if (b.id === 'shstory') { try { tg.shareToStory(absUrl(r.story), { text: r.storyText, ...(tg.initDataUnsafe?.user?.is_premium ? { widget_link: { url: r.link, name: 'Golazo Daily' } } : {}) }); } catch { toast(t('sh_err')); } }
   if (b.id === 'shsave') {
     const url = absUrl(r.img) + '?dl=' + encodeURIComponent(r.file);

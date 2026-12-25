@@ -1,6 +1,6 @@
 'use strict';
 // A line-up picture (1080 × 1350): the starting 11 on a pitch in their formation, shirts in the club's colours,
-// numbers and names, the bench underneath. Drawn with the same SVG → JPEG worker as the share cards.
+// numbers and names, the bench underneath. Drawn by the same program as the share cards (draw.js).
 // both(): the two teams of a game on one pitch (1080 × 1500), for the message before the game.
 const share = require('./share');
 const W = 1080, H = 1350, PX = 56, PY = 230, PW = W - 2 * PX, PH = 840;
@@ -9,16 +9,7 @@ const T = {
   ru: { lu2: 'Составы', lu: 'Состав', bench: 'Запас', form: 'схема', vs: 'против' },
   uz: { lu2: 'Tarkiblar', lu: 'Tarkib', bench: 'Zaxira', form: 'sxema', vs: '–' },
 };
-const lum = h => { const n = parseInt(String(h || '#888').slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
-function shirt(x, y, k, no, id) {   // a shirt 84 wide, centred on x, top at y
-  const a = k?.a || '#2f7de1', b = k?.b || '#f4f7f2', p = k?.p || 0, s = 1.4, path = 'M18 4 6 12l5 13 6-3v30h26V22l6 3 5-13-12-8c-2 5-6 8-12 8s-10-3-12-8z';
-  const stripes = p === 1 ? `<clipPath id="c${id}"><path d="${path}"/></clipPath><g clip-path="url(#c${id})">${[17, 27, 37].map(sx => `<rect x="${sx}" y="0" width="5" height="60" fill="${b}"/>`).join('')}</g>`
-    : p === 3 ? `<clipPath id="c${id}"><path d="${path}"/></clipPath><g clip-path="url(#c${id})"><rect x="0" y="22" width="60" height="9" fill="${b}"/></g>` : '';
-  const numFill = Math.abs(lum(a) - lum(b)) > 0.35 ? b : lum(a) > 0.55 ? '#0b1446' : '#f4f7f2';
-  return `<g transform="translate(${x - 42},${y}) scale(${s})"><path d="${path}" fill="${a}"/>${stripes}<path d="${path}" fill="none" stroke="${lum(a) > 0.8 ? '#13306b' : b}" stroke-width="2.4" stroke-linejoin="round"/>`
-    + (no != null && p === 1 ? `<rect x="19" y="23" width="22" height="22" rx="4" fill="${a}"/>` : '')   // stripes: a plain patch under the number
-    + (no != null ? share.text(String(no), 30, 41, { size: 19, anchor: 'middle', fill: numFill }) : '') + '</g>';
-}
+const shirt = share.shirt;   // public/card.js
 function pill(name, cx, y, max) {
   const size = 27, w = Math.min(max, share.tw(name, size, 'Barlow', 600) + 28);
   return `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="40" rx="10" fill="#040c28" fill-opacity=".85"/>` + share.text(name, cx, y + 29, { size, f: 'Barlow', w: 600, anchor: 'middle', max: max - 24, min: 0.7 });
@@ -58,7 +49,7 @@ function svg(o) {
   s += share.text(o.brand || 'Golazo Daily', W - PX, H - 40, { size: 28, f: 'Barlow', w: 600, fill: '#9fb0d8', anchor: 'end' });
   return s + '</svg>';
 }
-const draw = o => share.draw(svg(o), 84);
+const draw = o => share.draw(svg(o), 76);
 
 // ---------- both teams: home from the top, away from the bottom, forwards meet in the middle ----------
 const BH = 1500, BY = 176, BPH = 1030, BB = BY + BPH + 26;
@@ -97,5 +88,5 @@ function bothSvg(o) {
   s += share.text(o.brand || 'Golazo Daily', W / 2, BH - 28, { size: 27, f: 'Barlow', w: 600, fill: '#9fb0d8', anchor: 'middle' });
   return s + '</svg>';
 }
-const both = o => share.draw(bothSvg(o), 84);
-module.exports = { svg, draw, shirt, bothSvg, both };
+const both = o => share.draw(bothSvg(o), 76);
+module.exports = { svg, draw, bothSvg, both };

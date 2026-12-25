@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), vm = require('vm');
 const { minify } = require('terser'), esbuild = require('esbuild'), acorn = require('acorn');
 const ROOT = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), sha = (s, a = 'sha1', e = 'hex') => crypto.createHash(a).update(s).digest(e);
-const SRC = ['public/index.html', 'public/art.js', 'tools/shell.js', 'players.json', 'gridplayers.json', 'careers.json', 'whoami.json', 'names.js', 'gridpool.js'], LANGS = ['en', 'ru', 'uz'];
+const SRC = ['public/index.html', 'public/art.js', 'public/card.js', 'tools/shell.js', 'players.json', 'gridplayers.json', 'careers.json', 'whoami.json', 'names.js', 'gridpool.js'], LANGS = ['en', 'ru', 'uz'];
 const TERSER = { ecma: 2020, compress: { ecma: 2020, passes: 2 }, mangle: true, format: { ecma: 2020, comments: false } };   // names outside functions stay as they are
 const kb = s => (Buffer.byteLength(s) / 1024).toFixed(0) + ' KB';
 (async () => {
@@ -30,6 +30,7 @@ const kb = s => (Buffer.byteLength(s) / 1024).toFixed(0) + ' KB';
   const inside = squeeze(html.slice(at + 6, end).replace(scripts[0][0], '')); if (/<(script|style)\b/.test(inside)) throw new Error('there is another script or style in the body');
   const files = {}, app = await minify({ 'page.js': `document.body.insertAdjacentHTML('beforeend', ${JSON.stringify(inside)});`, 'art.js': read('public/art.js'), 'app.js': code }, TERSER);
   files['app.js'] = app.code;
+  files['card.js'] = (await minify(read('public/card.js'), TERSER)).code;   // loaded when something is shared
   files['app.css'] = esbuild.transformSync(styles.map(x => x[1]).join('\n'), { loader: 'css', minify: true, charset: 'utf8', target: 'safari14' }).code;
   for (const l of LANGS) files[l + '.js'] = `GZ.I18N.${l}=${JSON.stringify(T[l]).replace(/"([A-Za-z_]\w*)":/g, '$1:')}`;
   for (const l of LANGS) { const b = { GZ: { I18N: {} } }; vm.runInNewContext(files[l + '.js'], b); if (JSON.stringify(b.GZ.I18N[l]) !== JSON.stringify(T[l])) throw new Error('texts changed on the way: ' + l); }
@@ -50,6 +51,6 @@ const kb = s => (Buffer.byteLength(s) / 1024).toFixed(0) + ' KB';
   fs.writeFileSync(path.join(OUT, 'build.json'), JSON.stringify({ src: Object.fromEntries(SRC.map(f => [f, sha(fs.readFileSync(path.join(ROOT, f)))])) }, null, 1) + '\n');
   const NOT = require('../files.js').NOT, all = walk(path.join(ROOT, 'public')).filter(f => !NOT.test(f)).sort();
   fs.writeFileSync(path.join(ROOT, 'public/files.json'), JSON.stringify(Object.fromEntries(all.map(f => [f, sha(fs.readFileSync(path.join(ROOT, 'public', f)))])), null, 0).replace(/,/g, ',\n') + '\n');
-  console.log(`index.html ${kb(html)} → page ${kb(page)}, code ${kb(files['app.js'])}, styles ${kb(files['app.css'])}, texts ${LANGS.map(l => kb(files[l + '.js'])).join(' / ')}, names ${kb(files['names.json'])}; ${all.length} files for the file host`);
+  console.log(`index.html ${kb(html)} → page ${kb(page)}, code ${kb(files['app.js'])}, styles ${kb(files['app.css'])}, texts ${LANGS.map(l => kb(files[l + '.js'])).join(' / ')}, share pictures ${kb(files['card.js'])}, names ${kb(files['names.json'])}; ${all.length} files for the file host`);
 })().catch(e => { console.error('Build failed:', e.message); process.exit(1); });
 function walk(d, p = '') { return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name), p + e.name + '/') : [p + e.name])); }

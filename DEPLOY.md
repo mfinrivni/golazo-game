@@ -89,13 +89,13 @@ Set it up once:
 3. Render > Logs must say "The game's files come from https://...". If it says "come from this server", the reason is next to it. /status shows it too.
 If Cloudflare is down, blocked on a phone, or still has old files, players get everything from Render by themselves. Nothing to do.
 
-After a change in public/index.html, public/art.js or the players' lists, the files in public/app must be made again before you Sync:
+After a change in public/index.html, public/art.js, public/card.js or the players' lists, the files in public/app must be made again before you Sync:
   npm i --no-save terser esbuild acorn && node tools/build.js
 If that is forgotten, the game still works: the server notices it and sends the whole index.html itself (about 250 KB for each player).
 Never change a file inside public/vendor, public/3d or public/fonts: phones keep those for a year. Give the new version a new name.
 
 What one player costs (measured 25 Dec 2026, before → now): first opening 290 → 4 KB, opening it again and looking at all pages 20 → 2 KB,
-after an update 247 → 2 KB, a minute in a friends' game 16 → 2 KB, one shared picture about 520 → 140 KB, one played session in the Turso backup 49 → 14 KB.
+after an update 247 → 2 KB, a minute in a friends' game 16 → 2 KB, one shared picture about 520 → 115 KB, one played session in the Turso backup 49 → 14 KB.
 Where the answers get small: files.js (compressed, and "nothing changed" when the phone already has the same answer), wait.js (a friends' game asks once
 and gets the answer when something happens), names.js (lists of names that the phone keeps), store.js (the backup is packed).
 
@@ -103,7 +103,8 @@ and gets the answer when something happens), names.js (lists of names that the p
 Tested on 25 Dec 2026 in a box with exactly 512 MB of memory and one whole processor: 100,000 saved players, 20,000 results a day for three weeks,
 2,000 playing at once and pictures being shared: 324 MB of memory, about 1,100 answers a second. (Render's free server has only 0.15 of a processor,
 so there the processor is full long before the memory.) What stays in memory: recently active players, today's and yesterday's results, and of older days
-only each player's points. The drawing of shared pictures takes up to 100 MB; it starts when somebody shares and stops after 3 quiet minutes (share.js).
+only each player's points. Pictures are drawn by a small program of its own (draw.js), which takes
+about 50 MB more, starts when somebody shares and stops after 2 quiet minutes. On a processor like the free server's one picture takes 0.4 seconds (before: 5).
 - Admin shows the server's memory. If it stays above about 400 MB, switch the instance to Standard (2 GB) in Render.
 - Turso's free plan allows 10 million row writes a month. Turso's dashboard shows your usage. If you get close,
   use a disk (render.yaml has one) or move to Turso's paid plan.
@@ -196,10 +197,12 @@ When the sticker pictures change (like the switch to the 3D Golo), send `/sticke
 
 ## Result pictures (sharing)
 
-Every result screen has a Share button. The server draws a picture of the result (from the score it saved, so nobody can fake one) and the player can:
-send it to any chat with a "Play Golazo Daily" button under it, post it to their Telegram story, or save it to their phone.
-- It needs the two packages in package.json: run `npm install` once after updating (Render does this by itself).
-  Until then the game still runs, and Share sends the old text message instead.
+The Share button shows a picture of the result at once: the phone draws it by itself. The player can send it to any chat with a "Play Golazo Daily" button
+under it, post it to a Telegram story, or save it. What is sent is always drawn by the server, from the score it saved, so nobody can fake one.
+- How a picture looks is in one file for both, public/card.js. After changing it, make a new build (see "Low traffic") and raise VERSION in share.js.
+- The server draws with @napi-rs/canvas (Skia). If that can't run somewhere, resvg draws the same, about ten times slower. Both are in package.json
+  (`npm install`, Render does this by itself). Without them the game still runs, and Share sends the old text message instead. The log says which one is used.
+- fonts/ has one file for each font and weight, with all letters: Latin, Turkish, Polish and so on, and Russian.
 - Sending to chats needs inline mode: @BotFather → /setinline (see the launch checklist). Without it, story and save still work,
   and the server prints a reminder in the terminal.
 - Pictures are kept for 7 days in data/share and then deleted by themselves.
