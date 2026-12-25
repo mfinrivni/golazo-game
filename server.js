@@ -174,6 +174,9 @@ let WATCH = null;   // watch.js: tells the admin when something is wrong
 app.use((req, res, next) => (WATCH ? WATCH.meter(req, res, next) : next()));
 app.use(express.json());
 app.get('/health', (req, res) => res.send('ok'));
+let LIVE = null;   // live.js: ready answers for the Live pages, the same for everybody. Before everything else, so thousands of people watching cost almost nothing
+app.get(/^\/live(?:\/(\d{1,9}))?\.json$/, (req, res) => (LIVE ? LIVE.serve(req, res, +req.params[0] || 0) : res.status(503).end('{}')));
+app.get('/health/live', (req, res) => res.json(LIVE ? LIVE.health() : {}));
 
 // ---------- Limits against spam: requests per player and per network address ----------
 // A player can make 90 requests every 10 seconds (far more than playing needs). Telegram signs who the player is, so real players
@@ -1191,7 +1194,7 @@ app.post('/api/home', (req, res) => {
   }
   if (p.seen !== d) { STATS.opened(p); p.seen = d; save(); }
   res.json({ cdn: CDN.on || undefined,
-    uid: u.id, bot: BOT_USERNAME, looking: ROOM.looking(u.id), lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
+    uid: u.id, bot: BOT_USERNAME, looking: ROOM.looking(u.id), live: LIVE?.summary(p.fav?.t) || undefined, lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
     coins: w.coins, gems: w.gems, invites: p.invites || 0, games: gamesLeft(u.id), spinReady: p.lastSpin !== d,
     check: checklist(u.id), friends: (p.friends || []).length, freq: (p.freq || []).length, album: (() => { const a = albumOf(u.id); return { n: albumCount(a), of: ALBUM_IDS.length, packets: a.packets, free: a.free !== d, swaps: (p.swapIn || []).length }; })(), duelTurn: typeof duelTurns === 'function' ? duelTurns(u.id) : 0, freeze: p.freeze || 0, freezeMax: FREEZE_MAX, freezeGems: FREEZE_GEMS, saved: p.saved?.day === d ? p.saved : null, back, name: p.name || '', look: p.look || null,
@@ -2963,15 +2966,17 @@ const FAN = require('./fantasy')({ app, bot, tell, db, store, save, auth, profil
 // league tables of the top five leagues (football-data.org, the predictor's key)
 const TABLES = require('./tables')({ app, auth, db, save, kitOf: FAN.kitOf });
 // My team: follow one club, opt-in messages about its matches
-const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME, tell, out: NOTIFY, clAssists: FAN.assists, fanCard: FAN.cardOf });
+const MYT = require('./myteam')({ app, auth, db, save, store, bot, InlineKeyboard, WEBAPP_URL, kitOf: FAN.kitOf, hl: FAN.hl, tables: TABLES, DEV: DEV_MODE === 'true', profile, BOT: BOT_USERNAME, tell, out: NOTIFY, clAssists: FAN.assists, fanCard: FAN.cardOf, count: k => STATS.count(k), onMatches: PRED.apply });
+LIVE = MYT.live;
 if (MYT.fd) GPOOL.start(MYT.fd);   // current squads for Football Grid and tic-tac-toe
-FAN.EXTRA.fdId = MYT.idByName; NOTIFY.EXTRA.club = MYT.todayLine; NOTIFY.EXTRA.fan = FAN.dailyLine; NOTIFY.EXTRA.pred = PRED.lines; NOTIFY.EXTRA.sent = PRED.told; NOTIFY.EXTRA.count = k => STATS.count(k); NOTIFY.EXTRA.soon = [MYT.soon, FAN.soon, PRED.soon];
+FAN.EXTRA.fdId = MYT.idByName; NOTIFY.EXTRA.club = MYT.todayLine; NOTIFY.EXTRA.fan = FAN.dailyLine; NOTIFY.EXTRA.pred = PRED.lines; NOTIFY.EXTRA.sent = PRED.told; NOTIFY.EXTRA.count = k => STATS.count(k); NOTIFY.EXTRA.fav = MYT.sync; NOTIFY.EXTRA.soon = [MYT.soon, FAN.soon, PRED.soon];
 Object.assign(PREDX, { kitOf: FAN.kitOf, club: id => !!MYT.team(id), help: MYT.matchHelp });
+bot.command('live', ctx => { const p = NOTIFY.mine(ctx), n = LIVE?.summary()?.n || 0, W = { en: [n ? `🔴 Games being played now: ${n}.` : '⚽ No games right now. See what’s on today.', '🔴 Live games'], ru: [n ? `🔴 Сейчас идут матчи: ${n}.` : '⚽ Сейчас матчей нет. Посмотри, что сегодня.', '🔴 Матчи онлайн'], uz: [n ? `🔴 Hozir ${n} ta o‘yin ketyapti.` : '⚽ Hozir o‘yin yo‘q. Bugungi o‘yinlarni ko‘ring.', '🔴 Jonli o‘yinlar'] }[p.lang] || []; p.chat = true; save(); return ctx.reply(W[0] || '⚽', { reply_markup: new InlineKeyboard().webApp(W[1] || 'Live', `${WEBAPP_URL}?live=1`) }); });
 bot.command('myteam', ctx => { const p = NOTIFY.mine(ctx), W = WTXT[p.lang] || WTXT.en; p.chat = true; save(); ctx.reply({ en: '⭐ Pick your team and choose what I send you about it.', ru: '⭐ Выбери свою команду и что мне о ней присылать.', uz: '⭐ Jamoangizni tanlang va u haqida nimalarni yuborishimni belgilang.' }[p.lang] || '⭐ Pick your team and choose what I send you about it.', { reply_markup: new InlineKeyboard().webApp({ ru: '⭐ Моя команда', uz: '⭐ Mening jamoam' }[p.lang] || '⭐ My team', `${WEBAPP_URL}?myteam=1`) }); });
 const HELP = {
-  en: 'ℹ️ <b>What I can do</b>\n\n/start – open the game\n/myteam – follow your club: next match, line-ups, live score, result\n/settings – choose which messages you get, and the language\n/play – games in your group chat\n/support – write to us\n/stop – no more messages\n/terms · /privacy · /deleteme',
-  ru: 'ℹ️ <b>Что я умею</b>\n\n/start – открыть игру\n/myteam – следить за клубом: следующий матч, составы, живой счёт, результат\n/settings – какие сообщения присылать, и язык\n/play – игры в вашей группе\n/support – написать нам\n/stop – больше не присылать сообщения\n/terms · /privacy · /deleteme',
-  uz: 'ℹ️ <b>Nimalar qila olaman</b>\n\n/start – o‘yinni ochish\n/myteam – klubingizni kuzatish: keyingi o‘yin, tarkiblar, jonli hisob, natija\n/settings – qaysi xabarlar kelishi va til\n/play – guruhingizda o‘yinlar\n/support – bizga yozish\n/stop – xabarlarni to‘xtatish\n/terms · /privacy · /deleteme',
+  en: 'ℹ️ <b>What I can do</b>\n\n/start – open the game\n/myteam – follow your club: next match, line-ups, result\n/live – games being played now: score, goals, stats\n/settings – choose which messages you get, and the language\n/play – games in your group chat\n/support – write to us\n/stop – no more messages\n/terms · /privacy · /deleteme',
+  ru: 'ℹ️ <b>Что я умею</b>\n\n/start – открыть игру\n/myteam – следить за клубом: следующий матч, составы, результат\n/live – матчи, которые идут сейчас: счёт, голы, статистика\n/settings – какие сообщения присылать, и язык\n/play – игры в вашей группе\n/support – написать нам\n/stop – больше не присылать сообщения\n/terms · /privacy · /deleteme',
+  uz: 'ℹ️ <b>Nimalar qila olaman</b>\n\n/start – o‘yinni ochish\n/myteam – klubingizni kuzatish: keyingi o‘yin, tarkiblar, natija\n/live – hozirgi o‘yinlar: hisob, gollar, statistika\n/settings – qaysi xabarlar kelishi va til\n/play – guruhingizda o‘yinlar\n/support – bizga yozish\n/stop – xabarlarni to‘xtatish\n/terms · /privacy · /deleteme',
 };
 // Inline mode (needed by Telegram for sharing to chats): typing @bot in any chat offers an invite to the game
 bot.on('message', async (ctx, next) => {

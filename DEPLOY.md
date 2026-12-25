@@ -236,15 +236,29 @@ links (`t.me/<bot>?start=fl_CODE`).
 Players pick one club (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1 or Champions League clubs) from the
 **My team** tile on Home, the button on the Tables screen, or `/myteam` in the bot. Then they switch on what they want;
 everything is off until they do, and /stop silences it too:
-- **Next match:** a reminder an hour before kick-off (in the player's own time zone).
-- **Line-ups:** both teams' line-ups when they're announced, as one post with two pictures (the fan's team first, then
-  the opponent: players on a pitch in their formation, shirt numbers, bench), drawn by `lineupcard.js`. These come from Highlightly (1–2 requests per followed match,
-  shared with Fantasy's daily limit; skipped when fewer than 35 requests are left that day).
-- **Live score:** one message per fan that the bot edits as the score changes (goals, half-time, full time).
-- **Full time:** the final score and the team's place in its table.
+- **Next match:** a line in the daily message on the day the club plays.
+- **Line-ups and live board:** one message about 40 minutes before kick-off: a picture with both line-ups (`lineupcard.js`)
+  and the button "Live board", which opens the game in the app. When there are no line-ups, a short text with the same
+  button goes out at least 12 minutes before kick-off (earlier for clubs with thousands of fans, so everybody has it in time).
+  These messages go before the daily ones. A restart in the middle goes on where it stopped; nobody gets it twice.
+- **Full time:** the final score and the team's place in its table, in the next daily message.
 Fixtures, scores and tables come from football-data.org (`FOOTBALL_DATA_KEY`). On its free plan scores are a few minutes
 behind; a paid plan (about €12 a month) makes them live with no code changes. Each match is fetched once for all fans,
 so more players don't use more requests. New file: `myteam.js`.
+
+## Live games (`live.js`)
+Matches > Live games shows every game of yesterday, today and tomorrow in the Champions League, the top five leagues, the
+Championship, the Eredivisie and the Liga Portugal. Tapping a game opens its board: score, minute, goals, stats (possession,
+shots, xG, corners, cards, passes ...), events and line-ups. The pages ask again every 30 seconds while they are open.
+- The answers (`/live.json`, `/live/ID.json`) are the same for everybody and are kept ready in memory, so many people can watch at once.
+- Scores come from football-data.org once a minute (a few minutes late on its free plan).
+- Stats, scorers, cards and line-ups come from Highlightly, one request a game. The free plan has 100 requests a day for
+  everything (Fantasy and line-up messages too), so they go to the games people are watching. On busy days a game gets new
+  stats every 10 to 30 minutes. With a paid plan set `HIGHLIGHTLY_DAILY=7000` in Render: then every watched game is
+  refreshed once a minute.
+- `/health/live` shows what is being played, how many people watch each game and how many requests are left today.
+- Settings (all optional): `HIGHLIGHTLY_DAILY` (default 90), `LIVE_MORE` (the extra leagues, default `ELC,DED,PPL`),
+  `FOOTBALL_DATA_GAP` (milliseconds between two football-data requests, default 6500; 3000 with a paid plan).
 
 ## Tables (Champions League and the top 5 leagues)
 The **Tables** tile on Home (and the Tables button in Fantasy) opens league tables:

@@ -9,18 +9,18 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
   const T = {
     en: { daily: '⚽ Today’s 7 football questions are waiting. Can you find the rare answers?', streak: '🔥 Day {m} of your streak is waiting! Play today to keep your {n}-day streak going.', head: '⚽ Golazo today', weekh: '📸 Your week in Golazo: {p} points!', club: '🏟 {h} vs {a} is today at {t} ({c}).', btn: '▶ Play today', set: '⚙️ Settings',
       off: '🔕 All messages are off. Send /remind to turn them back on.', on: '🔔 Messages are on. You’ll get at most one a day. Choose what it includes in /settings.',
-      title: '⚙️ <b>Settings</b>\n\nI send you <b>at most one message a day</b>, at the time you usually play. Tap to choose what it includes.', live: '\n\nLine-ups and the live score come on their own, during the match.', alloff: '⚙️ <b>Settings</b>\n\n🔕 All messages are off.',
-      rem: 'Play reminder and streak', res: 'Results: cup, battles, prizes', fr: 'Friends: requests, duels, swaps', fan: 'Fantasy: deadlines and points', week: 'Weekly picture (Mondays)', n: 'My club: match today', f: 'My club: final score', l: 'My club: line-ups', v: 'My club: live score', pick: '⭐ Follow a club', none: '🔕 Turn everything off', all: '🔔 Turn messages on', saved: 'Saved',
+      title: '⚙️ <b>Settings</b>\n\nI send you <b>at most one message a day</b>, at the time you usually play. Tap to choose what it includes.', live: '\n\nThe line-ups with the live board come on their own, just before the match.', alloff: '⚙️ <b>Settings</b>\n\n🔕 All messages are off.',
+      rem: 'Play reminder and streak', res: 'Results: cup, battles, prizes', fr: 'Friends: requests, duels, swaps', fan: 'Fantasy: deadlines and points', week: 'Weekly picture (Mondays)', n: 'My club: match today', f: 'My club: final score', l: 'My club: line-ups and live board', pick: '⭐ Follow a club', none: '🔕 Turn everything off', all: '🔔 Turn messages on', saved: 'Saved',
       c: ['Open the game', 'Messages and language', 'Help and payments', 'Play in a Telegram group'] },
     ru: { daily: '⚽ 7 футбольных вопросов дня ждут тебя. Найдёшь редкие ответы?', streak: '🔥 День {m} твоей серии ждёт! Сыграй сегодня, чтобы серия из {n} дн. не прервалась.', head: '⚽ Golazo сегодня', weekh: '📸 Твоя неделя в Golazo: {p} очк.!', club: '🏟 {h} – {a} сегодня в {t} ({c}).', btn: '▶ Играть', set: '⚙️ Настройки',
       off: '🔕 Все сообщения выключены. Чтобы включить, отправь /remind.', on: '🔔 Сообщения включены: не больше одного в день. Что в нём будет, выбирай в /settings.',
-      title: '⚙️ <b>Настройки</b>\n\nЯ присылаю <b>не больше одного сообщения в день</b>, в то время, когда ты обычно играешь. Нажми, чтобы выбрать, что в нём будет.', live: '\n\nСоставы и live-счёт приходят отдельно, во время матча.', alloff: '⚙️ <b>Настройки</b>\n\n🔕 Все сообщения выключены.',
-      rem: 'Напоминание и серия', res: 'Итоги: кубок, битвы, призы', fr: 'Друзья: заявки, дуэли, обмены', fan: 'Fantasy: дедлайны и очки', week: 'Картинка недели (по понедельникам)', n: 'Мой клуб: матч сегодня', f: 'Мой клуб: итог матча', l: 'Мой клуб: составы', v: 'Мой клуб: live-счёт', pick: '⭐ Следить за клубом', none: '🔕 Выключить всё', all: '🔔 Включить сообщения', saved: 'Сохранено',
+      title: '⚙️ <b>Настройки</b>\n\nЯ присылаю <b>не больше одного сообщения в день</b>, в то время, когда ты обычно играешь. Нажми, чтобы выбрать, что в нём будет.', live: '\n\nСоставы с кнопкой «Матч онлайн» приходят отдельно, прямо перед матчем.', alloff: '⚙️ <b>Настройки</b>\n\n🔕 Все сообщения выключены.',
+      rem: 'Напоминание и серия', res: 'Итоги: кубок, битвы, призы', fr: 'Друзья: заявки, дуэли, обмены', fan: 'Fantasy: дедлайны и очки', week: 'Картинка недели (по понедельникам)', n: 'Мой клуб: матч сегодня', f: 'Мой клуб: итог матча', l: 'Мой клуб: составы и матч онлайн', pick: '⭐ Следить за клубом', none: '🔕 Выключить всё', all: '🔔 Включить сообщения', saved: 'Сохранено',
       c: ['Открыть игру', 'Сообщения и язык', 'Помощь и оплата', 'Играть в группе Telegram'] },
     uz: { daily: '⚽ Bugungi 7 ta futbol savoli sizni kutmoqda. Noyob javoblarni topa olasizmi?', streak: '🔥 Seriyangizning {m}-kuni kutmoqda! {n} kunlik seriya uzilmasligi uchun bugun o‘ynang.', head: '⚽ Golazo bugun', weekh: '📸 Golazo’dagi haftangiz: {p} ochko!', club: '🏟 {h} – {a} bugun soat {t} da ({c}).', btn: '▶ O‘ynash', set: '⚙️ Sozlamalar',
       off: '🔕 Barcha xabarlar o‘chirildi. Yoqish uchun /remind yuboring.', on: '🔔 Xabarlar yoqildi: kuniga ko‘pi bilan bitta. Unda nima bo‘lishini /settings’da tanlang.',
-      title: '⚙️ <b>Sozlamalar</b>\n\nMen <b>kuniga ko‘pi bilan bitta xabar</b> yuboraman, odatda o‘ynaydigan vaqtingizda. Unda nima bo‘lishini tanlash uchun bosing.', live: '\n\nTarkiblar va jonli hisob o‘yin paytida alohida keladi.', alloff: '⚙️ <b>Sozlamalar</b>\n\n🔕 Barcha xabarlar o‘chirilgan.',
-      rem: 'Eslatma va seriya', res: 'Natijalar: kubok, janglar, sovrinlar', fr: 'Do‘stlar: so‘rov, duel, almashuv', fan: 'Fantasy: muddat va ochkolar', week: 'Hafta rasmi (dushanba)', n: 'Klubim: bugungi o‘yin', f: 'Klubim: yakuniy hisob', l: 'Klubim: tarkiblar', v: 'Klubim: jonli hisob', pick: '⭐ Klubni kuzatish', none: '🔕 Hammasini o‘chirish', all: '🔔 Xabarlarni yoqish', saved: 'Saqlandi',
+      title: '⚙️ <b>Sozlamalar</b>\n\nMen <b>kuniga ko‘pi bilan bitta xabar</b> yuboraman, odatda o‘ynaydigan vaqtingizda. Unda nima bo‘lishini tanlash uchun bosing.', live: '\n\nTarkiblar va jonli tablo o‘yindan oldin alohida keladi.', alloff: '⚙️ <b>Sozlamalar</b>\n\n🔕 Barcha xabarlar o‘chirilgan.',
+      rem: 'Eslatma va seriya', res: 'Natijalar: kubok, janglar, sovrinlar', fr: 'Do‘stlar: so‘rov, duel, almashuv', fan: 'Fantasy: muddat va ochkolar', week: 'Hafta rasmi (dushanba)', n: 'Klubim: bugungi o‘yin', f: 'Klubim: yakuniy hisob', l: 'Klubim: tarkiblar va jonli tablo', pick: '⭐ Klubni kuzatish', none: '🔕 Hammasini o‘chirish', all: '🔔 Xabarlarni yoqish', saved: 'Saqlandi',
       c: ['O‘yinni ochish', 'Xabarlar va til', 'Yordam va to‘lov', 'Telegram guruhida o‘ynash'] },
   };
   const L = l => T[l] || T.en, fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k] ?? m);
@@ -60,12 +60,13 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
   // ---------- sending to many players ----------
   // Telegram allows about 30 messages a second for the whole bot. Everything sent to many players goes through here: 25 a second at most,
   // several on their way at once, and when Telegram says "slow down" everybody waits and the message is sent again, not lost.
-  const GAP = 40; let slot = 0, hold = 0;
+  // Messages before a game (rush) go first: the daily ones wait until they are through.
+  const GAP = 40; let slot = 0, hold = 0, rushing = 0;
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  async function turn() { for (;;) { const now = Date.now(); if (now < hold) { await wait(hold - now + 20); continue; } slot = Math.max(slot + GAP, now); if (slot > now) await wait(slot - now); if (Date.now() < hold) continue; return; } }
-  async function one(fn) {   // tries until it is sent, or until it can't be (blocked the bot, wrong message)
+  async function turn(first) { for (;;) { if (rushing && !first) { await wait(250); continue; } const now = Date.now(); if (now < hold) { await wait(hold - now + 20); continue; } slot = Math.max(slot + GAP, now); if (slot > now) await wait(slot - now); if (Date.now() < hold) continue; return; } }
+  async function one(fn, first) {   // tries until it is sent, or until it can't be (blocked the bot, wrong message)
     for (let k = 0, net = 0; ; k++) {
-      await turn();
+      await turn(first);
       try { return await fn(); } catch (e) {
         if (e.error_code === 429 && k < 8) { hold = Math.max(hold, Date.now() + ((e.parameters?.retry_after || 3) + .5) * 1000); continue; }
         if ((!e.error_code || e.error_code >= 500) && net++ < 2) { await wait(1500 * net); continue; }   // Telegram or the network hiccuped
@@ -73,6 +74,7 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
       }
     }
   }
+  async function rush(list, fn) { rushing++; try { await bulk(list, fn); } finally { rushing--; } }
   async function bulk(list, fn, lanes = 8) { let i = 0; await Promise.all(Array.from({ length: Math.min(lanes, list.length) }, async () => { while (i < list.length) { const x = list[i++]; await fn(x, i); } })); }
 
   // ---------- when: at the time each player usually plays ----------
@@ -151,7 +153,7 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
     const l = L(p.lang), kb = new InlineKeyboard(), box = on => (on ? '✅ ' : '⬜️ ');
     if (!p.noRemind) {
       for (const k of KINDS) kb.text(box(!p.off?.[k]) + l[k], 's:' + k).row();
-      if (p.fav?.t) for (const k of ['n', 'f', 'l', 'v']) kb.text(box(!!p.fav.o?.[k]) + l[k], 's:c' + k).row(); else kb.webApp(l.pick, `${WEBAPP_URL}?myteam=1`).row();
+      if (p.fav?.t) for (const k of ['n', 'l', 'f']) kb.text(box(!!(p.fav.o?.[k] || (k === 'l' && p.fav.o?.v))) + l[k], 's:c' + k).row(); else kb.webApp(l.pick, `${WEBAPP_URL}?myteam=1`).row();
     }
     for (const [k, n] of [['en', 'English'], ['ru', 'Русский'], ['uz', 'O‘zbekcha']]) kb.text((p.lang === k ? '• ' : '') + n, 's:l' + k);
     kb.row().text(p.noRemind ? l.all : l.none, 's:all');
@@ -163,7 +165,7 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
     const p = profile(ctx.from.id), k = ctx.match[1];
     if (k === 'all') p.noRemind = !p.noRemind;
     else if (KINDS.includes(k)) { p.off ||= {}; if (p.off[k]) delete p.off[k]; else p.off[k] = 1; if (!Object.keys(p.off).length) delete p.off; }
-    else if (/^c[nflv]$/.test(k) && p.fav?.t) (p.fav.o ||= {})[k[1]] = !p.fav.o[k[1]];
+    else if (/^c[nflv]$/.test(k) && p.fav?.t) { const o = (p.fav.o ||= {}), x = k[1] === 'v' ? 'l' : k[1]; if ('v' in o) { if (o.v) o.l = true; delete o.v; } o[x] = !o[x]; EXTRA.fav?.(ctx.from.id); }   // v: an old button, from before the live board
     else if (/^l(en|ru|uz)$/.test(k)) p.lang = k.slice(1);
     save(); const v = panel(p); ctx.answerCallbackQuery({ text: L(p.lang).saved }).catch(() => {});
     return ctx.editMessageText(v.text, { parse_mode: 'HTML', reply_markup: v.kb }).catch(() => {});
@@ -171,5 +173,5 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
   bot.command('stop', ctx => { const p = mine(ctx); p.noRemind = true; save(); return ctx.reply(L(p.lang).off); });
   bot.command('remind', ctx => { const p = mine(ctx); p.noRemind = false; p.chat = true; save(); return ctx.reply(L(p.lang).on); });
   const setCommands = () => Promise.all(Object.entries(T).map(([l, x]) => bot.api.setMyCommands(['start', 'settings', 'support', 'play'].map((c, i) => ({ command: c, description: x.c[i] })), { scope: { type: 'all_private_chats' }, ...(l === 'en' ? {} : { language_code: l }) }))).catch(e => console.error('Commands:', e.message));
-  return { noteOpen, usualHour, slotOf, makePlan, clock, bulk, one, mine, news, compose, send, sendDaily, panel, EXTRA, T, setCommands };
+  return { noteOpen, usualHour, slotOf, makePlan, clock, bulk, rush, one, mine, news, compose, send, sendDaily, panel, EXTRA, T, setCommands };
 };

@@ -42,7 +42,12 @@ module.exports = function ({ app, auth, db, save, isAdmin, wallet, track, nameOf
     try {
       const r = await fetch(`${URL_}/matches?competitions=${COMPS.join(',')}&dateFrom=${ymd(now() - 2 * DAY)}&dateTo=${ymd(now() + 7 * DAY)}`, { headers: { 'X-Auth-Token': KEY }, signal: AbortSignal.timeout(25000) });
       if (!r.ok) { console.log('⚠️  Fixtures feed answered', r.status, (await r.text()).slice(0, 160)); db.pred.fetched = Date.now() - 10 * 60e3; return; }
-      for (const m of (await r.json()).matches || []) {
+      apply((await r.json()).matches || []);
+    } catch (e) { console.log('⚠️  Fixtures feed error:', e.message); db.pred.fetched = Date.now() - 10 * 60e3; }
+    finally { busy = false; }
+  }
+  function apply(list) {   // also called by My team with every look at the scores, so both show the same and football-data is asked once
+      for (const m of list) {
         const sc = m.score?.regularTime?.home != null ? m.score.regularTime : m.score?.fullTime || {};   // predictions are on the 90 minutes
         db.pred.matches[m.id] = { ...db.pred.matches[m.id], id: m.id, comp: m.competition?.code || '', ko: Date.parse(m.utcDate), status: m.status, min: m.minute ?? null,
           home: m.homeTeam?.shortName || m.homeTeam?.name || '?', away: m.awayTeam?.shortName || m.awayTeam?.name || '?', hf: m.homeTeam?.name || '', af: m.awayTeam?.name || '', hid: m.homeTeam?.id || 0, aid: m.awayTeam?.id || 0,
@@ -52,8 +57,6 @@ module.exports = function ({ app, auth, db, save, isAdmin, wallet, track, nameOf
       for (const [id, m] of Object.entries(db.pred.matches)) if (m.ko < cut) { delete db.pred.matches[id]; for (const p of Object.values(db.pred.picks)) delete p[id]; }
       for (const [uid, p] of Object.entries(db.pred.picks)) if (!Object.keys(p).length) delete db.pred.picks[uid];
       db.pred.fetched = Date.now(); settle(); payWeek(); save();
-    } catch (e) { console.log('⚠️  Fixtures feed error:', e.message); db.pred.fetched = Date.now() - 10 * 60e3; }
-    finally { busy = false; }
   }
   // every 15 minutes; every 3 while a match is being played, so the score on the page is real
   if (KEY) { setTimeout(refresh, 4000); setInterval(() => { if (Date.now() - db.pred.fetched > (Object.values(db.pred.matches).some(live) ? 3 : 15) * 60e3 - 5e3) refresh(); }, 60e3).unref?.(); }
@@ -160,5 +163,5 @@ module.exports = function ({ app, auth, db, save, isAdmin, wallet, track, nameOf
     return L.length ? (uid, p) => { if (p.off?.rem) return null; const mine = require('./store').peek('pred', 'picks', String(uid)); return mine && Object.keys(mine).length ? L.find(([id]) => !mine[id])?.[1] || null : null; } : () => null;
   }
   if (DEV) app.post('/api/pred/dev', async (req, res) => { const u = auth(req, res); if (!u) return; if (req.body.off != null) off = +req.body.off; if (req.body.pay) payWeek(); if (req.body.settle) settle(); if (req.body.fetch) await refresh(); save(); res.json({ now: now(), paid: db.pred.paid || null }); });
-  return { soon, lines, told: (uid, p) => { p.prT = now(); }, refresh, settle, payWeek, points, bigOnes, setOff: v => { off = v; } };
+  return { apply, soon, lines, told: (uid, p) => { p.prT = now(); }, refresh, settle, payWeek, points, bigOnes, setOff: v => { off = v; } };
 };

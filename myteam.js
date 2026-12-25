@@ -1,31 +1,30 @@
 // My team: a player follows one club and chooses which messages the bot sends about it.
 // Everything is off until the player switches it on:
-//   n  next match, an hour before kick-off
-//   l  line-ups, when they're announced (Highlightly, about 40 minutes before kick-off)
-//   v  live score: one message that the bot keeps updating during the game
-//   f  full time: the final score and the team's place in the table
+//   n  the club plays today: a line in the daily message
+//   l  40 minutes before the game: one picture with both line-ups and a button that opens the live board in the app (live.js).
+//      When the line-ups can't be found it is a short text with the same button. (Until 25 Dec 2026 there was also v, a live score in the chat.)
+//   f  full time: the score and the place in the table, in the next daily message
 // Fixtures, scores and tables come from football-data.org (free plan: no daily limit, scores a few minutes behind).
 // Each match is fetched once and shared by every fan, so the cost doesn't grow with the number of players.
 const { InputFile } = require('grammy'), card = require('./lineupcard'), PF = require('./playerfind');
-module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT, tell, out, clAssists, fanCard }) {
+module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKeyboard, WEBAPP_URL, kitOf, hl, tables, DEV, profile, BOT, tell, out, clAssists, fanCard, count, onMatches }) {
   const save = () => { void db.mt; saveAll(); };   // reading db.mt marks the row as changed for the store
   const KEY = (process.env.FOOTBALL_DATA_KEY || '').trim();
   const URL_ = (process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4').replace(/\/$/, '');
   const COMPS = ['PL', 'PD', 'SA', 'BL1', 'FL1', 'CL'];
-  const HLQ = { PL: 'countryName=England', PD: 'countryName=Spain', SA: 'countryName=Italy', BL1: 'countryName=Germany', FL1: 'countryName=France', CL: 'leagueName=UEFA%20Champions%20League' };
-  const LU_RESERVE = 35;   // line-ups only while Fantasy still has this many Highlightly requests left today
+  const MIN = 60e3, DONE = ['FINISHED', 'AWARDED'];
   const M = (db.mt ||= {});
-  M.teams ||= {}; M.m ||= {}; M.sent ||= {}; M.live ||= {}; M.tm ||= {};
-  const HLC = new Map();   // Highlightly match lists by query and day (memory only)
+  M.teams ||= {}; M.m ||= {}; M.sent ||= {}; delete M.live;
+  if (!M.lv) { for (const S of Object.values(M.sent)) { if (S.l) S.ld = 1; if (S.f) S.fd = 1; if (S.p) S.pd = 1; } M.lv = 1; void db.mt; saveAll(); }   // the first start with the live board: what was sent before stays sent
   const now = () => Date.now() + (DEV ? M.off || 0 : 0);
 
   // ---------- football-data, one call at a time (10 calls a minute is shared with the tables and the predictor) ----------
   // two lines: live scores, line-ups and results first; club pages and squads only when nobody else is waiting
-  const hi = [], lo = []; let pumping = false, last = 0;
+  const GAP = +process.env.FOOTBALL_DATA_GAP || 6500, hi = [], lo = []; let pumping = false, last = 0;   // a paid plan allows more: FOOTBALL_DATA_GAP=3000 (milliseconds between two requests)
   async function pump() {
     if (pumping) return; pumping = true;
     while (hi.length || lo.length) {
-      const wait = last + 6500 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+      const wait = Math.min(GAP, last + GAP - Date.now()); if (wait > 0) await new Promise(r => setTimeout(r, wait));
       const j = hi.shift() || lo.shift(); last = Date.now();
       try {
         const r = await fetch(URL_ + j.path, { headers: { 'X-Auth-Token': KEY }, signal: AbortSignal.timeout(25000) });
@@ -39,14 +38,18 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   const fdLow = path => fd(path, true);
 
   // ---------- who follows whom ----------
-  const fans = new Map();   // team id -> Set of player ids
-  const addFan = (uid, t) => { if (t) (fans.get(+t) || fans.set(+t, new Set()).get(+t)).add(String(uid)); };
-  const dropFan = (uid, t) => { fans.get(+t)?.delete(String(uid)); };
+  const fans = new Map(), lfans = new Map();   // team id -> Set of player ids: everybody, and those who want the message before the game
+  const put = (S, t, uid) => (S.get(+t) || S.set(+t, new Set()).get(+t)).add(String(uid));
+  const addFan = (uid, t, o) => { if (!t) return; put(fans, t, uid); if (o?.l || o?.v) put(lfans, t, uid); else lfans.get(+t)?.delete(String(uid)); };
+  const dropFan = (uid, t) => { for (const S of [fans, lfans]) S.get(+t)?.delete(String(uid)); };
+  const sizeOf = (S, m) => (S.get(+m.h.id)?.size || 0) + (S.get(+m.a.id)?.size || 0);
+  const idsOf = (S, m) => [...new Set([m.h.id, m.a.id].flatMap(t => [...(S.get(+t) || [])]))];
+  const wants = (p, m, k) => p && p.chat !== false && !p.noRemind && !p.banned && [+m.h.id, +m.a.id].includes(+p.fav?.t) && (k === 'l' ? p.fav.o?.l || p.fav.o?.v : p.fav.o?.[k]);
   const oldFav = [];
-  store.scan('profile', (id, p) => { if (p.fav?.t) addFan(id, p.fav.t); else if (typeof p.fav === 'string') oldFav.push(id); });
+  store.scan('profile', (id, p) => { if (p.fav?.t) addFan(id, p.fav.t, p.fav.o); else if (typeof p.fav === 'string') oldFav.push(id); });
   for (const id of oldFav) { const p = db.profile[id]; p.fclub = p.fav; delete p.fav; }   // the profile's favourite club used to share this field
   if (oldFav.length) saveAll();
-  const fansOf = (m, k) => { const out = []; for (const t of [m.h.id, m.a.id]) for (const uid of fans.get(+t) || []) { const p = db.profile[uid]; if (p?.chat !== false && !p?.noRemind && p?.fav?.t === +t && p.fav.o?.[k]) out.push([uid, p, +t]); } return out; };
+
 
   // ---------- clubs and fixtures ----------
   // One request per competition brings every club's name and squad, another one every game, a third one the scorers:
@@ -69,99 +72,87 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     if (Object.keys(teams).length > 40) { M.teams = teams; M.tAt = db.mtc.at = Date.now(); db.mtc.v = 2; names1 = null; save(); }
   }
   const day = (ms, d = 0) => new Date(ms + d * 864e5).toISOString().slice(0, 10);
-  const mapM = x => ({ id: x.id, c: x.competition?.code, ko: Date.parse(x.utcDate), s: x.status, min: x.minute ?? null, h: { id: x.homeTeam?.id, n: x.homeTeam?.shortName || x.homeTeam?.name || '?' }, a: { id: x.awayTeam?.id, n: x.awayTeam?.shortName || x.awayTeam?.name || '?' }, sh: x.score?.fullTime?.home ?? null, sa: x.score?.fullTime?.away ?? null, st: x.stage || null });
+  // the Live pages: every game with its stats, and the line-ups for the messages below
+  const LIVE = require('./live')({ db, store, save, M, now, fd, hl, kitOf, clubOf: id => M.teams[id] || null, fansOf: m => sizeOf(fans, m), wantN: m => sizeOf(lfans, m), COMPS, count, DEV }), { mapM, like } = LIVE;
   async function loadMatches() {
-    const j = await fd(`/matches?competitions=${COMPS.join(',')}&dateFrom=${day(now(), -1)}&dateTo=${day(now(), 6)}`);
-    for (const x of j.matches || []) { if (!x.homeTeam?.id || !x.awayTeam?.id) continue; const m = mapM(x); M.m[m.id] = { ...M.m[m.id], ...m }; }
-    for (const [id, m] of Object.entries(M.m)) if (now() - m.ko > 2 * 864e5) { delete M.m[id]; delete M.sent[id]; delete M.live[id]; }
-    M.mAt = Date.now(); save();
+    const j = await fd(`/matches?competitions=${COMPS.join(',')}&dateFrom=${day(now(), -2)}&dateTo=${day(now(), 7)}`);
+    for (const x of j.matches || []) { if (!x.homeTeam?.id || !x.awayTeam?.id) continue; const m = mapM(x); M.m[m.id] = m; LIVE.track(m); }
+    for (const [id, m] of Object.entries(M.m)) if (now() - m.ko > 2 * 864e5) { delete M.m[id]; delete M.sent[id]; }
+    M.mAt = Date.now(); LIVE.prune(); save(); onMatches?.(j.matches || []);
   }
-  const followed = m => fans.get(+m.h.id)?.size || fans.get(+m.a.id)?.size;
-  const hot = m => followed(m) && now() > m.ko - 75 * 60e3 && now() < m.ko + 3.5 * 3600e3 && !['FINISHED', 'AWARDED', 'CANCELLED', 'POSTPONED'].includes(m.s);
+
 
   // ---------- messages ----------
   const T = {
-    en: { next: '⏰ {h} vs {a} kicks off in 1 hour ({c}, {t}).', lu: '📋 Line-ups · {h} vs {a}', bench: 'Bench', live: '🔴 LIVE · {c}', ht: 'Half-time', h1: '1st half', h2: '2nd half', fin: '🏁 Full time', goal: '⚽ {t} score! {s}', ft: '🏁 Full time · {c}\n{h} {sh}–{sa} {a}', pos: '📊 {t} are {p} in {c} with {pts} points.', post: '⚠️ {h} vs {a} has been postponed.', btn: '⚽ Open Golazo', ord: n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th') },
-    ru: { next: '⏰ {h} – {a}: начало через час ({c}, {t}).', lu: '📋 Составы · {h} – {a}', bench: 'Запас', live: '🔴 LIVE · {c}', ht: 'Перерыв', h1: '1-й тайм', h2: '2-й тайм', fin: '🏁 Матч окончен', goal: '⚽ Гол! {t} · {s}', ft: '🏁 Матч окончен · {c}\n{h} {sh}–{sa} {a}', pos: '📊 {t}: {p} место в турнире «{c}», {pts} очк.', post: '⚠️ Матч {h} – {a} перенесён.', btn: '⚽ Открыть Golazo', ord: n => n + '-е' },
-    uz: { next: '⏰ {h} – {a}: o‘yin 1 soatdan keyin boshlanadi ({c}, {t}).', lu: '📋 Tarkiblar · {h} – {a}', bench: 'Zaxira', live: '🔴 JONLI · {c}', ht: 'Tanaffus', h1: '1-bo‘lim', h2: '2-bo‘lim', fin: '🏁 O‘yin tugadi', goal: '⚽ Gol! {t} · {s}', ft: '🏁 O‘yin tugadi · {c}\n{h} {sh}–{sa} {a}', pos: '📊 {t} — «{c}»da {p}-o‘rin, {pts} ochko.', post: '⚠️ {h} – {a} o‘yini qoldirildi.', btn: '⚽ Golazo’ni ochish', ord: n => String(n) },
+    en: { ft: '🏁 Full time · {c}\n{h} {sh}–{sa} {a}', pos: '📊 {t} are {p} in {c} with {pts} points.', post: '⚠️ {h} vs {a} has been postponed.', btn: '🔴 Live board', bench: 'Bench',
+      lu: '📋 <b>Line-ups: {h} vs {a}</b>', soon: '⚽ <b>{h} vs {a}</b>', ko: '🏆 {c} · ⏰ kick-off {k}', go: '👇 Follow the game: score, goals and stats', later: '👇 Follow the game: line-ups, score, goals and stats', ord: n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th') },
+    ru: { ft: '🏁 Матч окончен · {c}\n{h} {sh}–{sa} {a}', pos: '📊 {t}: {p} место в турнире «{c}», {pts} очк.', post: '⚠️ Матч {h} – {a} перенесён.', btn: '🔴 Матч онлайн', bench: 'Запас',
+      lu: '📋 <b>Составы: {h} – {a}</b>', soon: '⚽ <b>{h} – {a}</b>', ko: '🏆 {c} · ⏰ начало в {k}', go: '👇 Следи за матчем: счёт, голы и статистика', later: '👇 Следи за матчем: составы, счёт, голы и статистика', ord: n => n + '-е' },
+    uz: { ft: '🏁 O‘yin tugadi · {c}\n{h} {sh}–{sa} {a}', pos: '📊 {t} — «{c}»da {p}-o‘rin, {pts} ochko.', post: '⚠️ {h} – {a} o‘yini qoldirildi.', btn: '🔴 Jonli tablo', bench: 'Zaxira',
+      lu: '📋 <b>Tarkiblar: {h} – {a}</b>', soon: '⚽ <b>{h} – {a}</b>', ko: '🏆 {c} · ⏰ boshlanishi {k}', go: '👇 O‘yinni kuzating: hisob, gollar va statistika', later: '👇 O‘yinni kuzating: tarkiblar, hisob, gollar va statistika', ord: n => String(n) },
   };
   const CN = { PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', BL1: 'Bundesliga', FL1: 'Ligue 1', CL: 'Champions League' };
-  const L = p => T[p?.lang] || T.en;
+  const langOf = p => (T[p?.lang] ? p.lang : 'en'), L = p => T[langOf(p)];
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ''));
   const clock = (ms, z) => { const d = new Date(ms + (Number.isFinite(z) ? z : 300) * 60e3); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
-  const kb = p => new InlineKeyboard().webApp(L(p).btn, WEBAPP_URL);
-  async function send(uid, text, p) {
-    try { const r = await out.one(() => bot.api.sendMessage(uid, text, { reply_markup: kb(p) })); return r?.message_id ?? null; }
-    catch (e) { if (e.error_code === 403 && db.profile[uid]) { db.profile[uid].chat = false; save(); } return null; }
+  const hx = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms));
+  const drawLu = (m, lu, lang) => { const one = (t, S) => { const k = kitOf(M.teams[t.id]?.f || t.n, t.id); return { n: t.n, f: S.f, rows: S.xi, bench: S.b, kit: { a: k.a, b: k.b, p: k.p } }; }; return card.both({ h: one(m.h, lu.H), a: one(m.a, lu.A), comp: CN[m.c] || '', lang, brand: BOT ? `Golazo Daily · @${BOT}` : 'Golazo Daily' }); };
+  // The one message before a game. The first fan of each language uploads the picture, the others get the same one again (cache).
+  async function sendBefore(m, lu, uid, p, cache) {
+    const lang = langOf(p), l = T[lang], o = { h: hx(m.h.n), a: hx(m.a.n), c: CN[m.c] || '', k: clock(m.ko, p.tz ?? p.fav?.z) }, form = lu ? [[m.h.n, lu.H.f], [m.a.n, lu.A.f]].filter(x => x[1]).map(x => `${hx(x[0])}: ${x[1]}`).join('\n') : '';
+    const text = [`${fill(lu ? l.lu : l.soon, o)}\n${fill(l.ko, o)}`, form, lu ? l.go : l.later].filter(Boolean).join('\n\n'), kb = new InlineKeyboard().webApp(l.btn, `${WEBAPP_URL}?live=${m.id}&l=${lang}`);
+    const mark = () => { const q = db.profile[uid]; if (q) { q.lum = m.id; saveAll(); } }, photo = f => out.one(() => { mark(); return bot.api.sendPhoto(uid, f, { caption: text, parse_mode: 'HTML', reply_markup: kb }); }, true);   // p.lum: this game's message was sent, so a restart sends it to nobody twice
+    const gone = e => { if (e.error_code !== 403) return false; const q = db.profile[uid]; if (q) { q.chat = false; saveAll(); } return true; };
+    if (lu) try {
+      const c = cache.get(lang) || cache.set(lang, {}).get(lang); while (c.wait) await c.wait;   // somebody is uploading it right now
+      if (c.id) { await photo(c.id); return true; }
+      if (!c.bad) { let done; c.wait = new Promise(r => (done = r)); try { try { c.buf ||= await drawLu(m, lu, lang); } catch (e) { c.bad = 1; throw e; } const r = await photo(new InputFile(c.buf, 'line-ups.jpg')); c.id = r?.photo?.at?.(-1)?.file_id || null; return true; } finally { c.wait = null; done(); } }
+    } catch (e) { if (gone(e)) return false; console.log('My team line-up picture:', e.description || e.message); }
+    const names = lu ? '\n\n' + [[m.h, lu.H], [m.a, lu.A]].map(([t, S]) => `<b>${hx(t.n)}</b>\n${S.xi.map(r => hx(r.map(x => x.n).join(', '))).join('\n')}${S.b.length ? `\n${l.bench}: ${hx(S.b.join(', '))}` : ''}`).join('\n\n') : '';   // no picture: the names as text
+    try { await out.one(() => { mark(); return bot.api.sendMessage(uid, text + names, { parse_mode: 'HTML', reply_markup: kb }); }, true); return true; }
+    catch (e) { if (!gone(e)) console.log('My team message:', e.description || e.message); return false; }
   }
-  const board = (m, p) => {
-    const l = L(p), st = m.s === 'PAUSED' ? l.ht : ['FINISHED', 'AWARDED'].includes(m.s) ? l.fin : m.min ? `${m.min}'` : now() - m.ko > 62 * 60e3 ? l.h2 : l.h1;
-    const goals = (M.live[m.id]?.g || []).map(g => fill(l.goal, { t: g[0], s: g[1] })).join('\n');
-    return `${fill(l.live, { c: CN[m.c] || '' })}\n\n${m.h.n}  ${m.sh ?? 0} – ${m.sa ?? 0}  ${m.a.n}\n⏱ ${st}${goals ? '\n\n' + goals : ''}`;
-  };
-
-  // ---------- line-ups from Highlightly ----------
-  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !/^(fc|cf|afc|ac|as|ss|ssc|us|rc|rcd|cd|ud|sc|sv|vfb|vfl|tsg|fsv|bc|club|calcio|de|of|the|1|04|05|1899|1907|1909|1910|1913|1846|1901|29)$/.test(w));
-  const like = (a, b) => { const A = norm(a), B = norm(b); let s = 0; for (const w of A) if (B.some(v => v === w || (w.length >= 4 && (v.startsWith(w) || w.startsWith(v))))) s++; return s; };
-  async function hlMatchId(m) {
-    if (M.tm[m.id]) return M.tm[m.id];
-    const key = `${HLQ[m.c]}|${day(m.ko)}`;
-    let c = HLC.get(key);
-    if (!c || (Date.now() - c.at > 30 * 60e3 && !c.list.some(x => Math.abs(x.ko - m.ko) < 20 * 60e3))) {
-      const j = await hl.get(`/matches?${HLQ[m.c]}&date=${day(m.ko)}&limit=100`);
-      c = { at: Date.now(), list: (j.data || []).map(x => ({ id: x.id, ko: Date.parse(x.date), h: x.homeTeam?.name, a: x.awayTeam?.name })) }; HLC.set(key, c);
+  // Messages go out one job after another in the background, so the scores keep being refreshed meanwhile. A restart goes on with an unfinished job.
+  const jobs = []; let working = false;
+  const job = (id, k) => { if (!jobs.some(j => j[0] === id && j[1] === k)) { jobs.push([id, k]); work(); } };
+  async function work() {
+    if (working) return; working = true;
+    try { while (jobs.length) { const [id, k] = jobs[0]; try { await (k === 'l' ? before(id) : news(id, k)); } catch (e) { console.log('My team messages:', e.message); } jobs.shift(); } } finally { working = false; }
+  }
+  async function before(id) {
+    const m = M.m[id]; if (!m) return; const lu = LIVE.lu(id), cache = new Map(), t0 = Date.now(); let n = 0;
+    await out.rush(idsOf(lfans, m), async (uid, i) => {
+      if (i % 50 === 0) await wait(1); const p = db.profile[uid];
+      if (wants(p, m, 'l') && p.lum !== m.id && now() < m.ko + 45 * MIN && await sendBefore(m, lu, uid, p, cache)) n++;
+    });
+    (M.sent[id] ||= {}).ld = 1; save(); if (n) console.log(`My team: ${m.h.n} – ${m.a.n}, ${lu ? 'line-ups' : 'no line-ups'} to ${n} fans in ${Math.round((Date.now() - t0) / 1000)} s`);
+  }
+  async function news(id, k) {   // full time (f) and postponed games (p): a line in the next daily message
+    const m = M.m[id]; if (!m) return; const rows = db.tables?.[m.c]?.rows, league = m.st === 'LEAGUE_STAGE' || m.st === 'REGULAR_SEASON'; let i = 0;
+    for (const uid of idsOf(fans, m)) {
+      if (++i % 100 === 0) await wait(1); const p = db.profile[uid]; if (!wants(p, m, k === 'p' ? 'n' : 'f')) continue; const l = L(p), mine = +p.fav.t, r = league && rows?.find(x => x[12] === mine);
+      if (k === 'p') tell(uid, 'club', fill(l.post, { h: m.h.n, a: m.a.n }), { key: 'post:' + m.id });
+      else tell(uid, 'club', fill(l.ft, { c: CN[m.c] || '', h: m.h.n, a: m.a.n, sh: m.sh ?? 0, sa: m.sa ?? 0 }) + (r ? '\n' + fill(l.pos, { t: mine === +m.h.id ? m.h.n : m.a.n, p: l.ord(r[0]), c: CN[m.c], pts: r[9] }) : ''), { key: 'ft:' + m.id });
     }
-    let best = null, bs = 0;
-    for (const x of c.list) { if (Math.abs(x.ko - m.ko) > 20 * 60e3) continue; const s = like(m.h.n, x.h) + like(M.teams[m.h.id]?.f, x.h) + like(m.a.n, x.a) + like(M.teams[m.a.id]?.f, x.a); if (s > bs) { bs = s; best = x; } }
-    if (best && bs >= 2) { M.tm[m.id] = best.id; save(); return best.id; }
-    return null;
+    (M.sent[id] ||= {})[k + 'd'] = 1; save();
   }
-  const names = arr => (arr || []).map(p => p?.name).filter(Boolean);
-  const people = arr => (arr || []).filter(p => p?.name).map(p => ({ n: p.name, no: p.number ?? null }));
-  const xi = t => {   // rows from the keeper forward (Highlightly lists the keeper's row first; turned round if it ever comes last)
-    const rows = t?.initialLineup || t?.startingXI || [], out = Array.isArray(rows[0]) ? rows.map(people).filter(r => r.length) : [people(rows)];
-    return out.length > 1 && out[0].length > 1 && out.at(-1).length === 1 ? out.reverse() : out;
-  };
-  async function lineups(m) {
-    const id = await hlMatchId(m); if (!id) return null;
-    const r = await hl.get(`/lineups/${id}`), o = Array.isArray(r) ? r[0] : Array.isArray(r?.data) ? r.data[0] : r;
-    const side = t => ({ f: t?.formation || '', xi: xi(t), b: names(t?.substitutes) });
-    const H = side(o?.homeTeam), A = side(o?.awayTeam);
-    return H.xi.flat().length >= 11 && A.xi.flat().length >= 11 ? { H, A } : null;
-  }
-  const luText = (m, lu, p, mine) => {
-    const l = L(p), part = (n, s, full) => `${n}${s.f ? ` (${s.f})` : ''}:\n${s.xi.map(r => r.map(x => x.n).join(', ')).join('\n')}${full && s.b.length ? `\n${l.bench}: ${s.b.join(', ')}` : ''}`;
-    const home = mine === +m.h.id, first = home ? part(m.h.n, lu.H, true) : part(m.a.n, lu.A, true), second = home ? part(m.a.n, lu.A, false) : part(m.h.n, lu.H, false);
-    return `${fill(l.lu, { h: m.h.n, a: m.a.n })}\n\n${first}\n\n${second}`;
-  };
-
-  // ---------- line-ups as two pictures (own team first) in one post; text if pictures can't be drawn ----------
-  const CAPL = {
-    en: { t: '📋 <b>Line-ups: {h} vs {a}</b>\n🏆 {c} · ⏰ kick-off {k}', sw: '👉 Swipe to see {o}’s line-up' },
-    ru: { t: '📋 <b>Составы: {h} – {a}</b>\n🏆 {c} · ⏰ начало в {k}', sw: '👉 Листай, чтобы увидеть состав соперника ({o})' },
-    uz: { t: '📋 <b>Tarkiblar: {h} – {a}</b>\n🏆 {c} · ⏰ boshlanishi {k}', sw: '👉 Raqib tarkibini ko‘rish uchun suring ({o})' },
-  };
-  const hx = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  async function pic(m, lu, side, lang, cache) {
-    const key = side + lang; if (cache.has(key)) return cache.get(key);
-    const S = side === 'H' ? lu.H : lu.A, team = side === 'H' ? m.h : m.a, opp = side === 'H' ? m.a : m.h, k = kitOf(M.teams[team.id]?.f || team.n, team.id);
-    const c = { buf: await card.draw({ team: team.n, opp: opp.n, comp: CN[m.c] || '', formation: S.f, rows: S.xi, bench: S.b, kit: { a: k.a, b: k.b, p: k.p }, lang, brand: BOT ? `Golazo Daily · @${BOT}` : 'Golazo Daily' }) };
-    cache.set(key, c); return c;
-  }
-  async function sendLineups(m, lu, uid, p, mine, cache) {
-    const lang = ['en', 'ru', 'uz'].includes(p.lang) ? p.lang : 'en', own = +mine === +m.h.id ? 'H' : 'A', oth = own === 'H' ? 'A' : 'H';
-    try {
-      const P = [await pic(m, lu, own, lang, cache), await pic(m, lu, oth, lang, cache)], C = CAPL[lang];
-      const me = own === 'H' ? m.h : m.a, op = own === 'H' ? m.a : m.h, fo = own === 'H' ? lu.H.f : lu.A.f, ff = own === 'H' ? lu.A.f : lu.H.f;
-      const caption = fill(C.t, { h: hx(m.h.n), a: hx(m.a.n), c: CN[m.c] || '', k: clock(m.ko, p.fav?.z) }) + `\n\n${hx(me.n)}${fo ? ': ' + fo : ''}\n${hx(op.n)}${ff ? ': ' + ff : ''}\n\n` + fill(C.sw, { o: hx(op.n) });
-      const r = await out.one(() => bot.api.sendMediaGroup(uid, P.map((x, i) => ({ type: 'photo', media: x.id || new InputFile(x.buf, `lineup-${i + 1}.jpg`), ...(i ? {} : { caption, parse_mode: 'HTML' }) }))));
-      if (Array.isArray(r)) r.forEach((msg, i) => { const ph = msg?.photo?.at?.(-1); if (ph?.file_id) P[i].id = ph.file_id; });   // later fans get the uploaded pictures again
-      return true;
-    } catch (e) {
-      if (e.error_code === 403) { if (db.profile[uid]) { db.profile[uid].chat = false; save(); } return false; }
-      console.log('My team line-up pictures:', e.message);
-      return !!(await send(uid, luText(m, lu, p, mine), p));
+  async function fanNews(m) {
+    const S = (M.sent[m.id] ||= {}), t = now(), left = m.ko - t, n = sizeOf(lfans, m), cl = Object.values(M.m).some(x => x.c === 'CL' && day(x.ko) === day(t));
+    if (!S.l && n && left < 55 * MIN && left > -20 * MIN && !['POSTPONED', 'CANCELLED'].includes(m.s)) {
+      let lu = LIVE.lu(m.id);
+      // line-ups: Highlightly has them from 40 minutes before; tried every 7 minutes, up to 5 times; on Champions League days 35 requests stay for Fantasy
+      if (!lu && hl && left < 41 * MIN && (S.lt || 0) < 5 && t - (S.la || 0) > 7 * MIN && hl.left() > (cl ? 35 : 3)) { S.la = t; S.lt = (S.lt || 0) + 1; save(); try { lu = await LIVE.lineups(m); } catch (e) { console.log('My team line-ups:', e.message); } }
+      if (lu || left < Math.max(12 * MIN, n * 45 + 5 * MIN)) { S.l = lu ? 1 : 2; save(); }   // without line-ups it goes out early enough for everybody to have it before kick-off (40,000 messages take half an hour)
     }
+    if (S.l && !S.ld && n && left > -45 * MIN) job(m.id, 'l');
+    if (!S.f && DONE.includes(m.s) && sizeOf(fans, m)) {   // full time: the table is refreshed first; up to 20 minutes for it to catch up
+      S.ft ||= t; const tb = m.c && tables ? await tables.refreshOne(m.c, DEV && M.off ? 0 : undefined) : null, row = id => tb?.rows?.find(r => r[12] === +id);
+      const fresh = [m.h.id, m.a.id].every(id => { const r = row(id); return !r || !S.pg || r[3] > (S.pg[id] ?? -1); });
+      if (fresh || now() - S.ft > 20 * MIN || !tb?.rows?.length || m.st !== 'LEAGUE_STAGE' && m.st !== 'REGULAR_SEASON') { S.f = 1; save(); }
+    }
+    if (S.f && !S.fd) job(m.id, 'f');
+    if (!S.pg && t < m.ko && db.tables?.[m.c]?.rows) { S.pg = {}; for (const id of [m.h.id, m.a.id]) { const r = db.tables[m.c].rows.find(x => x[12] === +id); if (r) S.pg[id] = r[3]; } }   // games played before kick-off, to know when the table has caught up
+    if (!S.p && m.s === 'POSTPONED') { S.p = 1; save(); } if (S.p && !S.pd) job(m.id, 'p');
   }
 
   // ---------- the clock ----------
@@ -170,65 +161,17 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     if (!KEY || busy) return; busy = true;
     try {
       if (!Object.keys(M.teams).length || Date.now() - (M.tAt || 0) > 7 * 864e5) await loadTeams();   // (club pages refresh it daily, see warm)
-      if (!fans.size) return;
-      const anyHot = Object.values(M.m).some(hot);
-      if (force || Date.now() - (M.mAt || 0) > (anyHot ? 60e3 : 15 * 60e3)) await loadMatches();
-      for (const m of Object.values(M.m)) {
-        if (!followed(m)) continue;
-        const S = (M.sent[m.id] ||= {}), t = now();
-        // line-ups: tried from 50 minutes before, every 7 minutes, up to 6 times
-        if (!S.l && hl && t >= m.ko - 50 * 60e3 && t < m.ko + 20 * 60e3 && (S.lt || 0) < 6 && now() - (S.la || 0) > 7 * 60e3 && fansOf(m, 'l').length && hl.left() > LU_RESERVE) {
-          S.la = now(); S.lt = (S.lt || 0) + 1; save();
-          let lu = null; try { lu = await lineups(m); } catch (e) { console.log('My team line-ups:', e.message); }
-          if (lu) { S.l = 1; save(); const cache = new Map(), rest = [], had = new Set();
-            for (const f of fansOf(m, 'l')) { const g = f[1].lang || 'en'; if (had.has(g)) { rest.push(f); continue; } had.add(g); await sendLineups(m, lu, ...f, cache); }   // the first fan of each language uploads the pictures, the others get them again
-            await out.bulk(rest, ([uid, p, mine]) => sendLineups(m, lu, uid, p, mine, cache)); }
-        }
-        // live board: one message per fan, edited when something changes
-        const on = ['IN_PLAY', 'PAUSED', 'FINISHED', 'AWARDED'].includes(m.s);
-        if (on && !(['FINISHED', 'AWARDED'].includes(m.s) && !M.live[m.id])) {
-          const Lv = (M.live[m.id] ||= { u: {}, g: [], key: '', sh: 0, sa: 0 });
-          if ((m.sh ?? 0) + (m.sa ?? 0) > Lv.sh + Lv.sa) {   // goals since the last look
-            for (let i = Lv.sh; i < (m.sh ?? 0); i++) Lv.g.push([m.h.n, `${i + 1}–${Lv.sa}`]);
-            for (let i = Lv.sa; i < (m.sa ?? 0); i++) Lv.g.push([m.a.n, `${m.sh ?? 0}–${i + 1}`]);
-          }
-          Lv.sh = m.sh ?? 0; Lv.sa = m.sa ?? 0;
-          const watching = fansOf(m, 'v'), key = `${m.s}|${m.sh}|${m.sa}|${watching.length > 800 ? '' : m.min || ''}`;   // Telegram allows about 30 messages a second: with many fans only goals and breaks are updated, not every minute
-          const changed = key !== Lv.key; Lv.key = key;
-          await out.bulk(watching, async ([uid, p]) => {
-            const mid = Lv.u[uid];
-            if (!mid) { if (['FINISHED', 'AWARDED'].includes(m.s)) return; Lv.u[uid] = await send(uid, board(m, p), p) || -1; }
-            else if (changed && mid > 0) { try { await out.one(() => bot.api.editMessageText(uid, mid, board(m, p), { reply_markup: kb(p) })); } catch (e) { if (!/not modified/i.test(e.description || e.message || '')) console.log('My team live:', e.message); } }
-          });
-          save();
-          if (['FINISHED', 'AWARDED'].includes(m.s)) M.live[m.id] = { done: 1, u: {}, g: Lv.g, key: Lv.key, sh: Lv.sh, sa: Lv.sa };
-        }
-        // full time: score and place in the table (the table is refreshed first; up to 20 minutes for it to catch up)
-        if (!S.f && ['FINISHED', 'AWARDED'].includes(m.s) && fansOf(m, 'f').length) {
-          S.ft ||= now();
-          const tb = m.c && tables ? await tables.refreshOne(m.c, DEV && M.off ? 0 : undefined) : null, row = id => tb?.rows?.find(r => r[12] === +id);
-          const fresh = [m.h.id, m.a.id].every(id => { const r = row(id); return !r || !S.pg || r[3] > (S.pg[id] ?? -1); });
-          if (fresh || now() - S.ft > 20 * 60e3 || !tb?.rows?.length || m.st !== 'LEAGUE_STAGE' && m.st !== 'REGULAR_SEASON') {
-            S.f = 1; save();
-            for (const [uid, p, mine] of fansOf(m, 'f')) {
-              const l = L(p), r = row(mine), name = +mine === +m.h.id ? m.h.n : m.a.n;
-              const pos = r && (m.st === 'LEAGUE_STAGE' || m.st === 'REGULAR_SEASON') ? '\n' + fill(l.pos, { t: name, p: l.ord(r[0]), c: CN[m.c], pts: r[9] }) : '';
-              tell(uid, 'club', fill(l.ft, { c: CN[m.c] || '', h: m.h.n, a: m.a.n, sh: m.sh ?? 0, sa: m.sa ?? 0 }) + pos, { key: 'ft:' + m.id });   // in the next daily message
-            }
-          }
-        }
-        // remember games played before kick-off, to know when the table has caught up
-        if (!S.pg && t < m.ko && tables && db.tables?.[m.c]?.rows) { S.pg = {}; for (const id of [m.h.id, m.a.id]) { const r = db.tables[m.c].rows.find(x => x[12] === +id); if (r) S.pg[id] = r[3]; } }
-        if (!S.p && m.s === 'POSTPONED') { S.p = 1; save(); for (const [uid, p] of fansOf(m, 'n')) tell(uid, 'club', fill(L(p).post, { h: m.h.n, a: m.a.n }), { key: 'post:' + m.id }); }
-      }
+      if (force || Date.now() - (M.mAt || 0) > (Object.values(M.m).some(LIVE.hot) ? 55e3 : 15 * MIN)) await loadMatches();
+      await LIVE.more(force);
+      for (const m of Object.values(M.m)) if (sizeOf(fans, m)) await fanNews(m);
       save();
     } catch (e) { console.log('⚠️  My team:', e.message); }
     finally { busy = false; }
   }
-  if (KEY) { setTimeout(() => tick(), 15000); setInterval(() => tick(), 30e3).unref?.(); }
+  if (KEY) { setTimeout(() => tick(), 15000); setInterval(() => tick(), 20e3).unref?.(); }
 
   // ---------- club pages: any club's results, fixtures, squad and each player's goals and assists ----------
-  const DONE = ['FINISHED', 'AWARDED'], pending = new Set(), fails = {};
+  const pending = new Set(), fails = {};
   const once = (key, fn) => {
     if (pending.has(key) || (fails[key] || 0) > Date.now()) return; pending.add(key);
     fn().then(() => { delete fails[key]; }, e => { fails[key] = Date.now() + 10 * 60e3; console.log('Club pages:', e.message); }).finally(() => pending.delete(key));
@@ -414,7 +357,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   const teamList = () => Object.entries(M.teams).map(([id, t]) => { const k = kitOf(t.f, +id); return [+id, t.n, t.t, t.c, { a: k.a, b: k.b, p: k.p }, t.f]; }).sort((a, b) => a[1].localeCompare(b[1]));
   app.post('/api/myteam', async (req, res) => {
     const a = auth(req, res); if (!a) return;
-    const p = db.profile[a.id] || {}, fav = p.fav || null;
+    const p = db.profile[a.id] || {}, fav = p.fav ? { ...p.fav, o: { n: !!p.fav.o?.n, l: !!(p.fav.o?.l || p.fav.o?.v), f: !!p.fav.o?.f } } : null;
     const out = { enabled: !!KEY, lu: !!hl, fav, teams: req.body.list ? teamList() : undefined };
     if (fav?.t && req.body.lite) { const t = M.teams[fav.t]; out.team = t ? { id: fav.t, n: t.n, k: (k => ({ a: k.a, b: k.b, p: k.p }))(kitOf(t.f, fav.t)) } : null; return res.json(out); }   // the Fantasy page card
     if (fav?.t) {
@@ -434,14 +377,15 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     const o = req.body.o || {}, z = Number.isFinite(+req.body.z) ? Math.max(-720, Math.min(840, Math.round(+req.body.z))) : p.fav?.z ?? 300;
     if (p.fav?.t && p.fav.t !== t) dropFan(a.id, p.fav.t);
     if (!t) delete p.fav;
-    else { p.fav = { t, o: { n: !!o.n, l: !!o.l, v: !!o.v, f: !!o.f }, z }; addFan(a.id, t); p.chat ??= true; }
+    else { p.fav = { t, o: { n: !!o.n, l: !!(o.l || o.v), f: !!o.f }, z }; addFan(a.id, t, p.fav.o); p.chat ??= true; }
     save(); res.json({ ok: true, fav: p.fav || null });
   });
   if (DEV) app.post('/api/myteam/dev', async (req, res) => {   // tests: move the clock and run the clock now
     const a = auth(req, res); if (!a) return;
     if (req.body.off != null) M.off = +req.body.off;
-    if (req.body.reset) { M.sent = {}; M.live = {}; M.tm = {}; HLC.clear(); }
-    await tick(true); res.json({ ok: true, now: now(), teams: Object.keys(M.teams).length, fans: [...fans].map(([k, v]) => [k, v.size]), m: Object.keys(M.m).length });
+    if (req.body.reset) { M.sent = {}; M.tm = {}; db.lv = {}; }
+    await tick(true); if (req.body.spend) await require('./live').test.spend(+req.body.spend);
+    res.json({ ok: true, now: now(), teams: Object.keys(M.teams).length, fans: [...fans].map(([k, v]) => [k, v.size]), jobs: jobs.length, m: Object.keys(M.m).length });
   });
   // the club's next match, when it starts in the next 24 hours (for the daily message)
   function todayLine(uid, p) {
@@ -465,5 +409,6 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     };
     return { h: one(hid), a: one(aid) };
   }
-  return { shareData, matchHelp, tick, todayLine, soon, team, idByName, on: () => !!KEY && Object.keys(M.teams).length > 0, fd: KEY ? fdLow : null };
+  const sync = uid => { const p = db.profile[uid]; if (p?.fav?.t) addFan(uid, p.fav.t, p.fav.o); };   // the switches in /settings changed
+  return { live: LIVE, sync, shareData, matchHelp, tick, todayLine, soon, team, idByName, on: () => !!KEY && Object.keys(M.teams).length > 0, fd: KEY ? fdLow : null };
 };
