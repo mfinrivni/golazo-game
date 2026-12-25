@@ -58,7 +58,7 @@ function svg(o) {
   s += share.text(o.brand || 'Golazo Daily', W - PX, H - 40, { size: 28, f: 'Barlow', w: 600, fill: '#9fb0d8', anchor: 'end' });
   return s + '</svg>';
 }
-const draw = o => share.draw(svg(o), 88);
+const draw = o => share.draw(svg(o), 84);
 
 // ---------- both teams: home from the top, away from the bottom, forwards meet in the middle ----------
 const BH = 1500, BY = 176, BPH = 1030, BB = BY + BPH + 26;
@@ -97,5 +97,5 @@ function bothSvg(o) {
   s += share.text(o.brand || 'Golazo Daily', W / 2, BH - 28, { size: 27, f: 'Barlow', w: 600, fill: '#9fb0d8', anchor: 'middle' });
   return s + '</svg>';
 }
-const both = o => share.draw(bothSvg(o), 88);
+const both = o => share.draw(bothSvg(o), 84);
 module.exports = { svg, draw, shirt, bothSvg, both };

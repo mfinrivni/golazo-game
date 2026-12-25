@@ -1,0 +1,6 @@
+# Not for Cloudflare: players get these from the game's own server
+.*
+/*.html
+/art.js
+/app/page.html
+/app/build.json

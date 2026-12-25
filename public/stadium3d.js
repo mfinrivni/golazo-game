@@ -1,8 +1,8 @@
 // Golazo · the 3D stadium: full pitch, stands built row by row, a crowd that reacts, roof, floodlights and LED boards.
 // Penalty 3D plays in the full stadium; the Stadium screen shows the player's own ground, which grows with its level (1-8).
 // Everything is drawn in code (no image files), so it loads fast and costs nothing to host.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '/vendor/three/three.module.min.js';
+import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
 
 // The pitch runs from our goal line (z = 0) to the far one (z = 105), touchlines at x = ±34.
 export const PITCH = { L: 105, W: 68 };

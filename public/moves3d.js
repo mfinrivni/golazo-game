@@ -1,7 +1,7 @@
 // Golazo · how the 3D players move. The recorded moves are cut, mirrored, joined and bent into many different ones:
 // kicks with either foot, short and long run-ups, five ways to strike the ball, mirrored dives, and hands and feet that are
 // steered to where the ball really is. Also the flight of the ball (gravity, air, spin).
-import * as THREE from 'three';
+import * as THREE from '/vendor/three/three.module.min.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), UP = V(0, 1, 0);
 const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

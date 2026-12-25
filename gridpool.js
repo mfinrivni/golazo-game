@@ -15,7 +15,7 @@ module.exports = function ({ PLAYERS, db, save }) {
   const posOf = s => (/keep|goal/i.test(s) ? 'GK' : /back|defen/i.test(s) ? 'DEF' : /mid/i.test(s) ? 'MID' : /wing|forw|strik|offen|attack/i.test(s) ? 'FWD' : 'MID');
   const S = (db.gridSq ||= { at: 0, p: {} });   // p: 'name|NAT' → [name, NAT, position, 'CLUB CLUB']
 
-  let list = [], by = new Map();
+  let list = [], by = new Map(), base = 0, ver = 0;   // base: how many come from our own files; the rest are the clubs' newest players
   const add = p => { p.key = norm(p.name); p.tok = p.key.split(' '); list.push(p); by.set(p.id, p); };
   function same(name, nat, club) {   // is this squad player already known, perhaps under a shorter or longer name?
     const k = norm(name), t = k.split(' '), srt = [...t].sort().join(' '), okNat = p => !nat || p.nat === nat;
@@ -28,6 +28,7 @@ module.exports = function ({ PLAYERS, db, save }) {
     list = []; by = new Map();
     for (const p of PLAYERS) add({ id: p.id, name: p.name, short: p.short, nat: p.nat, pos: p.pos, cap: p.cap, legend: p.legend, clubs: new Set((CLUBS[p.id] || '').split(' ').filter(Boolean)) });
     for (const [id, name, nat, pos, clubs, short] of EXTRA) add({ id, name, short, nat, pos, cap: 72, clubs: new Set(clubs.split(' ')) });
+    base = list.length; ver++;
     for (const [name, nat, pos, clubs] of Object.values(S.p)) {
       const cs = clubs.split(' '), p = same(name, nat, cs[0]);
       if (p) cs.forEach(c => p.clubs.add(c));
@@ -57,5 +58,5 @@ module.exports = function ({ PLAYERS, db, save }) {
   }
   const start = fd => { const due = () => { if (Date.now() - (S.at || 0) > 3 * 864e5) sync(fd); }; setTimeout(due, 4 * 60e3).unref?.(); setInterval(due, 6 * 3600e3).unref?.(); };
   const fits = (p, c) => (c.t === 'club' ? p.clubs.has(c.v) : p.nat === c.v);
-  return { start, sync, fits, get: id => by.get(id), all: () => list, answers: (r, c) => list.filter(p => fits(p, r) && fits(p, c)), names: () => list.map(p => [p.id, p.name, p.nat || '', p.short || '']) };
+  return { start, sync, fits, get: id => by.get(id), all: () => list, answers: (r, c) => list.filter(p => fits(p, r) && fits(p, c)), version: () => ver, names: more => (more ? list.slice(base) : list.slice(0, base)).map(p => [p.id, p.name, p.nat || '', p.short || '']) };
 };

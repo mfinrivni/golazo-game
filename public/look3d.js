@@ -1,5 +1,5 @@
 // Golazo · "My player": a live 3D preview of your own player while you choose his look.
-import * as THREE from 'three';
+import * as THREE from '/vendor/three/three.module.min.js';
 import { loadPlayers, makePlayer, releasePlayers, warmPlayers, breath } from './player3d.js';
 
 // host: the box to draw in. who: { look, kit, name, num, role }. Returns { set, view, cheer, picture, stop }.

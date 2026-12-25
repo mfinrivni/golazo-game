@@ -2430,7 +2430,13 @@ Object.assign(I18N.en, { impgroup: 'Play in a Telegram group' }); Object.assign(
 Object.assign(I18N.en, { lk_title: 'My player', lk_sub: 'Choose his face, hair, boots and number', lk_tip: 'Drag to turn. Tap to see a move.', lk_field: 'Player', lk_gk: 'Goalkeeper', lk_t0: 'Face', lk_t1: 'Hair', lk_t2: 'Body', lk_t3: 'Gear', lk_f: 'Face', lk_s: 'Skin', lk_b: 'Beard', lk_h: 'Hairstyle', lk_c: 'Hair and beard colour', lk_w: 'Build', lk_w0: 'Slim', lk_w1: 'Normal', lk_w2: 'Strong', lk_tt: 'Height', lk_o: 'Boots', lk_v: 'Sleeves', lk_v0: 'Short', lk_v1: 'Long', lk_k: 'Socks', lk_k0: 'High', lk_k1: 'Low', lk_g: 'Keeper gloves', lk_j: 'In goal he wears', lk_j0: 'Shorts', lk_j1: 'Long trousers', lk_x: 'Extras', lk_x1: 'Headband', lk_x2: 'Tattoos', lk_x4: 'Winter gloves', lk_x8: 'Captain’s armband', lk_x16: 'Tights', lk_l: 'Kicks with', lk_l0: 'Right foot', lk_l1: 'Left foot', lk_n: 'Number', lk_saved: 'Saved. You will see him in every 3D game.' });
 Object.assign(I18N.ru, { lk_title: 'Мой игрок', lk_sub: 'Выбери лицо, причёску, бутсы и номер', lk_tip: 'Проведи — повернуть, нажми — движение.', lk_field: 'Игрок', lk_gk: 'Вратарь', lk_t0: 'Лицо', lk_t1: 'Волосы', lk_t2: 'Тело', lk_t3: 'Форма', lk_f: 'Лицо', lk_s: 'Кожа', lk_b: 'Борода', lk_h: 'Причёска', lk_c: 'Цвет волос и бороды', lk_w: 'Телосложение', lk_w0: 'Худой', lk_w1: 'Обычный', lk_w2: 'Крепкий', lk_tt: 'Рост', lk_o: 'Бутсы', lk_v: 'Рукава', lk_v0: 'Короткие', lk_v1: 'Длинные', lk_k: 'Гетры', lk_k0: 'Высокие', lk_k1: 'Низкие', lk_g: 'Вратарские перчатки', lk_j: 'В воротах он носит', lk_j0: 'Шорты', lk_j1: 'Длинные штаны', lk_x: 'Дополнительно', lk_x1: 'Повязка на голову', lk_x2: 'Татуировки', lk_x4: 'Тёплые перчатки', lk_x8: 'Капитанская повязка', lk_x16: 'Термобельё', lk_l: 'Бьёт', lk_l0: 'Правой', lk_l1: 'Левой', lk_n: 'Номер', lk_saved: 'Сохранено. Он появится во всех 3D-играх.' });
 Object.assign(I18N.uz, { lk_title: 'Mening futbolchim', lk_sub: 'Yuzi, sochi, butsasi va raqamini tanlang', lk_tip: 'Aylantirish uchun suring. Harakatini ko‘rish uchun bosing.', lk_field: 'Futbolchi', lk_gk: 'Darvozabon', lk_t0: 'Yuz', lk_t1: 'Soch', lk_t2: 'Gavda', lk_t3: 'Kiyim', lk_f: 'Yuz', lk_s: 'Teri rangi', lk_b: 'Soqol', lk_h: 'Soch turmagi', lk_c: 'Soch va soqol rangi', lk_w: 'Gavda tuzilishi', lk_w0: 'Ozg‘in', lk_w1: 'Oddiy', lk_w2: 'Baquvvat', lk_tt: 'Bo‘yi', lk_o: 'Butsa', lk_v: 'Yeng', lk_v0: 'Kalta', lk_v1: 'Uzun', lk_k: 'Getra', lk_k0: 'Baland', lk_k1: 'Past', lk_g: 'Darvozabon qo‘lqopi', lk_j: 'Darvozada kiyadi', lk_j0: 'Shorti', lk_j1: 'Uzun shim', lk_x: 'Qo‘shimcha', lk_x1: 'Bosh bog‘ichi', lk_x2: 'Tatuirovka', lk_x4: 'Qishki qo‘lqop', lk_x8: 'Sardor bog‘ichi', lk_x16: 'Termo kiyim', lk_l: 'Zarba oyog‘i', lk_l0: 'O‘ng', lk_l1: 'Chap', lk_n: 'Raqam', lk_saved: 'Saqlandi. U barcha 3D o‘yinlarda chiqadi.' });
-const t = k => I18N[LANG]?.[k] ?? I18N.en[k] ?? k;
+// Where files come from (tools/shell.js): in the built page the code, texts, pictures and 3D files come from the file host, or from our server when the
+// host doesn't work on this phone. Opened straight from index.html (no build) everything is on our server.
+const SRC = window.GZ || { b: '', f: p => p, off() {}, text: async l => !!I18N[l], json: () => fetch('/names/base.json').then(r => r.json()) };
+const t = k => I18N[LANG]?.[k] ?? I18N.en?.[k] ?? k;
+async function langTo(l) { if (!(await SRC.text(l))) return false; LANG = l; try { localStorage.setItem('golazo.lang', l); } catch {} return true; }   // the texts of a language are loaded when it is needed
+const mods = async (...L) => { const go = own => Promise.all(L.map(f => import(own ? location.origin + f : SRC.f(f)))); if (!SRC.b) return go(1); try { return await Promise.race([go(), new Promise((_, no) => setTimeout(no, 25e3, 'slow'))]); } catch (e) { SRC.off(e === 'slow'); return go(1); } };   // 3D code: all of it from one place (the whole address, because a script from the file host would look for a short one there)
+if (SRC.b) addEventListener('error', e => { const x = e.target, k = x.tagName === 'IMG' ? 'src' : x.tagName === 'image' ? 'href' : '', u = k && x.getAttribute(k); if (u && SRC.was && u.startsWith(SRC.was)) { e.stopImmediatePropagation(); x.setAttribute(k, u.slice(SRC.was.length)); } }, true);   // a picture that didn't come from there
 function applyLang() {
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-i]').forEach(e => e.textContent = t(e.dataset.i));
@@ -2460,18 +2466,29 @@ function loadEnd() {
 const FLY = new Map();   // requests on their way that a tap started
 async function api(path, body = {}) {
   // a second tap on the same button while its first request is still on the way is dropped, so nothing is paid or sent twice
-  const tapped = performance.now() - LOAD.tap < 450, key = tapped ? path + JSON.stringify(body) : '', was = tapped && FLY.get(key);
+  const tapped = performance.now() - LOAD.tap < 450 && !body.w, key = tapped ? path + JSON.stringify(body) : '', was = tapped && FLY.get(key);
   if (was) { if (LOAD.btn && was.btn === LOAD.btn && was.tap !== LOAD.tap) return new Promise(() => {}); return structuredClone(await was.p); }
   const p = apiSend(path, body, tapped);
   if (tapped) { FLY.set(key, { btn: LOAD.btn, tap: LOAD.tap, p }); p.catch(() => {}).finally(() => FLY.delete(key)); }
   return p;
 }
+// The last answer to each question is kept. When the server would give the same one again, it only says so (status 204), so asking again costs almost nothing.
+const HAD = new Map(), HOLD = /^\/api\/(home|missions|daily)\{/;   // HOLD: also kept for the next time the game is opened
+const sumOf = (s, a = 0xdeadbeef, b = 0x41c6ce57) => { for (let i = 0, c; i < s.length; i++) { c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };   // the same as in files.js
+function haveIt(key, a) {
+  const s = JSON.stringify(typeof a.now === 'number' ? { ...a, now: 0 } : a); HAD.delete(key); if (s.length > 6e4) return;
+  HAD.set(key, { s, h: sumOf(s) }); if (HAD.size > 40) HAD.delete(HAD.keys().next().value);
+  if (HOLD.test(key)) try { localStorage.setItem('golazo.had', JSON.stringify([...HAD].filter(x => HOLD.test(x[0])).slice(-4).map(([k, v]) => [k, v.s]))); } catch {}
+}
+try { for (const [k, s] of JSON.parse(localStorage.getItem('golazo.had') || '[]')) HAD.set(k, { s, h: sumOf(s) }); } catch {}
 async function apiSend(path, body, tapped) {
-  const mine = loadStart();
+  const mine = !body.w && loadStart(), key = path + JSON.stringify(body), had = !body.w && HAD.get(key);   // w: a question the server holds until there is news
   try {
-    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData, ...body }) });
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(had ? { 'X-Have': had.h } : {}) }, body: JSON.stringify({ initData, ...body }) });
+    if (r.status === 204 && had) { const a = JSON.parse(had.s), n = r.headers.get('X-Now'); if (n) a.now = +n; return a; }
     if (r.status === 429) { toast(t('toofast')); return { error: 'toofast' }; }   // too many requests in a few seconds
-    return await r.json();
+    const a = await r.json(); if (r.ok && !body.w && a && typeof a === 'object' && !a.error) haveIt(key, a);
+    return a;
   } catch (e) { if (tapped) netToast(); e.net = true; throw e; }
   finally { if (mine) loadEnd(); }
 }
@@ -3894,11 +3911,12 @@ function impEnter(r) {
   clearInterval(IM.tick); IM.tick = setInterval(impTick, 250);
 }
 async function impPoll() {
-  if (!IM.code || CUR !== 'imp') return;
-  let r; try { r = await api('/api/imp/state', { code: IM.code, v: IM.v }); } catch { return; }
+  if (!IM.code || CUR !== 'imp' || IM.polling === IM.code) return;
+  const code = IM.polling = IM.code, t0 = performance.now(); let r; try { r = await api('/api/imp/state', { code, v: IM.v, w: 1 }); } catch { return; } finally { if (IM.polling === code) IM.polling = null; }
+  if (IM.code !== code || r.error === 'toofast') return;
   if (r.error) { clearInterval(IM.poll); IM.code = null; imKeep(null); toast(t('impnoroom')); return goHome(); }
   IM.off = r.now - Date.now();
-  if (!r.same) impApply(r);
+  if (!r.same) impApply(r); setTimeout(impPoll, r.same && performance.now() - t0 < 500 ? 1000 : 40);
 }
 function impApply(r) {
   const prev = IM.data; IM.v = r.v; IM.off = r.now - Date.now(); IM.data = r;
@@ -4035,20 +4053,23 @@ function rmEnter(r) {
   clearInterval(RM.poll); RM.poll = setInterval(rmPoll, r.g === 'auc' ? 800 : 1100); clearInterval(RM.tick); RM.tick = setInterval(rmTick, 200);
   if (r.g === 'ttt') rmNames(); if (r.g === 'pen' && r.state === 'lobby' && !r.open) plLoadFriends();
 }
-async function rmNames() {
-  if (GD.names) return; const r = await api('/api/room/names'); if (r.error) return;
-  GD.names = r.names.map(([id, name, nat, short]) => ({ id, name, nat, k: tnorm(name), w: [...new Set(tnorm(name + ' ' + (short || '')).split(' ').filter(Boolean))] }));
-}
+// ---------- Names to choose from while typing: one list for everybody, kept by the phone (names.json, and the clubs' newest players from our server) ----------
+const NM = { p: null, g: null };
+const loadNames = () => (NM.p ||= SRC.json('names.json').catch(() => null).then(x => { if (!x) NM.p = null; return x; }));
+const gridNames = () => (GD.names ? Promise.resolve(true) : (NM.g ||= Promise.all([loadNames(), fetch('/names/more.json').then(r => r.json()).catch(() => [])]).then(([x, more]) => {
+  NM.g = null; if (!x) return false; GD.names = [...x.g, ...more].map(([id, name, nat, short]) => ({ id, name, nat, k: tnorm(name), w: [...new Set(tnorm(name + ' ' + (short || '')).split(' ').filter(Boolean))] })); return true;
+})));
+const rmNames = () => gridNames();
 function rmClose() { clearInterval(RM.poll); clearInterval(RM.tick); RM.code = null; RM.d = null; rmKeep(null); if (GD.mode === 'ttt') { GD.mode = null; $('gsheet').classList.add('hidden'); syncBack(); } }
 async function rmLeave() { const c = RM.code; rmClose(); if (c) api('/api/room/leave', { code: c }).catch(() => {}); goHome(); }
 async function rmPoll() {
-  if (!RM.code || RM.polling) return;
+  if (!RM.code || RM.polling === RM.code) return;
   if (CUR !== 'room' && !(CUR === 'pen3d' && P3?.mode === 'live')) { const l = { code: RM.code, g: RM.d?.g }; rmClose(); if (l.g) { RM.last = l; rmKeep(l.code); } return; }   // they went to another page: stop asking (the server passes their turn when time runs out)
-  RM.polling = true; let r; try { r = await api('/api/room/state', { code: RM.code, v: RM.v }); } catch { return; } finally { RM.polling = false; }
-  if (!RM.code) return;
+  const code = RM.polling = RM.code, t0 = performance.now(); let r; try { r = await api('/api/room/state', { code, v: RM.v, w: 1 }); } catch { return; } finally { if (RM.polling === code) RM.polling = null; }   // w: the server answers when something happens in the room, or after some seconds
+  if (RM.code !== code) return;   // left meanwhile, perhaps for another room
   if (r.error === 'toofast') return;
   if (r.error) { rmClose(); toast(t('impnoroom')); return goHome(); }
-  RM.off = r.now - Date.now(); if (!r.same) rmApply(r);
+  RM.off = r.now - Date.now(); if (!r.same) rmApply(r); setTimeout(rmPoll, r.same && performance.now() - t0 < 500 ? 1000 : 40);
 }
 async function rmAct(path, body = {}) {
   if (RM.busy) return null; RM.busy = true;
@@ -4222,7 +4243,7 @@ addEventListener('click', e => {
   const b = e.target.closest?.('.lform button'); if (!b || b.disabled) return; const inp = b.parentNode.querySelector('input');
   if (inp && !inp.value.trim()) { e.stopPropagation(); e.preventDefault(); needText(inp); }
 }, true);
-async function openWho() { const r = await openWith('who', '/api/who'); if (!r) return; if (r.error) return toast(t('noserver')); WH.names = r.names || []; WH.d = r; WH.busy = false; show('who'); whoRender(); }
+async function openWho() { loadNames().then(x => { if (x) WH.names = [...x.c, ...x.w].sort(); }); const r = await openWith('who', '/api/who', { n: 1 }); if (!r) return; if (r.error) return toast(t('noserver')); WH.names ||= []; WH.d = r; WH.busy = false; show('who'); whoRender(); }
 function whoClue(c) {
   if (c.k === 'pos') return rf('wh_pos', { v: t('fn_posl_' + c.v).toLowerCase() }); if (c.k === 'nat') return rf('wh_nat', { v: natName(c.v), l: c.l });
   if (c.k === 'hon') { const [k, v] = c.v.split(':'); return rf('wh_h_' + k, { v: v || '' }); } return rf('wh_' + c.k, { v: c.v });
@@ -4668,7 +4689,7 @@ async function makeMine() {   // "Make this my club" on the page of another club
   if (was && !(await mcAsk(rf('mc_makeq', { a: was.n, b: tm.n }), t('mc_changeb')))) return; if (!(await setClub(+tm.id)) || CUR !== 'club') return;
   await openClub(true); if (!was && CUR === 'club') clubAlerts();
 }
-// ---------- Live: all games of the day, and a board for each one. The same ready answers for everybody (live.js), asked again every 30 seconds ----------
+// ---------- Live: all games of the day, and a board for each one. The same ready answers for everybody (live.js), asked again every 40 seconds ----------
 Object.assign(I18N.en, { lv_title: 'Live games', lv_now: 'Live now', lv_later: 'Later', lv_done: 'Finished', lv_day0: 'Yesterday', lv_day1: 'Today', lv_day2: 'Tomorrow', lv_none: 'No games on this day.', lv_next: 'Next game: {t}', lv_ht: 'HT', lv_htl: 'Half-time', lv_ft: 'FT', lv_ftl: 'Full time', lv_et: 'Extra time', lv_pen: 'Penalties', lv_pens: 'Penalties {s}', lv_sus: 'Stopped', lv_pp: 'Postponed', lv_soon: 'Starting', lv_in: 'Starts in {t}', lv_auto: 'Updates by itself. Scores can be a few minutes behind the TV.', lv_late: 'The scores are late right now. They’ll be back soon.',
   lv_st: 'Stats', lv_ev: 'Events', lv_lu: 'Line-ups', s_pos: 'Possession', s_xg: 'Expected goals (xG)', s_sh: 'Shots', s_on: 'Shots on target', s_big: 'Big chances', s_cor: 'Corners', s_sav: 'Saves', s_fou: 'Fouls', s_ofs: 'Offsides', s_yel: 'Yellow cards', s_red: 'Red cards', s_pas: 'Passes', s_acc: 'Accurate passes', lv_upd: 'Stats from {n} min ago', lv_upd0: 'Stats from just now',
   why_pre: 'The stats start after kick-off.', why_wait: 'The stats are on their way. On busy evenings it can take some minutes.', why_soon: 'The first stats come after a few minutes of play.', why_lim: 'No more stats today, but the score keeps updating.', why_none: 'There are no stats for this game.', lv_noev: 'Nothing has happened yet.', lv_evw: 'The events are on their way.', lv_noevs: 'We only have the score for this game.', lv_nolu: 'Line-ups come about 40 minutes before kick-off.', lv_nolu2: 'There are no line-ups for this game.', lv_bench: 'Bench', lv_gone: 'This game isn’t on the board any more.', lv_all: 'All games',
@@ -4763,7 +4784,7 @@ function renderBoard() {
 function lvPoll() {   // a little different for every phone, so they don't all ask in the same second
   clearTimeout(LV.timer); if (CUR !== 'matches' && CUR !== 'lboard') return;
   const near = x => LVON.has(x.p) || (x.p === 'NS' && x.ko - Date.now() < 36e5) || (x.p === 'FT' && Date.now() - x.ko < 3 * 36e5), b = LV.b, quick = CUR === 'lboard' && (b?.why === 'wait' || b?.lw) && LV.tries++ < 5;   // the server is fetching something for this game right now
-  const busy = CUR === 'matches' ? LV.list?.m.some(near) : b && !b.gone && near(b); LV.timer = setTimeout(lvTick, (quick ? 6e3 : busy ? 28e3 : 15e4) + Math.random() * 4e3);
+  const busy = CUR === 'matches' ? LV.list?.m.some(near) : b && !b.gone && near(b); LV.timer = setTimeout(lvTick, (quick ? 6e3 : busy ? 38e3 : 15e4) + Math.random() * 4e3);
 }
 async function lvTick() {
   const at = CUR, id = LV.id; if (document.hidden) { clearTimeout(LV.timer); LV.timer = setTimeout(lvTick, 5e3); return; }   // the app is in the background: ask nothing
@@ -4811,7 +4832,7 @@ async function loadHome() {
     if (had && CUR !== homeId()) return;   // you went on to another page meanwhile
     if (had && (d.error || h.error)) return;
     if (d.error || h.error) { $('status').textContent = t('open'); H = null; show('home'); return; }
-    H = h; LANG = h.lang; S.bot = h.bot; S.total = h.myTotal;
+    H = h; if (h.lang !== LANG) await langTo(h.lang); S.bot = h.bot; S.total = h.myTotal;
     S.prompts = d.prompts.filter(p => !d.answered.includes(p.id)); S.i = 0;
     $('status').textContent = ''; applyLang(); renderHome(); if (LV.boot && (CUR === 'matches' || CUR === 'lboard')) { LV.boot = false; loadMissions(); return CUR === 'lboard' ? renderBoard() : (renderMatches(), LV.list && renderLive()); }   // opened from a message: the board stays
     LV.boot = false; show(homeId()); loadMissions(); maybeGuide();
@@ -5599,10 +5620,10 @@ function cRender(newFrom = 0) {
   $('cgo').disabled = C.busy; $('cskip').disabled = C.busy;
 }
 async function startCareer() {
-  const d = await openWith('career', '/api/career/start'); if (!d) return;
+  loadNames(); const d = await openWith('career', '/api/career/start', { n: 1 }); if (!d) return;
   if (d.locked) { toast(t('carlocked')); return goHome(); }
   if (d.error) return;
-  C = { busy: false, left: d.left, results: [], names: d.names || [], view: d, done: [] };
+  C = { busy: false, left: d.left, results: [], names: [], view: d, done: [] }; const me = C; loadNames().then(x => { me.names = x?.c || []; });
   $('cend').classList.add('hidden'); $('cgame').classList.remove('hidden'); $('cfb').textContent = ''; $('cg').value = ''; $('csug').innerHTML = '';
   show('career'); cRender(0);
 }
@@ -5855,7 +5876,7 @@ const p3Progress = k => { if ($('p3bar')) $('p3bar').style.width = `${Math.round
 function p3Nudge(k) { $('p3hint').textContent = t(k); $('p3hint').classList.remove('nudge'); void $('p3hint').offsetWidth; $('p3hint').classList.add('nudge'); }
 // ---- who is on the pitch: every 3D player has a look (player3d.js), a full club kit, a name and a number ----
 let P3M = null;   // the player module, loaded with the first 3D game
-const p3Mods = async () => { const [m, pm] = await Promise.all([import('/pen3d.js'), import('/player3d.js')]); P3M = pm; return m; };
+const p3Mods = async () => { const [m, pm] = await mods('/pen3d.js', '/player3d.js'); P3M = pm; return m; };
 const numOf = seed => 2 + hashOf('n:' + seed) % 22;
 const myLook = () => H?.look || { ...P3M.randomLook('u' + H?.uid), n: numOf(H?.uid) };
 const lookOf = v => v?.look || { ...P3M.randomLook('u' + v?.id), n: numOf(v?.id) };
@@ -5908,7 +5929,7 @@ let LK = null;
 const lookSig = () => JSON.stringify([H?.look || 0, H?.team?.kit || H?.team?.color || 0]);
 function lookBtn() {   // the button, with his own face once it has been drawn on this phone
   let pic = ''; try { const c = JSON.parse(localStorage.getItem('golazo.me') || 'null'); if (c && c.u === H?.uid && c.k === lookSig()) pic = c.p; } catch {}
-  return `<img class="lkface" src="${pic || '/art/lookbtn.webp'}" alt=""><span><b>${esc(t('lk_title'))}</b><small>${esc(t('lk_sub'))}</small></span>`;
+  return `<img class="lkface" src="${pic || SRC.f('/art/lookbtn.webp')}" alt=""><span><b>${esc(t('lk_title'))}</b><small>${esc(t('lk_sub'))}</small></span>`;
 }
 function lookStop() { const l = LK; LK = null; l?.ctl?.stop(); }
 function lookBack() { if (LK?.from === 'team' && H?.team) return openTeam(); HOMECAT = '3d'; renderHome(); show('g3d', CATFROM ? 'games' : 'home'); }
@@ -5918,11 +5939,11 @@ async function openLook(from) {
   lookStop(); const me = LK = { from, tab: 0, role: 'field', look: null, ctl: null };
   show('look'); $('lkbody').innerHTML = ''; $('lkload').classList.remove('hidden'); $('lkload').innerHTML = `<b>${esc(t('p3_loading'))}</b><div class="stbar"><i id="lkbar" style="width:4%"></i></div>`; $('lktip').classList.add('hidden');
   await pageRest(); if (LK !== me) return;
-  try { P3M = await import('/player3d.js'); } catch { if (LK === me) goBack(); return; }
+  try { [P3M] = await mods('/player3d.js'); } catch { if (LK === me) goBack(); return; }
   if (LK !== me) return;
   me.look = { ...myLook() }; if (!me.look.n) me.look.n = 10; renderLook();
   try {
-    const m = await import('/look3d.js'), ctl = await m.startLook($('lkhost'), { look: me.look, kit: lookKit(), role: 'field', name: H?.name || '', num: me.look.n }, { reduced: REDUCED, onProgress: k => { if ($('lkbar')) $('lkbar').style.width = `${Math.round(4 + k * 96)}%`; } });
+    const [m] = await mods('/look3d.js'), ctl = await m.startLook($('lkhost'), { look: me.look, kit: lookKit(), role: 'field', name: H?.name || '', num: me.look.n }, { reduced: REDUCED, onProgress: k => { if ($('lkbar')) $('lkbar').style.width = `${Math.round(4 + k * 96)}%`; } });
     if (LK !== me) return ctl.stop();
     me.ctl = ctl; window.__lk = ctl; $('lkload').classList.add('hidden'); $('lktip').classList.remove('hidden'); lookPush(); ctl.view(['head', 'head', 'body', 'body'][me.tab]);
   } catch (e) { console.error(e); if (LK === me) $('lkload').innerHTML = `<b>${esc(t('p3_nogl'))}</b>`; }   // no 3D on this phone: the choices still work
@@ -6042,7 +6063,7 @@ const GEAR = {   // drawings for the gear page (viewBox 0 0 60 60)
 };
 const gearIcon = { ball: 'sBall', glove: 'iGlove', yellow: 'iYellow', red: 'iRed', trophy: 'iTrophy', medal: 'sStar' };
 function albumArt(pg, it) {
-  if (pg.id === 'golo') return `<image href="/golo/${it}.webp" x="4" y="4" width="92" height="92"/>`;
+  if (pg.id === 'golo') return `<image href="${SRC.f(`/golo/${it}.webp`)}" x="4" y="4" width="92" height="92"/>`;
   if (pg.id === 'flags') return `<g transform="translate(12 28) rotate(-4 38 25)"><rect x="-2" y="-2" width="80" height="57" rx="4" fill="#fff"/><svg width="76" height="51" viewBox="0 0 30 20" preserveAspectRatio="none">${FLAGS[it] || FLAGS.ENG || ''}</svg></g>`;
   if (pg.id === 'kits') return `<g transform="translate(20 6)">${kitSVG({ a: it[0], b: it[1], p: it[2], s: it[1], k: it[0] }, 60)}</g>`;
   if (pg.id === 'legends' || pg.id === 'uzb') return `<svg x="6" y="8" width="88" height="88" viewBox="0 0 100 100">${GolazoArt.faceArt(it[0], SHIRT[it[2] || 'UZB'] || '#0099b5')}</svg>`;
@@ -6134,8 +6155,8 @@ $('albody').addEventListener('click', async e => {
 
 // ---------- Golo stickers: send them to friends and your clan ----------
 const STK = { cb: null, checked: false };
-const golo = (pose, w = 110) => `<img class="golo" src="/golo/${pose}.webp" width="${w}" height="${w}" alt="" decoding="async">`;   // Golo in 3D (drawn from public/golo3d.js)
-const stickerImg = (s, w = 72) => `<img class="stk" src="/stickers/${encodeURIComponent(s)}.png" width="${w}" height="${w}" alt="" loading="lazy">`;
+const golo = (pose, w = 110) => `<img class="golo" src="${SRC.f(`/golo/${pose}.webp`)}" width="${w}" height="${w}" alt="" decoding="async">`;   // Golo in 3D (drawn from public/golo3d.js)
+const stickerImg = (s, w = 72) => `<img class="stk" src="${SRC.f(`/stickers/${encodeURIComponent(s)}.png`)}" width="${w}" height="${w}" alt="" loading="lazy">`;
 // ---------- Share a result as a picture (drawn by the server from the saved result) ----------
 const SHR = { kind: null, r: null };
 const tgv = v => !!tg?.isVersionAtLeast?.(v);
@@ -6156,8 +6177,8 @@ async function openShare(kind, more) {
   SHR.r = r;
   img.onload = () => { img.classList.remove('hidden'); $('shload').classList.add('hidden'); for (const id of ['shsend', 'shstory', 'shsave']) $(id).disabled = false; };
   img.onerror = () => { $('shload').textContent = t('sh_err'); $('shsend').disabled = false; };
-  img.src = r.img;
-  if (!$('shstory').classList.contains('hidden')) { const pre = new Image(); pre.src = r.story; }   // the story picture is drawn on first ask: ask now
+  img.src = r.pre;   // a smaller one: the full picture goes from the server to Telegram
+  if (!$('shstory').classList.contains('hidden')) fetch(r.story, { method: 'HEAD' }).catch(() => {});   // the story picture is drawn on first ask: ask now, without loading it
 }
 const closeShare = () => { $('shsheet').classList.add('hidden'); SHR.kind = null; syncBack(); };
 async function shareSend() {
@@ -6264,7 +6285,7 @@ $('mcard').addEventListener('click', e => { if (!e.target.closest('#mtoggle')) r
 $('hboost').addEventListener('click', e => { if (e.target.closest('#bline')) toast(t('sqhint')); });
 $('albumtile').onclick = () => openAlbum();
 // home tiles for the 3D games show our own 3D players (rendered once, see /art)
-const art3d = name => `<img class="t3d t3-${name}" src="/art/${name}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
+const art3d = name => `<img class="t3d t3-${name}" src="${SRC.f(`/art/${name}.webp`)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
 ['bat', 'pen3dtile', 'fk3dtile', 'gk3dtile', 'dueltile'].forEach(id => $(id).classList.add('has3d'));
 // ---------- Golazo Fantasy: European nights (the server side is fantasy.js) ----------
 const FN = { v: null, P: new Map(), pv: 0, view: 'home', draft: null, slot: null, sel: null, q: '', club: '', sort: 'pr', more: 60, board: null, lg: null, rd: null, fxr: null, timer: null, skew: 0, ask: null, tc: 'UCL', cl: null, tb: {}, from: null,
@@ -6282,9 +6303,11 @@ const fWhen = ms => t('fn_at').replace('{d}', fDay(ms)).replace('{t}', fTime(ms)
 function fShirt(cid, w) { const s = shirtDef(fClub(cid).k); return `<svg class="fan-shirt" viewBox="0 0 24 24" width="${w}" height="${w}" aria-hidden="true"><defs>${s.def}</defs><use href="#${s.id}"/></svg>`; }
 const fOpp = (cid, fx) => { const f = fx?.[cid]; return f ? `${fClub(f.o).t} (${t(f.h ? 'fn_h1' : 'fn_a1')})` : '–'; };
 const fValidXI = ids => { const c = { GK: 0, DEF: 0, MID: 0, FWD: 0 }; for (const id of ids) { const p = fP(id); if (!p) return false; c[p.pos]++; } return ids.length === 11 && FPOS.every(k => c[k] >= FXI[k][0] && c[k] <= FXI[k][1]); };
-async function fanPlayers() {
-  const r = await api('/api/fan/players', { v: FN.pv }); if (r.error || r.same) return;
-  FN.pv = r.v; FN.P = new Map(r.list.map(([id, n, s, c, pos, pr, tp, sel, lp]) => [id, { id, n, s, c, pos, pr, tp, sel, lp, k: tnorm(n) }]));
+async function fanPlayers(pv) {   // two lists that the phone keeps: names, clubs and prices (rarely new), and the numbers that change
+  if (!pv || FN.pv === pv) return; const no = () => { throw Object.assign(new Error('net'), { net: true }); }, get = (f, v) => fetch(`/fan/${f}.json?v=${v}`).then(x => (x.ok ? x.json() : no())).catch(no), [n, v] = pv.split('.');
+  let [N, L] = await Promise.all([FN.N?.v === n ? FN.N : get('names', n), get('points', v)]);
+  if (N.v !== L.of) { N = await get('names', L.of); if (N.v !== L.of) { L = await get('points', '-'); if (N.v !== L.of) no(); } }   // they changed just now
+  FN.N = N; FN.pv = N.v + '.' + L.v; FN.P = new Map(N.l.map(([id, n, s, c, pos, pr], i) => [id, { id, n, s, c, pos, pr, tp: L.l[0][i], sel: L.l[1][i], lp: L.l[2][i], k: tnorm(n) }]));
 }
 // the team being edited: 15 places by position, the starting 11, the bench in order, captain and vice
 function fanDraft(v) {
@@ -6315,7 +6338,7 @@ async function openFantasy(view = 'home', arg, from) {
   if (FN.plain) {   // tables and scorers from the Matches tab: the Fantasy game itself isn't needed for them
     FN.v ||= { clubs: {} }; try { await fanGo(view, arg, true); } catch (e) { end(false); throw e; } if (CUR === 'fan') { end(); show('fan'); } return;
   }
-  try { [v] = await Promise.all([api('/api/fan'), fanPlayers()]); } catch (e) { end(false); throw e; }
+  try { v = await api('/api/fan'); if (!v.error) await fanPlayers(v.pv); } catch (e) { end(false); if (e.net) netToast(); throw e; }
   if (CUR !== 'fan') return; if (v.error) { end(false); return toast(t('noserver')); }
   FN.v = v; FN.skew = v.now - Date.now(); FN.draft = fanDraft(v); FN.sel = null;
   await fanGo(view, arg, true); if (CUR !== 'fan') return; end();
@@ -6993,9 +7016,8 @@ function gridCat(c) {
   return `<span class="gcat"><svg viewBox="0 0 30 20" width="34" height="23" preserveAspectRatio="none">${FLAGS[c.v] || ''}</svg><small>${esc(natName(c.v))}</small></span>`;
 }
 async function openGrid() {
-  const r = await openWith('grid', '/api/grid', { names: !GD.names }); if (!r || r.error) return;
-  if (r.names) GD.names = r.names.map(([id, name, nat, short]) => ({ id, name, nat, k: tnorm(name), w: [...new Set(tnorm(name + ' ' + (short || '')).split(' ').filter(Boolean))] }));
-  GD.v = r; show('grid'); renderGrid();
+  gridNames(); const r = await openWith('grid', '/api/grid'); if (!r || r.error) return;
+  GD.v = r; show('grid'); renderGrid(); if (!(await gridNames())) netToast();
 }
 function renderGrid(flash = -1, bad = -1) {
   const v = GD.v;
@@ -7620,7 +7642,7 @@ async function stadView(s, grow) {
   if (STV_NO3D || STV?.loading || !window.WebGL2RenderingContext) return;
   STV = { loading: true, key };
   try {
-    await pageRest(); const m = await import('/stadium3d.js'); await pageRest(60);
+    await pageRest(); const [m] = await mods('/stadium3d.js'); await pageRest(60);
     if (CUR !== 'stad' || !STV) return;
     const ctl = m.view(host, o); host.classList.add('st3d'); STV = { ctl, key };
     if (STV.key !== `${ST.lvl}|${ST.seats}|${ST.name}`) stadView(ST);
@@ -7774,7 +7796,7 @@ let sfxPing = 0;
 $('ssfx').oninput = e => { MUS.setSfx(e.target.value / 100); renderSettings(); if (Date.now() - sfxPing > 120) { sfxPing = Date.now(); tone(880, 0.08, 'triangle', 0.06); } };
 $('svib').onclick = () => { SET.vib = !SET.vib; saveSet(); renderSettings(); tg?.HapticFeedback?.impactOccurred?.('medium'); };
 $('srem').onclick = async () => { if (!H) return; const r = await api('/api/remind', { on: H.remind === false }); H.remind = r.on; renderSettings(); toast(r.on ? t('remon') : t('remoff')); };
-$('lang').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.l === LANG) return; LANG = b.dataset.l; applyLang(); if (H) renderHome(); api('/api/lang', { lang: LANG }); };
+$('lang').onclick = async e => { const b = e.target.closest('button'); if (!b || b.dataset.l === LANG) return; if (!(await langTo(b.dataset.l))) return netToast(); applyLang(); if (H) renderHome(); api('/api/lang', { lang: LANG }); };
 // a soft tap on every button, like a game menu
 document.addEventListener('click', e => { const b = e.target.closest('button, a[href], summary, [role="button"], #wsvg, .opack'); if (b && !b.disabled && !b.closest('#settings .sw') && b.id !== 'shoot') TAP.fx(TAP.kind(b)); }, true);
 $('styles').onclick = e => { const b = e.target.closest('button'); if (b && A) { A.style = b.dataset.s; document.querySelectorAll('#styles button').forEach(x => x.classList.toggle('on', x === b)); updateRing(); } };
@@ -7832,8 +7854,11 @@ $('shoot').onclick = () => submit(false);
 $('skip').onclick = () => submit(true);
 $('ans').onkeydown = e => { if (e.key === 'Enter') submit(false); };
 $('share').onclick = () => openShare('daily');
-{ const l = new URLSearchParams(location.search).get('l'); if (['en', 'ru', 'uz'].includes(l)) LANG = l; }
-applyLang(); $('status').textContent = t('loading'); lvStart(); loadHome();
+function boot() {
+  const l = SRC.lang || new URLSearchParams(location.search).get('l'); if (I18N[l]) LANG = l;
+  applyLang(); $('status').textContent = t('loading'); lvStart(); loadHome();
+}
+SRC.boot ? SRC.boot(boot) : boot();
 </script>
 </body>
 </html>

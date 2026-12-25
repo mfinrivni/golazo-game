@@ -1,7 +1,7 @@
 'use strict';
 // Result pictures to share: a 1080 × 1350 card for chats and a 1080 × 1920 one for stories.
 // The server draws them from results it saved itself, so a picture can never show a made-up score.
-// SVG → resvg (WebAssembly, nothing to compile) → JPEG (jpeg-js). The drawing runs in a worker thread,
+// SVG → resvg (WebAssembly, nothing to compile) → JPEG (mozjpeg: half the size of an ordinary one; jpeg-js if it is missing). The drawing runs in a worker thread,
 // so the game never pauses while a picture is made. Fonts in /fonts: Barlow and Fira Sans (SIL Open Font License).
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const { Worker, isMainThread, parentPort } = require('worker_threads');
@@ -13,12 +13,13 @@ if (!isMainThread) {
     await initWasm(fs.readFileSync(require.resolve('@resvg/resvg-wasm/index_bg.wasm')));
     const dir = path.join(__dirname, 'fonts');
     const fonts = fs.readdirSync(dir).filter(f => f.endsWith('.ttf')).sort().map(f => new Uint8Array(fs.readFileSync(path.join(dir, f))));
-    parentPort.on('message', ({ id, svg, q }) => {
+    let moz = null; try { const m = await import('@jsquash/jpeg/encode.js'); await m.init(await WebAssembly.compile(fs.readFileSync(require.resolve('@jsquash/jpeg/codec/enc/mozjpeg_enc.wasm')))); moz = m.default; } catch { console.warn('Share pictures: @jsquash/jpeg is not installed, so they are twice as big (npm install)'); }
+    parentPort.on('message', async ({ id, svg, q, w }) => {   // q: quality · w: another width than the drawing's own
       try {
-        const r = new Resvg(svg, { font: { fontBuffers: fonts, loadSystemFonts: false, defaultFontFamily: 'Barlow' } });
-        const img = r.render(), out = jpeg.encode({ data: img.pixels, width: img.width, height: img.height }, q || 86);
-        img.free(); r.free();
-        parentPort.postMessage({ id, buf: out.data });
+        const r = new Resvg(svg, { ...(w ? { fitTo: { mode: 'width', value: w } } : {}), font: { fontBuffers: fonts, loadSystemFonts: false, defaultFontFamily: 'Barlow' } });
+        const img = r.render(), data = img.pixels, size = { width: img.width, height: img.height }; img.free(); r.free(); let buf = null;
+        if (moz) try { buf = new Uint8Array(await moz({ data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength), ...size }, { quality: q || 78 })); } catch {}
+        parentPort.postMessage({ id, buf: buf || jpeg.encode({ data, ...size }, Math.min(92, (q || 78) + 7)).data });
       } catch (e) { parentPort.postMessage({ id, error: e.message }); }
     });
     parentPort.postMessage({ ready: true });
@@ -356,10 +357,10 @@ function startWorker() {
   worker.on('exit', () => { ready = false; worker = null; for (const j of jobs.values()) { clearTimeout(j.t); j.no(new Error('stopped')); } jobs.clear(); setTimeout(startWorker, 30e3).unref(); });
   worker.unref();
 }
-const draw = (svg, q) => new Promise((ok, no) => {
+const draw = (svg, q, w) => new Promise((ok, no) => {
   if (!worker || !ready) return no(new Error('off'));
   const id = ++seq; jobs.set(id, { ok, no, t: setTimeout(() => { jobs.delete(id); no(new Error('timeout')); }, 20e3) });
-  worker.postMessage({ id, svg, q });
+  worker.postMessage({ id, svg, q, w });
 });
 const keyOf = I => crypto.createHash('sha1').update(VERSION + JSON.stringify(I)).digest('hex').slice(0, 20);
 const pending = new Map();   // the same picture asked for twice at once is drawn once
@@ -373,13 +374,15 @@ async function make(I) {   // draws the chat card (if not drawn before) and retu
   });
   return key;
 }
-async function fileFor(name) {   // "<key>.jpg" or "<key>-s.jpg" (story): its path, drawing the story the first time it is asked for
-  const m = /^([a-f0-9]{20})(-s)?\.jpg$/.exec(name); if (!m || !DIR) return null;
+const KIND_OF = { '-s': [true], '-p': [false, 72, 720], '-t': [false, 70, 320] };   // story · the smaller one that the player sees before sending · Telegram's thumbnail
+async function fileFor(name) {   // "<key>.jpg" or "<key>-s.jpg" (-p, -t): its path. All but the first are drawn when they are asked for
+  const m = /^([a-f0-9]{20})(-[spt])?\.jpg$/.exec(name); if (!m || !DIR) return null;
   const f = path.join(DIR, name);
   if (fs.existsSync(f)) return f;
   if (!m[2]) return null;
   let I; try { I = JSON.parse(await fs.promises.readFile(path.join(DIR, m[1] + '.json'), 'utf8')); } catch { return null; }
-  await once(name, async () => { const buf = await draw(svgCard(I, true)); await fs.promises.writeFile(f + '.tmp', buf); await fs.promises.rename(f + '.tmp', f); });
+  const [story, q, w] = KIND_OF[m[2]];
+  await once(name, async () => { const buf = await draw(svgCard(I, story), q, w); await fs.promises.writeFile(f + '.tmp', buf); await fs.promises.rename(f + '.tmp', f); });
   return f;
 }
 function sweep(days = 7) {   // pictures older than a week are deleted

@@ -1,7 +1,6 @@
 require('dotenv').config({ override: true });   // .env always wins over old values a terminal may still hold
 const express = require('express');
 const crypto = require('crypto');
-const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
 const { say, list: sayList } = require('./say');
@@ -172,8 +171,10 @@ const isAdminId = id => !!(ADMIN && String(id) === ADMIN);
 const app = express();
 let WATCH = null;   // watch.js: tells the admin when something is wrong
 app.use((req, res, next) => (WATCH ? WATCH.meter(req, res, next) : next()));
+require('./files').answers(app);   // every answer compressed
 app.use(express.json());
 app.get('/health', (req, res) => res.send('ok'));
+app.post('/handover', async (req, res) => { if (req.headers['x-handover'] !== store.handKey()) return res.status(404).end(); try { await store.handOver(); } catch (e) { console.error('Handover:', e.message); } res.json({ ok: true }); });   // a new version is starting: see store.js
 let LIVE = null;   // live.js: ready answers for the Live pages, the same for everybody. Before everything else, so thousands of people watching cost almost nothing
 app.get(/^\/live(?:\/(\d{1,9}))?\.json$/, (req, res) => (LIVE ? LIVE.serve(req, res, +req.params[0] || 0) : res.status(503).end('{}')));
 app.get('/health/live', (req, res) => res.json(LIVE ? LIVE.health() : {}));
@@ -204,52 +205,8 @@ app.get(['/terms.html', '/privacy.html'], (req, res) => {
     .replaceAll('{{CONTACT}}', `${c ? h(c) + ', or ' : ''}<a href="https://t.me/${h(BOT_USERNAME)}">@${h(BOT_USERNAME)}</a> (send /support)`);
   res.type('html').send(LEGAL[req.path]);
 });
-// ---------- Files: compressed (about 4x smaller), and kept by phones and by Render's CDN ----------
-// /vendor and /3d never change under the same name (3D files carry ?v=N), so they are kept for a year;
-// the game's own pages and scripts are checked for a newer version every time (a quick "not changed" answer).
-const PUB = path.join(__dirname, 'public'), ZIPPED = new Map();
-// The big 3D files can come from a free file host (Cloudflare Pages: FILES_URL in the settings), so they don't use up this server's traffic.
-// The host's list of files must match ours exactly. If it doesn't, or the host doesn't answer, players get the files from here as before.
-const CDN = { url: /^https:\/\/[a-z0-9.-]+$/i.test((process.env.FILES_URL || '').trim().replace(/\/+$/, '')) || (DEV_MODE === 'true' && process.env.FILES_URL) ? process.env.FILES_URL.trim().replace(/\/+$/, '') : '', on: false, files: null };
-const cdnFiles = () => (CDN.files ||= Object.fromEntries(fs.readdirSync(path.join(PUB, '3d/p')).filter(f => f !== 'opts.webp').sort().map(f => [f, crypto.createHash('sha1').update(fs.readFileSync(path.join(PUB, '3d/p', f))).digest('hex')])));
-async function cdnCheck() {
-  const was = CDN.on; let why = '';
-  try {
-    const r = await fetch(CDN.url + '/files.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) }), theirs = r.ok ? await r.json() : null, ours = cdnFiles();
-    if (!theirs) why = 'answer ' + r.status; else if (Object.keys(ours).some(f => theirs[f] !== ours[f])) why = 'its files are not the same as here: upload the new ones';
-    else { const g = await fetch(CDN.url + '/3d/p/players.glb', { method: 'HEAD', signal: AbortSignal.timeout(8000) }); if (!g.ok) why = 'players.glb: ' + g.status; }
-  } catch (e) { why = e.name === 'TimeoutError' ? 'no answer' : e.cause?.code || e.message; }
-  CDN.why = why; CDN.on = !why; if (CDN.on !== was || CDN.first == null) console.log(CDN.on ? `3D files come from ${CDN.url}` : `3D files come from this server (${CDN.url}: ${why})`); CDN.first = false;
-}
-if (CDN.url) { cdnCheck(); setInterval(cdnCheck, 5 * 60e3).unref(); } else if (process.env.FILES_URL) console.log('FILES_URL must look like https://name.pages.dev');
-app.get('/3d/p/:f', (req, res, next) => {
-  if (!CDN.on || req.query.own || !Object.hasOwn(cdnFiles(), req.params.f)) return next();
-  res.setHeader('Cache-Control', 'public, max-age=3600'); res.redirect(302, `${CDN.url}/3d/p/${req.params.f}?v=${encodeURIComponent(String(req.query.v || 1))}`);
-});
-const TEXT = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
-app.use((req, res, next) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-  if (/^\/(api|tg)\//.test(req.path)) return next();
-  let rel; try { rel = decodeURIComponent(req.path); } catch { return next(); }
-  if (rel.endsWith('/')) rel += 'index.html';
-  res.setHeader('Cache-Control', /^\/(vendor|3d)\//.test(rel) ? 'public, max-age=31536000, immutable' : 'public, no-cache');
-  const type = TEXT[path.extname(rel)]; if (!type) return next();   // images and 3D models: served below as they are
-  const file = path.join(PUB, rel); if (!file.startsWith(PUB + path.sep)) return next();
-  let st; try { st = fs.statSync(file); } catch { return next(); }
-  if (!st.isFile()) return next();
-  let z = ZIPPED.get(file);
-  if (!z || z.mtime !== st.mtimeMs) {
-    const raw = fs.readFileSync(file), tag = crypto.createHash('sha1').update(raw).digest('base64url').slice(0, 16);
-    z = { mtime: st.mtimeMs, tag, raw, br: zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }), gz: zlib.gzipSync(raw, { level: 9 }) };
-    ZIPPED.set(file, z);
-  }
-  const ae = String(req.headers['accept-encoding'] || ''), how = /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : '';
-  const etag = `"${z.tag}${how ? '-' + how : ''}"`, body = how === 'br' ? z.br : how === 'gzip' ? z.gz : z.raw;
-  res.setHeader('Content-Type', type); res.setHeader('ETag', etag); res.setHeader('Vary', 'Accept-Encoding');
-  if (String(req.headers['if-none-match'] || '').split(/\s*,\s*/).includes(etag)) return res.status(304).end();
-  if (how) res.setHeader('Content-Encoding', how);
-  res.setHeader('Content-Length', body.length); res.end(req.method === 'HEAD' ? undefined : body);
-});
+// ---------- Files: the page, its code, pictures and 3D files (files.js) ----------
+const FILES = require('./files').files({ app, DEV: DEV_MODE === 'true' });
 STATS = require('./stats')({ app, db, save, userFrom, profile, today, daysBetween, isAdminId: id => isAdminId(id) });
 if (DEV_MODE === 'true') app.post('/api/dev/verify', (req, res) => res.json(store.verify()));   // tests only: is everything in memory saved?
 app.use(express.static(path.join(__dirname, 'public')));
@@ -1193,7 +1150,7 @@ app.post('/api/home', (req, res) => {
     w.coins += coins; w.gems += gems; back = { away, coins, gems };
   }
   if (p.seen !== d) { STATS.opened(p); p.seen = d; save(); }
-  res.json({ cdn: CDN.on || undefined,
+  res.json({ cdn: FILES.CDN.on || undefined,
     uid: u.id, bot: BOT_USERNAME, looking: ROOM.looking(u.id), live: LIVE?.summary(p.fav?.t) || undefined, lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
     coins: w.coins, gems: w.gems, invites: p.invites || 0, games: gamesLeft(u.id), spinReady: p.lastSpin !== d,
@@ -2142,7 +2099,7 @@ const GPOOL = require('./gridpool')({ PLAYERS, db, save });
 const CLUB_NAMES = { RMA: 'Real Madrid', BAR: 'Barcelona', ATM: 'Atlético Madrid', MUN: 'Man United', LIV: 'Liverpool', ARS: 'Arsenal', CHE: 'Chelsea', MCI: 'Man City', TOT: 'Tottenham', JUV: 'Juventus', MIL: 'AC Milan', INT: 'Inter', BAY: 'Bayern', BVB: 'Dortmund', PSG: 'PSG' };
 const GRID_NATS = ['ENG', 'ESP', 'FRA', 'BRA', 'GER', 'ITA', 'NED', 'ARG', 'POR'];
 const GRID_GUESSES = 15, GRID_HINTS = 3, GRID_COINS = 15, GRID_BONUS = 50;   // 9 squares, 15 guesses (6 spare) and 3 free hints a day
-const gridFits = GPOOL.fits, gridAnswers = GPOOL.answers;
+const gridFits = GPOOL.fits, gridAnswers = GPOOL.answers, allNames = () => [...GPOOL.names(false), ...GPOOL.names(true)];
 function gridOf(d) {
   db.gridDef ||= {}; if (db.gridDef[d]) return db.gridDef[d];
   let seed = [...('grid' + d)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
@@ -2160,7 +2117,7 @@ function gridOf(d) {
 }
 const gridDay = d => { db.grid ||= {}; for (const k of Object.keys(db.grid)) if (k < ymd(new Date(Date.now() - 3 * 864e5))) delete db.grid[k]; return (db.grid[d] ||= { users: {}, picks: Array.from({ length: 9 }, () => ({})) }); };
 const gridHome = uid => { const m = db.grid?.[today()]?.users[uid]; return { done: !!m?.done, got: m ? m.cells.filter(Boolean).length : 0 }; };
-function gridView(uid, withNames) {
+function gridView(uid) {
   const d = today(), g = gridOf(d), day = gridDay(d), me = gridMe(day.users[uid] || { left: GRID_GUESSES, cells: Array(9).fill(null), earned: 0, v2: 1 });
   const cat = c => ({ t: c.t, v: c.v, name: c.t === 'club' ? CLUB_NAMES[c.v] : c.v });
   const cells = me.cells.map((pid, i) => {
@@ -2173,14 +2130,13 @@ function gridView(uid, withNames) {
     return out;
   });
   const v = { no: dayNo(d) - WORDLE_START + 1, rows: g.rows.map(cat), cols: g.cols.map(cat), cells, left: me.left, total: GRID_GUESSES, hints: GRID_HINTS - Object.keys(me.hints || {}).length, done: !!me.done, earned: me.earned || 0, coins: GRID_COINS, bonus: GRID_BONUS };
-  if (withNames) v.names = GPOOL.names();
   return v;
 }
 // A grid started on the old 9-guess rule gets the extra guesses too.
 function gridMe(me) { if (!me.v2 && me.left != null) { if (!me.done) me.left += GRID_GUESSES - 9; me.v2 = 1; } return me; }
 // a hint names no one: the initials, the country and the position of one famous answer for that square
 const gridHint = p => ({ ini: p.name.split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase()).join('. ') + '.', nat: p.nat, pos: p.pos });
-app.post('/api/grid', (req, res) => { const u = auth(req, res); if (!u) return; res.json(gridView(u.id, !!req.body.names)); });
+app.post('/api/grid', (req, res) => { const u = auth(req, res); if (!u) return; res.json(req.body.names ? { ...gridView(u.id), names: allNames() } : gridView(u.id)); });   // names: only a page opened before the last update still asks for them
 app.post('/api/grid/guess', (req, res) => {
   const u = auth(req, res); if (!u) return;
   const d = today(), g = gridOf(d), day = gridDay(d), i = parseInt(req.body.cell), p = GPOOL.get(req.body.pid);
@@ -2217,7 +2173,7 @@ app.post('/api/grid/hint', (req, res) => {
 const CAREERS = JSON.parse(fs.readFileSync(path.join(__dirname, 'careers.json'), 'utf8'));
 const ANS = require('./answers')({ PROMPTS, LISTS: require('./lists.json'), GPOOL, CAREERS, MORE: require('./whoami.json').map(x => x.n), norm });   // checks typed answers
 const CAR_LEN = 3, HINT_COST = { nat: 15, pos: 10, letter: 20, choices: 30 };
-const CAR_NAMES = [...new Set([...CAREERS.map(c => c.names[0]), ...PLAYERS.map(p => p.name)])].sort();
+const NAMES = require('./names')({ PLAYERS, CAREERS, LIST: require('./whoami.json'), grid: GPOOL.names(false) }), CAR_NAMES = NAMES.c;
 const carPoints = (s, p) => Math.max(10, 100 - (s.revealed - 2) * 10 - Object.keys(s.hints).reduce((a, k) => a + HINT_COST[k], 0) - s.wrong * 15);
 function carChoices(s, p) {
   if (!s.choices) {
@@ -2245,7 +2201,7 @@ app.post('/api/career/start', (req, res) => {
   let pool = CAREERS.filter(c => !seen.includes(c.id)); if (pool.length < CAR_LEN) { seen.length = 0; pool = CAREERS.slice(); }
   const list = pool.sort(() => Math.random() - 0.5).slice(0, CAR_LEN).sort((a, b) => a.level - b.level).map(c => c.id); seen.push(...list);
   const s = GS[u.id] = { type: 'career', list, idx: 0, revealed: 2, wrong: 0, total: 0, results: [], hints: {} }; save();
-  res.json({ ...carView(s), left: CAR_PER_DAY - pl.car, names: CAR_NAMES });
+  res.json({ ...carView(s), left: CAR_PER_DAY - pl.car, names: req.body.n ? undefined : CAR_NAMES });   // n: the page has the names already
 });
 app.post('/api/career/reveal', (req, res) => { const { s, p } = carState(req, res); if (!s) return; if (s.revealed < p.clubs.length) s.revealed++; res.json(carView(s)); });
 app.post('/api/career/hint', (req, res) => {
@@ -2264,6 +2220,10 @@ app.post('/api/career/guess', (req, res) => {
 app.post('/api/career/skip', (req, res) => { const { u, s, p } = carState(req, res); if (!s) return; res.json({ correct: false, skipped: true, earned: 0, ...carNext(u, s, 0, p) }); });
 
 const WHO = require('./whoami')({ app, auth, save, db, profile, wallet, who, today, track, addDaily, touchStreak, ANS, NAMES: CAR_NAMES, BOT: BOT_USERNAME, LIST: require('./whoami.json') });
+// The names a player can choose from while typing (career path, Who am I, the grid, tic-tac-toe): the same for everybody, so the phone keeps them.
+// base: part of the build (public/app/names.json) · more: the clubs' newest players, from football-data
+FILES.list('/names/base.json', () => 1, () => NAMES, 'public, max-age=86400');
+FILES.list('/names/more.json', () => GPOOL.version(), () => GPOOL.names(true), 'public, max-age=43200');
 
 // ---------- AI writes the daily content (Claude API) ----------
 // When AI_DAILY=true, every evening (AI_HOUR_UTC) Claude writes tomorrow's prompts (7 used for the daily match, 2 are spare in case one fails the checks), 10 trivia questions and 3 Career path players.
@@ -2421,7 +2381,7 @@ function impPay(id, asImposter) {   // coins for a win, a few times a day; the s
 const impRude = s => ROOM.engine.clean(s) !== s;
 const impCode = () => { let c; do { c = Array.from({ length: 4 }, () => CODE_ABC[crypto.randomInt(CODE_ABC.length)]).join(''); } while (IMP[c]); return c; };
 const impLink = code => `https://t.me/${BOT_USERNAME}?start=imp_${code}`;
-const impBump = r => { r.v++; r.at = Date.now(); };
+const { wake: impWake, news: impNews } = require('./wait'), impBump = r => { r.v++; r.at = Date.now(); impWake(r); };
 function impClear(r) { clearTimeout(r.timer); r.timer = null; }
 function impSchedule(r, ms, fn) { impClear(r); r.deadline = Date.now() + ms; r.timer = setTimeout(() => { r.timer = null; fn(); }, ms); }
 function impNextTurn(r) {
@@ -2459,7 +2419,7 @@ const impRoom = (req, res) => {
   return { u, r, me: r.players.find(p => String(p.id) === String(u.id)) };
 };
 function impView(r, uid) {
-  const imp = String(uid) === String(r.imposter), playing = r.state !== 'lobby';
+  const imp = String(uid) === String(r.imposter), playing = r.state !== 'lobby'; { const p = r.players.find(x => String(x.id) === String(uid)); if (p) p.got = r.v; }
   return {
     code: r.code, link: impLink(r.code), v: r.v, now: Date.now(), state: r.state, host: String(r.host) === String(uid),
     players: r.players.map(p => ({ id: String(p.id), name: p.name, host: String(p.id) === String(r.host), me: String(p.id) === String(uid), voted: r.state === 'vote' ? !!r.votes[p.id] : undefined })),
@@ -2487,11 +2447,12 @@ app.post('/api/imp/join', (req, res) => {
   }
   res.json(impView(r, u.id));
 });
-app.post('/api/imp/state', (req, res) => {
+app.post('/api/imp/state', async (req, res) => {
   const { u, r, me } = impRoom(req, res); if (!u) return;
   if (!me) return res.status(403).json({ error: 'notin' });
-  if (Number(req.body.v) === r.v) return res.json({ same: true, v: r.v, now: Date.now() });
-  res.json(impView(r, u.id));
+  let same = Number(req.body.v) === r.v;
+  if (same && req.body.w) { await impNews(r, res); if (res.destroyed) return; if (IMP[r.code] !== r || !r.players.includes(me)) return res.status(404).json({ error: 'room' }); same = Number(req.body.v) === r.v || me.got === r.v; }   // see wait.js
+  res.json(same ? { same: true, v: r.v, now: Date.now() } : impView(r, u.id));
 });
 app.post('/api/imp/start', (req, res) => {
   const { u, r } = impRoom(req, res); if (!u) return;
@@ -2571,7 +2532,7 @@ function penTell(uid, m, r) {
 }
 
 const STARTED = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
-app.listen(PORT, () => { console.log(`Game running at http://localhost:${PORT}`); console.log(`Admin ID: ${ADMIN || '(not set, add ADMIN_ID to .env)'}`); })
+Object.assign(app.listen(PORT, () => { console.log(`Game running at http://localhost:${PORT}`); console.log(`Admin ID: ${ADMIN || '(not set, add ADMIN_ID to .env)'}`); }), { keepAliveTimeout: 120e3, headersTimeout: 121e3 })   // Render keeps its connections to us open: we must not be the first to close one
   .on('error', e => { console.error(e.code === 'EADDRINUSE' ? `\n❌ Port ${PORT} is already used by another copy of the game. Stop it first (run: lsof -ti tcp:${PORT} | xargs kill), then npm start again.\n` : e.message); process.exit(1); });
 
 // ---------- Bot ----------
@@ -2588,7 +2549,11 @@ async function sendWelcome(ctx, p, first) {
   const lang = ['en', 'ru', 'uz'].includes(p.lang) ? p.lang : 'en', W = WTXT[lang], name = htmlEsc(p.name || 'Player');
   const kb = new InlineKeyboard().webApp(W.play, WEBAPP_URL).row().webApp(W.fan, `${WEBAPP_URL}?fantasy=1`).webApp(W.tbl, `${WEBAPP_URL}?tables=1`);
   if (!first) return ctx.reply(W.back.replace('{name}', p.name || 'Player'), { reply_markup: kb });
-  try { return await ctx.replyWithPhoto(new InputFile(path.join(__dirname, 'assets', `welcome-${lang}.jpg`)), { caption: W.cap.replace('{name}', name), parse_mode: 'HTML', reply_markup: kb }); }
+  const file = path.join(__dirname, 'assets', `welcome-${lang}.jpg`), more = { caption: W.cap.replace('{name}', name), parse_mode: 'HTML', reply_markup: kb };
+  try {   // Telegram keeps the picture after the first time, so for everybody else it is sent by its number (100 KB less for each new player)
+    const had = db.wpic?.[lang], v = fs.statSync(file).size; if (had?.v === v) try { return await ctx.replyWithPhoto(had.id, more); } catch (e) { if (e.error_code !== 400) throw e; }
+    const r = await ctx.replyWithPhoto(new InputFile(file), more), id = r.photo?.at(-1)?.file_id; if (id) { (db.wpic ||= {})[lang] = { v, id }; save(); } return r;
+  }
   catch (e) { console.log('Welcome picture:', e.message); return ctx.reply(W.cap.replace('{name}', name), { parse_mode: 'HTML', reply_markup: kb }); }
 }
 const GROUP = require('./groupgame')({ bot, db, save, profile, ROOM, ANS, tgLang, username: BOT_USERNAME, today, TRIVIA: require('./trivia.json'), wallet, count: (k, n) => STATS.count(k, n), IMPO: { secret: impSecret, gives: impGives, pay: impPay, guess: (s, t) => !!match({ answers: [s.names], people: s.kind === 'player' }, t) } });   // games inside Telegram groups; must stay above every other bot handler
@@ -2646,7 +2611,7 @@ NOTIFY = require('./notify')({ bot, db, store, save, profile, InlineKeyboard, WE
     return true;
   } });
 WATCH = require('./watch')({ bot, app, db, store, save, ADMIN, isAdminId: id => isAdminId(id), extra: () => [
-  ...(CDN.url && CDN.first === false ? [{ key: 'cdn', bad: !CDN.on, text: `The 3D files don't come from Cloudflare now (${CDN.why}). Players get them from Render, which uses up its traffic.`, fine: 'The 3D files come from Cloudflare again.', line: `3D files: ${CDN.on ? 'from Cloudflare' : 'from this server'}` }] : []),
+  ...FILES.state(),
   ...(process.env.FOOTBALL_DATA_KEY && db.pred?.fetched ? [{ key: 'foot', bad: Date.now() - db.pred.fetched > 3 * 3600e3, text: 'No new football results for more than 3 hours. football-data.org may be down, or the key stopped working.', fine: 'Football results arrive again.', line: `Football results: ${Math.round((Date.now() - db.pred.fetched) / 60e3)} min ago` }] : [])] });
 NOTIFY.EXTRA.done = r => { if (r.failed > 20 && r.failed > r.of * .05) WATCH.alert('daily', `Daily messages: ${r.failed} of ${r.of} could not be sent.`); };
 STATS.command(bot);
@@ -2720,7 +2685,7 @@ bot.on('message:successful_payment', ctx => {
   if (db.payments.some(x => x.charge === pay.telegram_payment_charge_id)) return; // never credit twice
   wallet(uid).gems += GEM_PACKS[pack].gems;
   db.payments.push({ uid, pack, stars: pay.total_amount, charge: pay.telegram_payment_charge_id, at: Date.now() });
-  save();
+  save(); store.flush(); store.pushRemote?.(true);   // paid for: into the backup at once
   ctx.reply(say(ctxLang(ctx), 'gems_added', { n: GEM_PACKS[pack].gems }));
 });
 
@@ -2925,10 +2890,10 @@ function shareInput(uid, kind, last, ids) {   // last: the week picture shows la
 async function preparedShare(uid, key, I, text, link, btn) {   // a message the player can send to any chat; Telegram fetches the picture from us
   if (!/^\d+$/.test(String(uid)) || !/^https:\/\//.test(WEBAPP_URL || '')) return null;
   const k = uid + ':' + key, c = PREP.get(k); if (c && c.exp > Date.now() / 1000 + 120) return c.id;
-  const url = `${WEBAPP_URL.replace(/\/$/, '')}/s/${key}.jpg`, S = share.L[I.lang] || share.L.en;
+  const url = `${WEBAPP_URL.replace(/\/$/, '')}/s/${key}.jpg`, thumb = url.replace('.jpg', '-t.jpg'), S = share.L[I.lang] || share.L.en;
   try {
     const r = await bot.api.raw.savePreparedInlineMessage({ user_id: Number(uid), allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true,
-      result: { type: 'photo', id: key, photo_url: url, thumbnail_url: url, photo_width: 1080, photo_height: 1350, caption: text, reply_markup: { inline_keyboard: [[{ text: '⚽ ' + (btn || S.play), url: link }]] } } });
+      result: { type: 'photo', id: key, photo_url: url, thumbnail_url: thumb, photo_width: 1080, photo_height: 1350, caption: text, reply_markup: { inline_keyboard: [[{ text: '⚽ ' + (btn || S.play), url: link }]] } } });
     PREP.set(k, { id: r.id, exp: r.expiration_date || Date.now() / 1000 + 3600 }); return r.id;
   } catch (e) {
     console.warn('Could not prepare the share message:', e.description || e.message, /inline/i.test(e.description || e.message || '') ? '→ turn on inline mode: @BotFather → /setinline' : '');
@@ -2946,7 +2911,7 @@ app.post('/api/share', async (req, res) => {
   let key; try { key = await share.make(I); } catch (e) { console.warn('Share picture failed:', e.message); return res.json({ fallback: true, text, link }); }
   p.shareDay.n++; save();
   const S = share.L[I.lang] || share.L.en, msg = await preparedShare(u.id, key, I, text, link, kind === 'player' ? S.plook : kind === 'versus' ? S.vlook : null);
-  res.json({ img: `/s/${key}.jpg`, story: `/s/${key}-s.jpg`, msg, text, storyText, link, file: `golazo-${kind}.jpg` });
+  res.json({ img: `/s/${key}.jpg`, pre: `/s/${key}-p.jpg`, story: `/s/${key}-s.jpg`, msg, text, storyText, link, file: `golazo-${kind}.jpg` });
 });
 // The pictures themselves: public (Telegram and friends' phones fetch them), named by a hash nobody can guess, kept a week
 app.get('/s/:name', async (req, res) => {
@@ -2962,7 +2927,7 @@ app.get('/s/:name', async (req, res) => {
   res.type('jpg').sendFile(f);
 });
 // ---------- Golazo Fantasy (European nights): see fantasy.js ----------
-const FAN = require('./fantasy')({ app, bot, tell, db, store, save, auth, profile, nameOf, who, isAdminId, InlineKeyboard, WEBAPP_URL, BOT_USERNAME, DEV: DEV_MODE === 'true', PLAYERS });
+const FAN = require('./fantasy')({ app, bot, tell, db, store, save, auth, profile, nameOf, who, isAdminId, InlineKeyboard, WEBAPP_URL, BOT_USERNAME, DEV: DEV_MODE === 'true', PLAYERS, list: FILES.list });
 // league tables of the top five leagues (football-data.org, the predictor's key)
 const TABLES = require('./tables')({ app, auth, db, save, kitOf: FAN.kitOf });
 // My team: follow one club, opt-in messages about its matches

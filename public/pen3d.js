@@ -1,6 +1,6 @@
 // Golazo · the 3D football games: penalty, free kick, goalkeeper, duel turns and goal replays. Loaded only when needed.
 // The players are put together in player3d.js: every one has his own look, kit, name and number.
-import * as THREE from 'three';
+import * as THREE from '/vendor/three/three.module.min.js';
 import { loadPlayers, makePlayer, releasePlayers, randomLook, cleanLook, rigOf, warmPlayers, breath } from './player3d.js';
 import { makeMoves, undo, hand, foot, stretch, crouch, bendW, posOf, flight, ss, bump } from './moves3d.js';
 import { buildStadium } from './stadium3d.js';

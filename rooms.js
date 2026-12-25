@@ -18,7 +18,8 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
   const clean = s => { const x = norm(latin(s)); return BLOCK.some(b => x.includes(b)) || /ху[йяеё]|пизд|[её]бан|бля/i.test(s) ? '***' : s; };
 
   // ---------- rooms ----------
-  const S = String, bump = r => { r.v++; r.at = Date.now(); r.hook?.(r); cpuTurn(r); };
+  const { wake, news } = require('./wait');
+  const S = String, bump = r => { r.v++; r.at = Date.now(); r.hook?.(r); cpuTurn(r); wake(r); };
   const stop = r => { clearTimeout(r.timer); r.timer = null; r.deadline = 0; };
   function plan(r, ms, fn, grace = GRACE) { stop(r); r.deadline = Date.now() + ms; r.timer = setTimeout(() => { r.timer = null; fn(); }, ms + grace); }
   const P = (r, id) => r.players.find(p => S(p.id) === S(id));
@@ -146,6 +147,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
   const cat = c => ({ t: c.t, v: c.v, name: c.t === 'club' ? CLUB_NAMES[c.v] : c.v });
   const link = r => `https://t.me/${bot}?start=rm_${r.code}`;
   function view(r, uid) {
+    { const p = P(r, uid); if (p) p.got = r.v; }
     const l = profile(uid).lang || 'en', d = n => country(n, l), on = r.state !== 'lobby', nm = p => (p?.cpu && !p.left ? (p.no && l === 'ru' ? 'Комп' : CPU[l] || CPU.en) + (p.no ? ' ' + p.no : '') : p?.name);
     const v = { g: r.g, code: r.code, link: link(r), v: r.v, now: Date.now(), state: r.state, host: r.host === uid, me: uid, min: G[r.g].min, max: G[r.g].max, turn: on ? r.turn : null, deadline: r.deadline, open: !!r.open, rnd: !!r.rnd, cpu: !!r.cpu,
       players: r.players.map(p => ({ id: p.id, name: nm(p), cpu: p.cpu, ph: p.ph, k: p.k, host: p.id === r.host, me: p.id === uid, lives: p.lives, n: p.n, place: p.place, left: p.left || undefined })), last: on ? r.last : null };
@@ -169,7 +171,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     return { uid: S(u.id), u, r, me };
   };
   const PEN = require('./penlive')({ app, room, plan, bump, pay, stop, rnd, P, S, save, profile, D: { ...PEND, begin: r => start(r), view } });
-  function close(r) { stop(r); clearTimeout(r.ct); delete ROOMS[r.code]; if (r.g === 'pen') { r.state = 'end'; PEN.wake(r); } }
+  function close(r) { stop(r); clearTimeout(r.ct); delete ROOMS[r.code]; wake(r); if (r.g === 'pen') { r.state = 'end'; PEN.wake(r); } }
   function leave(r, uid) {
     const me = inn(r, uid); if (!me) return;
     if (r.g === 'auc' && ['play', 'pause'].includes(r.state)) {
@@ -197,7 +199,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
   app.post('/api/room/create', (req, res) => { const { u, g } = player(req, res); if (u) res.json(view(make(u, g), S(u.id))); });
 
   // a random opponent: join someone who is searching now, or start searching. Tic-tac-toe starts at once; Last one standing waits a few seconds for up to 4 players
-  const OPEN_MAX = { los: 4, ttt: 2, auc: 4, pen: 2 }, fresh = (r, ms = 9000) => r.players.every(p => p.cpu || Date.now() - p.seen < ms);
+  const OPEN_MAX = { los: 4, ttt: 2, auc: 4, pen: 2 }, seenAt = p => (p.held ? Date.now() : p.seen), fresh = (r, ms = 9000) => r.players.every(p => p.cpu || Date.now() - seenAt(p) < ms);   // held: his phone is waiting for news right now
   const searching = (g, uid) => Object.values(ROOMS).filter(r => r.open && r.g === g && r.state === 'lobby' && r.players.length < OPEN_MAX[g] && !P(r, uid) && fresh(r));
   function joined(r) {
     if (!r.open || r.players.length < 2) return; const full = r.players.length >= OPEN_MAX[r.g];
@@ -216,12 +218,12 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
   });
   const looking = uid => ({ los: searching('los', uid).length, ttt: searching('ttt', uid).length, auc: searching('auc', uid).length, pen: searching('pen', uid).length });
   setInterval(() => {   // strangers who closed the game: free the seat, so nobody waits for them
-    for (const r of Object.values(ROOMS)) if (r.open || (r.rnd && r.g !== 'auc' && r.g !== 'pen')) for (const p of [...r.players]) if (!p.cpu && Date.now() - p.seen > (r.open ? 9000 : 30000)) leave(r, p.id);
+    for (const r of Object.values(ROOMS)) if (r.open || (r.rnd && r.g !== 'auc' && r.g !== 'pen')) for (const p of [...r.players]) if (!p.cpu && Date.now() - seenAt(p) > (r.open ? 9000 : 30000)) leave(r, p.id);
     for (const r of Object.values(ROOMS)) if (r.g === 'pen' && !r.cpu) {   // two friends in the room and both looking at it: it starts by itself. Gone for 25 seconds during a duel: the other one wins
-      if (r.state === 'play') { for (const p of [...r.players]) if (Date.now() - p.seen > 25000 && ROOMS[r.code] && r.state === 'play') leave(r, p.id); }
+      if (r.state === 'play') { for (const p of [...r.players]) if (Date.now() - seenAt(p) > 25000 && ROOMS[r.code] && r.state === 'play') leave(r, p.id); }
       else if (r.state === 'lobby' && !r.open && r.players.length === 2 && !r.timer && fresh(r, 5000)) { plan(r, 2500, () => { if (r.state === 'lobby' && r.players.length === 2 && fresh(r, 7000)) start(r); else { r.deadline = 0; bump(r); } }, 0); bump(r); }
     }
-    for (const r of Object.values(ROOMS)) if (r.g === 'auc' && !r.cpu && ['play', 'pause'].includes(r.state)) for (const p of [...r.players]) if (!p.cpu && Date.now() - p.seen > 25000 && ROOMS[r.code]) { p.away = true; leave(r, p.id); }   // lost the connection: the computer plays until he is back
+    for (const r of Object.values(ROOMS)) if (r.g === 'auc' && !r.cpu && ['play', 'pause'].includes(r.state)) for (const p of [...r.players]) if (!p.cpu && Date.now() - seenAt(p) > 25000 && ROOMS[r.code]) { p.away = true; leave(r, p.id); }   // lost the connection: the computer plays until he is back
   }, 3000).unref?.();
   app.post('/api/room/join', (req, res) => {   // back: only return to a room this player is already in
     const { u, uid, r, me } = room(req, res); if (!r) return;
@@ -236,9 +238,14 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     }
     res.json(view(r, uid));
   });
-  app.post('/api/room/state', (req, res) => {
+  app.post('/api/room/state', async (req, res) => {   // w: this phone can wait for news
     const { uid, r, me } = room(req, res); if (!r) return; if (!me) return res.status(403).json({ error: 'notin' });
-    res.json(Number(req.body.v) === r.v ? { same: true, v: r.v, now: Date.now() } : view(r, uid));
+    let same = Number(req.body.v) === r.v;
+    if (same && req.body.w) {
+      me.held = (me.held || 0) + 1; await news(r, res); me.held--; me.seen = Date.now(); if (res.destroyed) return;
+      if (ROOMS[r.code] !== r || !P(r, uid)) return res.status(404).json({ error: 'room' }); same = Number(req.body.v) === r.v || me.got === r.v;   // got: his own move, he has already seen what it did
+    }
+    res.json(same ? { same: true, v: r.v, now: Date.now() } : view(r, uid));
   });
   app.post('/api/room/start', (req, res) => {   // the first game, or a new one after full time
     const { uid, r, me } = room(req, res); if (!r) return; if (!me || r.host !== uid) return res.status(403).json({ error: 'host' });
@@ -257,7 +264,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     r.state = 'lobby'; r.last = null; bump(r); res.json(view(r, uid));
   });
   app.post('/api/room/leave', (req, res) => { const { uid, r } = room(req, res); if (!r) return; leave(r, uid); res.json({ ok: true }); });
-  app.post('/api/room/names', (req, res) => { const u = auth(req, res); if (!u) return; res.json({ names: GPOOL.names() }); });
+  app.post('/api/room/names', (req, res) => { const u = auth(req, res); if (!u) return; res.json({ names: [...GPOOL.names(false), ...GPOOL.names(true)] }); });   // for a page opened before the last update
   setInterval(() => { const cut = Date.now() - 30 * 60e3; for (const r of Object.values(ROOMS)) if (r.at < cut) close(r); }, 60e3).unref?.();
 
   // the bot's answer when a friend opens the invite link

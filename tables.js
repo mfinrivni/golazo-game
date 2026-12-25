@@ -11,6 +11,7 @@ module.exports = function ({ app, auth, db, save, kitOf }) {
     CL: { cl: 8, eu: 16, po: 0, rel: 0 },   // the league phase table, used by My team messages
   };
   db.tables ||= {};
+  const AT = {}, seen = c => Math.max(AT[c] || 0, db.tables[c]?.at || 0);   // AT: when a table was last looked at. It is not saved: a table is written (and sent to the backup) only when something in it changed
   let busy = false;
   async function fetchOne(code) {
     const r = await fetch(`${URL_}/competitions/${code}/standings`, { headers: { 'X-Auth-Token': KEY } });
@@ -23,14 +24,15 @@ module.exports = function ({ app, auth, db, save, kitOf }) {
       return [x.position, name, x.team?.tla || k.t || name.slice(0, 3).toUpperCase(), x.playedGames, x.won, x.draw, x.lost, x.goalsFor, x.goalsAgainst, x.points,
         typeof x.form === 'string' ? x.form.replace(/[^WDL]/g, '').slice(-5) : '', { a: k.a, b: k.b, p: k.p }, x.team?.id ?? null];
     });
-    db.tables[code] = { at: Date.now(), md: j.season?.currentMatchday ?? null, rows, err: null };
+    const old = db.tables[code], md = j.season?.currentMatchday ?? null; AT[code] = Date.now();
+    if (!old || old.err || old.md !== md || JSON.stringify(old.rows) !== JSON.stringify(rows)) db.tables[code] = { at: Date.now(), md, rows, err: null };
   }
   async function refresh(force) {
     if (!KEY || busy) return; busy = true;
     try {
       for (const code of Object.keys(COMPS)) {
         const t = db.tables[code];
-        if (!force && t?.at && Date.now() - t.at < EVERY - 60e3) continue;
+        if (!force && Date.now() - seen(code) < EVERY - 60e3) continue;
         try { await fetchOne(code); } catch (e) { db.tables[code] = { ...(t || {}), err: e.message }; console.log(`⚠️  Table ${code}:`, e.message); }
         save();
         await new Promise(r => setTimeout(r, GAP));
@@ -43,9 +45,9 @@ module.exports = function ({ app, auth, db, save, kitOf }) {
     const a = auth(req, res); if (!a) return;
     const c = String(req.body.c || ''), t = db.tables[c];
     if (!COMPS[c]) return res.status(400).json({ error: 'comp' });
-    res.json({ enabled: !!KEY, c, at: t?.at || null, md: t?.md ?? null, rows: t?.rows || [], zones: COMPS[c], err: t?.rows ? null : t?.err || null });
+    res.json({ enabled: !!KEY, c, at: seen(c) || null, md: t?.md ?? null, rows: t?.rows || [], zones: COMPS[c], err: t?.rows ? null : t?.err || null });
   });
   // fetch one table now (after a match), at most once every 2 minutes
-  async function refreshOne(code, minAge = 2 * 60e3) { const t = db.tables[code]; if (!KEY || !COMPS[code] || (t?.at && Date.now() - t.at < minAge)) return t; try { await fetchOne(code); save(); } catch (e) { console.log(`⚠️  Table ${code}:`, e.message); } return db.tables[code]; }
+  async function refreshOne(code, minAge = 2 * 60e3) { const t = db.tables[code]; if (!KEY || !COMPS[code] || Date.now() - seen(code) < minAge) return t; try { await fetchOne(code); save(); } catch (e) { console.log(`⚠️  Table ${code}:`, e.message); } return db.tables[code]; }
   return { refresh, refreshOne, comps: Object.keys(COMPS) };
 };

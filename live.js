@@ -142,7 +142,7 @@ module.exports = function ({ db, store, save, M, now, fd, hl, kitOf, clubOf, fan
   }
 
   // ---------- which game gets the next request: the more people watch and the older its stats, the sooner; everybody's game gets a first look ----------
-  const SEE = new Map(), W = 30e3;   // an open board asks every 30 seconds, so the requests in half a minute = the people watching
+  const SEE = new Map(), W = 40e3;   // an open board asks every 40 seconds, so the requests in 40 seconds = the people watching
   function hit(id) { const w = Math.floor(Date.now() / W); let e = SEE.get(id); if (!e) { if (SEE.size > 400) SEE.clear(); SEE.set(id, e = { w, n: 0, p: 0 }); } if (e.w !== w) { e.p = w - e.w === 1 ? e.n : 0; e.n = 0; e.w = w; } e.n++; if (!peek(id).seen) { own(id).seen = 1; save(); } }
   const viewers = id => { const e = SEE.get(id), w = Math.floor(Date.now() / W); return !e ? 0 : e.w === w ? Math.max(e.n, e.p) : w - e.w <= 2 ? e.n : 0; };
   function reserve() {   // requests kept for Fantasy (Champions League days) and for line-up messages still to come

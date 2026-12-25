@@ -30,7 +30,7 @@ module.exports = function ({ app, auth, save, db, profile, wallet, who, today, t
     if (m.i >= PER_DAY) { const t = total(m); m.c = Math.round(t / 10); wallet(u.id).coins += m.c; addDaily(u.id, u.first_name, 'who', t); touchStreak(u.id); }
   }
   const at = (req, res) => { const u = auth(req, res); if (!u) return {}; const p = profile(u.id), m = mine(p); if (m.i >= PER_DAY) { res.json(view(u.id)); return {}; } if (Number(req.body.i) !== m.i) { res.json(view(u.id)); return {}; } return { u, p, m, x: setOf(today())[m.i] }; };   // i: which player the screen shows, so a double tap can't skip one
-  app.post('/api/who', (req, res) => { const u = auth(req, res); if (!u) return; const v = view(u.id); save(); res.json({ ...v, names }); });
+  app.post('/api/who', (req, res) => { const u = auth(req, res); if (!u) return; const v = view(u.id); save(); res.json(req.body.n ? v : { ...v, names }); });   // n: the page has the names already
   app.post('/api/who/next', (req, res) => {
     const { u, p, m, x } = at(req, res); if (!u) return;
     if (m.k < PTS.length) { m.k++; save(); return res.json(view(u.id)); }

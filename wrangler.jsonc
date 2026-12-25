@@ -1,0 +1,10 @@
+{
+  // Cloudflare: gives players the game's files (code, styles, pictures, 3D) for free, so the server on Render sends very little.
+  // After every Sync, Cloudflare takes the folder public/ from GitHub by itself (Workers & Pages > this Worker > Settings > Builds).
+  // The name must be the same as the Worker's name on Cloudflare: https://NAME.….workers.dev is FILES_URL in Render.
+  "name": "polished-voice-4c9d",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./public" }
+}

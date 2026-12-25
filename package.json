@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
+    "@jsquash/jpeg": "^1.6.0",
     "@libsql/client": "^0.18.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "dotenv": "^16.4.5",

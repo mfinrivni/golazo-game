@@ -9,7 +9,7 @@
 //  - If TURSO_URL is set, every change is also copied to Turso (an online SQLite) as a live backup, and a server
 //    that starts with an empty disk restores everything from it.
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 
 // Collections keyed by player id that are loaded on demand
 const LAZY = ['profile', 'teams', 'wallet', 'premium', 'free', 'seen', 'plays', 'trivia', 'seenCar', 'draft', 'fteam'];
@@ -18,7 +18,8 @@ const SPLIT = ['scores', 'scores/*', 'wordle', 'wordle/*', 'grid', 'grid/*', 'gr
   'cup/reg', 'cup/cups',
   'pred', 'pred/picks', 'pred/matches', 'keepy', 'keepy/best', 'counts', 'leagues', 'clans', 'challenges', 'dailySet', 'ai',
   'gridDef', 'weekPaid', 'clanPaid', 'redeemed', 'payments', 'codes', 'duels', 'seasons', 'seasons/*',
-  'groups', 'stat', 'mtc', 'mtc/sq', 'mtc/m', 'mtc/sc', 'lv', 'fan', 'fan/players', 'fan/leagues', 'fan/ms'];
+  'groups', 'stat', 'tables', 'mt', 'mt/m', 'mt/x', 'mt/sent',   // (tables and mt: before 26 Dec 2026, one row each)
+  'mtc', 'mtc/sq', 'mtc/m', 'mtc/sc', 'lv', 'fan', 'fan/players', 'fan/leagues', 'fan/ms'];
 const KEEP_DAYS = +process.env.KEEP_SCORE_DAYS || 21;          // older days of scores stay in the file, not in memory
 const CACHE_MAX = +process.env.CACHE_PLAYERS || 6000;          // per collection: player records kept in memory at most
 const BIG = 256 * 1024, BIG_EVERY = 20e3; // rows bigger than 256 KB are checked at most every 20 s
@@ -26,6 +27,26 @@ const BIG = 256 * 1024, BIG_EVERY = 20e3; // rows bigger than 256 KB are checked
 // and costs far fewer writes. Without one (the free plan) every 10 seconds. BACKUP_EVERY_SEC in the settings always wins.
 const realDisk = () => { try { return !!process.env.DATA_DIR && fs.statSync(process.env.DATA_DIR).dev !== fs.statSync(__dirname).dev; } catch { return false; } };
 const remoteEvery = () => +process.env.BACKUP_EVERY_SEC * 1000 || (realDisk() ? 60e3 : 10e3);
+
+// Every byte sent to Turso counts as traffic, so rows wait a little when that is safe. When the server stops or a new version starts, everything is sent.
+// Rows the server can fetch again by itself, or that only count something: [row, at most once in … minutes]
+const LATER = [['mtc/*/*', 360], ['tables/*', 180], ['mt/teams', 360], ['mt/m/*', 30], ['mt/x/*', 60], ['mt/mAt', 60], ['mt/xAt', 60], ['fan/meta', 30], ['pred/fetched', 60], ['counts/*', 30], ['alive', 30], ['traffic', 30], ['stat/*', 5]].map(([k, m]) => [k.split('/'), m * 60e3]);
+// A player's own rows change with every tap: they go when he has stopped for 40 seconds, or every 3 minutes while he keeps playing.
+// Everything else (what was paid for, leagues, clans, duels…) goes within 10 seconds.
+const SPEED = +process.env.BACKUP_SPEED || 1, QUIET = 40e3 / SPEED, LONGEST = 180e3 / SPEED, TOGETHER = 30e3 / SPEED;   // (SPEED: only for tests)
+const OWN = ['profile/*', 'teams/*', 'wallet/*', 'free/*', 'seen/*', 'plays/*', 'trivia/*', 'seenCar/*', 'draft/*', 'scores/*/*', 'wordle/*/*', 'grid/*/users/*', 'pred/picks/*', 'keepy/best/*', 'dailySet/*', 'seasons/*/*'].map(k => k.split('/'));
+const fits = (q, p) => q.length === p.length && q.every((x, i) => x === '*' || x === p[i]);
+const waitOf = k => { const p = k.split('/'); return LATER.find(([q]) => fits(q, p))?.[1] || (OWN.some(q => fits(q, p)) ? -1 : 0); };   // 0: now · -1: when the player stops · else: at most once in so many ms
+
+// Rows travel to Turso packed, 3 to 10 times smaller: '~1' and then brotli in base64. A value without that mark is plain JSON, as older versions wrote it.
+// (Versions before 26 Dec 2026 can't read packed rows. Before going back to one, start once with BACKUP_PLAIN=1 in the settings: the whole copy is then written plainly again.)
+const PLAIN = process.env.BACKUP_PLAIN === '1', Z = zlib.constants;
+const unpack = v => (v.startsWith('~1') ? zlib.brotliDecompressSync(Buffer.from(v.slice(2), 'base64')).toString() : v);
+function pack(s) {
+  if (PLAIN || s.length < 160) return s;
+  const b = Buffer.from(s), p = '~1' + zlib.brotliCompressSync(b, { params: { [Z.BROTLI_PARAM_QUALITY]: b.length > 50e3 ? 5 : 9, [Z.BROTLI_PARAM_MODE]: Z.BROTLI_MODE_TEXT, [Z.BROTLI_PARAM_SIZE_HINT]: b.length } }).toString('base64');
+  return p.length < s.length && unpack(p) === s ? p : s;
+}
 
 const LAZYSET = new Set(LAZY);
 const PAT = SPLIT.map(s => s.split('/'));
@@ -66,8 +87,8 @@ const S = {
   bigAt: new Map(),      // big row key → when it was last checked
   lazy: {},              // per-player collections
   indexes: {},           // col → { fn, map }
-  remote: null, outbox: new Map(), outSql: [], resync: false, pushing: null,
-  timer: null, stats: { writes: 0, flushes: 0, lastMs: 0, remoteWrites: 0, remoteErr: '' },
+  remote: null, outbox: new Map(), sentAt: new Map(), outSql: [], resync: false, pushing: null, lastPush: 0, handed: 0,
+  timer: null, stats: { writes: 0, flushes: 0, lastMs: 0, remoteWrites: 0, remoteBytes: 0, remoteErr: '' },
 };
 const NONE = { none: true, t: 0 };
 const DEL = Symbol('del');
@@ -232,7 +253,12 @@ function flush(all = false, keep = false) {   // keep: a save in the middle of a
     for (const [c, id, sm] of idx) sm == null ? S.sql.run('DELETE FROM idx WHERE c = ? AND id = ?', c, id) : S.sql.run('INSERT INTO idx (c, id, v) VALUES (?, ?, ?) ON CONFLICT(c, id) DO UPDATE SET v = excluded.v', c, id, sm);
     S.sql.exec('COMMIT');
   } catch (e) { try { S.sql.exec('ROLLBACK'); } catch {} console.error('Save failed:', e.message); S.hashes.clear(); for (const L of Object.values(S.lazy)) for (const e of L.cache.values()) e.h = 0; throw e; }
-  if (S.remote) { for (const k of D) S.outbox.set(k, DEL); for (const [k, s] of W) S.outbox.set(k, s); if (S.outbox.size > 50000) { S.outbox.clear(); S.resync = true; } }
+  if (S.remote) {   // outbox: row → { s: value, a: waiting since, z: last change, w: how it waits }
+    if (D.length) { const gone = new Set(D); for (const k of S.outbox.keys()) for (let i = k.indexOf('/'); i > 0; i = k.indexOf('/', i + 1)) if (gone.has(k.slice(0, i))) { S.outbox.delete(k); break; } }   // rows under something that was deleted now
+    for (const k of D) S.outbox.set(k, { s: DEL, w: 0 });
+    const t = Date.now(); for (const [k, s] of W) { const o = S.outbox.get(k); if (o && o.s !== DEL) { o.s = s; o.z = t; } else S.outbox.set(k, { s, a: t, z: t, w: waitOf(k) }); }
+    if (S.outbox.size > 50000) { S.outbox.clear(); S.resync = true; }
+  }
   S.stats.writes += W.length + D.length; S.stats.flushes++; S.stats.lastMs = Date.now() - t0;
   return W.length + D.length;
 }
@@ -257,19 +283,25 @@ function sweep() {
 }
 
 // ---------- live backup to Turso ----------
-async function pushRemote() {
-  if (!S.remote || S.pushing) return S.pushing;
+const handing = () => Date.now() - S.handed < 5 * 60e3;   // a new version has just taken over: what still changes here is sent at once
+const due = (k, o, now) => !o.w || (o.w < 0 ? handing() || now - o.z >= QUIET || now - o.a >= LONGEST : now - (S.sentAt.get(k) || 0) > o.w);
+async function pushRemote(all = false) {   // all: the rows that can wait too (the server is about to stop)
+  if (!S.remote) return; if (S.pushing) { if (!all) return S.pushing; await S.pushing; }
   S.pushing = (async () => {
     await null;   // let S.pushing be set before this can finish
     try {
       if (S.resync) { await fullUpload(); S.resync = false; }
       while (S.outbox.size || S.outSql.length) {
-        const part = [...S.outbox].slice(0, 300), sqls = S.outSql.splice(0, 50);
-        const stmts = [...sqls, ...part.map(([k, s]) => (s === DEL ? { sql: 'DELETE FROM docs WHERE k = ? OR (k >= ? AND k < ?)', args: [k, k + '/', k + '0'] } : { sql: UPSERT, args: [k, s] }))];
+        const now = Date.now(), dels = [], puts = []; for (const [k, o] of S.outbox) if (o.s === DEL) dels.push([k, o, DEL]); else if (puts.length < 300 && (all ? o.w <= 0 || !handing() : due(k, o, now))) puts.push([k, o, o.s]);
+        const part = dels.length > 300 ? dels.slice(0, 300) : [...dels, ...puts];   // deletions always go first
+        if (!all && !S.outSql.length && !handing() && part.length < 100 && now - S.lastPush < TOGETHER && part.every(x => x[1].w)) break;   // only rows that can wait: together with others a little later, because every request costs about 1 KB by itself
+        const sqls = S.outSql.splice(0, 50); if (!part.length && !sqls.length) break;
+        const stmts = [...sqls], rows = []; for (const [k, , s] of part) if (s === DEL) stmts.push({ sql: 'DELETE FROM docs WHERE k = ? OR (k >= ? AND k < ?)', args: [k, k + '/', k + '0'] }); else rows.push(k, pack(s));
+        for (let i = 0; i < rows.length; i += 120) { const a = rows.slice(i, i + 120); stmts.push({ sql: `INSERT INTO docs (k, v) VALUES ${Array(a.length / 2).fill('(?, ?)').join(', ')} ON CONFLICT(k) DO UPDATE SET v = excluded.v`, args: a }); }
         try { await S.remote.batch(stmts, 'write'); }
         catch (e) { S.outSql.unshift(...sqls); throw e; }
-        for (const [k, s] of part) if (S.outbox.get(k) === s) S.outbox.delete(k);   // keep it if it changed again meanwhile
-        S.stats.remoteWrites += stmts.length; S.stats.remoteErr = '';
+        for (const [k, o, s] of part) { if (S.outbox.get(k) === o) { if (o.s === s) S.outbox.delete(k); else o.a = o.z; } if (o.w > 0) S.sentAt.set(k, now); }   // changed again meanwhile: it waits for the next time
+        S.lastPush = now; S.stats.remoteBytes += 700 + stmts.reduce((n, q) => n + 250 + (q.args || []).reduce((m, x) => m + x.length * 1.06 + 27, 0), 0); S.stats.remoteWrites += part.length + sqls.length; S.stats.remoteErr = '';
       }
     } catch (e) { S.stats.remoteErr = e.message; console.error('Backup to Turso failed (will retry):', e.message); }
     finally { S.pushing = null; }
@@ -282,7 +314,8 @@ async function fullUpload() {   // copy the whole local file to Turso (first tim
   let last = '', n = 0;
   for (;;) {
     const rows = S.sql.all('SELECT k, v FROM docs WHERE k > ? ORDER BY k LIMIT 400', last); if (!rows.length) break;
-    await S.remote.batch(rows.map(r => ({ sql: 'INSERT INTO docs_new (k, v) VALUES (?, ?)', args: [r.k, r.v] })), 'write');
+    const packed = rows.map(r => [r.k, pack(r.v)]); S.stats.remoteBytes += packed.reduce((n, [k, v]) => n + 300 + k.length + v.length * 1.06, 700);
+    await S.remote.batch(packed.map(args => ({ sql: 'INSERT INTO docs_new (k, v) VALUES (?, ?)', args })), 'write');
     last = rows[rows.length - 1].k; n += rows.length;
   }
   await S.remote.batch(['DROP TABLE IF EXISTS docs', 'ALTER TABLE docs_new RENAME TO docs'], 'write');
@@ -314,13 +347,17 @@ function loadShared() {
   for (const r of S.sql.all(`SELECT k, v FROM docs WHERE (k NOT LIKE 'scores/_%' OR k >= ?) AND ${skip}`, 'scores/' + cut)) rows.push([r.k, r.v]);
   S.root = build(rows, cut);
   S.db = wrap(S.root, []);
+  for (const [k] of rows) {   // saved as one row by an older version: from now on each part has a row of its own
+    if (k.endsWith('/')) continue; const p = k.split('/').map(dec); if (LAZYSET.has(p[0]) || !isSplit(p)) continue;
+    forgetHashes(k); S.subs.set(k, p); save();
+  }
   S.ready = true;
 }
 function finishOpen() {
   loadShared();
   setInterval(sweep, 30e3).unref();
   if (S.remote) setInterval(() => pushRemote(), remoteEvery()).unref();
-  const bye = sig => { try { flush(true); } catch (e) { console.error(e.message); } Promise.race([S.remote ? pushRemote() : null, new Promise(r => setTimeout(r, 20e3))]).finally(() => process.exit(sig === 'SIGINT' ? 130 : 0)); };
+  const bye = sig => { try { flush(true); } catch (e) { console.error(e.message); } Promise.race([S.remote ? pushRemote(true) : null, new Promise(r => setTimeout(r, 20e3))]).finally(() => process.exit(sig === 'SIGINT' ? 130 : 0)); };
   process.once('SIGTERM', () => bye('SIGTERM')); process.once('SIGINT', () => bye('SIGINT'));
   console.log(`Database: ${S.file} (${S.engine})${S.remote ? `, live backup to Turso every ${remoteEvery() / 1000} s` : ''}`);
   return S.db;
@@ -361,7 +398,7 @@ async function open() {
       for (;;) {
         const r = await patient({ sql: 'SELECT k, v FROM docs WHERE k > ? ORDER BY k LIMIT 2000', args: [last] });
         if (!r.rows.length) break;
-        S.sql.exec('BEGIN'); for (const x of r.rows) S.sql.run(UPSERT, String(x.k), String(x.v)); S.sql.exec('COMMIT');
+        S.sql.exec('BEGIN'); for (const x of r.rows) S.sql.run(UPSERT, String(x.k), unpack(String(x.v))); S.sql.exec('COMMIT');
         last = String(r.rows[r.rows.length - 1].k);
       }
     } else {
@@ -372,6 +409,7 @@ async function open() {
       if (!localEmpty()) S.resync = true;
     }
   } else if (!remoteRows) S.resync = true;
+  if (PLAIN && remoteRows && (await patient("SELECT k FROM docs WHERE v LIKE '~1%' LIMIT 1")).rows.length) S.resync = true;
   finishOpen();
   if (S.resync) await pushRemote();
   return S.db;
@@ -433,7 +471,7 @@ function stats() {
   for (const [c, L] of Object.entries(S.lazy)) cached[c] = L.cache.size;
   return { engine: S.engine, file: S.file, rows: S.sql ? S.sql.get('SELECT COUNT(*) AS n FROM docs').n : null, sizeMB: S.file && fs.existsSync(S.file) ? +(fs.statSync(S.file).size / 1e6).toFixed(1) : null,
     memoryMB: Math.round(mem.rss / 1e6), heapMB: Math.round(mem.heapUsed / 1e6), cached, writes: S.stats.writes, lastSaveMs: S.stats.lastMs,
-    backup: S.remote ? { waiting: S.outbox.size, sent: S.stats.remoteWrites, error: S.stats.remoteErr || null } : null };
+    backup: S.remote ? { waiting: [...S.outbox].filter(([k, o]) => due(k, o, Date.now())).length, sent: S.stats.remoteWrites, error: S.stats.remoteErr || null } : null };
 }
 
 // Test helper: save what was noticed, then compare everything in memory with the file. Any difference = a change that was missed.
@@ -449,8 +487,17 @@ function verify() {
   return { ok: !bad.length, rows: dbRows.size, bad: bad.slice(0, 20), nbad: bad.length };
 }
 
+// A new version starts while the old one still runs. It asks the old one (POST /handover in server.js) to send everything first, so nothing is missing in the copy it reads.
+// Until it stops, the old one then sends every change at once, so it can't put something old over what the new one has saved.
+const handKey = () => crypto.createHash('sha256').update('handover:' + (process.env.BOT_TOKEN || '')).digest('hex');
+let handTimer = null;
+async function handOver() {
+  flush(true); await pushRemote(true); S.handed = Date.now();
+  handTimer ||= setInterval(() => { if (!handing()) { clearInterval(handTimer); handTimer = null; } else pushRemote(); }, 2000).unref();
+}
+
 module.exports = {
-  verify,
+  verify, handKey, handOver, sent: () => S.stats.remoteBytes,   // sent: about how many bytes have gone to Turso since the start
   open, openSync, save, flush: () => flush(true), scan, scanSlow, count, index, purgeUser, stats, pushRemote,
   get db() { return S.db; }, get ready() { return S.ready; },
   // Only for reading (tables, rankings): the shared data as it is, without noting every row as maybe changed. Never write to what this returns.

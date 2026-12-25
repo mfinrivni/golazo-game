@@ -1,10 +1,10 @@
 // Golazo · 3D players put together from parts: six faces, 12 hairstyles, beards, any skin tone, club kits with name and number, boots, gloves…
 // One file (/3d/p/players.glb: Mixamo characters Bryce and Adam, cut into parts on one skeleton, with all 13 moves) and a few shared textures.
 // A look is a small object of numbers (see LOOKS); the same look always gives the same player.
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import * as THREE from '/vendor/three/three.module.min.js';
+import { GLTFLoader } from '/vendor/three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '/vendor/three/addons/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from '/vendor/three/addons/utils/SkeletonUtils.js';
 
 export const SKIN = ['#f2c9a9', '#e6b18b', '#d59a72', '#bf8259', '#a46a44', '#865136', '#693d27', '#4b2b1d'];
 export const HAIRC = ['#14100e', '#2c1d14', '#4a3020', '#74492a', '#a87840', '#d9b36c', '#a8431f', '#9a9a9a', '#e9e4da', '#3b7be0', '#d8456b', '#35a56a'];
@@ -37,7 +37,7 @@ export function lookFromFace(tr, seed) {
 
 // ---------- loading (once, shared by every game) ----------
 let A = null, LOADING = null;
-const VER = '?v=2', DIR = '/3d/p/';
+const VER = '?v=2', DIR = '/3d/p/', host = () => globalThis.GZ?.b || '';   // host: the file host itself, when the page came from there
 export function loadPlayers(onProgress) {
   if (A) { onProgress?.(1); return Promise.resolve(A); }
   return (LOADING ||= load(onProgress).catch(e => { LOADING = null; throw e; }));
@@ -45,8 +45,8 @@ export function loadPlayers(onProgress) {
 // The files may come from a file host (see FILES_URL on the server). If it is blocked or stands still on this phone, they are taken from the game's own server.
 const ownFirst = () => { try { return +localStorage.getItem('golazo.own') > Date.now(); } catch { return false; } };
 async function load(onProgress) {
-  if (!globalThis.GZ_CDN || ownFirst()) return loadFrom(ownFirst() ? '&own=1' : '', onProgress);
-  try { return await loadFrom('', onProgress, await fetchMoving(DIR + 'players.glb' + VER, onProgress)); }
+  if (!(host() || globalThis.GZ_CDN) || ownFirst()) return loadFrom(ownFirst() ? '&own=1' : '', onProgress);
+  try { return await loadFrom('', onProgress, await fetchMoving(host() + DIR + 'players.glb' + VER, onProgress)); }
   catch { try { localStorage.setItem('golazo.own', String(Date.now() + 7 * 864e5)); } catch {} return loadFrom('&own=1', onProgress); }
 }
 async function fetchMoving(url, onProgress) {   // the big file first: given up (and its connection freed) when nothing arrives for 7 seconds
@@ -58,9 +58,9 @@ async function fetchMoving(url, onProgress) {   // the big file first: given up 
   } finally { clearInterval(timer); }
 }
 async function loadFrom(own, onProgress, glbUrl) {
-  const V = VER + own, total = 2.45e6, got = {}, up = () => onProgress?.(Math.min(1, Object.values(got).reduce((a, b) => a + b, 0) / total));
-  const tex = async (n, srgb, size) => { const t = await new THREE.TextureLoader().loadAsync(DIR + n + '.webp' + V); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; try { await t.image.decode?.(); } catch {} got[n] = size; up(); return t; };
-  const glb = new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(glbUrl || DIR + 'players.glb' + V, x => { if (glbUrl) URL.revokeObjectURL(glbUrl); res(x); }, e => { got.glb = e.loaded; up(); }, rej));
+  const V = VER + own, at = (own ? '' : host()) + DIR, total = 2.45e6, got = {}, up = () => onProgress?.(Math.min(1, Object.values(got).reduce((a, b) => a + b, 0) / total));
+  const tex = async (n, srgb, size) => { const t = await new THREE.TextureLoader().loadAsync(at + n + '.webp' + V); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; try { await t.image.decode?.(); } catch {} got[n] = size; up(); return t; };
+  const glb = new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(glbUrl || at + 'players.glb' + V, x => { if (glbUrl) URL.revokeObjectURL(glbUrl); res(x); }, e => { got.glb = e.loaded; up(); }, rej));
   const [g, heads, masks, headsN, body, bodyN, pants, pantsN, hairA, hairB] = await Promise.all([glb, tex('heads', 1, 51e3), tex('masks', 0, 23e3), tex('heads_n', 0, 86e3), tex('body', 0, 38e3), tex('body_n', 0, 56e3), tex('pants', 0, 12e3), tex('pants_n', 0, 13e3), tex('hair_a', 0, 223e3), tex('hair_b', 0, 186e3)]);
   const parts = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isSkinnedMesh) parts[o.name] = o; });
   // each mesh stores its points in its own small box: B brings them back to metres in the T-pose (feet at 0, arms along x, facing z)

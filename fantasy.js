@@ -11,6 +11,7 @@
 //  - neither, on a laptop in DEV_MODE: a pretend season (fantasy-fake.js) for testing
 // Club crests are never shown: shirts are drawn in each club's colours.
 'use strict';
+const crypto = require('crypto');
 
 const GOALPTS = { GK: 6, DEF: 6, MID: 5, FWD: 4 };
 const CSPTS = { GK: 4, DEF: 4, MID: 1, FWD: 0 };
@@ -25,7 +26,7 @@ const HIT = 4;
 const POSES = ['GK', 'DEF', 'MID', 'FWD'];
 
 module.exports = function fantasy(ctx) {
-  const { app, bot, tell, db, store, save, auth, profile, nameOf, who, isAdminId, InlineKeyboard, WEBAPP_URL, BOT_USERNAME, DEV, PLAYERS } = ctx;
+  const { app, bot, tell, db, store, save, auth, profile, nameOf, who, isAdminId, InlineKeyboard, WEBAPP_URL, BOT_USERNAME, DEV, PLAYERS, list } = ctx;
   const FDKEY = (process.env.FOOTBALL_DATA_KEY || '').trim(), HLKEY = (process.env.HIGHLIGHTLY_API_KEY || '').trim();
   const CHOICE = (process.env.FANTASY_SOURCE || '').trim();
   const KIND = CHOICE || (HLKEY ? 'hl' : FDKEY ? 'fd' : DEV ? 'fake' : 'none');
@@ -604,13 +605,15 @@ module.exports = function fantasy(ctx) {
   if (SRC) { setTimeout(() => tick(), 6000); setInterval(() => tick(), (KIND === 'hl' ? 5 : 1) * 60e3).unref?.(); }
 
   // ---------- what the app sees ----------
-  let PV = null;   // the player list, cached until something changes
+  let PV = null, pvOld = false;   // the player list, cached until something changes. How many managers have each player changes all the time: that alone makes a new list only every 20 minutes
   if (SRC) try { cleanSaved(); } catch (e) { console.log('⚠️  Fantasy clean-up:', e.message); }
   function playerList() {
-    if (PV) return PV;
+    if (PV && !(pvOld && Date.now() - PV.at > 20 * 60e3)) return PV;
     const mgr = F.mgr || 0, last = lastDone();
-    const list = Object.values(F.players).map(p => [p.id, p.n, p.s, p.c, p.pos, p.pr, p.tp || 0, mgr ? Math.round((F.sel[p.id] || 0) / mgr * 1000) / 10 : 0, last ? p.r?.[last.id] ?? null : null]);
-    PV = { v: Date.now(), list };
+    const P = Object.values(F.players), sum = x => crypto.createHash('sha1').update(JSON.stringify(x)).digest('base64url').slice(0, 10);   // the same list always has the same sum, so phones keep it
+    // two lists: names, clubs and prices (rarely new), and the numbers that change: points, how many managers have him, points last round (in the same order)
+    const names = P.map(p => [p.id, p.n, p.s, p.c, p.pos, p.pr]), nums = [P.map(p => p.tp || 0), P.map(p => (mgr ? Math.round((F.sel[p.id] || 0) / mgr * 1000) / 10 : 0)), P.map(p => (last ? p.r?.[last.id] ?? null : null))], n = sum(names);
+    pvOld = false; PV = { n, v: sum([n, nums]), names, nums, at: Date.now() };
     return PV;
   }
   function uclTable() {
@@ -686,7 +689,7 @@ module.exports = function fantasy(ctx) {
     };
     const fixtures = F.rounds.map(r => ({ id: r.id, name: rname(r, lang), dl: r.dl, ms: r.m.map(id => F.matches[id]).filter(m => m).map(m => [m.h, m.a, m.ko, m.s, m.sh, m.sa]) }));
     return {
-      ready: !!F.ready, src: F.meta.src, lineups: F.meta.lineups ?? null, now: now(),
+      ready: !!F.ready, pv: playerList().n + '.' + playerList().v, src: F.meta.src, lineups: F.meta.lineups ?? null, now: now(),
       next: roundOut(nx, lang), live: roundOut(lv, lang), last: roundOut(ld, lang),
       n: F.top.n || F.mgr || 0, clubs: clubsOut(), fx: fixturesOf(nx), lfx: fixturesOf(lv || ld), fixtures, me, defName: defaultName(uid), manager: nameOf(uid),
       rules: { budget: BUDGET, ko: BUDGET + KO_EXTRA, hit: HIT },
@@ -729,7 +732,11 @@ module.exports = function fantasy(ctx) {
 
   // ---------- routes ----------
   app.post('/api/fan', (req, res) => { const u = auth(req, res); if (!u) return; res.json(view(u.id)); });
-  app.post('/api/fan/players', (req, res) => { const u = auth(req, res); if (!u) return; const pv = playerList(); if (+req.body.v === pv.v) return res.json({ v: pv.v, same: true }); res.json(pv); });
+  app.post('/api/fan/players', (req, res) => { const u = auth(req, res); if (!u) return; const { v, names, nums } = playerList(); res.json(req.body.v === v ? { v, same: true } : { v, list: names.map((p, i) => [...p, ...nums.map(x => x[i])]) }); });   // for a page opened before the last update
+  // the same for everybody: the phone keeps each of them until something changes
+  const kept = k => req => (req.query.v === playerList()[k] ? 'public, max-age=31536000, immutable' : 'public, no-cache');
+  list('/fan/names.json', () => playerList().n, () => ({ v: playerList().n, l: playerList().names }), kept('n'));
+  list('/fan/points.json', () => playerList().v, () => ({ v: playerList().v, of: playerList().n, l: playerList().nums }), kept('v'));
   // if the server was asleep at a deadline, lock that round before any change, so late changes go to the next round
   const lockDue = () => { for (const r of F.rounds) if (now() >= r.dl && !r.locked) lockRound(r); };
   app.post('/api/fan/save', (req, res) => {
@@ -755,7 +762,7 @@ module.exports = function fantasy(ctx) {
     const nm = String(req.body.name || '').replace(/[<>]/g, '').trim().slice(0, 24); if (nm) u.name = nm;
     if (old.length !== 15) F.mgr = (F.mgr || 0) + 1;
     for (const p of old) if (F.sel[p]) F.sel[p]--; for (const p of sq) F.sel[p] = (F.sel[p] || 0) + 1;
-    PV = null; save();
+    pvOld = true; save();
     res.json(view(a.id));
   });
   app.post('/api/fan/captain', (req, res) => {   // during a live round: move the armband once, to a starter whose game hasn't started

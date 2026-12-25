@@ -10,7 +10,7 @@ You need: a GitHub account, a Render account and a Turso account.
    For testing on your laptop, make a second bot with /newbot and use that token in your local .env.
 
 ## 1. Live backup (Turso)
-The game keeps its database on the server's disk. Turso keeps a live copy: every change is copied within about 10 seconds,
+The game keeps its database on the server's disk. Turso keeps a live copy: changes are copied within 10 seconds to 3 minutes,
 and a new server with an empty disk fills itself from it.
 1. Sign up at turso.tech (free plan).
 2. Create a database in a region close to the server (Frankfurt, if you use Frankfurt on Render).
@@ -72,17 +72,32 @@ If you had already put the old version online with Turso, nothing to do: the new
 
 ## Backups
 - Render takes a snapshot of the disk every day and keeps each one for at least 7 days (service > Disks).
-- Turso has a live copy, about 10 seconds behind (a minute when the server has its own disk).
+- Turso has a live copy. What was paid for, leagues and clans are there within 10 seconds (a minute when the server has its own disk); a player's own data when he
+  stops for 40 seconds, or every 3 minutes while he plays. A new version or a normal restart saves everything first, so only a hard crash can lose these minutes.
+- Rows in Turso are packed ("~1…"), so the backup uses little traffic. To go back to a version from before 26 Dec 2026, first set BACKUP_PLAIN=1 in Render,
+  wait for "Copied ... rows to Turso" in the logs, then put the old version online.
 - To get the whole database as one JSON file: open the service > Shell on Render and run  node export-data.js /var/data/backup.json ,
   or on your laptop run  node export-data.js  (it writes backup-YYYY-MM-DD.json). Keep such files private.
 
-## Free file host for the 3D files (Cloudflare Pages)
-Render's free plan includes 5 GB of traffic a month, and the 3D files are most of what a new player downloads (about 2.6 of 3.4 MB).
-1. Make a free account at cloudflare.com. Create a Pages project by uploading files (not from Git) and upload golazo-files.zip.
-2. Copy the address it gives you (like https://golazo-files.pages.dev) into Render > Environment as FILES_URL.
-3. Render > Logs must say "3D files come from https://...". If it says "come from this server", the reason is next to it.
-If Cloudflare is down, blocked on a phone, or has old files, players get the files from Render as before.
-After a change in public/3d the zip must be made and uploaded again.
+## Low traffic: Cloudflare sends the game's files
+Render's free plan includes 5 GB of traffic a month, and without a bank card Render stops the game when it is used up. So Render sends a player only
+a tiny page (2 KB) and his own data. The game itself (code, styles, texts, pictures, 3D) comes from Cloudflare, which is free and has no traffic limit.
+Set it up once:
+1. Cloudflare > Workers & Pages > your Worker > Settings > Builds > Connect: choose GitHub, this repository, branch main, deploy command  npx wrangler deploy , Save.
+   (No Worker yet? Workers & Pages > Create > Import a repository.) From then on Cloudflare takes the folder public/ after every Sync by itself.
+2. The name in wrangler.jsonc must be the Worker's name. Its address (like https://NAME.….workers.dev) is FILES_URL in Render > Environment.
+3. Render > Logs must say "The game's files come from https://...". If it says "come from this server", the reason is next to it. /status shows it too.
+If Cloudflare is down, blocked on a phone, or still has old files, players get everything from Render by themselves. Nothing to do.
+
+After a change in public/index.html, public/art.js or the players' lists, the files in public/app must be made again before you Sync:
+  npm i --no-save terser esbuild acorn && node tools/build.js
+If that is forgotten, the game still works: the server notices it and sends the whole index.html itself (about 250 KB for each player).
+Never change a file inside public/vendor, public/3d or public/fonts: phones keep those for a year. Give the new version a new name.
+
+What one player costs (measured 25 Dec 2026, before → now): first opening 290 → 4 KB, opening it again and looking at all pages 20 → 2 KB,
+after an update 247 → 2 KB, a minute in a friends' game 16 → 2 KB, one shared picture about 520 → 140 KB, one played session in the Turso backup 49 → 14 KB.
+Where the answers get small: files.js (compressed, and "nothing changed" when the phone already has the same answer), wait.js (a friends' game asks once
+and gets the answer when something happens), names.js (lists of names that the phone keeps), store.js (the backup is packed).
 
 ## How much it can take
 Tested on 24 Dec 2026 with 100,000 saved players on one processor: 2,000 playing at once, slowest answer 0.16 s, about 420 MB of memory.
@@ -90,8 +105,7 @@ Tested with 30,000 players: the server started in under a second, used about 250
 and answered about 1,000 requests a second on a test computer. Only recently active players stay in memory.
 - Admin shows the server's memory. If it stays above about 400 MB, switch the instance to Standard (2 GB) in Render.
 - Turso's free plan allows 10 million row writes a month. Turso's dashboard shows your usage. If you get close,
-  use a disk (render.yaml has one): then changes are sent once a minute by themselves, so a row that changes often is written once,
-  or move to Turso's paid plan.
+  use a disk (render.yaml has one) or move to Turso's paid plan.
 - Players can make up to 90 requests every 10 seconds (far more than playing needs); spammers get "Slow down".
 
 ## The bot tells you when something is wrong
@@ -250,7 +264,7 @@ so more players don't use more requests. New file: `myteam.js`.
 ## Live games (`live.js`)
 The **Matches** tab shows every game of yesterday, today and tomorrow in the Champions League, the top five leagues, the
 Championship, the Eredivisie and the Liga Portugal. Tapping a game opens its board: score, minute, goals, stats (possession,
-shots, xG, corners, cards, passes ...), events and line-ups. The pages ask again every 30 seconds while they are open.
+shots, xG, corners, cards, passes ...), events and line-ups. The pages ask again every 40 seconds while they are open.
 - The answers (`/live.json`, `/live/ID.json`) are the same for everybody and are kept ready in memory, so many people can watch at once.
 - Scores come from football-data.org once a minute (a few minutes late on its free plan).
 - Stats, scorers, cards and line-ups come from Highlightly, one request a game. The free plan has 100 requests a day for
