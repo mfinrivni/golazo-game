@@ -20,8 +20,9 @@ const SPLIT = ['scores', 'scores/*', 'wordle', 'wordle/*', 'grid', 'grid/*', 'gr
   'gridDef', 'weekPaid', 'clanPaid', 'redeemed', 'payments', 'codes', 'duels', 'seasons', 'seasons/*',
   'groups', 'stat', 'tables', 'mt', 'mt/m', 'mt/x', 'mt/sent',   // (tables and mt: before 26 Dec 2026, one row each)
   'mtc', 'mtc/sq', 'mtc/m', 'mtc/sc', 'lv', 'fan', 'fan/players', 'fan/leagues', 'fan/ms'];
-const KEEP_DAYS = +process.env.KEEP_SCORE_DAYS || 21;          // older days of scores stay in the file, not in memory
-const CACHE_MAX = +process.env.CACHE_PLAYERS || 6000;          // per collection: player records kept in memory at most
+const KEEP_DAYS = +process.env.KEEP_SCORE_DAYS || 1;           // today's and yesterday's scores are complete in memory. Of older days only each player's points are kept (eachTotal); the rest stays in the file (score)
+const SMALL = (() => { const m = +process.env.MEMORY_MB * 1048576 || process.constrainedMemory?.() || 0; return m > 64e6 && m < 1e9; })();   // a server with less than 1 GB of memory
+const CACHE_MAX = +process.env.CACHE_PLAYERS || (SMALL ? 2500 : 6000);   // per collection: player records kept in memory at most
 const BIG = 256 * 1024, BIG_EVERY = 20e3; // rows bigger than 256 KB are checked at most every 20 s
 // How often changes go to Turso. With a real disk (a mounted one, like Render's paid disk) nothing is lost in a crash, so once a minute is enough
 // and costs far fewer writes. Without one (the free plan) every 10 seconds. BACKUP_EVERY_SEC in the settings always wins.
@@ -87,6 +88,8 @@ const S = {
   bigAt: new Map(),      // big row key → when it was last checked
   lazy: {},              // per-player collections
   indexes: {},           // col → { fn, map }
+  cut: '',               // scores of days before this one are not in memory
+  totals: new Map(),     // and of those days only the points: day → player → points
   remote: null, outbox: new Map(), sentAt: new Map(), outSql: [], resync: false, pushing: null, lastPush: 0, handed: 0,
   timer: null, stats: { writes: 0, flushes: 0, lastMs: 0, remoteWrites: 0, remoteBytes: 0, remoteErr: '' },
 };
@@ -201,13 +204,13 @@ function forgetHashes(k) { S.hashes.delete(k); const a = k + '/'; for (const x o
 function flush(all = false, keep = false) {   // keep: a save in the middle of a request (scan/index/count): write, but leave the change marks so rows the request edits next are still saved
   clearTimeout(S.timer); S.timer = null;
   if (!S.sql) return 0;
-  const t0 = Date.now(), W = [], D = [], idx = [];
+  const t0 = Date.now(), W = [], D = [], idx = [], closed = k => isOldScoreKey(k + '/', S.cut);   // closed: a day of scores that has left memory, so nothing may write over it
   const put = (k, s) => { const h = h53(s); if (S.hashes.get(k) === h) return; S.hashes.set(k, h); W.push([k, s]); };
   // shared data: deletions, rewritten parts, touched rows
   for (const k of S.dels) { D.push(k); forgetHashes(k); }
   S.dels.clear();
   for (const [k, p] of S.subs) {
-    const v = resolve(p); if (v === undefined) continue;
+    const v = resolve(p); if (v === undefined || closed(k)) continue;
     const rows = flatten(v, p, []), keep = new Set(rows.map(r => r[0]));
     for (const r of S.sql.all('SELECT k FROM docs WHERE k = ? OR (k >= ? AND k < ?)', k, k + '/', k + '0')) if (!keep.has(r.k)) { D.push(r.k); S.hashes.delete(r.k); }
     for (const [rk, s] of rows) put(rk, s);
@@ -225,6 +228,7 @@ function flush(all = false, keep = false) {   // keep: a save in the middle of a
   for (const [k, p] of S.touched) {
     if (!all && S.bigAt.has(k) && now - S.bigAt.get(k) < BIG_EVERY) continue;   // big row checked recently: later
     if (!keep) S.touched.delete(k); if (!S.recent.has('*' + keyOf(p.slice(0, -1)))) S.recent.set(k, { p, t: now });
+    if (closed(k)) continue;
     const v = resolve(p);
     if (v === undefined) { if (S.hashes.has(k)) { D.push(k); S.hashes.delete(k); } continue; }
     if (v && typeof v === 'object' && isSplit(p)) continue;   // a container: its rows are handled on their own
@@ -278,8 +282,8 @@ function sweep() {
     const old = [...L.cache].filter(([, e]) => now - e.t > (e.none ? 60e3 : 5.5 * 60e3)).sort((a, b) => a[1].t - b[1].t);
     for (const [id] of old.slice(0, L.cache.size - Math.floor(CACHE_MAX * 0.8))) L.cache.delete(id);
   }
-  const cut = dayCut(), sc = S.root.scores;   // days of scores older than KEEP_DAYS leave memory (they stay in the file)
-  if (sc) for (const d of Object.keys(sc)) if (d < cut) { delete sc[d]; const p = 'scores/' + enc(d); forgetHashes(p); }
+  const cut = S.cut = dayCut(), sc = S.root.scores;   // older days of scores leave memory, only the points stay
+  if (sc) for (const d of Object.keys(sc)) if (d < cut) { const t = new Map(); for (const id in sc[d]) t.set(id, sc[d][id].total || 0); S.totals.set(d, t); delete sc[d]; const p = 'scores/' + enc(d); forgetHashes(p); }
 }
 
 // ---------- live backup to Turso ----------
@@ -342,7 +346,7 @@ function importObject(obj, from) {   // a whole old-style database (data.json or
   console.log(`Moved ${rows.length} rows from ${from} into the database.`);
 }
 function loadShared() {
-  const cut = dayCut(), rows = [];
+  const cut = S.cut = dayCut(), rows = [];
   const skip = LAZY.map(c => `NOT (k > '${enc(c)}/' AND k < '${enc(c)}0')`).join(' AND ');
   for (const r of S.sql.all(`SELECT k, v FROM docs WHERE (k NOT LIKE 'scores/_%' OR k >= ?) AND ${skip}`, 'scores/' + cut)) rows.push([r.k, r.v]);
   S.root = build(rows, cut);
@@ -447,6 +451,22 @@ async function scanSlow(col, fn, page = 1000) {   // the same, but players' requ
     last = rows[rows.length - 1].k; await new Promise(r => setTimeout(r, 5));
   }
 }
+// Points of every player on one day: fn(id, points). Only for reading
+function eachTotal(day, fn) {
+  const o = S.root.scores?.[day]; if (o) { for (const id in o) fn(id, o[id].total || 0); return; }
+  let t = S.totals.get(day);
+  if (!t && S.sql && day < S.cut) {
+    const a = 'scores/' + enc(day) + '/'; t = new Map();
+    for (const r of S.sql.all("SELECT substr(k, ?) AS id, json_extract(v, '$.total') AS n FROM docs WHERE k > ? AND k < ?", a.length + 1, a, a.slice(0, -1) + '0')) t.set(dec(r.id), r.n || 0);
+    S.totals.set(day, t); const old = new Date(Date.now() - 16 * 864e5).toISOString().slice(0, 10); for (const d of S.totals.keys()) if (d < old) S.totals.delete(d);
+  }
+  if (t) for (const [id, n] of t) fn(id, n);
+}
+// One player's whole day, also an old one. Only for reading
+function score(day, id) {
+  const o = S.root.scores?.[day]; if (o || !S.sql || day >= S.cut) return o?.[id];
+  const r = S.sql.get('SELECT v FROM docs WHERE k = ?', 'scores/' + enc(day) + '/' + enc(id)); return r ? JSON.parse(r.v) : undefined;
+}
 function count(col) { if (!S.sql) return Object.keys(S.root[col] || {}).length; flush(false, true); const L = lazyCol(col); return S.sql.get('SELECT COUNT(*) AS n FROM docs WHERE k > ? AND k < ?', L.pre, L.end).n; }
 function index(col, fn, version = '') {   // a small summary of every record (e.g. club ratings), kept in memory for searching
   const I = S.indexes[col] = { fn, map: new Map() };
@@ -462,6 +482,7 @@ function index(col, fn, version = '') {   // a small summary of every record (e.
   return I.map;
 }
 function purgeUser(uid) {   // /deleteme: also remove old score days that are not in memory
+  for (const t of S.totals.values()) t.delete(String(uid));
   if (!S.sql) return;
   const pat = '%/' + enc(uid).replace(/[\\%_]/g, c => '\\' + c), sql = "DELETE FROM docs WHERE k LIKE 'scores/%' AND k LIKE ? ESCAPE '\\'";
   S.sql.run(sql, pat); if (S.remote) S.outSql.push({ sql, args: [pat] });
@@ -478,7 +499,7 @@ function stats() {
 function verify() {
   if (!S.sql) return { ok: true, engine: S.engine };
   flush(true);
-  const bad = [], cut = dayCut(), dbRows = new Map();
+  const bad = [], cut = S.cut, dbRows = new Map();
   for (const r of S.sql.all('SELECT k, v FROM docs')) dbRows.set(r.k, r.v);
   const mem = flatten(S.root, [], []), seen = new Set();
   for (const [k, s] of mem) { seen.add(k); if (dbRows.get(k) !== s) bad.push({ k, mem: s.slice(0, 160), db: (dbRows.get(k) || "(missing)").slice(0, 160) }); }
@@ -498,7 +519,7 @@ async function handOver() {
 
 module.exports = {
   verify, handKey, handOver, sent: () => S.stats.remoteBytes,   // sent: about how many bytes have gone to Turso since the start
-  open, openSync, save, flush: () => flush(true), scan, scanSlow, count, index, purgeUser, stats, pushRemote,
+  open, openSync, save, flush: () => flush(true), eachTotal, score, scan, scanSlow, count, index, purgeUser, stats, pushRemote,
   get db() { return S.db; }, get ready() { return S.ready; },
   // Only for reading (tables, rankings): the shared data as it is, without noting every row as maybe changed. Never write to what this returns.
   peek: (...p) => resolve(p),

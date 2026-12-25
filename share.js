@@ -4,11 +4,12 @@
 // SVG → resvg (WebAssembly, nothing to compile) → JPEG (mozjpeg: half the size of an ordinary one; jpeg-js if it is missing). The drawing runs in a worker thread,
 // so the game never pauses while a picture is made. Fonts in /fonts: Barlow and Fira Sans (SIL Open Font License).
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
-const { Worker, isMainThread, parentPort } = require('worker_threads');
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 
 // ---------- worker thread: turns SVG into JPEG ----------
 if (!isMainThread) {
   (async () => {
+    if (workerData?.small) try { require('v8').setFlagsFromString('--liftoff-only'); } catch {}   // half the memory; a picture takes a little longer
     const { Resvg, initWasm } = require('@resvg/resvg-wasm'), jpeg = require('jpeg-js');
     await initWasm(fs.readFileSync(require.resolve('@resvg/resvg-wasm/index_bg.wasm')));
     const dir = path.join(__dirname, 'fonts');
@@ -340,28 +341,35 @@ ${goloArt(hero.pose, 724, fy - 326, 345)}
 }
 
 // ---------- drawing in the worker, and the files on disk ----------
-let worker = null, ready = false, seq = 0, DIR = null;
-const jobs = new Map();
-function startWorker() {
-  try { require.resolve('@resvg/resvg-wasm'); require.resolve('jpeg-js'); }
-  catch { console.warn('⚠️  Share pictures are off until you run "npm install" in the game folder.'); return; }
-  worker = new Worker(__filename);
-  worker.on('message', m => {
-    if (m.ready) { ready = true; return; }
-    if (m.fatal) { console.warn('⚠️  Share pictures are off: ' + m.fatal); ready = false; return; }
-    const j = jobs.get(m.id); if (!j) return;
-    jobs.delete(m.id); clearTimeout(j.t);
-    if (m.error) j.no(new Error(m.error)); else j.ok(Buffer.from(m.buf.buffer, m.buf.byteOffset, m.buf.byteLength));
+// The worker needs about 100 MB, so it only runs while pictures are wanted: it starts with the first one and stops after 3 minutes without work.
+const REST = 3 * 60e3, SMALL = (() => { const m = +process.env.MEMORY_MB * 1048576 || process.constrainedMemory?.() || 0; return !(m > 1e9 && m < 64 * 1024 ** 3); })();   // a server with less than 1 GB
+let TOOL = null, able = false, broke = 0, rest = null, seq = 0, DIR = null;   // TOOL: the running worker { w, up: resolves when it can draw } · able: drawing works on this server
+const jobs = new Map(), resting = () => { clearTimeout(rest); rest = setTimeout(() => { if (jobs.size || !TOOL) return; const { w } = TOOL; TOOL = null; w.terminate(); }, REST).unref(); };
+function wake() {
+  if (TOOL) return TOOL.up;
+  if (Date.now() - broke < 30e3) return Promise.reject(new Error('off'));
+  const w = new Worker(__filename, { workerData: { small: SMALL } }), me = TOOL = { w, up: null };
+  me.up = new Promise((ok, no) => {
+    const end = why => { if (TOOL !== me) return; TOOL = null; broke = Date.now(); for (const j of jobs.values()) { clearTimeout(j.t); j.no(new Error('stopped')); } jobs.clear(); no(new Error(why)); };
+    w.on('message', m => {
+      if (m.ready) { able = true; resting(); return ok(); }
+      if (m.fatal) { console.warn('⚠️  Share pictures are off: ' + m.fatal); able = false; end(m.fatal); return void w.terminate(); }
+      const j = jobs.get(m.id); if (!j) return;
+      jobs.delete(m.id); clearTimeout(j.t); if (!jobs.size) resting();
+      if (m.error) j.no(new Error(m.error)); else j.ok(Buffer.from(m.buf.buffer, m.buf.byteOffset, m.buf.byteLength));
+    });
+    w.on('error', e => { console.warn('Share picture worker stopped: ' + e.message); end(e.message); }); w.on('exit', () => end('stopped'));
   });
-  worker.on('error', e => { console.warn('Share picture worker stopped: ' + e.message); });
-  worker.on('exit', () => { ready = false; worker = null; for (const j of jobs.values()) { clearTimeout(j.t); j.no(new Error('stopped')); } jobs.clear(); setTimeout(startWorker, 30e3).unref(); });
-  worker.unref();
+  me.up.catch(() => {}); w.unref(); return me.up;
 }
-const draw = (svg, q, w) => new Promise((ok, no) => {
-  if (!worker || !ready) return no(new Error('off'));
-  const id = ++seq; jobs.set(id, { ok, no, t: setTimeout(() => { jobs.delete(id); no(new Error('timeout')); }, 20e3) });
-  worker.postMessage({ id, svg, q, w });
-});
+async function draw(svg, q, w) {
+  await wake();
+  return new Promise((ok, no) => {
+    if (!TOOL) return no(new Error('off'));
+    const id = ++seq; clearTimeout(rest); jobs.set(id, { ok, no, t: setTimeout(() => { jobs.delete(id); if (!jobs.size) resting(); no(new Error('timeout')); }, 20e3) });
+    TOOL.w.postMessage({ id, svg, q, w });
+  });
+}
 const keyOf = I => crypto.createHash('sha1').update(VERSION + JSON.stringify(I)).digest('hex').slice(0, 20);
 const pending = new Map();   // the same picture asked for twice at once is drawn once
 function once(key, fn) { if (pending.has(key)) return pending.get(key); const p = fn().finally(() => pending.delete(key)); pending.set(key, p); return p; }
@@ -392,7 +400,9 @@ function sweep(days = 7) {   // pictures older than a week are deleted
 function init(dataDir) {
   loadArt(); loadMetrics();
   DIR = path.join(dataDir, 'share'); fs.mkdirSync(DIR, { recursive: true });
-  startWorker(); sweep(); setInterval(sweep, 3600e3).unref();
+  try { require.resolve('@resvg/resvg-wasm'); require.resolve('jpeg-js'); wake().catch(() => {}); }   // once at the start, to know that it works here
+  catch { console.warn('⚠️  Share pictures are off until you run "npm install" in the game folder.'); }
+  sweep(); setInterval(sweep, 3600e3).unref();
 }
 
 // ---------- the words under the picture in the chat ----------
@@ -440,4 +450,4 @@ function caption(I) {
   return `${line} ${S.cta}\n\n${K.pitch}`.slice(0, 1000);
 }
 
-module.exports = { init, ok: () => ready, make, fileFor, caption, svgCard, keyOf, L, cleanName, KINDS: Object.keys(KIND), draw, text, tw, esc };
+module.exports = { init, ok: () => able && Date.now() - broke > 30e3, make, fileFor, caption, svgCard, keyOf, L, cleanName, KINDS: Object.keys(KIND), draw, text, tw, esc };

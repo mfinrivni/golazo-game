@@ -100,9 +100,10 @@ Where the answers get small: files.js (compressed, and "nothing changed" when th
 and gets the answer when something happens), names.js (lists of names that the phone keeps), store.js (the backup is packed).
 
 ## How much it can take
-Tested on 24 Dec 2026 with 100,000 saved players on one processor: 2,000 playing at once, slowest answer 0.16 s, about 420 MB of memory.
-Tested with 30,000 players: the server started in under a second, used about 250 MB of memory,
-and answered about 1,000 requests a second on a test computer. Only recently active players stay in memory.
+Tested on 25 Dec 2026 in a box with exactly 512 MB of memory and one whole processor: 100,000 saved players, 20,000 results a day for three weeks,
+2,000 playing at once and pictures being shared: 324 MB of memory, about 1,100 answers a second. (Render's free server has only a tenth of a processor,
+so there the processor is full long before the memory.) What stays in memory: recently active players, today's and yesterday's results, and of older days
+only each player's points. The drawing of shared pictures takes up to 100 MB; it starts when somebody shares and stops after 3 quiet minutes (share.js).
 - Admin shows the server's memory. If it stays above about 400 MB, switch the instance to Standard (2 GB) in Render.
 - Turso's free plan allows 10 million row writes a month. Turso's dashboard shows your usage. If you get close,
   use a disk (render.yaml has one) or move to Turso's paid plan.

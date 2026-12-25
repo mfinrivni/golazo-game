@@ -776,7 +776,7 @@ function weekTotals(st) {
   const k = weekKey(st), c = WEEK_CACHE.get(k);
   if (c && Date.now() - c.at < c.keep) return c.tot;
   const tot = {}, t0 = performance.now();
-  for (const d of weekDates(st)) { const day = store.peek('scores', d); for (const uid in day) tot[uid] = (tot[uid] || 0) + (day[uid].total || 0); }
+  const add = (uid, n) => { tot[uid] = (tot[uid] || 0) + n; }; for (const d of weekDates(st)) store.eachTotal(d, add);
   for (const x of WEEK_CACHE.keys()) if (WEEK_CACHE.size > 1 && x !== weekKey(weekStart())) WEEK_CACHE.delete(x);
   WEEK_CACHE.set(k, { at: Date.now(), tot, keep: Math.min(60e3, Math.max(5000, (performance.now() - t0) * 200)) });
   return tot;
@@ -1036,7 +1036,7 @@ app.post('/api/wordle/guess', (req, res) => {
       me.earned = WORDLE_COINS[me.g.length - 1]; wallet(u.id).coins += me.earned; track(u.id, 'wordle'); addDaily(u.id, u.first_name, 'wordle', me.earned);
       p.wst = { n: (p.wst?.last === yesterday() ? p.wst.n : 0) + 1, last: d };
     }
-    for (const k of Object.keys(db.wordle)) if (dayNo(k) < dayNo(d) - 7) delete db.wordle[k];   // keep a week
+    for (const k of Object.keys(db.wordle)) if (dayNo(k) < dayNo(d) - 1) delete db.wordle[k];   // only today's is ever shown
   }
   save();
   res.json({ ...wordleView(u.id), coins: wallet(u.id).coins });
@@ -2115,7 +2115,7 @@ function gridOf(d) {
   }
   return (db.gridDef[d] = { rows: [{ t: 'club', v: 'RMA' }, { t: 'club', v: 'BAR' }, { t: 'club', v: 'JUV' }], cols: [{ t: 'nat', v: 'FRA' }, { t: 'nat', v: 'BRA' }, { t: 'club', v: 'MIL' }] });
 }
-const gridDay = d => { db.grid ||= {}; for (const k of Object.keys(db.grid)) if (k < ymd(new Date(Date.now() - 3 * 864e5))) delete db.grid[k]; return (db.grid[d] ||= { users: {}, picks: Array.from({ length: 9 }, () => ({})) }); };
+const gridDay = d => { db.grid ||= {}; for (const k of Object.keys(db.grid)) if (k < ymd(new Date(Date.now() - 864e5))) delete db.grid[k]; return (db.grid[d] ||= { users: {}, picks: Array.from({ length: 9 }, () => ({})) }); };
 const gridHome = uid => { const m = db.grid?.[today()]?.users[uid]; return { done: !!m?.done, got: m ? m.cells.filter(Boolean).length : 0 }; };
 function gridView(uid) {
   const d = today(), g = gridOf(d), day = gridDay(d), me = gridMe(day.users[uid] || { left: GRID_GUESSES, cells: Array(9).fill(null), earned: 0, v2: 1 });
@@ -2871,11 +2871,11 @@ function shareInput(uid, kind, last, ids) {   // last: the week picture shows la
   } else if (kind === 'week') {
     const mon = new Date().getUTCDay() === 1, st0 = last || mon ? new Date(weekStart().getTime() - 7 * 864e5) : weekStart();
     let W = null; for (const s0 of last ? [st0] : [st0, weekStart()]) {
-      const D = weekDates(s0), days = D.map(x => db.scores[x]?.[uid]?.total || 0); if (days.some(Boolean)) { W = { D, days, s0 }; break; }
+      const D = weekDates(s0), all = D.map(x => store.score(x, uid)), days = all.map(x => x?.total || 0); if (days.some(Boolean)) { W = { D, all, days, s0 }; break; }
     }
     if (!W) return null; const tot = weekTotals(W.s0), mine = W.days.reduce((a, b) => a + b, 0), fr = (p.friends || []).map(String);
-    let best = null; for (const x of W.D) { const b = db.scores[x]?.[uid]?.best; if (b && b.p > (best?.p || 0)) best = b; }
-    if (!best) { const mk = W.D.map(x => db.scores[x]?.[uid]?.marks || '').join(''), k = ['T', 'S', 'V', 'P'].find(c => mk.includes(c)); if (k) best = { a: null, l: { T: 'Top corner', S: 'Screamer', V: 'Volley', P: 'Tap-in' }[k] }; }
+    let best = null; for (const x of W.all) { const b = x?.best; if (b && b.p > (best?.p || 0)) best = b; }
+    if (!best) { const mk = W.all.map(x => x?.marks || '').join(''), k = ['T', 'S', 'V', 'P'].find(c => mk.includes(c)); if (k) best = { a: null, l: { T: 'Top corner', S: 'Screamer', V: 'Volley', P: 'Tap-in' }[k] }; }
     const all = Object.values(tot).filter(x => x > 0);
     I.date = W.D[6]; I.from = W.D[0]; I.d = { total: mine, days: W.days, n: W.days.filter(Boolean).length, best: best && { a: best.a ? share.cleanName(best.a) : null, l: best.l }, fr: fr.length ? { r: 1 + fr.filter(f => (tot[f] || 0) > mine).length, n: fr.length + 1 } : null, all: { r: 1 + all.filter(x => x > mine).length, n: all.length } };
   } else {
