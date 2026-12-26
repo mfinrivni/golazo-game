@@ -1,0 +1,46 @@
+<!doctype html><body style="margin:0;background:#0000"><script src="/art.js"></script><script type="module">
+import * as THREE from '/vendor/three/three.module.min.js';import * as PM from '/player3d.js';
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+let r,scene,cam,turn,lights={};
+window.boot=async S=>{
+ r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(S,S);r.setClearColor(0,0);r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.12;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;document.body.append(r.domElement);
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(20,1,.1,30);
+ scene.add(new THREE.HemisphereLight(0xf2efe9,0x6b4a3a,1.1));
+ const D=(c,i,x,y,z,sh)=>{const l=new THREE.DirectionalLight(c,i);l.position.set(x,y,z);l.target.position.set(0,1.6,0);scene.add(l,l.target);if(sh){l.castShadow=true;Object.assign(l.shadow.camera,{left:-.5,right:.5,top:.5,bottom:-.6,near:.5,far:9});l.shadow.mapSize.set(2048,2048);l.shadow.bias=-.0004;l.shadow.normalBias=.004;l.shadow.radius=4}return l};
+ D(0xfff1dc,2.75,-1.9,2.9,2.6,1);D(0xcfe0ff,.9,2.4,1.7,2.4);D(0xffffff,3.4,2.2,2.6,-2.4);D(0xbfe0ff,2.6,-2.6,2.2,-2.2);
+ await PM.loadPlayers();turn=new THREE.Group();scene.add(turn);
+};
+
+const {hand,bendW,undo,posOf}=await import('/moves3d.js');
+const X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1);
+function rng(s){let x=2166136261;for(const c of String(s))x=Math.imul(x^c.charCodeAt(0),16777619)>>>0;return()=>{x=(x+0x6d2b79f5)>>>0;let t=x;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+// poses: relaxed, arms crossed, fist up, hand on heart, hands on hips
+const FQ={};   // the fingers of a closed hand, taken from the celebration
+const fist=(P,sides,k=1)=>{for(const n in P.bones)if(/Hand(Thumb|Index|Middle|Ring|Pinky)/.test(n)&&sides.some(q=>n.startsWith(q))&&FQ[n])P.bones[n].quaternion.slerp(FQ[n],k);};
+const {badgeOf}=await import('/looks.js');
+const POSES={
+ calm(P){},
+ cross(P){const c=posOf(P.bones.Neck);fist(P,['Left','Right'],.75);hand(P,'Left',V(c.x-.055,c.y-.285,c.z+.215),1,V(1,-.75,.15));hand(P,'Right',V(c.x+.06,c.y-.235,c.z+.25),1,V(-1,-.75,.15));},
+ fist(P){const c=posOf(P.bones.Neck);fist(P,['Right']);hand(P,'Right',V(c.x-.2,c.y-.06,c.z+.27),1,V(-.7,-1,.1));},
+ heart(P){const c=posOf(P.bones.Neck);fist(P,['Right']);hand(P,'Right',V(c.x+.05,c.y-.2,c.z+.2),1,V(-.9,-.7,.2));},
+ up(P){const c=posOf(P.bones.Neck);fist(P,['Left','Right']);hand(P,'Right',V(c.x-.3,c.y+.2,c.z+.1),1,V(-1,-.4,0));hand(P,'Left',V(c.x+.3,c.y+.2,c.z+.1),1,V(1,-.4,0));},
+};
+window.shot=async(pid,kit,o={})=>{
+ const R=rng('pt:'+pid),tr=GolazoArt.faceTraits(pid),look={...(o.look||PM.lookFromFace(tr,pid)),v:o.gk?1:0,x:0,...(o.gk?{}:{})};
+ if(tr.band)look.x|=1;look.t=2;look.w=1;
+ const EX=[.96,1.02,1.1,1.2,1.33,1.48,1.64,1.82][look.s],dim=(h,k)=>'#'+new THREE.Color(h).multiplyScalar(k).getHexString();kit={...kit,a:dim(kit.a,1.02/Math.max(1.02,EX)),b:dim(kit.b,1.02/Math.max(1.02,EX))};   // darker skin gets more light; the shirt keeps its colour
+ const P=PM.makePlayer(look,kit,{role:o.gk?'gk':'field',num:'',name:'',badge:o.flag?await badgeOf(o.flag):null});turn.add(P.root);
+ const u=[];P.root.traverse(m=>{const q=m.material?.userData?.u;if(q?.uSh&&!u.includes(q))u.push(q)});const j=k=>(R()-.5)*2*k;const e=[j(.05),j(.03),j(.09),j(.0022),j(.004),j(.0012)];for(const q of u){q.uSh.value.x+=e[0];q.uSh.value.y+=e[1];q.uSh.value.z+=e[2];q.uSh.value.w+=e[3];q.uSh2.value.x+=e[4];q.uSh2.value.y+=e[5];}
+ P.mood(o.smile??0,o.brows??0);
+ const a=P.mixer.clipAction(P.clips.idle);a.play();P.mixer.setTime(.34);turn.rotation.set(0,0,0);turn.position.set(0,0,0);turn.updateMatrixWorld(true);
+ if(!FQ.done){FQ.done=1;const Q0=PM.makePlayer(look,kit,{});const b=Q0.mixer.clipAction(Q0.clips.celebrate);b.play();Q0.mixer.setTime(3.2);for(const n in Q0.bones)if(/Hand(Thumb|Index|Middle|Ring|Pinky)/.test(n))FQ[n]=Q0.bones[n].quaternion.clone();Q0.dispose();}
+ bendW(P,'Spine',X,o.lean??-.03);POSES[o.pose||'calm'](P);
+ P.bones.Head.scale.set(1.04+j(.025),1.04+j(.02),1.04);
+ turn.rotation.y=o.yaw??-.4;turn.updateMatrixWorld(true);
+ bendW(P,'Head',Y,o.turn??.22);bendW(P,'Head',X,o.nod??.03);bendW(P,'Head',Z,o.tilt??0);
+ const h=posOf(P.bones.Head),sk=look.s;r.toneMappingExposure=EX;
+ const tall={afro:.035,hightop:.06,mohawk:.03,bun:.045}[PM.HAIR[look.h]]||0,H=(o.h??.66)+tall,d=2.6;o.oy=(o.oy??-.045)+tall/2;cam.fov=2*Math.atan(H/2/d)*180/Math.PI;cam.position.set(h.x+(o.ox||0),h.y+(o.oy??-.1)+.02,h.z+d);cam.lookAt(h.x+(o.ox||0),h.y+(o.oy??-.1),h.z);cam.updateProjectionMatrix();
+ r.render(scene,cam);const url=r.domElement.toDataURL('image/png');P.dispose();return url;
+};
+window.READY=1;
+</script>

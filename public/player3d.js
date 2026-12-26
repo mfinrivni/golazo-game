@@ -31,8 +31,9 @@ export function randomLook(seed) {   // a believable player for everyone who has
 // the same man as on his card: skin, hair and beard follow the drawn face (traits come from art.js)
 export function lookFromFace(tr, seed) {
   const l = randomLook(seed); if (!tr) return l;
+  const dye = tr.skin > 3 && tr.hair > 1 ? tr.hair % 2 : tr.hair;   // dark skin: black or dark brown hair
   const h = { buzz: 1, crop: 3, side: 2, quiff: 5, afro: 6, curls: 3, long: 4, bun: 11, bald: 0, mohawk: 8, rows: 9, fringe: 4 }[tr.style] ?? 3;
-  return cleanLook({ ...l, s: tr.skin, h, c: tr.hair, b: { none: 0, stubble: 1, beard: 4, goatee: 3, tache: 2 }[tr.beard] ?? 0, x: (l.x & ~1) | (tr.band ? 1 : 0) });
+  return cleanLook({ ...l, s: tr.skin, h, c: dye, b: { none: 0, stubble: 1, beard: 4, goatee: 3, tache: 2 }[tr.beard] ?? 0, x: (l.x & ~1) | (tr.band ? 1 : 0) });
 }
 
 // ---------- loading (once, shared by every game) ----------
@@ -94,13 +95,18 @@ function patch(mat, bind, uniforms, head, main, key, rough) {
 }
 // Six faces from two heads: the jaw, cheeks, nose, chin and lips are moved a little (metres in the T-pose). The beard moves with them.
 const SHAPE = [[0, 0, 0, 0, 0, 0], [.13, .05, .34, -.003, .001, .0045], [-.1, -.07, -.1, .006, .009, -.0015]];
-const DEFORM = `uniform vec4 uSh; uniform vec2 uSh2;
+// uEx: a smile (0–1) and the brows (minus: angry, plus: raised), see P.mood
+const DEFORM = `uniform vec4 uSh; uniform vec2 uSh2; uniform vec2 uEx;
 vec3 faceMove(vec3 p){ vec3 d = vec3(0.); float y = p.y, z = p.z;
   float j = smoothstep(1.625, 1.585, y) * smoothstep(1.49, 1.525, y) * smoothstep(-.01, .045, z), c = smoothstep(1.585, 1.61, y) * smoothstep(1.648, 1.628, y) * smoothstep(.03, .07, z);
   vec3 q = (p - vec3(0., 1.613, .13)) / vec3(.022, .02, .03); float n = exp(-dot(q, q) * 1.2); vec3 l = (p - vec3(0., 1.582, .13)) / vec3(.028, .009, .02);
-  d.x = p.x * (uSh.x * j + uSh.y * c + uSh.z * n); d.z = uSh.w * n + uSh2.y * exp(-dot(l, l)); d.y = -uSh2.x * smoothstep(1.58, 1.54, y) * smoothstep(1.48, 1.52, y) * smoothstep(.03, .08, z); return d; }
+  d.x = p.x * (uSh.x * j + uSh.y * c + uSh.z * n); d.z = uSh.w * n + uSh2.y * exp(-dot(l, l)); d.y = -uSh2.x * smoothstep(1.58, 1.54, y) * smoothstep(1.48, 1.52, y) * smoothstep(.03, .08, z);
+  if (uEx.x != 0. || uEx.y != 0.) { float ax = abs(p.x), f = smoothstep(.05, .085, z); vec2 m = vec2((ax - .027) / .017, (y - 1.583) / .016), k = vec2((ax - .042) / .02, (y - 1.612) / .02), b = vec2((ax - .03) / .03, (y - 1.676) / .017);
+    float c1 = exp(-dot(m, m)) * f, c2 = exp(-dot(k, k)) * f, c3 = exp(-dot(b, b)) * f, inner = smoothstep(.045, .012, ax);
+    d.y += uEx.x * (.0062 * c1 + .0036 * c2) + uEx.y * c3 * (uEx.y < 0. ? .0065 * inner : .005); d.x += sign(p.x) * uEx.x * .0045 * c1; d.z += uEx.x * (.0028 * c2 - .002 * c1); }
+  return d; }
 `;
-const shapeOf = () => ({ uSh: { value: new THREE.Vector4() }, uSh2: { value: new THREE.Vector2() } });
+const shapeOf = () => ({ uSh: { value: new THREE.Vector4() }, uSh2: { value: new THREE.Vector2() }, uEx: { value: new THREE.Vector2() } });
 const setShape = (u, i) => { const a = SHAPE[i] || SHAPE[0]; u.uSh.value.set(a[0], a[1], a[2], a[3]); u.uSh2.value.set(a[4], a[5]); };
 const MOVE = '\n transformed += inverse(mat3(uBind)) * faceMove((uBind * vec4(position, 1.)).xyz);';
 const U = v => ({ value: v }), C = c => new THREE.Color(c);
@@ -277,6 +283,7 @@ export function makePlayer(look, kit, { role = 'field', name = '', num = '', bad
     const long = !!(gk && L.j); M.Shorts.visible = !long; M.Pants.visible = long; M.Legs.visible = !long; for (const m of [mat.shorts, mat.pants]) { m.userData.u.uA.value.set(k.s); m.userData.u.uB.value.set(k.s === k.a ? b2 : k.a); }
     mat.boots.userData.u.uA.value.set(BOOTS[L.o]); mat.boots.userData.u.uB.value.set(light(BOOTS[L.o]) ? '#1a1c20' : '#f5f5f2'); mat.band.color.set(k.a === '#f4f7f2' ? '#15181c' : k.a);
   };
+  P.mood = (smile = 0, brows = 0) => { for (const m of [mat.head, mat.headB, mat.bd]) m.userData.u.uEx.value.set(smile, brows); };
   P.dress = (l, k, o) => { K = k; N = { ...N, ...o }; P.setLook(l); };
   P.dispose = () => { root.removeFromParent(); hair.forEach(h => h.material.dispose()); own.forEach(m => m.dispose()); };
   P.setLook(look); return P;

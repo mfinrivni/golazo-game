@@ -91,7 +91,7 @@ function files({ app, DEV }) {
 
   // ---------- our own files ----------
   const TEXT = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' }, KEPT = new Map();
-  const keep = (rel, v) => (/^\/(vendor|3d)\//.test(rel) || (v && /^\/(app|art|golo|stickers|fonts)\//.test(rel)) ? YEAR : /^\/(art|golo|stickers|fonts)\//.test(rel) ? 'public, max-age=86400' : CHECK);
+  const keep = (rel, v) => (/^\/(vendor|3d)\//.test(rel) || (v && /^\/(app|art|faces|golo|stickers|fonts)\//.test(rel)) ? YEAR : /^\/(art|faces|golo|stickers|fonts)\//.test(rel) ? 'public, max-age=86400' : CHECK);
   app.use((req, res, next) => {
     if ((req.method !== 'GET' && req.method !== 'HEAD') || /^\/(api|tg)\//.test(req.path)) return next();
     let rel; try { rel = decodeURIComponent(req.path); } catch { return next(); }

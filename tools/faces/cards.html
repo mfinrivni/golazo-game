@@ -1,0 +1,42 @@
+<!doctype html><body style="margin:0;background:transparent"><script>
+// The card fronts, one picture for each kind: folded metal, light behind the player, a panel for the name, a bevelled frame. 480 × 672, card units 120 × 168
+const K = {
+  rookie: { c: ['#5fd08c', '#1f7a48', '#0a2b19'], f: ['#eafff2', '#7fc79c', '#2d6b47'], hot: '#d8ffe8', n: 26, spark: 0 },
+  common: { c: ['#f7fbfd', '#a9b7be', '#5b6a72'], f: ['#ffffff', '#c3ced3', '#74848b'], hot: '#ffffff', n: 26, spark: 0 },
+  rare:   { c: ['#fff3b0', '#e9ae1f', '#7d4d05'], f: ['#fffbe0', '#ffd76a', '#9a6a10'], hot: '#fffbe6', n: 30, spark: 14 },
+  elite:  { c: ['#b58bff', '#5a22cf', '#16063f'], f: ['#f0e6ff', '#a982ff', '#4a1fb0'], hot: '#f3d9ff', n: 34, spark: 34 },
+  legend: { c: ['#6b5312', '#1d1808', '#050403'], f: ['#fff6c2', '#ffd23f', '#8f640c'], hot: '#ffe27a', n: 34, spark: 46 },
+};
+const D = 'M10 1h90l19 19v138a9 9 0 0 1-9 9H10a9 9 0 0 1-9-9V10a9 9 0 0 1 9-9z';
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, k) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join()})`; }, al = (h, o) => `rgba(${hex(h).join()},${o})`;
+window.card = rk => {
+  const k = K[rk], c = document.createElement('canvas'); c.width = 480; c.height = 672; const x = c.getContext('2d'); x.scale(4, 4); let s = 77 + rk.length * 131; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, P = new Path2D(D);
+  x.save(); x.clip(P);
+  let g = x.createRadialGradient(68, 52, 4, 64, 70, 118); g.addColorStop(0, k.c[0]); g.addColorStop(.42, k.c[1]); g.addColorStop(1, k.c[2]); x.fillStyle = g; x.fillRect(0, 0, 120, 168);
+  // folded metal: long pieces that open from a point behind the player
+  const cx = 66, cy = 58; let a = r() * 6; for (let i = 0; i < k.n; i++) { const w = (.6 + r() * .9) * 6.283 / k.n, b = a + w, R1 = 8 + r() * 26, L = r(); x.beginPath(); x.moveTo(cx + Math.cos(a) * R1, cy + Math.sin(a) * R1); x.lineTo(cx + Math.cos(a) * 190, cy + Math.sin(a) * 190); x.lineTo(cx + Math.cos(b) * 190, cy + Math.sin(b) * 190); x.closePath(); const q = x.createRadialGradient(cx, cy, 6, cx, cy, 120); q.addColorStop(0, L > .5 ? al(k.hot, .5) : 'rgba(0,0,0,.02)'); q.addColorStop(1, L > .5 ? al(k.c[0], .05 + .3 * (L - .5)) : `rgba(0,0,0,${.12 + .3 * (.5 - L)})`); x.fillStyle = q; x.fill(); a = b; }
+  for (let i = 0; i < 16; i++) { const px = r() * 130 - 5, py = r() * 130, z = 8 + r() * 22, t = r() * 6.28; x.beginPath(); for (let j = 0; j < 3; j++) x[j ? 'lineTo' : 'moveTo'](px + Math.cos(t + j * 2.1) * z, py + Math.sin(t + j * 2.1) * z * (.5 + r() * .7)); x.closePath(); x.fillStyle = r() > .5 ? al(k.hot, .05 + r() * .09) : `rgba(0,0,0,${.05 + r() * .1})`; x.fill(); }
+  // the pattern of a football, just visible
+  x.save(); x.lineWidth = .45; x.strokeStyle = al(k.hot, rk === 'legend' ? .16 : .2); for (let y = -1; y < 15; y++) for (let i = -1; i < 11; i++) { const X = i * 13 + (y & 1 ? 6.5 : 0), Y = y * 11.2; x.beginPath(); for (let j = 0; j < 7; j++) { const t = Math.PI / 6 + j * Math.PI / 3; x[j ? 'lineTo' : 'moveTo'](X + Math.cos(t) * 7.4, Y + Math.sin(t) * 7.4); } x.stroke(); } x.restore();
+  x.globalCompositeOperation = 'screen'; g = x.createRadialGradient(68, 50, 0, 68, 50, 58); g.addColorStop(0, al(k.hot, rk === 'legend' ? .85 : .75)); g.addColorStop(.35, al(k.hot, .28)); g.addColorStop(1, al(k.hot, 0)); x.fillStyle = g; x.fillRect(0, 0, 120, 168);
+  for (let i = 0; i < 4; i++) { x.save(); x.translate(14 + i * 34, -8); x.rotate(.42); const q = x.createLinearGradient(-6, 0, 6, 0); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.5, al(k.hot, .1 + r() * .16)); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(-6, 0, 12, 170); x.restore(); }
+  for (let i = 0; i < k.spark; i++) { const X = r() * 120, Y = r() * 118, z = .35 + r() * r() * 1.7; g = x.createRadialGradient(X, Y, 0, X, Y, z * 2.4); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.25, al(k.hot, .7)); g.addColorStop(1, al(k.hot, 0)); x.fillStyle = g; x.beginPath(); x.arc(X, Y, z * 2.4, 0, 7); x.fill(); }
+  x.globalCompositeOperation = 'source-over';
+  if (rk === 'legend') { x.save(); x.fillStyle = 'rgba(255,210,63,.8)'; for (const m of [1, -1]) for (let i = 0; i < 6; i++) { x.save(); x.translate(68, 58); x.scale(m, 1); const t = 1.1 - i * .32; x.translate(Math.cos(t) * 49, Math.sin(t) * 49); x.rotate(t - 1.2); x.beginPath(); x.ellipse(0, 0, 2.3, 6, 0, 0, 7); x.globalAlpha = .7; x.fill(); x.restore(); } x.restore(); }
+  // left side a little darker, so the rating is easy to read
+  g = x.createLinearGradient(0, 0, 52, 0); const ld = rk === 'common' || rk === 'rare' ? '255,255,255' : '0,0,0'; g.addColorStop(0, `rgba(${ld},${rk === 'common' ? .55 : rk === 'rare' ? .42 : .38})`); g.addColorStop(1, `rgba(${ld},0)`); x.fillStyle = g; x.fillRect(0, 0, 52, 122);
+  x.restore();
+  const u = c.toDataURL('image/png');
+  // the front part: name panel and frame, it lies over the player
+  const f = document.createElement('canvas'); f.width = 480; f.height = 672; const y = f.getContext('2d'); y.scale(4, 4); y.save(); y.clip(P);
+  const dark = { rookie: '#0a2b19', common: '#2a363c', rare: '#4a2c02', elite: '#12043a', legend: '#050403' }[rk], pan = new Path2D('M0 119L60 113L120 119V168H0Z');
+  g = y.createLinearGradient(0, 92, 0, 119); g.addColorStop(0, al(dark, 0)); g.addColorStop(1, al(dark, .62)); y.fillStyle = g; y.fillRect(0, 92, 120, 30);
+  g = y.createLinearGradient(0, 113, 0, 168); if (rk === 'common') { g.addColorStop(0, '#fbfdfe'); g.addColorStop(1, '#b9c5ca'); } else if (rk === 'rare') { g.addColorStop(0, '#fff0a8'); g.addColorStop(.5, '#f3bf3c'); g.addColorStop(1, '#c48a14'); } else { g.addColorStop(0, mix(dark, k.c[1], .55)); g.addColorStop(1, dark); } y.fillStyle = g; y.fill(pan);
+  y.strokeStyle = 'rgba(0,0,0,.35)'; y.lineWidth = 2.4; y.beginPath(); y.moveTo(0, 118.2); y.lineTo(60, 112.2); y.lineTo(120, 118.2); y.stroke(); g = y.createLinearGradient(0, 0, 120, 0); g.addColorStop(0, k.f[2]); g.addColorStop(.3, k.f[0]); g.addColorStop(.55, k.f[1]); g.addColorStop(.8, k.f[0]); g.addColorStop(1, k.f[2]); y.strokeStyle = g; y.lineWidth = 1.5; y.beginPath(); y.moveTo(0, 119); y.lineTo(60, 113); y.lineTo(120, 119); y.stroke();
+  // frame: dark edge, bright metal, thin inner line
+  g = y.createLinearGradient(0, 0, 120, 168); [0, .18, .34, .5, .68, .84, 1].forEach((p, i) => g.addColorStop(p, k.f[[1, 0, 2, 1, 0, 2, 1][i]])); y.strokeStyle = g; y.lineWidth = 7; y.stroke(P); y.strokeStyle = 'rgba(0,0,0,.45)'; y.lineWidth = 1.4; y.stroke(P);
+  y.save(); y.translate(60, 84); y.scale(.925, .946); y.translate(-60, -84); y.strokeStyle = al(k.f[0], .55); y.lineWidth = .6; y.stroke(P); y.restore(); y.restore();
+  return [u, f.toDataURL('image/png')];
+};
+window.READY = 1;
+</script>
