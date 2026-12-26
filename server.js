@@ -2901,8 +2901,8 @@ function shareInput(uid, kind, last, ids, cid) {   // last: the week picture sho
     const t = db.teams[uid], c = t && Object.hasOwn(t.cards, String(cid)) && t.cards[cid]; if (!c?.pid) return null;
     I.cta = 'ccta'; I.me.sub = club || ''; I.d = { n: c.name, r: c.rating, pos: c.pos, nat: c.nat || '', rar: c.rar || 'rookie', f: c.pid, cap: c.cap || 0, icon: c.legend ? 1 : 0 };
   } else if (kind === 'player' || kind === 'versus') {   // a real player's season, or two of them
-    const P = MYT.shareData?.(kind === 'versus' ? ids.slice(0, 2) : ids.slice(0, 1), uid); if (!P) return null;
-    I.cta = 'pcta'; I.me.sub = S.pby; if (kind === 'player') { I.title = P[0].n; I.d = P[0]; } else I.d = { p: P };
+    const car = kind === 'versus' && !!ids[2], P = MYT.shareData?.(kind === 'versus' ? ids.slice(0, 2) : ids.slice(0, 1), uid, car); if (!P) return null;
+    I.cta = 'pcta'; I.me.sub = S.pby; if (kind === 'player') { I.title = P[0].n; I.d = P[0]; } else { I.d = { p: P, ...(car ? { car: 1 } : {}) }; if (car) I.title = S.versusC; }
   } else if (kind === 'week') {
     const mon = new Date().getUTCDay() === 1, st0 = last || mon ? new Date(weekStart().getTime() - 7 * 864e5) : weekStart();
     let W = null; for (const s0 of last ? [st0] : [st0, weekStart()]) {
@@ -2938,7 +2938,7 @@ async function preparedShare(uid, key, I, text, link, btn) {   // a message the 
 app.post('/api/share', async (req, res) => {
   const u = auth(req, res); if (!u) return;
   const kind = String(req.body.kind || ''); if (!share.KINDS.includes(kind)) return res.status(400).json({ error: 'kind' });
-  const real = kind === 'player' || kind === 'versus', ids = real ? [req.body.id, req.body.id2].map(x => Math.floor(+x) || 0) : null;
+  const real = kind === 'player' || kind === 'versus', ids = real ? [req.body.id, req.body.id2, req.body.car ? 1 : 0].map(x => Math.floor(+x) || 0) : null;
   const was = req.body.key && SEEN.get(u.id), I = was && was.key === req.body.key && was.I.kind === kind ? was.I : shareInput(u.id, kind, false, ids, req.body.cid); if (!I) return res.json({ error: 'nothing' });
   const link = `https://t.me/${BOT_USERNAME}?start=` + (kind === 'player' ? `pl_${ids[0]}_${u.id}` : kind === 'versus' ? `vs_${ids[0]}_${ids[1]}_${u.id}` : `ref_${u.id}`), text = share.caption(I), storyText = text.split('\n')[0].slice(0, 190);
   const p = profile(u.id); if (p.shareDay?.d !== today()) p.shareDay = { d: today(), n: 0 };

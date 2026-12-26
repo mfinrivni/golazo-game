@@ -286,7 +286,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     const g = Math.max(sum('g'), S?.g || 0), a = has ? Math.max(sum('a'), S?.a || 0) : null, mp = has ? Math.max(sum('mp'), S?.mp || 0) || null : null;
     const main = k.filter(c => c.tg && c.g && c.g <= c.tg), wait = d.comps.some(c => c.w);
     return { g: wait && !has ? null : g, a, mp, ga: a == null ? null : g + a, pen: has ? sum('pen') : null, gpm: g && mp ? Math.round(g / mp * 100) / 100 : has ? 0 : null,   // gpm: of the two numbers that are shown
-      sh: main.length ? Math.round(main.reduce((s, c) => s + c.g, 0) / main.reduce((s, c) => s + c.tg, 0) * 100) : has ? 0 : null, cl: cl && !cl.w ? cl.g : null, min: U && !d.ucl.miss ? U.min : null, fp: U ? d.ucl.tp : null, pr: d.ucl?.pr ?? null };
+      sh: main.length ? Math.round(main.reduce((s, c) => s + c.g, 0) / main.reduce((s, c) => s + c.tg, 0) * 100) : has ? 0 : null, cl: cl && !cl.w ? cl.g : null, min: U && !d.ucl.miss ? U.min : null };
   }
   // ---------- find a player by name ----------
   let IDX = null, idxKey = '';
@@ -305,20 +305,26 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     res.json({ enabled: true, q, list: list.map(p => { const t = M.teams[p.t], k = kitOf(t?.f || '', p.t); return [p.id, p.n, t?.n || '', { a: k.a, b: k.b, p: k.p }, p.pos]; }) });
   });
   // what the picture of a player, or of two, needs (the picture itself: share.js)
-  function shareData(ids, uid) {
+  function shareData(ids, uid, career) {   // career: two careers side by side instead of this season
     const D = ids.map(id => playerData(+id || 0, uid)); if (D.some(d => !d) || (ids.length === 2 && +ids[0] === +ids[1])) return null;
+    if (career) { const L = D.map(d => { const c = careerOf(d).car, x = c?.tt || []; return { n: d.n, t: d.team?.n || '', k: d.team?.k || null, no: d.no || null, g: x[1] ?? null, a: x[2] ?? null, mp: x[0] ?? null, tr: c?.k ? c.k.all : null, lg: c?.k ? c.k.lg : null }; }); return L.some(x => x.g != null || x.tr != null) ? L : null; }
     return D.map(d => ({ n: d.n, t: d.team?.n || '', k: d.team?.k || null, no: d.no || null, pos: d.pos || d.ucl?.pos || '', age: d.age, ...totals(d), best: d.comps.filter(c => c.rg && c.rg <= 10).sort((x, y) => x.rg - y.rg)[0] || null }));
   }
   // ---------- career and trophies, from Wikipedia (wiki.js) ----------
-  const WIKI = require('./wiki')({ db, save: saveAll }), kitKnown = n => { const k = kitOf(n, 0); return k.t ? { a: k.a, b: k.b, p: k.p } : 0; };
-  const HLP = require('./hlplayer')({ db, save: saveAll, hl, P: require('./wiki').P, top: () => [...playerIndex()].sort((a, b) => b.pop - a.pop).slice(0, 3000).map(p => ({ id: p.id, name: p.n, get born() { return findPlayer(p.id)?.p.b || null; }, get title() { return db.wiki['p' + p.id]?.t; } })) });
+  const WP = require('./wiki').P, WIKI = require('./wiki')({ db, save: saveAll }), kitKnown = n => { const k = kitOf(n, 0); return k.t ? { a: k.a, b: k.b, p: k.p } : 0; };
+  const HLP = require('./hlplayer')({ db, save: saveAll, hl, P: WP, top: () => [...playerIndex()].sort((a, b) => b.pop - a.pop).slice(0, 3000).map(p => ({ id: p.id, name: p.n, get born() { return findPlayer(p.id)?.p.b || null; }, get title() { return db.wiki['p' + p.id]?.t; } })) });
+  // his trophies in a few numbers, for the comparison: all · leagues · Champions League · World Cup · others with his country · Ballon d'Or
+  const sums = x => {
+    const n = f => x.tr.reduce((s, [t, y]) => s + (f(t, WP.size(t)) ? y.length : 0), 0);
+    return { all: n(() => true), lg: n((t, z) => z === 80), cl: n(t => t === 'Champions League'), wc: n(t => t === 'World Cup'), ct: n((t, z) => [95, 86, 84, 83].includes(z)), bo: x.aw.find(a => /^ballon d.or$/i.test(a[0]))?.[1].length || 0 };
+  };
   const careerOf = d => {
     const w = WIKI.player(d.id, d.n, d.b), x = w.d, H = w.wait ? null : HLP.get(d.id, d.n, d.b, x?.t), h = H?.d, wt = x?.tt || null;   // (first his article: its title is the better name to search for)
     const full = h?.g && (!wt || h.g > wt[0] * 0.85) ? h : null;   // a list with holes in it isn't used
     const tt = full ? [Math.max(full.g, wt?.[0] || 0), Math.max(full.o, wt?.[1] || 0), full.a, d.pos === 'GK' ? full.c : null] : wt ? [wt[0], wt[1], null, null] : null;
     const more = { ...(h?.mv && !d.mv ? { mv: h.mv } : {}), ...(h?.cu && !d.cu ? { cu: h.cu } : {}), ...(h ? { hl: 1 } : {}), ...(H?.wait ? { hlw: 1 } : {}) };
     if (!x && !tt) return { ...more, carw: w.wait ? 1 : 0 };
-    return { ...more, car: { tr: x?.tr || [], aw: x?.aw || [], cl: (x?.cl || []).map(c => [...c, kitKnown(c[0])]), nt: x?.nt || null, tt, w: x ? 1 : 0, h: full ? 1 : 0 } };
+    return { ...more, car: { tr: x?.tr || [], aw: x?.aw || [], cl: (x?.cl || []).map(c => [...c, kitKnown(c[0])]), nt: x?.nt || null, tt, k: x ? sums(x) : null, w: x ? 1 : 0, h: full ? 1 : 0 } };
   };
   app.get('/health/wiki', (req, res) => res.json({ ...WIKI.health(), highlightly: HLP.health() }));   // nothing personal: does Wikipedia answer, how many articles were found?
   app.post('/api/player', (req, res) => {

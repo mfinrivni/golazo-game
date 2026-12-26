@@ -102,19 +102,19 @@ function init(dataDir) {
 
 // ---------- the words under the picture in the chat ----------
 const CAP = {
-  en: { card: 'I got {n} ({r}) in a pack! {e}', player: '{n} ({t}) this season: {s} ⚽', versus: '{a} or {b}? {s} Who is better? ⚽', pg: '{g} goals', pa: '{a} assists', week: 'My week in Golazo: {n} {u}{f} 📸', weekF: ', #{r} of {n} among friends', daily: 'I scored {n} {u} in today’s Daily match ⚽', wordleW: 'I solved today’s {t} in {n}/{m} 🟩', wordleL: 'Today’s {t} beat me 😅', grid: 'I filled {n} of 9 in today’s {t} 🟩',
+  en: { card: 'I got {n} ({r}) in a pack! {e}', player: '{n} ({t}) this season: {s} ⚽', versus: '{a} or {b}? {s} Who is better? ⚽', versusC: 'Career of {a} or {b}? {s} Whose is better? ⚽', pt: '{n} trophies', pg: '{g} goals', pa: '{a} assists', week: 'My week in Golazo: {n} {u}{f} 📸', weekF: ', #{r} of {n} among friends', daily: 'I scored {n} {u} in today’s Daily match ⚽', wordleW: 'I solved today’s {t} in {n}/{m} 🟩', wordleL: 'Today’s {t} beat me 😅', grid: 'I filled {n} of 9 in today’s {t} 🟩',
     shots: 'I scored {n} of {m} in {t} 🥅', saves: 'I saved {n} of {m} shots in {t} 🧤', keepy: '{n} {u} in a row in Keepie-uppie ⚽', keepyBest: 'New record: {n} {u} in a row in Keepie-uppie ⚽',
     matchW: '{me} beat {opp} {a}–{b}{p} ⚔️', matchL: '{me} lost {a}–{b}{p} to {opp}. Revenge next time ⚔️', matchD: '{me} {a}–{b}{p} {opp} ⚔️',
     duelW: 'I beat {opp} {a}–{b} in a penalty duel 🧤', duelL: '{opp} beat me {b}–{a} in a penalty duel. Rematch? 😤', duelD: '{a}–{b} with {opp} in a penalty duel 🤝',
     draft: 'My team won {w} of {n} matches in the Draft cup 🏆', draftC: 'I won the Draft cup 🏆', champ: '{me} are Golazo Cup champions! 🏆',
     pitch: '⚽ Golazo Daily: free football games in Telegram every day. Quiz, Wordle, penalties, club battles and more.' },
-  ru: { card: 'Мне выпал {n} ({r})! {e}', player: '{n} ({t}) в этом сезоне: {s} ⚽', versus: '{a} или {b}? {s} Кто лучше? ⚽', pg: 'голы: {g}', pa: 'передачи: {a}', week: 'Моя неделя в Golazo: {n} {u}{f} 📸', weekF: ', {r} место из {n} среди друзей', daily: 'Мой результат в Матче дня: {n} {u} ⚽', wordleW: '{t}: угадано с {n}-й попытки из {m} 🟩', wordleL: '{t} сегодня оказался сильнее 😅', grid: '{t}: {n} из 9 🟩',
+  ru: { card: 'Мне выпал {n} ({r})! {e}', player: '{n} ({t}) в этом сезоне: {s} ⚽', versus: '{a} или {b}? {s} Кто лучше? ⚽', versusC: 'Вся карьера: {a} или {b}? {s} Чья лучше? ⚽', pt: 'трофеи: {n}', pg: 'голы: {g}', pa: 'передачи: {a}', week: 'Моя неделя в Golazo: {n} {u}{f} 📸', weekF: ', {r} место из {n} среди друзей', daily: 'Мой результат в Матче дня: {n} {u} ⚽', wordleW: '{t}: угадано с {n}-й попытки из {m} 🟩', wordleL: '{t} сегодня оказался сильнее 😅', grid: '{t}: {n} из 9 🟩',
     shots: '{t}: {n} из {m} в сетке 🥅', saves: '{t}: отбито {n} из {m} 🧤', keepy: 'Чеканка: {n} {u} подряд ⚽', keepyBest: 'Новый рекорд в чеканке: {n} {u} подряд ⚽',
     matchW: '{me} — {opp}: {a}–{b}{p}, победа! ⚔️', matchL: '{me} — {opp}: {a}–{b}{p}. Отыграемся! ⚔️', matchD: '{me} — {opp}: {a}–{b}{p}, ничья ⚔️',
     duelW: 'Дуэль пенальти с {opp}: {a}–{b}, победа! 🧤', duelL: 'Дуэль пенальти с {opp}: {a}–{b}. Реванш? 😤', duelD: 'Дуэль пенальти с {opp}: {a}–{b}, ничья 🤝',
     draft: 'Кубок драфта: побед {w} из {n} 🏆', draftC: 'Кубок драфта мой! 🏆', champ: '{me} — чемпионы Кубка Golazo! 🏆',
     pitch: '⚽ Golazo Daily — бесплатные футбольные игры в Telegram каждый день: викторина, Wordle, пенальти, битвы клубов и многое другое.' },
-  uz: { card: 'Paketdan {n} ({r}) chiqdi! {e}', player: '{n} ({t}) shu mavsum: {s} ⚽', versus: '{a} yoki {b}? {s} Kim zo‘r? ⚽', pg: '{g} ta gol', pa: '{a} ta assist', week: 'Golazo’dagi haftam: {n} {u}{f} 📸', weekF: ', do‘stlar orasida {n} tadan {r}-o‘rin', daily: 'Bugungi Kun o‘yinida {n} {u} to‘pladim ⚽', wordleW: '{t}: {n}-urinishda topdim 🟩', wordleL: '{t}: bugun topa olmadim 😅', grid: '{t}: 9 tadan {n} 🟩',
+  uz: { card: 'Paketdan {n} ({r}) chiqdi! {e}', player: '{n} ({t}) shu mavsum: {s} ⚽', versus: '{a} yoki {b}? {s} Kim zo‘r? ⚽', versusC: 'Butun karyera: {a} yoki {b}? {s} Kimniki zo‘r? ⚽', pt: '{n} ta sovrin', pg: '{g} ta gol', pa: '{a} ta assist', week: 'Golazo’dagi haftam: {n} {u}{f} 📸', weekF: ', do‘stlar orasida {n} tadan {r}-o‘rin', daily: 'Bugungi Kun o‘yinida {n} {u} to‘pladim ⚽', wordleW: '{t}: {n}-urinishda topdim 🟩', wordleL: '{t}: bugun topa olmadim 😅', grid: '{t}: 9 tadan {n} 🟩',
     shots: '{t}: {m} tadan {n} gol 🥅', saves: '{t}: {m} tadan {n} seyv 🧤', keepy: 'Jonglyor: ketma-ket {n} {u} ⚽', keepyBest: 'Jonglyorda yangi rekord: ketma-ket {n} {u} ⚽',
     matchW: '{me} — {opp}: {a}–{b}{p}, g‘alaba! ⚔️', matchL: '{me} — {opp}: {a}–{b}{p}. Keyingi safar qasos olamiz! ⚔️', matchD: '{me} — {opp}: {a}–{b}{p}, durang ⚔️',
     duelW: '{opp} bilan penalti dueli: {a}–{b}, g‘alaba! 🧤', duelL: '{opp} bilan penalti dueli: {a}–{b}. Revansh? 😤', duelD: '{opp} bilan penalti dueli: {a}–{b}, durang 🤝',
@@ -125,11 +125,11 @@ const CAP = {
 function caption(I) {
   const S = L[I.lang] || L.en, K = CAP[I.lang] || CAP.en, d = I.d, t = I.title || S[I.kind] || I.kind;
   let line = '';
-  const nums = p => [p.g != null ? fill(K.pg, p) : '', p.a != null ? fill(K.pa, p) : ''].filter(Boolean).join(', ');
+  const nums = p => [p.g != null ? fill(K.pg, p) : '', p.a != null ? fill(K.pa, p) : '', p.tr != null ? fill(K.pt, { n: p.tr }) : ''].filter(Boolean).join(', ');
   switch (CARD.KIND[I.kind]) {
     case 'card': return `${fill(K.card, { n: d.n, r: d.r, e: { legend: '👑', elite: '🔥' }[d.rar] || '✨' })} ${S.ccta}\n\n${K.pitch}`.slice(0, 1000);
     case 'player': return `${fill(K.player, { n: d.n, t: d.t, s: nums(d) || '–' })}\n\n${K.pitch}`.slice(0, 1000);
-    case 'versus': return `${fill(K.versus, { a: d.p[0].n, b: d.p[1].n, s: d.p.map(p => `${p.n}: ${nums(p) || '–'}.`).join(' ') })}\n\n${K.pitch}`.slice(0, 1000);
+    case 'versus': return `${fill(d.car ? K.versusC : K.versus, { a: d.p[0].n, b: d.p[1].n, s: d.p.map(p => `${p.n}: ${nums(p) || '–'}.`).join(' ') })}\n\n${K.pitch}`.slice(0, 1000);
     case 'week': line = fill(K.week, { n: d.total, u: unit(S.pts, d.total), f: d.fr ? fill(K.weekF, d.fr) : '' }); break;
     case 'daily': line = fill(K.daily, { n: d.total, u: unit(S.pts, d.total) }); break;
     case 'wordle': line = d.won ? fill(K.wordleW, { t, n: d.rows.length, m: d.tries }) : fill(K.wordleL, { t }); break;
