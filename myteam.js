@@ -309,11 +309,18 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     const D = ids.map(id => playerData(+id || 0, uid)); if (D.some(d => !d) || (ids.length === 2 && +ids[0] === +ids[1])) return null;
     return D.map(d => ({ n: d.n, t: d.team?.n || '', k: d.team?.k || null, no: d.no || null, pos: d.pos || d.ucl?.pos || '', age: d.age, ...totals(d), best: d.comps.filter(c => c.rg && c.rg <= 10).sort((x, y) => x.rg - y.rg)[0] || null }));
   }
+  // ---------- career and trophies, from Wikipedia (wiki.js) ----------
+  const WIKI = require('./wiki')({ db, save: saveAll }), kitKnown = n => { const k = kitOf(n, 0); return k.t ? { a: k.a, b: k.b, p: k.p } : 0; };
+  const careerOf = d => {
+    const w = WIKI.player(d.id, d.n, d.b), x = w.d; if (!x) return { carw: w.wait ? 1 : 0 };
+    return { car: { tr: x.tr, aw: x.aw, cl: x.cl.map(c => [...c, kitKnown(c[0])]), nt: x.nt } };
+  };
+  app.get('/health/wiki', (req, res) => res.json(WIKI.health()));   // nothing personal: does Wikipedia answer, how many articles were found?
   app.post('/api/player', (req, res) => {
     const a = auth(req, res); if (!a) return;
     if (!KEY) return res.json({ enabled: false });
     const d = playerData(+req.body.id || 0, a.id); if (!d) return res.status(404).json({ error: 'player' });
-    res.json({ enabled: true, ...d, tot: totals(d) });
+    res.json({ enabled: true, ...d, tot: totals(d), ...careerOf(d) });
   });
   app.get('/health/player', (req, res) => {   // nothing personal: which details does our football-data plan send?
     const all = COMPS.flatMap(c => Object.values(C.sq[c] || {}).flatMap(s => s.list)), n = k => all.filter(p => p[k]).length;
@@ -338,7 +345,8 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
     if (!KEY) return res.json({ enabled: false });
     if (!id) return res.json({ enabled: true, fav: null });
     const d = clubData(id); if (!d) return res.status(400).json({ error: 'team' });
-    res.json({ enabled: true, fav, ...d });
+    const w = WIKI.club(id, d.team.f || d.team.n);
+    res.json({ enabled: true, fav, ...d, ...(w.d?.tr.length ? { tr: w.d.tr } : w.wait ? { trw: 1 } : {}) });
   });
 
   // ---------- the app ----------

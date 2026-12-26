@@ -12,7 +12,7 @@
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 
 // Collections keyed by player id that are loaded on demand
-const LAZY = ['profile', 'teams', 'wallet', 'premium', 'free', 'seen', 'plays', 'trivia', 'seenCar', 'draft', 'fteam'];
+const LAZY = ['profile', 'teams', 'wallet', 'premium', 'free', 'seen', 'plays', 'trivia', 'seenCar', 'draft', 'fteam', 'wiki'];   // (wiki: careers of footballers, by their number)
 // Containers whose entries are stored as separate rows (everything else is stored as one row)
 const SPLIT = ['scores', 'scores/*', 'wordle', 'wordle/*', 'grid', 'grid/*', 'grid/*/users', 'cup', 'cup/r', 'cup/r/*', 'cup/w', 'cup/w/*',   // (cup/reg and cup/cups: before 25 Dec 2026, one row a week)
   'cup/reg', 'cup/cups',
@@ -31,7 +31,7 @@ const remoteEvery = () => +process.env.BACKUP_EVERY_SEC * 1000 || (realDisk() ? 
 
 // Every byte sent to Turso counts as traffic, so rows wait a little when that is safe. When the server stops or a new version starts, everything is sent.
 // Rows the server can fetch again by itself, or that only count something: [row, at most once in … minutes]
-const LATER = [['mtc/*/*', 360], ['tables/*', 180], ['mt/teams', 360], ['mt/m/*', 30], ['mt/x/*', 60], ['mt/mAt', 60], ['mt/xAt', 60], ['fan/meta', 30], ['pred/fetched', 60], ['counts/*', 30], ['alive', 30], ['traffic', 30], ['stat/*', 5], ['ads/*', 5]].map(([k, m]) => [k.split('/'), m * 60e3]);
+const LATER = [['mtc/*/*', 360], ['tables/*', 180], ['mt/teams', 360], ['mt/m/*', 30], ['mt/x/*', 60], ['mt/mAt', 60], ['mt/xAt', 60], ['fan/meta', 30], ['pred/fetched', 60], ['counts/*', 30], ['alive', 30], ['traffic', 30], ['stat/*', 5], ['ads/*', 5], ['wiki/*', 10]].map(([k, m]) => [k.split('/'), m * 60e3]);
 // A player's own rows change with every tap: they go when he has stopped for 40 seconds, or every 3 minutes while he keeps playing.
 // Everything else (what was paid for, leagues, clans, duels…) goes within 10 seconds.
 const SPEED = +process.env.BACKUP_SPEED || 1, QUIET = 40e3 / SPEED, LONGEST = 180e3 / SPEED, TOGETHER = 30e3 / SPEED;   // (SPEED: only for tests)
