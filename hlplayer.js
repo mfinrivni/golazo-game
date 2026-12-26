@@ -2,7 +2,7 @@
 // Career totals of a player with assists, his market value and the end of his contract, from Highlightly (the same key as the live matches).
 // It takes 2 to 5 requests to meet a player and 1 or 2 to look again. Live matches and Fantasy go first: on the free plan (100 requests a day)
 // only what they leave is used, most of it late in the evening. Players who were opened wait in a line until there is something left.
-module.exports = function ({ db, save, hl, P }) {
+module.exports = function ({ db, save, hl, P, top }) {   // top(): the players of our leagues, the best known first
   const DAY = 864e5, RICH = (+process.env.HIGHLIGHTLY_DAILY || 90) >= 1000, MAX = RICH ? 2500 : 45, FRESH = (RICH ? 2 : 14) * DAY, PROFILE = (RICH ? 7 : 45) * DAY;
   db.wiki ||= {};   // h…: { i: his number there, g: games, o: goals, a: assists, c: clean sheets, mv, cu, at, pat } or { no: 1, at }
   const WANT = new Map(), N = { met: 0, none: 0, again: 0, used: 0, day: '', err: null, bad: 0 }; let run = false, off = 0, now = null;   // now: the player being asked about
@@ -45,12 +45,18 @@ module.exports = function ({ db, save, hl, P }) {
       }
     } finally { run = false; now = null; }
   }
-  if (hl) setInterval(() => { if (WANT.size) work(); }, 60e3).unref?.();
+  // when nobody waits, the best known players who are still missing are asked for: on the free plan late in the evening with what is left of the day, on a paid plan at any time
+  const KNOWN = new Set();
+  function fill() {
+    if (WANT.size || run || !top || !spare() || (RICH ? N.used > 2000 : new Date().getUTCHours() < 21)) return; let n = 0;
+    for (const p of top()) { if (KNOWN.has(p.id)) continue; if (db.wiki['h' + p.id]) { KNOWN.add(p.id); continue; } const { id, ...w } = p; WANT.set(id, w); KNOWN.add(id); if (++n >= (RICH ? 25 : 3)) break; }
+  }
+  if (hl) setInterval(() => { fill(); if (WANT.size) work(); }, +process.env.HLP_TICK || 60e3).unref?.();
   return {
     get(id, name, born, title) {   // what we have now; when it is missing or old, he gets into the line
       const r = db.wiki['h' + id], fresh = r && Date.now() - r.at < (r.no ? 20 * DAY : FRESH);
       if (hl && !fresh && id !== now && !WANT.has(id) && WANT.size < 400) { WANT.set(id, { name, born, title }); work(); }
-      return { d: r && !r.no ? r : null, wait: !r && RICH && (id === now || (run && WANT.has(id))) };
+      return { d: r && !r.no ? r : null, wait: !r && (id === now || (run && WANT.has(id) && spare())) };
     },
     health: () => ({ ...N, waiting: WANT.size, spare: spare(), plan: RICH ? 'paid' : 'free' }),
   };

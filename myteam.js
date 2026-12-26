@@ -311,7 +311,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   }
   // ---------- career and trophies, from Wikipedia (wiki.js) ----------
   const WIKI = require('./wiki')({ db, save: saveAll }), kitKnown = n => { const k = kitOf(n, 0); return k.t ? { a: k.a, b: k.b, p: k.p } : 0; };
-  const HLP = require('./hlplayer')({ db, save: saveAll, hl, P: require('./wiki').P });
+  const HLP = require('./hlplayer')({ db, save: saveAll, hl, P: require('./wiki').P, top: () => [...playerIndex()].sort((a, b) => b.pop - a.pop).slice(0, 3000).map(p => ({ id: p.id, name: p.n, get born() { return findPlayer(p.id)?.p.b || null; }, get title() { return db.wiki['p' + p.id]?.t; } })) });
   const careerOf = d => {
     const w = WIKI.player(d.id, d.n, d.b), x = w.d, H = w.wait ? null : HLP.get(d.id, d.n, d.b, x?.t), h = H?.d, wt = x?.tt || null;   // (first his article: its title is the better name to search for)
     const full = h?.g && (!wt || h.g > wt[0] * 0.85) ? h : null;   // a list with holes in it isn't used
