@@ -271,7 +271,7 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
   bot.command(['play', 'game', 'group', 'imposter', 'last'], ctx => { const l = db.profile[ctx.from.id]?.lang || tgLang(ctx.from.language_code); return ctx.reply(tr(l, 'priv'), { reply_markup: btns([{ text: tr(l, 'b_group'), url: addUrl }]) }); });
 
   const CMD = { en: ['Start a game in this group', 'Play Imposter', 'Best players in this group', 'Stop the game', 'Leave the game', 'Question of the day, language'], ru: ['Начать игру в группе', 'Играть в «Самозванца»', 'Лучшие игроки группы', 'Остановить игру', 'Выйти из игры', 'Вопрос дня и язык'], uz: ['Guruhda o‘yin boshlash', '«Josus» o‘ynash', 'Guruhning eng yaxshi o‘yinchilari', 'O‘yinni to‘xtatish', 'O‘yindan chiqish', 'Kun savoli va til'] };
-  const setCommands = () => Promise.all(Object.entries(CMD).map(([l, d]) => bot.api.setMyCommands(['play', 'imposter', 'top', 'stopgame', 'leave', 'settings'].map((c, i) => ({ command: c, description: d[i] })), { scope: { type: 'all_group_chats' }, ...(l === 'en' ? {} : { language_code: l }) }))).catch(e => console.error('Group commands:', e.message));
+  const setCommands = (left = 3) => Promise.all(Object.entries(CMD).map(([l, d]) => bot.api.setMyCommands(['play', 'imposter', 'top', 'stopgame', 'leave', 'settings'].map((c, i) => ({ command: c, description: d[i] })), { scope: { type: 'all_group_chats' }, ...(l === 'en' ? {} : { language_code: l }) }))).catch(e => { console.error('Group commands:', e.message); if (left > 0) setTimeout(setCommands, 60e3, left - 1).unref(); });
   const purge = uid => { for (const G of Object.values(db.groups)) { if (G.t) delete G.t[uid]; if (G.qd?.u) delete G.qd.u[uid]; } };
   return { setCommands, purge, askAll, GAMES, T, addUrl, IG };
 };

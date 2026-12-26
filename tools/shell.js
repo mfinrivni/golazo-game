@@ -24,7 +24,7 @@
   let go; const code = new Promise(r => { go = r; });
   const G = W.GZ = {
     b, was: b, lang, I18N, boot: go,
-    f: p => b + p + (/^\/(art|golo|stickers)\//.test(p) ? '?v=' + F.pics : ''),   // a picture or a 3D file
+    f: p => b + p + (/^\/(art|faces|golo|stickers)\//.test(p) ? '?v=' + F.pics : ''),   // a picture or a 3D file
     off(slow) {   // everything from our own server now, and for some time: 2 hours, then a day, then a week. 12 minutes at first when the answer was a quick "no": a new version may be on its way
       if (!b) return; b = G.b = ''; const n = +mem.get('golazo.owns') || 0; mem.set('golazo.owns', n + 1); mem.set('golazo.r', tries + 1); mem.set('golazo.own', Date.now() + [.2, 2, 24, 168][Math.min(n + !!slow, 3)] * 36e5);
     },

@@ -172,6 +172,6 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
   });
   bot.command('stop', ctx => { const p = mine(ctx); p.noRemind = true; save(); return ctx.reply(L(p.lang).off); });
   bot.command('remind', ctx => { const p = mine(ctx); p.noRemind = false; p.chat = true; save(); return ctx.reply(L(p.lang).on); });
-  const setCommands = () => Promise.all(Object.entries(T).map(([l, x]) => bot.api.setMyCommands(['start', 'settings', 'support', 'play'].map((c, i) => ({ command: c, description: x.c[i] })), { scope: { type: 'all_private_chats' }, ...(l === 'en' ? {} : { language_code: l }) }))).catch(e => console.error('Commands:', e.message));
+  const setCommands = (left = 3) => Promise.all(Object.entries(T).map(([l, x]) => bot.api.setMyCommands(['start', 'settings', 'support', 'play'].map((c, i) => ({ command: c, description: x.c[i] })), { scope: { type: 'all_private_chats' }, ...(l === 'en' ? {} : { language_code: l }) }))).catch(e => { console.error('Commands:', e.message); if (left > 0) setTimeout(setCommands, 60e3, left - 1).unref(); });
   return { noteOpen, usualHour, slotOf, makePlan, clock, bulk, rush, one, mine, news, compose, send, sendDaily, panel, EXTRA, T, setCommands };
 };

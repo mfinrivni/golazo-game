@@ -95,8 +95,9 @@ If that is forgotten, the game still works: the server notices it and sends the 
 Never change a file inside public/vendor, public/3d or public/fonts: phones keep those for a year. Give the new version a new name.
 
 ## Portraits on the cards, and the packs
-Every player of players.json has a portrait in public/faces (400 px) and public/faces/s (160 px), photographed from the game's own 3D players. The faces are invented
-on purpose: a real player's likeness, photo or club logo needs permission. When you add players, start the game (DEV_MODE=true, npm start) and in a second window run
+Every player of players.json has a portrait in public/faces (400 px) and public/faces/s (160 px), photographed from the game's own 3D players. Skin, hair and beard are
+roughly like the real player's (the list REAL in public/art.js: add a new player's id to the code that fits him, then run node tools/build.js). The faces are invented on
+purpose: a real player's likeness, photo or club logo needs permission. When you add players, start the game (DEV_MODE=true, npm start) and in a second window run
   npm i --no-save playwright sharp && npx playwright install chromium && node tools/faces/make.js      (only the missing ones are made; ONLY=id,id ALL=1 makes some again)
 A portrait that is missing is replaced by the drawn face, so nothing breaks. tools/faces/cards.js makes the fronts of the cards, tools/faces/packs.js the packs in the shop.
 The opening of a pack is public/pack3d.js. Phones without 3D, with "reduce motion", or that don't get the files in 4.5 seconds see the flat opening instead.

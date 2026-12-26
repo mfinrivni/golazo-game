@@ -37,7 +37,7 @@ const kb = s => (Buffer.byteLength(s) / 1024).toFixed(0) + ' KB';
   // the names a player can choose from while typing: made by the server's own code (see /names/base.json)
   const PLAYERS = require('../players.json'), CAREERS = require('../careers.json'), grid = require('../gridpool')({ PLAYERS, db: {}, save() {} }).names(false);
   files['names.json'] = JSON.stringify(require('../names')({ PLAYERS, CAREERS, LIST: require('../whoami.json'), grid }));
-  const pics = walk(path.join(ROOT, 'public')).filter(f => /^(art|golo|stickers)\//.test(f)).sort().map(f => sha(fs.readFileSync(path.join(ROOT, 'public', f)))).join('');
+  const pics = walk(path.join(ROOT, 'public')).filter(f => /^(art|faces|golo|stickers)\//.test(f)).sort().map(f => sha(fs.readFileSync(path.join(ROOT, 'public', f)))).join('');
   const F = { ...Object.fromEntries(Object.entries(files).map(([n, s]) => [n, [sha(s, 'sha1', 'base64url').slice(0, 10), 'sha384-' + sha(s, 'sha384', 'base64')]])), pics: sha(pics, 'sha1', 'base64url').slice(0, 8) };
   const shell = (await minify(read('tools/shell.js').replace('__FILES__', JSON.stringify(F)), { ...TERSER, compress: { ...TERSER.compress, evaluate: false } })).code; if ((shell.match(/__CDN__/g) || []).length !== 1 || shell.includes('__FILES__')) throw new Error('the page must have one place for the file host');
   let page = html.slice(0, at).replace(styles[0][0] + '\n', '').replace(/<script src="https:\/\/telegram\.org[^>]*><\/script>\n/, '').replace(/<script src="\/art\.js"><\/script>\n/, '')

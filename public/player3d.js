@@ -30,10 +30,10 @@ export function randomLook(seed) {   // a believable player for everyone who has
 
 // the same man as on his card: skin, hair and beard follow the drawn face (traits come from art.js)
 export function lookFromFace(tr, seed) {
-  const l = randomLook(seed); if (!tr) return l;
-  const dye = tr.skin > 3 && tr.hair > 1 ? tr.hair % 2 : tr.hair;   // dark skin: black or dark brown hair
-  const h = { buzz: 1, crop: 3, side: 2, quiff: 5, afro: 6, curls: 3, long: 4, bun: 11, bald: 0, mohawk: 8, rows: 9, fringe: 4 }[tr.style] ?? 3;
-  return cleanLook({ ...l, s: tr.skin, h, c: dye, b: { none: 0, stubble: 1, beard: 4, goatee: 3, tache: 2 }[tr.beard] ?? 0, x: (l.x & ~1) | (tr.band ? 1 : 0) });
+  const l = randomLook(seed); if (!tr) return l; const code = tr.code || '';
+  const dye = !code && tr.skin > 3 && tr.hair > 1 ? tr.hair % 2 : tr.hair;   // dark skin: black or dark brown hair
+  const h = { buzz: 1, crop: 3, side: 2, quiff: 5, afro: 6, curls: 3, long: 4, bun: 11, bald: 0, mohawk: 8, rows: 9, fringe: 4 }[tr.style] ?? 3, own = { d: 10, h: 7 }[code[2]];
+  return cleanLook({ ...l, s: tr.skin, h: own ?? h, c: dye, b: ({ none: 0, stubble: 1, beard: 4, goatee: 3, tache: 2 }[tr.beard] ?? 0) + (code[3] === 'f' ? 1 : 0), x: (l.x & ~1) | (tr.band ? 1 : 0) });
 }
 
 // ---------- loading (once, shared by every game) ----------

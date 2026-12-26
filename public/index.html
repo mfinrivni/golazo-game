@@ -3269,13 +3269,13 @@ const flagSVG = (nat, x, y, w) => FLAGS[nat] ? `<svg x="${x}" y="${y}" width="${
 const hashOf = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const CARD_D = 'M10 1h90l19 19v138a9 9 0 0 1-9 9H10a9 9 0 0 1-9-9V10a9 9 0 0 1 9-9z';
 let CN = 0;
-// Everybody on a card has a portrait, photographed from the 3D players (tools/faces). It is the same man as in the 3D games, not the real player
-const faceUrl = (id, big) => SRC.f(`/faces/${big ? '' : 's/'}${id}.webp`) + '?v=1';
+// Everybody on a card has a portrait, photographed from the 3D players (tools/faces). It is the same man as in the 3D games: skin, hair and beard are roughly the real player's (LOOK in art.js), the face is invented
+const faceUrl = (id, big) => SRC.f(`/faces/${big ? '' : 's/'}${id}.webp`);
 const faceId = c => c.pid || 'x' + hashOf(c.id || c.name) % 24;
 const faceImg = (id, x, y, w, big) => `<image class="pface" data-f="${esc(id)}" href="${faceUrl(id, big)}" x="${x}" y="${y}" width="${w}" height="${w}"/>`;
 document.addEventListener('error', e => {   // a portrait didn't come: once more from our own server, then the drawn face
   const m = e.target; if (!m.classList?.contains('pface')) return; const id = m.dataset.f, u = m.getAttribute('href') || m.getAttribute('src') || '';
-  if (!m.dataset.r) { m.dataset.r = 1; m.setAttribute(m.tagName === 'IMG' ? 'src' : 'href', u.slice(u.indexOf('/faces/')) + '&own=1'); return; }
+  if (!m.dataset.r) { m.dataset.r = 1; m.setAttribute(m.tagName === 'IMG' ? 'src' : 'href', u.slice(u.indexOf('/faces/')) + (u.includes('?') ? '&' : '?') + 'own=1'); return; }
   if (m.tagName !== 'IMG' && window.GolazoArt) { const g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); for (const k of ['x', 'y', 'width', 'height']) g.setAttribute(k, m.getAttribute(k)); g.setAttribute('viewBox', '-6 -2 112 112'); g.innerHTML = GolazoArt.faceArt(id); m.replaceWith(g); }
 }, true);
 function cardSVG(c, w = 120, mini = false) {
