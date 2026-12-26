@@ -1589,6 +1589,7 @@ button.fan-rbtn{width:100%;background:none;border:0;border-bottom:1px solid var(
 .lvhome{display:flex;align-items:center;gap:9px;width:100%;margin:12px 0 0;padding:10px 13px;border-radius:14px;background:rgba(6,23,13,.72);border:1px solid rgba(255,77,77,.45);color:var(--chalk);text-align:left;font:400 1rem Barlow,sans-serif}
 .lvhome span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lvhome b{font-weight:600}.lvhome strong{padding:0 3px;font:800 1.15rem "Barlow Condensed",sans-serif;color:var(--card)}.lvhome em{font-style:normal;font-weight:600;color:#ff8f8f;font-size:.9rem}.lvhome small{color:var(--dim);font-size:.9rem;white-space:nowrap}
 .lvdays{grid-template-columns:repeat(3,1fr)}.lvtabs{grid-template-columns:repeat(3,1fr);margin:12px 0 10px}.lvdays button,.lvtabs button{padding:9px 4px;font-size:1.05rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lvflt{display:flex;flex-wrap:wrap;gap:6px 5px;margin:10px 0 0}.lvflt:empty{display:none}.lvflt button{position:relative;width:auto;margin:0;padding:8px 9px;border-radius:999px;background:rgba(6,23,13,.6);border:1px solid rgba(244,247,242,.16);color:var(--chalk);font:600 .88rem/1.1 Barlow,sans-serif;white-space:nowrap;box-shadow:none}.lvflt button.on{background:var(--card);border-color:var(--card);color:var(--ink)}.lvflt .lvdot{position:absolute;top:-2px;right:3px}
 .lvh3{display:flex;align-items:center;gap:8px;margin:18px 2px 4px;font-size:1.2rem}.lvh3 small{color:var(--dim);font:600 .9rem Barlow,sans-serif}.lvh3.on{color:#ff9b9b}
 #lvbody h4{margin:12px 2px 6px;color:var(--dim);font:600 .88rem Barlow,sans-serif}
 .lvr{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:8px;margin:0 0 6px;padding:9px 13px 9px 6px;border-radius:14px;background:rgba(6,23,13,.6);border:1px solid rgba(244,247,242,.1);cursor:pointer}
@@ -2091,7 +2092,7 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
 <section id="matches" class="hidden">
   <div class="shophead mxhead"><h2 data-i="tab_matches"></h2><button id="mxopen" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500 21 21"/><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div id="mxs" class="mxs hidden"><input id="mxq" class="mt-search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="30"><div id="mxres"></div></div>
-  <div id="mxbody"><div id="mxtop"></div><div class="seg lvdays" id="lvdays"></div><div id="lvbody"></div></div>
+  <div id="mxbody"><div id="mxtop"></div><div class="seg lvdays" id="lvdays"></div><div class="lvflt" id="lvflt"></div><div id="lvbody"></div></div>
 </section>
 <section id="pickclub" class="hidden">
   <button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button>
@@ -4662,7 +4663,7 @@ function mtTake(r) { if (!r || r.error) return false; if (r.teams) FN.mtTeams = 
 const mtFresh = list => api('/api/myteam', { lite: 1, ...(list ? { list: 1 } : {}) }).then(mtTake, () => false);
 async function openMatches(day) {   // the tab opens today; Back from a game or a club shows the day that was open
   if (day != null) LV.day = day; mxClose(); LV.was = {}; show('matches'); renderMatches();
-  if (LV.list) renderLive(); else { $('lvdays').innerHTML = ''; $('lvbody').innerHTML = skel(4, 62); }
+  if (LV.list) renderLive(); else { $('lvdays').innerHTML = $('lvflt').innerHTML = ''; $('lvbody').innerHTML = skel(4, 62); }
   let more = 6; const club = () => mtFresh().then(() => { if (CUR !== 'matches') return; renderMatches(); if (FN.mtLite?.team && FN.mtLite.nx === undefined && more--) setTimeout(() => CUR === 'matches' && club(), 8000); }); club();   // right after a restart the server may still be loading the fixtures
   try { LV.list = await lvGet(); } catch { if (CUR === 'matches' && !LV.list) $('lvbody').innerHTML = `<p class="lvmsg">${esc(t('noserver'))}</p>`; }
   if (CUR !== 'matches') return; if (LV.list) { renderLive(); renderMatches(); } lvPoll();
@@ -4752,22 +4753,22 @@ async function makeMine() {   // "Make this my club" on the page of another club
   await openClub(true); if (!was && CUR === 'club') clubAlerts();
 }
 // ---------- Live: all games of the day, and a board for each one. The same ready answers for everybody (live.js), asked again every 40 seconds ----------
-Object.assign(I18N.en, { lv_title: 'Live games', lv_now: 'Live now', lv_later: 'Later', lv_done: 'Finished', lv_day0: 'Yesterday', lv_day1: 'Today', lv_day2: 'Tomorrow', lv_none: 'No games on this day.', lv_next: 'Next game: {t}', lv_ht: 'HT', lv_htl: 'Half-time', lv_ft: 'FT', lv_ftl: 'Full time', lv_et: 'Extra time', lv_pen: 'Penalties', lv_pens: 'Penalties {s}', lv_sus: 'Stopped', lv_pp: 'Postponed', lv_soon: 'Starting', lv_in: 'Starts in {t}', lv_auto: 'Updates by itself. Scores can be a few minutes behind the TV.', lv_late: 'The scores are late right now. They’ll be back soon.',
+Object.assign(I18N.en, { lv_title: 'Live games', lv_now: 'Live now', lv_later: 'Later', lv_done: 'Finished', lv_day0: 'Yesterday', lv_day1: 'Today', lv_day2: 'Tomorrow', lv_f: 'All', lv_none: 'No games on this day.', lv_next: 'Next game: {t}', lv_ht: 'HT', lv_htl: 'Half-time', lv_ft: 'FT', lv_ftl: 'Full time', lv_et: 'Extra time', lv_pen: 'Penalties', lv_pens: 'Penalties {s}', lv_sus: 'Stopped', lv_pp: 'Postponed', lv_soon: 'Starting', lv_in: 'Starts in {t}', lv_auto: 'Updates by itself. Scores can be a few minutes behind the TV.', lv_late: 'The scores are late right now. They’ll be back soon.',
   lv_st: 'Stats', lv_ev: 'Events', lv_lu: 'Line-ups', s_pos: 'Possession', s_xg: 'Expected goals (xG)', s_sh: 'Shots', s_on: 'Shots on target', s_big: 'Big chances', s_cor: 'Corners', s_sav: 'Saves', s_fou: 'Fouls', s_ofs: 'Offsides', s_yel: 'Yellow cards', s_red: 'Red cards', s_pas: 'Passes', s_acc: 'Accurate passes', lv_upd: 'Stats from {n} min ago', lv_upd0: 'Stats from just now',
   why_pre: 'The stats start after kick-off.', why_wait: 'The stats are on their way. On busy evenings it can take some minutes.', why_soon: 'The first stats come after a few minutes of play.', why_lim: 'No more stats today, but the score keeps updating.', why_none: 'There are no stats for this game.', lv_noev: 'Nothing has happened yet.', lv_evw: 'The events are on their way.', lv_noevs: 'We only have the score for this game.', lv_nolu: 'Line-ups come about 40 minutes before kick-off.', lv_nolu2: 'There are no line-ups for this game.', lv_bench: 'Bench', lv_gone: 'This game isn’t on the board any more.', lv_all: 'All games',
   e_O: 'own goal', e_P: 'penalty', e_M: 'missed penalty', e_VC: 'Goal confirmed', e_VX: 'Goal cancelled', e_VO: 'Goal cancelled: offside', e_VP: 'Penalty given', e_VN: 'Penalty cancelled', e_goal: 'Goal', e_sP: 'P', e_sO: 'OG',
   mt_l: 'Line-ups and live board', mt_lp: 'One message before the game: both line-ups and a button to the live board' });
-Object.assign(I18N.ru, { lv_title: 'Матчи онлайн', lv_now: 'Сейчас играют', lv_later: 'Позже', lv_done: 'Завершены', lv_day0: 'Вчера', lv_day1: 'Сегодня', lv_day2: 'Завтра', lv_none: 'В этот день матчей нет.', lv_next: 'Ближайший матч: {t}', lv_ht: 'Пер.', lv_htl: 'Перерыв', lv_ft: 'Конец', lv_ftl: 'Матч окончен', lv_et: 'Доп. время', lv_pen: 'Пенальти', lv_pens: 'Пенальти {s}', lv_sus: 'Прерван', lv_pp: 'Перенесён', lv_soon: 'Начало', lv_in: 'Начало через {t}', lv_auto: 'Обновляется само. Счёт может отставать от трансляции на несколько минут.', lv_late: 'Счёт сейчас приходит с задержкой. Скоро наладится.',
+Object.assign(I18N.ru, { lv_title: 'Матчи онлайн', lv_now: 'Сейчас играют', lv_later: 'Позже', lv_done: 'Завершены', lv_day0: 'Вчера', lv_day1: 'Сегодня', lv_day2: 'Завтра', lv_f: 'Все', lv_none: 'В этот день матчей нет.', lv_next: 'Ближайший матч: {t}', lv_ht: 'Пер.', lv_htl: 'Перерыв', lv_ft: 'Конец', lv_ftl: 'Матч окончен', lv_et: 'Доп. время', lv_pen: 'Пенальти', lv_pens: 'Пенальти {s}', lv_sus: 'Прерван', lv_pp: 'Перенесён', lv_soon: 'Начало', lv_in: 'Начало через {t}', lv_auto: 'Обновляется само. Счёт может отставать от трансляции на несколько минут.', lv_late: 'Счёт сейчас приходит с задержкой. Скоро наладится.',
   lv_st: 'Статистика', lv_ev: 'События', lv_lu: 'Составы', s_pos: 'Владение мячом', s_xg: 'Ожидаемые голы (xG)', s_sh: 'Удары', s_on: 'Удары в створ', s_big: 'Опасные моменты', s_cor: 'Угловые', s_sav: 'Сейвы', s_fou: 'Фолы', s_ofs: 'Офсайды', s_yel: 'Жёлтые карточки', s_red: 'Красные карточки', s_pas: 'Передачи', s_acc: 'Точные передачи', lv_upd: 'Данные {n} мин назад', lv_upd0: 'Данные только что обновлены',
   why_pre: 'Статистика появится после начала матча.', why_wait: 'Статистика скоро появится. В дни, когда матчей много, это может занять несколько минут.', why_soon: 'Первые цифры появятся через несколько минут игры.', why_lim: 'На сегодня статистика закончилась, но счёт обновляется.', why_none: 'Для этого матча статистики нет.', lv_noev: 'Пока ничего не произошло.', lv_evw: 'События скоро появятся.', lv_noevs: 'Для этого матча есть только счёт.', lv_nolu: 'Составы появятся примерно за 40 минут до начала.', lv_nolu2: 'Для этого матча составов нет.', lv_bench: 'Запас', lv_gone: 'Этого матча уже нет на табло.', lv_all: 'Все матчи',
   e_O: 'автогол', e_P: 'пенальти', e_M: 'не забит пенальти', e_VC: 'Гол засчитан', e_VX: 'Гол отменён', e_VO: 'Гол отменён: офсайд', e_VP: 'Назначен пенальти', e_VN: 'Пенальти отменён', e_goal: 'Гол', e_sP: 'пен.', e_sO: 'аг',
   mt_l: 'Составы и матч онлайн', mt_lp: 'Одно сообщение перед матчем: оба состава и кнопка «Матч онлайн»' });
-Object.assign(I18N.uz, { lv_title: 'Jonli o‘yinlar', lv_now: 'Hozir o‘ynalmoqda', lv_later: 'Keyinroq', lv_done: 'Tugagan', lv_day0: 'Kecha', lv_day1: 'Bugun', lv_day2: 'Ertaga', lv_none: 'Bu kuni o‘yin yo‘q.', lv_next: 'Keyingi o‘yin: {t}', lv_ht: 'Tan.', lv_htl: 'Tanaffus', lv_ft: 'Tugadi', lv_ftl: 'O‘yin tugadi', lv_et: 'Qo‘shimcha vaqt', lv_pen: 'Penaltilar', lv_pens: 'Penaltilar {s}', lv_sus: 'To‘xtatildi', lv_pp: 'Qoldirildi', lv_soon: 'Boshlanmoqda', lv_in: '{t}dan keyin boshlanadi', lv_auto: 'O‘zi yangilanadi. Hisob translyatsiyadan bir necha daqiqa orqada bo‘lishi mumkin.', lv_late: 'Hisob hozir kechikyapti. Tez orada tiklanadi.',
+Object.assign(I18N.uz, { lv_title: 'Jonli o‘yinlar', lv_now: 'Hozir o‘ynalmoqda', lv_later: 'Keyinroq', lv_done: 'Tugagan', lv_day0: 'Kecha', lv_day1: 'Bugun', lv_day2: 'Ertaga', lv_f: 'Hammasi', lv_none: 'Bu kuni o‘yin yo‘q.', lv_next: 'Keyingi o‘yin: {t}', lv_ht: 'Tan.', lv_htl: 'Tanaffus', lv_ft: 'Tugadi', lv_ftl: 'O‘yin tugadi', lv_et: 'Qo‘shimcha vaqt', lv_pen: 'Penaltilar', lv_pens: 'Penaltilar {s}', lv_sus: 'To‘xtatildi', lv_pp: 'Qoldirildi', lv_soon: 'Boshlanmoqda', lv_in: '{t}dan keyin boshlanadi', lv_auto: 'O‘zi yangilanadi. Hisob translyatsiyadan bir necha daqiqa orqada bo‘lishi mumkin.', lv_late: 'Hisob hozir kechikyapti. Tez orada tiklanadi.',
   lv_st: 'Statistika', lv_ev: 'Voqealar', lv_lu: 'Tarkiblar', s_pos: 'To‘pga egalik', s_xg: 'Kutilgan gollar (xG)', s_sh: 'Zarbalar', s_on: 'Darvozaga zarbalar', s_big: 'Xavfli vaziyatlar', s_cor: 'Burchak zarbalari', s_sav: 'Seyvlar', s_fou: 'Qoidabuzarliklar', s_ofs: 'Ofsaydlar', s_yel: 'Sariq kartochkalar', s_red: 'Qizil kartochkalar', s_pas: 'Uzatmalar', s_acc: 'Aniq uzatmalar', lv_upd: 'Ma’lumot {n} daqiqa oldin yangilangan', lv_upd0: 'Ma’lumot hozirgina yangilandi',
   why_pre: 'Statistika o‘yin boshlangach chiqadi.', why_wait: 'Statistika tez orada chiqadi. O‘yin ko‘p kunlarda bu bir necha daqiqa olishi mumkin.', why_soon: 'Dastlabki raqamlar o‘yinning bir necha daqiqasidan keyin chiqadi.', why_lim: 'Bugungi statistika tugadi, lekin hisob yangilanib turadi.', why_none: 'Bu o‘yin uchun statistika yo‘q.', lv_noev: 'Hozircha hech narsa bo‘lmadi.', lv_evw: 'Voqealar tez orada chiqadi.', lv_noevs: 'Bu o‘yin uchun faqat hisob bor.', lv_nolu: 'Tarkiblar boshlanishidan taxminan 40 daqiqa oldin chiqadi.', lv_nolu2: 'Bu o‘yin uchun tarkiblar yo‘q.', lv_bench: 'Zaxira', lv_gone: 'Bu o‘yin endi tabloda yo‘q.', lv_all: 'Barcha o‘yinlar',
   e_O: 'avtogol', e_P: 'penalti', e_M: 'penalti urilmadi', e_VC: 'Gol tasdiqlandi', e_VX: 'Gol bekor qilindi', e_VO: 'Gol bekor qilindi: ofsayd', e_VP: 'Penalti belgilandi', e_VN: 'Penalti bekor qilindi', e_goal: 'Gol', e_sP: 'pen.', e_sO: 'ag',
   mt_l: 'Tarkiblar va jonli tablo', mt_lp: 'O‘yindan oldin bitta xabar: ikkala tarkib va jonli tablo tugmasi' });
-const LV = { list: null, b: null, id: 0, day: 1, tab: null, timer: 0, tries: 0, from: null, was: {}, link: new URLSearchParams(location.search).get('live'), boot: false };
+const LV = { c: (() => { try { return localStorage.getItem('golazo.lvc') || ''; } catch { return ''; } })(), list: null, b: null, id: 0, day: 1, tab: null, timer: 0, tries: 0, from: null, was: {}, link: new URLSearchParams(location.search).get('live'), boot: false };
 const LVON = new Set(['1H', 'HT', '2H', 'ET', 'PEN', 'SUS']), LVC = { CL: 'Champions League', PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', BL1: 'Bundesliga', FL1: 'Ligue 1', ELC: 'Championship', DED: 'Eredivisie', PPL: 'Liga Portugal' };
 async function lvGet(id, first) { const r = await fetch(`/live${id ? '/' + id : ''}.json${first ? '?o=1' : ''}`); if (r.status === 404) return { gone: 1 }; if (!r.ok) throw new Error('live ' + r.status); return r.json(); }
 // football evenings go past midnight: a game until 5 in the morning still belongs to the day before
@@ -4785,15 +4786,16 @@ function lvRow(x) {
   const side = (c, i) => `<span${lose(i)}>${fShirtK(c.k, 22)}<b>${esc(c.n)}</b></span>`;
   return `<div class="lvr${on ? ' on' : ''}${mine ? ' me' : ''}${hot ? ' goal' : ''}"${lvTap(x.i)}><em${on ? ` data-lvm="${x.i}"` : ''}>${esc(lvClock(x))}</em><div>${side(x.h, 0)}${side(x.a, 1)}</div><strong>${s ? `<b${lose(0)}>${s[0]}</b><b${lose(1)}>${s[1]}</b>` : '<i aria-hidden="true">›</i>'}</strong></div>`;
 }
-function lvGroups(L) {   // the competitions come in order from the server
+function lvGroups(L, one) {   // the competitions come in order from the server; one: a single league is chosen, its name stands on the filter
   const by = new Map(); for (const x of L) (by.get(x.c) || by.set(x.c, []).get(x.c)).push(x); const fav = x => (H?.fav && [x.h.i, x.a.i].includes(+H.fav) ? 0 : 1);
-  return [...by].map(([c, g]) => `<h4>${esc(LVC[c] || c)}</h4>${g.sort((a, b) => fav(a) - fav(b)).map(lvRow).join('')}`).join('');
+  return [...by].map(([c, g]) => `${one ? '' : `<h4>${esc(LVC[c] || c)}</h4>`}${g.sort((a, b) => fav(a) - fav(b)).map(lvRow).join('')}`).join('');
 }
 function renderLive() {
-  const d = LV.list, L = d?.m || [], T0 = lvDay(Date.now()), on = L.filter(x => LVON.has(x.p)), day = L.filter(x => lvDay(x.ko) === T0 + LV.day - 1 && !(LV.day === 1 && LVON.has(x.p)));
+  const d = LV.list, ALL = d?.m || [], T0 = lvDay(Date.now()), has = [...new Set(ALL.map(x => x.c))], f = has.includes(LV.c) && has.length > 1 ? LV.c : '', L = f ? ALL.filter(x => x.c === f) : ALL, on = L.filter(x => LVON.has(x.p)), day = L.filter(x => lvDay(x.ko) === T0 + LV.day - 1 && !(LV.day === 1 && LVON.has(x.p)));
   $('lvdays').innerHTML = [0, 1, 2].map(i => `<button class="${LV.day === i ? 'on' : ''}" data-lvday="${i}">${esc(t('lv_day' + i))}</button>`).join('');
+  $('lvflt').innerHTML = has.length < 2 ? '' : ['', ...has].map(c => `<button class="${c === f ? 'on' : ''}" aria-pressed="${c === f}" data-lvc="${c}">${esc(c ? (c === 'CL' ? 'UCL' : LVC[c] || c) : t('lv_f'))}${c && ALL.some(x => x.c === c && LVON.has(x.p)) ? '<i class="lvdot"></i>' : ''}</button>`).join('');   // the leagues that play in these three days; a red dot: a game is on now
   let h = d?.late ? `<p class="lvlate">${esc(t('lv_late'))}</p>` : '';
-  const part = (k, G, dot) => (G.length ? `<h3 class="lvh3${dot ? ' on' : ''}">${dot ? '<i class="lvdot"></i>' : ''}${esc(t(k))}<small>${G.length}</small></h3>${lvGroups(G)}` : '');
+  const part = (k, G, dot) => (G.length ? `<h3 class="lvh3${dot ? ' on' : ''}">${dot ? '<i class="lvdot"></i>' : ''}${esc(t(k))}<small>${G.length}</small></h3>${lvGroups(G, f)}` : '');
   if (LV.day === 1) h += part('lv_now', on, 1);
   h += part('lv_later', day.filter(x => x.p === 'NS' || x.p === 'PP')) + part('lv_done', day.filter(x => x.p === 'FT'));
   if (!day.length && !(LV.day === 1 && on.length)) {   // nothing on this day: straight to the next day with games
@@ -4801,7 +4803,7 @@ function renderLive() {
     h += `<div class="clempty"><h2>${esc(t('lv_none'))}</h2>${to ? `<button data-lvday="${to}">${esc(rf(n === 1 ? 'lv_see1' : 'lv_see', { d: t('lv_day' + to), n }))}</button>` : first ? `<p>${esc(rf('lv_next', { t: mtWhen(first) }))}</p>` : ''}</div>`;
   }
   $('lvbody').innerHTML = h + `<p class="fine lvnote">${esc(t('lv_auto'))}<br>${FDCREDIT}</p>`;
-  LV.was = Object.fromEntries(L.filter(x => x.s).map(x => [x.i, x.s]));
+  LV.was = Object.fromEntries(ALL.filter(x => x.s).map(x => [x.i, x.s]));
 }
 const lvLast = n => { const w = String(n).trim().split(/\s+/); return w.length > 1 && w[0].replace('.', '').length <= 2 ? w.slice(1).join(' ') : n; };   // "K. Mbappé" → "Mbappé"
 const lvMin = m => (m ? esc(m) + '′' : '');
@@ -4869,10 +4871,12 @@ function boardBack() {
 }
 document.addEventListener('click', e => {
   const x = e.target.closest('[data-lv]'); if (x) { e.preventDefault(); if (CUR === 'club') LV.club = CLB.id; return openBoard(+x.dataset.lv, CUR === 'matches' ? null : CUR); }
-  if (e.target.closest('[data-lvall]')) return openMatches(1);
+  if (e.target.closest('[data-lvall]')) { lvPick(''); return openMatches(1); }
 });
 document.addEventListener('keydown', e => { const x = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-lv]'); if (x) { e.preventDefault(); x.click(); } });
 $('lvdays').onclick = $('lvbody').onclick = e => { const b = e.target.closest('[data-lvday]'); if (b) { LV.day = +b.dataset.lvday; renderLive(); } };
+const lvPick = c => { LV.c = c; try { localStorage.setItem('golazo.lvc', c); } catch {} };
+$('lvflt').onclick = e => { const b = e.target.closest('[data-lvc]'); if (!b) return; tg?.HapticFeedback?.selectionChanged?.(); lvPick(b.dataset.lvc); LV.was = {}; renderLive(); };
 $('lbbody').addEventListener('click', e => { const b = e.target.closest('[data-lvtab]'); if (b) { LV.tab = b.dataset.lvtab; renderBoard(); } });
 // Home: one line while games are being played
 function renderLiveHome() {
@@ -4880,7 +4884,7 @@ function renderLiveHome() {
   el.innerHTML = `<i class="lvdot"></i><span><b>${esc(m.h.n)}</b> ${m.s ? `<strong>${m.s[0]}–${m.s[1]}</strong>` : ''} <b>${esc(m.a.n)}</b></span><em>${esc(lvClock(m))}</em><small>${L.n > 1 ? '+' + (L.n - 1) + ' ' : ''}›</small>`;
   el.setAttribute('aria-label', `${t('lv_title')}: ${m.h.n} ${m.s ? m.s.join('–') : ''} ${m.a.n}`);
 }
-$('lvhome').onclick = () => (H?.live?.n === 1 ? openBoard(H.live.m.i, 'home') : openMatches(1));
+$('lvhome').onclick = () => (H?.live?.n === 1 ? openBoard(H.live.m.i, 'home') : (lvPick(''), openMatches(1)));   // "+3 more" on Home: all of them, without a filter
 function lvStart() {   // opened from the button under a message: straight to the board, the rest of the game loads behind it
   if (!LV.link) return; LINKED.add('live'); LV.boot = true; const n = +LV.link; return n > 1 ? openBoard(n, null) : openMatches(1);
 }

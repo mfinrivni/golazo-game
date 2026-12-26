@@ -1,5 +1,5 @@
 'use strict';
-// Live: every game of nine competitions with its score, minute, goals, stats and line-ups, for the Live pages in the app.
+// Live: every game of the Champions League and the top five leagues with its score, minute, goals, stats and line-ups, for the Live pages in the app.
 // One answer is made for everybody and kept ready in memory (/live.json = all games, /live/ID.json = one game). So it costs almost nothing
 // when thousands watch at once, and everybody sees the same score at the same moment.
 //   scores: football-data.org, once a minute while something is being played (its free plan is a few minutes behind)
@@ -7,7 +7,7 @@
 //   so they go to the games people are watching. With a paid plan (HIGHLIGHTLY_DAILY=7000) every watched game is fetched once a minute.
 const zlib = require('zlib'), crypto = require('crypto');
 module.exports = function ({ db, store, save, M, now, fd, hl, kitOf, clubOf, fansOf, wantN, COMPS, count, DEV }) {
-  const MORE = (process.env.LIVE_MORE ?? 'ELC,DED,PPL').split(',').map(s => s.trim()).filter(Boolean);   // shown only on the Live page
+  const MORE = (process.env.LIVE_MORE || '').split(',').map(s => s.trim()).filter(Boolean);   // more leagues for the Live page, for example ELC,DED,PPL. None by default: a longer list, and requests for games few people look for
   const ORDER = ['CL', 'PL', 'PD', 'SA', 'BL1', 'FL1', ...MORE], rankC = c => { const i = ORDER.indexOf(c); return i < 0 ? 99 : i; };
   const LID = { CL: 2486, PL: 33973, PD: 119924, SA: 115669, BL1: 67162, FL1: 52695, ELC: 34824, DED: 75672, PPL: 80778 };   // Highlightly's numbers of the leagues
   const LAND = { PL: 'England', PD: 'Spain', SA: 'Italy', BL1: 'Germany', FL1: 'France', ELC: 'England', DED: 'Netherlands', PPL: 'Portugal' };
@@ -15,7 +15,7 @@ module.exports = function ({ db, store, save, M, now, fd, hl, kitOf, clubOf, fan
   const DONE = ['FINISHED', 'AWARDED'], OFF = { POSTPONED: 'PP', CANCELLED: 'PP', SUSPENDED: 'SUS' };
   const RANK = { NS: 0, '1H': 1, HT: 2, '2H': 3, ET: 4, PEN: 5, FT: 6 }, ON = new Set(['1H', 'HT', '2H', 'ET', 'PEN', 'SUS']);
   // db.lv: one row a game. p, f, ht, h2, ft, g: what football-data showed and when · x: Highlightly's state · d: its details · lu: line-ups
-  db.lv ||= {}; M.x ||= {}; M.tm ||= {};
+  db.lv ||= {}; M.x ||= {}; M.tm ||= {}; for (const [id, m] of Object.entries(M.x)) if (!MORE.includes(m.c)) delete M.x[id];
   const peek = id => store.peek('lv', String(id)) || {}, own = id => (db.lv[id] ||= {});
   const all = () => [...Object.values(M.m), ...Object.values(M.x)], find = id => M.m[id] || M.x[id] || null;
   const day = (ms, d = 0) => new Date(ms + d * 864e5).toISOString().slice(0, 10);

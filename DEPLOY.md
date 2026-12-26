@@ -291,8 +291,8 @@ behind; a paid plan (about €12 a month) makes them live with no code changes. 
 so more players don't use more requests. New file: `myteam.js`.
 
 ## Live games (`live.js`)
-The **Matches** tab shows every game of yesterday, today and tomorrow in the Champions League, the top five leagues, the
-Championship, the Eredivisie and the Liga Portugal. Tapping a game opens its board: score, minute, goals, stats (possession,
+The **Matches** tab shows every game of yesterday, today and tomorrow in the Champions League and the top five
+leagues, with a filter for each of them. Tapping a game opens its board: score, minute, goals, stats (possession,
 shots, xG, corners, cards, passes ...), events and line-ups. The pages ask again every 40 seconds while they are open.
 - The answers (`/live.json`, `/live/ID.json`) are the same for everybody and are kept ready in memory, so many people can watch at once.
 - Scores come from football-data.org once a minute (a few minutes late on its free plan).
@@ -301,7 +301,7 @@ shots, xG, corners, cards, passes ...), events and line-ups. The pages ask again
   stats every 10 to 30 minutes. With a paid plan set `HIGHLIGHTLY_DAILY=7000` in Render: then every watched game is
   refreshed once a minute.
 - `/health/live` shows what is being played, how many people watch each game and how many requests are left today.
-- Settings (all optional): `HIGHLIGHTLY_DAILY` (default 90), `LIVE_MORE` (the extra leagues, default `ELC,DED,PPL`),
+- Settings (all optional): `HIGHLIGHTLY_DAILY` (default 90), `LIVE_MORE` (extra leagues, for example `ELC,DED,PPL`; none by default),
   `FOOTBALL_DATA_GAP` (milliseconds between two football-data requests, default 6500; 3000 with a paid plan).
 
 ## Tables (Champions League and the top 5 leagues)
