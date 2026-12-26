@@ -311,11 +311,16 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
   }
   // ---------- career and trophies, from Wikipedia (wiki.js) ----------
   const WIKI = require('./wiki')({ db, save: saveAll }), kitKnown = n => { const k = kitOf(n, 0); return k.t ? { a: k.a, b: k.b, p: k.p } : 0; };
+  const HLP = require('./hlplayer')({ db, save: saveAll, hl, P: require('./wiki').P });
   const careerOf = d => {
-    const w = WIKI.player(d.id, d.n, d.b), x = w.d; if (!x) return { carw: w.wait ? 1 : 0 };
-    return { car: { tr: x.tr, aw: x.aw, cl: x.cl.map(c => [...c, kitKnown(c[0])]), nt: x.nt } };
+    const w = WIKI.player(d.id, d.n, d.b), x = w.d, H = w.wait ? null : HLP.get(d.id, d.n, d.b, x?.t), h = H?.d, wt = x?.tt || null;   // (first his article: its title is the better name to search for)
+    const full = h?.g && (!wt || h.g > wt[0] * 0.85) ? h : null;   // a list with holes in it isn't used
+    const tt = full ? [Math.max(full.g, wt?.[0] || 0), Math.max(full.o, wt?.[1] || 0), full.a, d.pos === 'GK' ? full.c : null] : wt ? [wt[0], wt[1], null, null] : null;
+    const more = { ...(h?.mv && !d.mv ? { mv: h.mv } : {}), ...(h?.cu && !d.cu ? { cu: h.cu } : {}), ...(h ? { hl: 1 } : {}), ...(H?.wait ? { hlw: 1 } : {}) };
+    if (!x && !tt) return { ...more, carw: w.wait ? 1 : 0 };
+    return { ...more, car: { tr: x?.tr || [], aw: x?.aw || [], cl: (x?.cl || []).map(c => [...c, kitKnown(c[0])]), nt: x?.nt || null, tt, w: x ? 1 : 0, h: full ? 1 : 0 } };
   };
-  app.get('/health/wiki', (req, res) => res.json(WIKI.health()));   // nothing personal: does Wikipedia answer, how many articles were found?
+  app.get('/health/wiki', (req, res) => res.json({ ...WIKI.health(), highlightly: HLP.health() }));   // nothing personal: does Wikipedia answer, how many articles were found?
   app.post('/api/player', (req, res) => {
     const a = auth(req, res); if (!a) return;
     if (!KEY) return res.json({ enabled: false });

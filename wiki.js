@@ -98,6 +98,14 @@ const P = (() => {
     const A = [...m.values()].filter(x => x[1] > 0 && x[1] < 150 && size(x[0]) > 5 && size(x[0]) !== 35 && !/^\d(?!\. )/.test(x[0])).map(x => [x[0] === 'Premier League' && x[2] && x[2] < 1993 ? 'First Division' : x[0] === 'Bundesliga' && x[2] && x[2] < 1964 ? 'German Championship' : x[0], x[1], Math.min(x[2], new Date().getUTCFullYear())]).sort((a, b) => size(b[0]) - size(a[0]) || b[1] - a[1]);
     const top = [90, 80, 60].map(z => A.find(x => size(x[0]) === z)).filter(Boolean); return [...top, ...A.filter(x => !top.includes(x))].slice(0, 14);   // first the Champions League, the league and the cup of the country
   }
+  function totals(s, league) {   // all his games and goals for clubs, from the table "Career statistics"; league: his league games, to check the answer
+    const sec = section(s, /^(career |club |senior |playing )*(statistics|stats)\b/i, /^club career statistics/i); if (!sec) return null;
+    const sub = /^={3,5}\s*(club|senior club|clubs)\b[^\n]*$/im.exec(sec), from = sub ? sec.slice(sub.index + sub[0].length).split(/^={2,5}[^=\n]/m)[0] : sec, tb = (from.match(/\{\|[\s\S]*?\n\s*\|\}/) || [])[0]; if (!tb) return null;
+    const R = tb.split(/\n\s*\|-[^\n]*/).map(cells).map(c => ({ n: c.slice(0, 3).find(x => /total/i.test(x)) || '', v: c.map(x => x.replace(/[,\s]|\[.*?\]/g, '')).filter(x => /^\d+$/.test(x)).map(Number) })).filter(x => x.n && x.v.length >= 2);
+    const all = R.filter(x => /career|overall|combined|grand/i.test(x.n)), pick = all.length ? [all.at(-1)] : R; if (!pick.length) return null;
+    const g = pick.reduce((x, y) => x + y.v.at(-2), 0), o = pick.reduce((x, y) => x + y.v.at(-1), 0), lg = pick.reduce((x, y) => x + y.v[0], 0);
+    return g > 1500 || o > g * 3 || g < lg || (league > 20 && (lg < league * 0.85 || lg > league * 1.15 + 5)) ? null : [g, o];
+  }
   // is this the article of the player we look for? The same birthday and at least one of his names
   function isHim(art, name, born) {
     if (!art) return false; const T = new Set(fold(art.names.join(' ') + ' ' + (art.title || '')).split(' ')), mine = fold(name).split(' ').filter(x => x.length > 2 || name.length < 5), hit = mine.filter(x => T.has(x)).length;
@@ -105,7 +113,7 @@ const P = (() => {
     const d = Math.abs(Date.parse(art.b) - Date.parse(born)) / 864e5; return d < 1.5 || (d < 370 && hit === mine.length && mine.length > 1 && (art.b.slice(5) === born.slice(5) || art.b.slice(0, 7) === born.slice(0, 7) || (art.b.slice(5, 7) === born.slice(8, 10) && art.b.slice(8, 10) === born.slice(5, 7))));
   }
   const both = (a, b) => ({ ...a, tr: a.tr.map(([n, y]) => [n, y.filter(v => b.tr.find(x => x[0] === n)?.[1].includes(v))]).filter(x => x[1].length), aw: a.aw.map(([n, y]) => [n, y.filter(v => b.aw.find(x => x[0] === n)?.[1].includes(v))]).filter(x => x[1].length) });   // only what stands in both versions
-  return { fold, plain, params, birth, years, section, honours, clubs, clubHonours, isHim, both, size };
+  return { fold, plain, params, birth, years, section, honours, clubs, clubHonours, totals, isHim, both, size };
 })();
 
 // ---------- fetching, one question at a time ----------
@@ -148,7 +156,7 @@ module.exports = function ({ db, save }) {
     const t = r?.t || await findPlayer(name, born); if (!t) return { no: 1 }; const a = await article(t); if (!a) return { no: 1 };
     const c1 = P.clubs(a.now), c0 = P.clubs(a.old) || c1, c = c1 && sameList(c1.cl, c0.cl) ? c1 : c0; if (!c) return { no: 1 };   // games and goals of today; a new club after a day
     const h0 = P.honours(a.old), h1 = a.now === a.old ? h0 : P.honours(a.now), n = x => x.tr.reduce((s, y) => s + y[1].length, 0), h = n(h1) * 2 < n(h0) ? h0 : P.both(h0, h1); return {   // (half of them gone: somebody has emptied the article)
-      t, tr: h.tr, aw: h.aw, cl: c.cl.slice(0, 16), nt: c.nt };
+      t, v: 2, tr: h.tr, aw: h.aw, cl: c.cl.slice(0, 16), nt: c.nt, tt: (l => P.totals(a.now, l) || P.totals(a.old, l))(c.cl.reduce((x, y) => x + (y[3] || 0), 0)) };   // tt: all games and goals for his clubs
   }
   async function readClub(r, name) {
     const t = r?.t || await findClub(name); if (!t) return { no: 1 }; const a = await article(t); if (!a) return { no: 1 };
@@ -169,7 +177,7 @@ module.exports = function ({ db, save }) {
   }
   // what we have now (null: nothing); it is read again in the background when it is older than a day
   function get(k, fn) {
-    if (OFF) return { d: null, wait: false }; const r = db.wiki[k], at = Math.max(AT.get(k) || 0, r?.at || 0), old = Date.now() - at > (r?.no ? 7 * DAY : DAY);
+    if (OFF) return { d: null, wait: false }; const r = db.wiki[k], at = Math.max(AT.get(k) || 0, r?.at || 0), old = Date.now() - at > (r?.no ? 7 * DAY : DAY) || (r && !r.no && k[0] === 'p' && r.v !== 2 && !AT.has(k));   // (v: written before the totals were added)
     if (old && !busy.has(k) && LINE.length < 60 && Date.now() > pause) { if (AT.size > 5000) AT.clear(); busy.add(k); LINE.push({ k, fn }); work(); }
     return { d: r && !r.no ? r : null, wait: !r && busy.has(k) };
   }
