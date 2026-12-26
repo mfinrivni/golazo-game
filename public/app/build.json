@@ -1,8 +1,8 @@
 {
  "src": {
-  "public/index.html": "e690151ba270a39f499ee4f60dbf900c8d902b76",
-  "public/art.js": "82c632f10aee8e10399fe0074c85fdea39e0afcc",
-  "public/card.js": "d38948c2c986daf55afd8be4f1c6ee54396e77af",
+  "public/index.html": "a867a3900c51b2a3f0249cceeeccc5fdb851c16d",
+  "public/art.js": "d8fd67f8c7e8ec08236ee59a9eb0ab16952b701f",
+  "public/card.js": "4967c8ef7a81681e6770810668be0aa86c7b1651",
   "tools/shell.js": "d3f3647637ee6d28237d6ed6cb0bf71f9957ecff",
   "players.json": "42f422c314f50d00e7630219a97361e04d921d8b",
   "gridplayers.json": "b1b80504f4c07ad6bd18553c142d90d62bcfaaf7",

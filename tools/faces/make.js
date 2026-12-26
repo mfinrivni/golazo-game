@@ -3,8 +3,7 @@
 // Needs the game running (DEV_MODE) and playwright + sharp; the players and the game itself don't.
 const { chromium } = require('playwright'), sharp = require('sharp'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '../..'), BASE = process.argv[2] || 'http://localhost:3111', OUT = process.env.OUT || path.join(ROOT, 'public/faces'), ONLY = process.env.ONLY?.split(','), ALL = process.env.ALL;
-const src = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8'), a = src.indexOf('const star = (cx'), b = src.indexOf('const flagSVG = (nat');
-const { FLAGS, SHIRT } = new Function(src.slice(a, b) + '; return { FLAGS, SHIRT };')();
+const ctx = { window: {} }; require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'public/art.js'), 'utf8'), ctx); const { FLAGS, SHIRT } = ctx.window.GolazoArt;
 const hash = s => { let x = 2166136261; for (const c of String(s)) x = Math.imul(x ^ c.charCodeAt(0), 16777619) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; return (x ^ (x >>> 13)) >>> 0; };
 let kitOf;
 function plan(p) {

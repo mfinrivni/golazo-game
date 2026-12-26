@@ -180,5 +180,70 @@ ${beardP}${eye(50 - gap)}${eye(50 + gap)}${brows}${nose}${mouthP}${top}${band ? 
 <g filter="url(#edge)"><g transform="translate(${txt ? 66 : 46} ${txt ? 6 : 36}) scale(${txt ? 1.9 : 2.1})">${mascotArt(st.pose)}</g>
 ${txt ? `<g transform="rotate(-5 256 440)"><rect x="${256 - bw / 2}" y="${400 - fs * 0.1}" width="${bw}" height="${fs * 1.12}" rx="18" fill="#ffd23f" stroke="#16110d" stroke-width="7"/><text x="256" y="${400 + fs * 0.86}" text-anchor="middle" font-family="Anton, 'Archivo Black', Impact, sans-serif" font-size="${fs}" fill="#16110d" letter-spacing="1">${txt}</text></g>` : ''}</g></svg>`;
   }
-  window.GolazoArt = { faceArt, faceSVG, faceTraits, mascotArt, mascotSVG, POSES: Object.keys(POSES), hashOf, STICKERS, stickerSVG };
+  // ---- flags (viewBox 0 0 30 20) and the main shirt colour of every country ----
+  const star = (cx, cy, r, fill, stroke = '') => { let d = ''; for (let i = 0; i < 10; i++) { const a = (i * 36 - 90) * Math.PI / 180, rr = i % 2 ? r * 0.42 : r; d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(2) + ' ' + (cy + rr * Math.sin(a)).toFixed(2); } return `<path d="${d}z" fill="${fill}" ${stroke}/>`; };
+  function crescent(cx, cy, R, r, d, fill) {
+    const x = (R * R - r * r + d * d) / (2 * d), y = Math.sqrt(Math.max(0, R * R - x * x)), big = x > d ? 1 : 0;
+    return `<path d="M${(cx + x).toFixed(2)} ${(cy - y).toFixed(2)}A${R} ${R} 0 1 0 ${(cx + x).toFixed(2)} ${(cy + y).toFixed(2)}A${r} ${r} 0 ${big} 1 ${(cx + x).toFixed(2)} ${(cy - y).toFixed(2)}z" fill="${fill}"/>`;
+  }
+  const h3 = (a, b, c) => `<rect width="30" height="20" fill="${c}"/><rect width="30" height="13.34" fill="${b}"/><rect width="30" height="6.67" fill="${a}"/>`;
+  const v3 = (a, b, c) => `<rect width="30" height="20" fill="${c}"/><rect width="20" height="20" fill="${b}"/><rect width="10" height="20" fill="${a}"/>`;
+  const nordic = (bg, cr, inner) => `<rect width="30" height="20" fill="${bg}"/><rect x="8" width="6" height="20" fill="${cr}"/><rect y="7" width="30" height="6" fill="${cr}"/>${inner ? `<rect x="9.5" width="3" height="20" fill="${inner}"/><rect y="8.5" width="30" height="3" fill="${inner}"/>` : ''}`;
+  const FLAGS = {
+    IRL: v3('#169b62', '#fff', '#ff883e'), ROU: v3('#002b7f', '#fcd116', '#ce1126'), GUI: v3('#ce1126', '#fcd116', '#009460'), MLI: v3('#14b53a', '#fcd116', '#ce1126'), PER: v3('#d91023', '#fff', '#d91023'),
+    RUS: h3('#fff', '#0039a6', '#d52b1e'), GAB: h3('#009e60', '#fcd116', '#3a75c4'), PAR: h3('#d52b1e', '#fff', '#0038a8'), SVK: h3('#fff', '#0b4ea2', '#ee1c25'), ECU: h3('#ffdd00', '#034ea2', '#ed1c24'), IRN: h3('#239f40', '#fff', '#da0000'),
+    FIN: `<rect width="30" height="20" fill="#fff"/><path d="M8 0h5v20H8zM0 7.500h30v5H0z" fill="#003580"/>`, ISL: `<rect width="30" height="20" fill="#02529c"/><path d="M8 0h5v20H8zM0 7.500h30v5H0z" fill="#fff"/><path d="M9.300 0h2.400v20H9.300zM0 8.800h30v2.400H0z" fill="#dc1e35"/>`,
+    CZE: `<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#d7141a"/><path d="M0 0l15 10L0 20z" fill="#11457e"/>`, CHI: `<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#d52b1e"/><rect width="10" height="10" fill="#0039a6"/><circle cx="5" cy="5" r="2" fill="#fff"/>`,
+    GRE: `<rect width="30" height="20" fill="#0d5eaf"/><path d="M0 3.300h30M0 7.700h30M0 12.200h30M0 16.600h30" stroke="#fff" stroke-width="2.200"/>`,
+    ARG: `${h3('#74acdf', '#fff', '#74acdf')}<circle cx="15" cy="10" r="2.3" fill="#f6b40e"/>`,
+    BRA: `<rect width="30" height="20" fill="#009c3b"/><path d="M15 2.5 27 10 15 17.5 3 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.3" fill="#002776"/><path d="M11 9.2q4-1.4 8 .8" stroke="#fff" stroke-width=".7" fill="none"/>`,
+    FRA: v3('#002395', '#fff', '#ed2939'), ITA: v3('#009246', '#fff', '#ce2b37'), BEL: v3('#111', '#fdda24', '#ef3340'),
+    CIV: v3('#f77f00', '#fff', '#009e60'), NGA: v3('#008751', '#fff', '#008751'), MEX: `${v3('#006847', '#fff', '#ce1126')}<circle cx="15" cy="10" r="2.3" fill="#8c6239"/>`,
+    CMR: `${v3('#007a5e', '#ce1126', '#fcd116')}${star(15, 10, 3, '#fcd116')}`,
+    SEN: `${v3('#00853f', '#fdef42', '#e31b23')}${star(15, 10, 3, '#00853f')}`,
+    GER: h3('#111', '#dd0000', '#ffce00'), NED: h3('#ae1c28', '#fff', '#21468b'), HUN: h3('#ce2939', '#fff', '#477050'),
+    AUT: h3('#ed2939', '#fff', '#ed2939'), SRB: h3('#c6363c', '#0c4076', '#fff'), EGY: `${h3('#ce1126', '#fff', '#111')}<rect x="13.6" y="7.8" width="2.8" height="4.4" rx="1" fill="#c09300"/>`,
+    GHA: `${h3('#ce1126', '#fcd116', '#006b3f')}${star(15, 10, 3, '#111')}`,
+    SVN: `${h3('#fff', '#005da4', '#ed1c24')}<path d="M6 3.5h5v4a2.5 2.5 0 0 1-5 0z" fill="#005da4" stroke="#ed1c24" stroke-width=".5"/>`,
+    CRO: `${h3('#ff0000', '#fff', '#171796')}<rect x="12" y="5" width="6" height="7" fill="#fff" stroke="#171796" stroke-width=".4"/>${[0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => (r + c) % 2 ? '' : `<rect x="${12 + c * 1.5}" y="${5 + r * 1.75}" width="1.5" height="1.75" fill="#ff0000"/>`).join('')).join('')}`,
+    ESP: `<rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/>`,
+    POR: `<rect width="30" height="20" fill="#da291c"/><rect width="12" height="20" fill="#046a38"/><circle cx="12" cy="10" r="3.8" fill="#ffe900"/><circle cx="12" cy="10" r="2.2" fill="#da291c"/>`,
+    POL: `<rect width="30" height="20" fill="#dc143c"/><rect width="30" height="10" fill="#fff"/>`,
+    UKR: `<rect width="30" height="20" fill="#ffd500"/><rect width="30" height="10" fill="#0057b7"/>`,
+    ENG: `<rect width="30" height="20" fill="#fff"/><rect x="13" width="4" height="20" fill="#ce1124"/><rect y="8" width="30" height="4" fill="#ce1124"/>`,
+    GEO: `<rect width="30" height="20" fill="#fff"/><rect x="13" width="4" height="20" fill="#ff0000"/><rect y="8" width="30" height="4" fill="#ff0000"/>${[[6.5, 4], [23.5, 4], [6.5, 16], [23.5, 16]].map(([x, y]) => `<path d="M${x - .6} ${y - 2}h1.2v4h-1.2zM${x - 2} ${y - .6}h4v1.2h-4z" fill="#ff0000"/>`).join('')}`,
+    SUI: `<rect width="30" height="20" fill="#da291c"/><rect x="13" y="4" width="4" height="12" fill="#fff"/><rect x="9" y="8" width="12" height="4" fill="#fff"/>`,
+    SWE: nordic('#006aa7', '#fecc00'), DEN: nordic('#c8102e', '#fff'), NOR: nordic('#ba0c2f', '#fff', '#00205b'),
+    SCO: `<rect width="30" height="20" fill="#005eb8"/><path d="M0 0 30 20M30 0 0 20" stroke="#fff" stroke-width="3.4"/>`,
+    JPN: `<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="5.5" fill="#bc002d"/>`,
+    KOR: `<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="4.6" fill="#cd2e3a"/><path d="M10.4 10a4.6 4.6 0 0 0 9.2 0 2.3 2.3 0 0 0-4.6 0 2.3 2.3 0 0 1-4.6 0" fill="#0047a0"/><g stroke="#111" stroke-width="1"><path d="M4 4.5l3-2M4.8 5.8l3-2M26 4.5l-3-2M25.2 5.8l-3-2M4 15.5l3 2M4.8 14.2l3 2M26 15.5l-3 2M25.2 14.2l-3 2"/></g>`,
+    TUR: `<rect width="30" height="20" fill="#e30a17"/>${crescent(11.5, 10, 5, 4, 1.3, '#fff')}${star(18, 10, 2.2, '#fff')}`,
+    ALG: `<rect width="15" height="20" fill="#006233"/><rect x="15" width="15" height="20" fill="#fff"/>${crescent(15.5, 10, 4.4, 3.6, 1.1, '#d21034')}${star(17.4, 10, 1.8, '#d21034')}`,
+    MAR: `<rect width="30" height="20" fill="#c1272d"/>${star(15, 10.3, 4.6, 'none', 'stroke="#006233" stroke-width="1.1"')}`,
+    COL: `<rect width="30" height="20" fill="#ce1126"/><rect width="30" height="15" fill="#003893"/><rect width="30" height="10" fill="#fcd116"/>`,
+    URU: `<rect width="30" height="20" fill="#fff"/>${[1, 3, 5, 7].map(i => `<rect y="${(i * 20 / 9).toFixed(2)}" width="30" height="${(20 / 9).toFixed(2)}" fill="#0038a8"/>`).join('')}<rect width="11" height="11.1" fill="#fff"/><circle cx="5.5" cy="5.5" r="2.6" fill="#fcd116"/>`,
+    USA: `<rect width="30" height="20" fill="#fff"/>${[0, 2, 4, 6, 8, 10, 12].map(i => `<rect y="${(i * 20 / 13).toFixed(2)}" width="30" height="${(20 / 13).toFixed(2)}" fill="#b22234"/>`).join('')}<rect width="12" height="10.8" fill="#3c3b6e"/>${[0, 1, 2].map(r => [0, 1, 2, 3].map(c => `<circle cx="${1.8 + c * 2.8}" cy="${2 + r * 3.3}" r=".6" fill="#fff"/>`).join('')).join('')}`,
+    UZB: `<rect width="30" height="20" fill="#1eb53a"/><rect width="30" height="13.6" fill="#ce1126"/><rect width="30" height="13" fill="#fff"/><rect width="30" height="7" fill="#ce1126"/><rect width="30" height="6.4" fill="#0099b5"/>${crescent(4.6, 3.3, 2.3, 1.9, .9, '#fff')}${[[8.5, 1.6], [10.5, 1.6], [8.5, 3.4], [10.5, 3.4], [12.5, 3.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".45" fill="#fff"/>`).join('')}`,
+  };
+  FLAGS.WAL = `<rect width="30" height="20" fill="#00b140"/><rect width="30" height="10" fill="#fff"/><path d="M9 13c2-5 6-6 9-5l3-2-1 3 3 1-3 1c0 3-3 5-7 5l2 2h-4l-1-2c-1 0-2-1-1-3z" fill="#d30731"/>`;
+  FLAGS.BUL = h3('#fff', '#00966e', '#d62612');
+  const SHIRT = { ARG: '#74acdf', BRA: '#ffdf00', FRA: '#1d3a8a', ITA: '#1f5fbf', BEL: '#e30613', CIV: '#f77f00', NGA: '#008751', MEX: '#006847', CMR: '#007a5e', SEN: '#f4f7f2',
+    GER: '#f4f7f2', NED: '#f36c21', HUN: '#ce2939', AUT: '#ed2939', SRB: '#c6363c', EGY: '#ce1126', GHA: '#f4f7f2', SVN: '#f4f7f2', CRO: '#e4002b', ESP: '#c60b1e', POR: '#c8102e',
+    POL: '#f4f7f2', UKR: '#ffd500', ENG: '#f4f7f2', GEO: '#f4f7f2', SUI: '#da291c', SWE: '#fecc00', DEN: '#c8102e', NOR: '#ba0c2f', SCO: '#1b2a5b', JPN: '#1c2f8a', KOR: '#e4002b',
+    TUR: '#e30a17', ALG: '#f4f7f2', MAR: '#c1272d', COL: '#fcd116', URU: '#5cbfeb', USA: '#f4f7f2', UZB: '#0099b5' };
+  FLAGS.ARM = h3('#d90012', '#0033a0', '#f2a800');
+  FLAGS.CAN = `<rect width="30" height="20" fill="#fff"/><rect width="7.5" height="20" fill="#d52b1e"/><rect x="22.5" width="7.5" height="20" fill="#d52b1e"/><path d="M15 4l1.2 2.4 1.8-.8-.6 3.4 2-1.6.6 1.4 2-.4-1 2.2.8.6L18 13l.4 1.6-3-.4V17h-.8v-2.8l-3 .4.4-1.6-3.8-1.8.8-.6-1-2.2 2 .4.6-1.4 2 1.6-.6-3.4 1.8.8z" fill="#d52b1e"/>`;
+  FLAGS.CHI = `<rect width="30" height="20" fill="#d52b1e"/><rect width="30" height="10" fill="#fff"/><rect width="10" height="10" fill="#0039a6"/>${star(5, 5, 3, '#fff')}`;
+  FLAGS.CRC = `<rect width="30" height="20" fill="#002b7f"/><rect y="3.33" width="30" height="13.34" fill="#fff"/><rect y="6.67" width="30" height="6.67" fill="#ce1126"/>`;
+  FLAGS.CZE = `<rect width="30" height="20" fill="#d7141a"/><rect width="30" height="10" fill="#fff"/><path d="M0 0 15 10 0 20z" fill="#11457e"/>`;
+  FLAGS.ECU = `<rect width="30" height="20" fill="#ce1126"/><rect width="30" height="15" fill="#034ea2"/><rect width="30" height="10" fill="#ffdd00"/><circle cx="15" cy="10" r="2.6" fill="#7a5c2e"/>`;
+  FLAGS.IRL = v3('#169b62', '#fff', '#ff883e');
+  FLAGS.IRN = `${h3('#239f40', '#fff', '#da0000')}<circle cx="15" cy="10" r="2.2" fill="none" stroke="#da0000" stroke-width="1"/>`;
+  FLAGS.LBR = `<rect width="30" height="20" fill="#fff"/>${[0, 2, 4, 6, 8, 10].map(i => `<rect y="${(i * 20 / 11).toFixed(2)}" width="30" height="${(20 / 11).toFixed(2)}" fill="#bf0a30"/>`).join('')}<rect width="10" height="9.1" fill="#002868"/>${star(5, 4.6, 2.8, '#fff')}`;
+  FLAGS.NIR = `<rect width="30" height="20" fill="#fff"/><rect x="13" width="4" height="20" fill="#cc0000"/><rect y="8" width="30" height="4" fill="#cc0000"/><circle cx="15" cy="10" r="3" fill="#fff" stroke="#cc0000" stroke-width="1"/>`;
+  FLAGS.ROU = v3('#002b7f', '#fcd116', '#ce1126');
+  FLAGS.SVK = `${h3('#fff', '#0b4ea2', '#ee1c25')}<path d="M7 5h6v6a3 3 0 0 1-6 0z" fill="#ee1c25" stroke="#fff" stroke-width=".6"/><path d="M10 6.5v5M8.5 8h3M8 9.5h4" stroke="#fff" stroke-width=".7"/>`;
+  FLAGS.URS = `<rect width="30" height="20" fill="#cc0000"/>${star(5, 4, 1.4, '#ffd700')}<path d="M3.5 7.5q2.5 3 5 0M6 6l1.5 3" stroke="#ffd700" stroke-width=".8" fill="none"/>`;
+  Object.assign(SHIRT, { ARM: '#d90012', CAN: '#d52b1e', CHI: '#d52b1e', CRC: '#ce1126', CZE: '#d7141a', ECU: '#ffdd00', IRL: '#169b62', IRN: '#f4f7f2', LBR: '#bf0a30', NIR: '#1f6b3e', ROU: '#fcd116', SVK: '#0b4ea2', URS: '#cc0000', WAL: '#d30731', BUL: '#f4f7f2' });
+  window.GolazoArt = { FLAGS, SHIRT, star, faceArt, faceSVG, faceTraits, mascotArt, mascotSVG, POSES: Object.keys(POSES), hashOf, STICKERS, stickerSVG };
 })();

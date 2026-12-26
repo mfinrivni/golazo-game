@@ -3,7 +3,7 @@
 // here, from results this server saved itself, so a picture can never show a made-up score. The drawing is done by a small program of its own (draw.js).
 // Fonts in /fonts: Barlow and Fira Sans (SIL Open Font License).
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), { fork } = require('child_process');
-const VERSION = 6;   // change this when the design changes, so old pictures are drawn again
+const VERSION = 7;   // change this when the design changes, so old pictures are drawn again
 
 // ---------- the drawing, with what it needs on the server: the faces, Golo (art3d/<pose>.png, rendered from public/golo3d.js), and the widths of letters ----------
 const art = {}, GOLO = {}, MET = {};
@@ -12,7 +12,9 @@ function width(s, size, font, w) {   // from the font files (fonts/metrics.json)
   for (const ch of s) t += d?.get(ch.codePointAt(0)) ?? 560;
   return t / 1000 * size;
 }
-const CARD = require('./public/card.js')({ art, golo: pose => GOLO[pose] || GOLO.wave, width, cyr: 'Fira Sans Extra Condensed' }), { L, unit, fill, svgCard } = CARD;
+let webp = true;   // the slower drawing tool can't read WebP pictures: then faces are drawn, not photographed
+const pic = f => { if (!webp) return ''; try { return 'data:image/webp;base64,' + fs.readFileSync(path.join(__dirname, 'public', f)).toString('base64'); } catch { return ''; } }, clean = s => String(s).replace(/[^a-z0-9-]/gi, '');
+const CARD = require('./public/card.js')({ art, golo: pose => GOLO[pose] || GOLO.wave, width, cyr: 'Fira Sans Extra Condensed', face: (id, big) => pic(`faces/${big ? '' : 's/'}${clean(id)}.webp`), front: n => pic(`art/card-${clean(n)}.webp`) }), { L, unit, fill, svgCard } = CARD;
 function load() {
   const ctx = { window: {} }; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', 'art.js'), 'utf8'), ctx); Object.assign(art, ctx.window.GolazoArt);
@@ -40,7 +42,7 @@ function wake() {
   };
   p.on('message', m => {
     if (TOOL !== me) return;
-    if (m.ready) { me.ready = true; if (!said) { said = true; console.log(`Pictures are drawn with ${m.ready}`); } resting(); return next(); }
+    if (m.ready) { me.ready = true; webp = m.ready === 'Skia'; if (!said) { said = true; console.log(`Pictures are drawn with ${m.ready}`); } resting(); return next(); }
     if (m.fatal) { console.warn('⚠️  Share pictures are off: ' + m.fatal); return end(m.fatal, true); }
     if (!job || m.id !== job.id) return; const j = job; job = null; clearTimeout(j.t);
     if (m.error) j.no(new Error(m.error)); else j.ok(m.bufs.map(b => Buffer.from(b.buffer, b.byteOffset, b.byteLength)));
@@ -100,19 +102,19 @@ function init(dataDir) {
 
 // ---------- the words under the picture in the chat ----------
 const CAP = {
-  en: { player: '{n} ({t}) this season: {s} ⚽', versus: '{a} or {b}? {s} Who is better? ⚽', pg: '{g} goals', pa: '{a} assists', week: 'My week in Golazo: {n} {u}{f} 📸', weekF: ', #{r} of {n} among friends', daily: 'I scored {n} {u} in today’s Daily match ⚽', wordleW: 'I solved today’s {t} in {n}/{m} 🟩', wordleL: 'Today’s {t} beat me 😅', grid: 'I filled {n} of 9 in today’s {t} 🟩',
+  en: { card: 'I got {n} ({r}) in a pack! {e}', player: '{n} ({t}) this season: {s} ⚽', versus: '{a} or {b}? {s} Who is better? ⚽', pg: '{g} goals', pa: '{a} assists', week: 'My week in Golazo: {n} {u}{f} 📸', weekF: ', #{r} of {n} among friends', daily: 'I scored {n} {u} in today’s Daily match ⚽', wordleW: 'I solved today’s {t} in {n}/{m} 🟩', wordleL: 'Today’s {t} beat me 😅', grid: 'I filled {n} of 9 in today’s {t} 🟩',
     shots: 'I scored {n} of {m} in {t} 🥅', saves: 'I saved {n} of {m} shots in {t} 🧤', keepy: '{n} {u} in a row in Keepie-uppie ⚽', keepyBest: 'New record: {n} {u} in a row in Keepie-uppie ⚽',
     matchW: '{me} beat {opp} {a}–{b}{p} ⚔️', matchL: '{me} lost {a}–{b}{p} to {opp}. Revenge next time ⚔️', matchD: '{me} {a}–{b}{p} {opp} ⚔️',
     duelW: 'I beat {opp} {a}–{b} in a penalty duel 🧤', duelL: '{opp} beat me {b}–{a} in a penalty duel. Rematch? 😤', duelD: '{a}–{b} with {opp} in a penalty duel 🤝',
     draft: 'My team won {w} of {n} matches in the Draft cup 🏆', draftC: 'I won the Draft cup 🏆', champ: '{me} are Golazo Cup champions! 🏆',
     pitch: '⚽ Golazo Daily: free football games in Telegram every day. Quiz, Wordle, penalties, club battles and more.' },
-  ru: { player: '{n} ({t}) в этом сезоне: {s} ⚽', versus: '{a} или {b}? {s} Кто лучше? ⚽', pg: 'голы: {g}', pa: 'передачи: {a}', week: 'Моя неделя в Golazo: {n} {u}{f} 📸', weekF: ', {r} место из {n} среди друзей', daily: 'Мой результат в Матче дня: {n} {u} ⚽', wordleW: '{t}: угадано с {n}-й попытки из {m} 🟩', wordleL: '{t} сегодня оказался сильнее 😅', grid: '{t}: {n} из 9 🟩',
+  ru: { card: 'Мне выпал {n} ({r})! {e}', player: '{n} ({t}) в этом сезоне: {s} ⚽', versus: '{a} или {b}? {s} Кто лучше? ⚽', pg: 'голы: {g}', pa: 'передачи: {a}', week: 'Моя неделя в Golazo: {n} {u}{f} 📸', weekF: ', {r} место из {n} среди друзей', daily: 'Мой результат в Матче дня: {n} {u} ⚽', wordleW: '{t}: угадано с {n}-й попытки из {m} 🟩', wordleL: '{t} сегодня оказался сильнее 😅', grid: '{t}: {n} из 9 🟩',
     shots: '{t}: {n} из {m} в сетке 🥅', saves: '{t}: отбито {n} из {m} 🧤', keepy: 'Чеканка: {n} {u} подряд ⚽', keepyBest: 'Новый рекорд в чеканке: {n} {u} подряд ⚽',
     matchW: '{me} — {opp}: {a}–{b}{p}, победа! ⚔️', matchL: '{me} — {opp}: {a}–{b}{p}. Отыграемся! ⚔️', matchD: '{me} — {opp}: {a}–{b}{p}, ничья ⚔️',
     duelW: 'Дуэль пенальти с {opp}: {a}–{b}, победа! 🧤', duelL: 'Дуэль пенальти с {opp}: {a}–{b}. Реванш? 😤', duelD: 'Дуэль пенальти с {opp}: {a}–{b}, ничья 🤝',
     draft: 'Кубок драфта: побед {w} из {n} 🏆', draftC: 'Кубок драфта мой! 🏆', champ: '{me} — чемпионы Кубка Golazo! 🏆',
     pitch: '⚽ Golazo Daily — бесплатные футбольные игры в Telegram каждый день: викторина, Wordle, пенальти, битвы клубов и многое другое.' },
-  uz: { player: '{n} ({t}) shu mavsum: {s} ⚽', versus: '{a} yoki {b}? {s} Kim zo‘r? ⚽', pg: '{g} ta gol', pa: '{a} ta assist', week: 'Golazo’dagi haftam: {n} {u}{f} 📸', weekF: ', do‘stlar orasida {n} tadan {r}-o‘rin', daily: 'Bugungi Kun o‘yinida {n} {u} to‘pladim ⚽', wordleW: '{t}: {n}-urinishda topdim 🟩', wordleL: '{t}: bugun topa olmadim 😅', grid: '{t}: 9 tadan {n} 🟩',
+  uz: { card: 'Paketdan {n} ({r}) chiqdi! {e}', player: '{n} ({t}) shu mavsum: {s} ⚽', versus: '{a} yoki {b}? {s} Kim zo‘r? ⚽', pg: '{g} ta gol', pa: '{a} ta assist', week: 'Golazo’dagi haftam: {n} {u}{f} 📸', weekF: ', do‘stlar orasida {n} tadan {r}-o‘rin', daily: 'Bugungi Kun o‘yinida {n} {u} to‘pladim ⚽', wordleW: '{t}: {n}-urinishda topdim 🟩', wordleL: '{t}: bugun topa olmadim 😅', grid: '{t}: 9 tadan {n} 🟩',
     shots: '{t}: {m} tadan {n} gol 🥅', saves: '{t}: {m} tadan {n} seyv 🧤', keepy: 'Jonglyor: ketma-ket {n} {u} ⚽', keepyBest: 'Jonglyorda yangi rekord: ketma-ket {n} {u} ⚽',
     matchW: '{me} — {opp}: {a}–{b}{p}, g‘alaba! ⚔️', matchL: '{me} — {opp}: {a}–{b}{p}. Keyingi safar qasos olamiz! ⚔️', matchD: '{me} — {opp}: {a}–{b}{p}, durang ⚔️',
     duelW: '{opp} bilan penalti dueli: {a}–{b}, g‘alaba! 🧤', duelL: '{opp} bilan penalti dueli: {a}–{b}. Revansh? 😤', duelD: '{opp} bilan penalti dueli: {a}–{b}, durang 🤝',
@@ -125,6 +127,7 @@ function caption(I) {
   let line = '';
   const nums = p => [p.g != null ? fill(K.pg, p) : '', p.a != null ? fill(K.pa, p) : ''].filter(Boolean).join(', ');
   switch (CARD.KIND[I.kind]) {
+    case 'card': return `${fill(K.card, { n: d.n, r: d.r, e: { legend: '👑', elite: '🔥' }[d.rar] || '✨' })} ${S.ccta}\n\n${K.pitch}`.slice(0, 1000);
     case 'player': return `${fill(K.player, { n: d.n, t: d.t, s: nums(d) || '–' })}\n\n${K.pitch}`.slice(0, 1000);
     case 'versus': return `${fill(K.versus, { a: d.p[0].n, b: d.p[1].n, s: d.p.map(p => `${p.n}: ${nums(p) || '–'}.`).join(' ') })}\n\n${K.pitch}`.slice(0, 1000);
     case 'week': line = fill(K.week, { n: d.total, u: unit(S.pts, d.total), f: d.fr ? fill(K.weekF, d.fr) : '' }); break;

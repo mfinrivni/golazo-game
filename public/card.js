@@ -1,18 +1,18 @@
 // The drawing of a result picture (SVG): a 1080 × 1350 card for chats and a 1080 × 1920 one for stories. One file for two places:
 //  - the player's phone draws the picture that he sees (openShare in index.html; the build makes public/app/card.js from this file),
 //  - the server draws the one that is really sent (share.js), so nobody can change it.
-// art: the faces from art.js · golo(pose): the address of a picture of Golo · width(text, size, font, weight): how wide a text is · cyr: the font with Russian letters
+// art: flags and drawn faces from art.js · face(id, big): the address of a 3D portrait ('' if there is none) · front(name): the address of a card's front · golo(pose): the address of a picture of Golo · width(text, size, font, weight): how wide a text is · cyr: the font with Russian letters
 'use strict';
-(function (make) { if (typeof module === 'object' && module.exports) module.exports = make; else window.GolazoCard = make; })(function ({ art, golo, width, cyr }) {
+(function (make) { if (typeof module === 'object' && module.exports) module.exports = make; else window.GolazoCard = make; })(function ({ art, golo, width, cyr, face: photo = () => '', front = () => '' }) {
 const W = 1080, H = 1350, SH = 1920, OFF = 330, FOOT = 1160;
 const C = { pitch: '#1d5c36', stripe: '#22683d', chalk: '#f4f7f2', gold: '#ffd23f', ink: '#10261a', dim: '#cfe2d6', ok: '#3ddc84', amber: '#f0a830', red: '#ff6b5f', night: '#06170d' };
 
 const L = {
-  en: { pg: 'Games', pgo: 'Goals', pas: 'Assists', pga: 'G + A', pby: 'shared this with you', pgm: 'Goals per game', pcl: 'Champions League goals', prk: '#{n} scorer · {c}', versus: 'Who is better?', ppos: { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward' }, page: '{n} years old', pseas: 'This season', pcta: 'See more players', plook: 'See his page', vlook: 'Compare them', week: 'My week', wbest: 'Best goal:', wfr: 'Among friends:', wall: 'Among all players:', wof: '#{r} of {n}', wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], fin: { 'Tap-in': 'Tap-in', Volley: 'Volley', Screamer: 'Screamer', 'Top corner': 'Top corner' }, daily: 'Daily match', wordle: 'Footballer Wordle', grid: 'Football Grid', pen: 'Penalties', fk: 'Free kicks', pen3d: 'Penalty 3D', fk3d: 'Free kick 3D', gk: 'Goalkeeper', gk3d: 'Goalkeeper 3D', keepy: 'Keepie-uppie', battle: 'Club battle', ranked: 'Ranked battle', draft: 'Draft cup', cup: 'Golazo Cup', duel: 'Penalty duel',
+  en: { card: 'New card!', ccta: 'Who will you get?', pg: 'Games', pgo: 'Goals', pas: 'Assists', pga: 'G + A', pby: 'shared this with you', pgm: 'Goals per game', pcl: 'Champions League goals', prk: '#{n} scorer · {c}', versus: 'Who is better?', ppos: { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward' }, page: '{n} years old', pseas: 'This season', pcta: 'See more players', plook: 'See his page', vlook: 'Compare them', week: 'My week', wbest: 'Best goal:', wfr: 'Among friends:', wall: 'Among all players:', wof: '#{r} of {n}', wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], fin: { 'Tap-in': 'Tap-in', Volley: 'Volley', Screamer: 'Screamer', 'Top corner': 'Top corner' }, daily: 'Daily match', wordle: 'Footballer Wordle', grid: 'Football Grid', pen: 'Penalties', fk: 'Free kicks', pen3d: 'Penalty 3D', fk3d: 'Free kick 3D', gk: 'Goalkeeper', gk3d: 'Goalkeeper 3D', keepy: 'Keepie-uppie', battle: 'Club battle', ranked: 'Ranked battle', draft: 'Draft cup', cup: 'Golazo Cup', duel: 'Penalty duel',
     pts: ['pt', 'pts'], goals: ['goal', 'goals'], saves: ['save', 'saves'], touches: ['touch', 'touches'], who: 'Who am I?', clue: ['clue', 'clues'], whoNo: 'not found', cta: 'Can you beat me?', win: 'WIN', draw: 'DRAW', loss: 'LOSS', champs: 'CHAMPIONS', best: 'New best!', bestN: 'Best: {n}', streak: '{n}-day streak', rank: '#{r} today out of {n} players', motm: 'Man of the match: {n}', pens: '{a}–{b} on penalties', solved: 'Solved in {n}', lost: 'Not today', perfect: 'Perfect grid!', draftW: 'Won {w} of {n}', free: 'Free football games in Telegram, every day', play: 'Play Golazo Daily', months: 'en-GB' },
-  ru: { pg: 'Матчи', pgo: 'Голы', pas: 'Передачи', pga: 'Гол + пас', pby: 'делится с тобой', pgm: 'Голов за матч', pcl: 'Голы в Лиге чемпионов', prk: '{n}-е место по голам · {c}', versus: 'Кто лучше?', ppos: { GK: 'Вратарь', DEF: 'Защитник', MID: 'Полузащитник', FWD: 'Нападающий' }, page: 'возраст: {n}', pseas: 'Этот сезон', pcta: 'Другие игроки', plook: 'Открыть его страницу', vlook: 'Сравнить их', week: 'Моя неделя', wbest: 'Лучший гол:', wfr: 'Среди друзей:', wall: 'Среди всех:', wof: '{r} место из {n}', wd: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], fin: { 'Tap-in': 'Добивание', Volley: 'С лёта', Screamer: 'Пушка', 'Top corner': 'В девятку' }, daily: 'Матч дня', wordle: 'Футбольный Wordle', grid: 'Футбольная сетка', pen: 'Пенальти', fk: 'Штрафные', pen3d: 'Пенальти 3D', fk3d: 'Штрафной 3D', gk: 'Вратарь', gk3d: 'Вратарь 3D', keepy: 'Чеканка', battle: 'Битва клубов', ranked: 'Рейтинговая битва', draft: 'Кубок драфта', cup: 'Кубок Golazo', duel: 'Дуэль пенальти',
+  ru: { card: 'Новая карта!', ccta: 'А кто выпадет тебе?', pg: 'Матчи', pgo: 'Голы', pas: 'Передачи', pga: 'Гол + пас', pby: 'делится с тобой', pgm: 'Голов за матч', pcl: 'Голы в Лиге чемпионов', prk: '{n}-е место по голам · {c}', versus: 'Кто лучше?', ppos: { GK: 'Вратарь', DEF: 'Защитник', MID: 'Полузащитник', FWD: 'Нападающий' }, page: 'возраст: {n}', pseas: 'Этот сезон', pcta: 'Другие игроки', plook: 'Открыть его страницу', vlook: 'Сравнить их', week: 'Моя неделя', wbest: 'Лучший гол:', wfr: 'Среди друзей:', wall: 'Среди всех:', wof: '{r} место из {n}', wd: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], fin: { 'Tap-in': 'Добивание', Volley: 'С лёта', Screamer: 'Пушка', 'Top corner': 'В девятку' }, daily: 'Матч дня', wordle: 'Футбольный Wordle', grid: 'Футбольная сетка', pen: 'Пенальти', fk: 'Штрафные', pen3d: 'Пенальти 3D', fk3d: 'Штрафной 3D', gk: 'Вратарь', gk3d: 'Вратарь 3D', keepy: 'Чеканка', battle: 'Битва клубов', ranked: 'Рейтинговая битва', draft: 'Кубок драфта', cup: 'Кубок Golazo', duel: 'Дуэль пенальти',
     pts: ['очко', 'очка', 'очков'], goals: ['гол', 'гола', 'голов'], saves: ['сейв', 'сейва', 'сейвов'], touches: ['касание', 'касания', 'касаний'], who: 'Кто я?', clue: ['подсказка', 'подсказки', 'подсказок'], whoNo: 'не угадан', cta: 'Сможешь лучше?', win: 'ПОБЕДА', draw: 'НИЧЬЯ', loss: 'ПОРАЖЕНИЕ', champs: 'ЧЕМПИОНЫ', best: 'Новый рекорд!', bestN: 'Рекорд: {n}', streak: 'Серия: {n} дн.', rank: '#{r} сегодня из {n}', motm: 'Игрок матча: {n}', pens: '{a}–{b} по пенальти', solved: 'С {n}-й попытки', lost: 'Не сегодня', perfect: 'Вся сетка!', draftW: 'Побед: {w} из {n}', free: 'Бесплатные футбольные игры в Telegram каждый день', play: 'Играть в Golazo Daily', months: 'ru' },
-  uz: { pg: 'O‘yinlar', pgo: 'Gollar', pas: 'Assistlar', pga: 'Gol + assist', pby: 'siz bilan ulashdi', pgm: 'Har o‘yinga gol', pcl: 'Chempionlar ligasi gollari', prk: 'Gollar bo‘yicha {n}-o‘rin · {c}', versus: 'Kim zo‘r?', ppos: { GK: 'Darvozabon', DEF: 'Himoyachi', MID: 'Yarim himoyachi', FWD: 'Hujumchi' }, page: '{n} yosh', pseas: 'Shu mavsum', pcta: 'Boshqa futbolchilar', plook: 'Sahifasini ochish', vlook: 'Ularni solishtirish', week: 'Mening haftam', wbest: 'Eng zo‘r gol:', wfr: 'Do‘stlar orasida:', wall: 'Hamma orasida:', wof: '{n} tadan {r}-o‘rin', wd: ['Du', 'Se', 'Cho', 'Pay', 'Ju', 'Sha', 'Yak'], fin: { 'Tap-in': 'Yaqindan', Volley: 'Havodan', Screamer: 'Kuchli zarba', 'Top corner': 'To‘qqizlik' }, daily: 'Kun o‘yini', wordle: 'Futbol Wordle', grid: 'Futbol to‘ri', pen: 'Penaltilar', fk: 'Jarima zarbalari', pen3d: 'Penalti 3D', fk3d: 'Jarima zarbasi 3D', gk: 'Darvozabon', gk3d: 'Darvozabon 3D', keepy: 'Jonglyor', battle: 'Klublar jangi', ranked: 'Reyting jangi', draft: 'Draft kubogi', cup: 'Golazo kubogi', duel: 'Penalti dueli',
+  uz: { card: 'Yangi karta!', ccta: 'Senga kim tushadi?', pg: 'O‘yinlar', pgo: 'Gollar', pas: 'Assistlar', pga: 'Gol + assist', pby: 'siz bilan ulashdi', pgm: 'Har o‘yinga gol', pcl: 'Chempionlar ligasi gollari', prk: 'Gollar bo‘yicha {n}-o‘rin · {c}', versus: 'Kim zo‘r?', ppos: { GK: 'Darvozabon', DEF: 'Himoyachi', MID: 'Yarim himoyachi', FWD: 'Hujumchi' }, page: '{n} yosh', pseas: 'Shu mavsum', pcta: 'Boshqa futbolchilar', plook: 'Sahifasini ochish', vlook: 'Ularni solishtirish', week: 'Mening haftam', wbest: 'Eng zo‘r gol:', wfr: 'Do‘stlar orasida:', wall: 'Hamma orasida:', wof: '{n} tadan {r}-o‘rin', wd: ['Du', 'Se', 'Cho', 'Pay', 'Ju', 'Sha', 'Yak'], fin: { 'Tap-in': 'Yaqindan', Volley: 'Havodan', Screamer: 'Kuchli zarba', 'Top corner': 'To‘qqizlik' }, daily: 'Kun o‘yini', wordle: 'Futbol Wordle', grid: 'Futbol to‘ri', pen: 'Penaltilar', fk: 'Jarima zarbalari', pen3d: 'Penalti 3D', fk3d: 'Jarima zarbasi 3D', gk: 'Darvozabon', gk3d: 'Darvozabon 3D', keepy: 'Jonglyor', battle: 'Klublar jangi', ranked: 'Reyting jangi', draft: 'Draft kubogi', cup: 'Golazo kubogi', duel: 'Penalti dueli',
     pts: ['ochko'], goals: ['gol'], saves: ['seyv'], touches: ['zarba'], who: 'Men kimman?', clue: ['ishora'], whoNo: 'topilmadi', cta: 'Mendan o‘zib ketasanmi?', win: 'G‘ALABA', draw: 'DURANG', loss: 'MAG‘LUBIYAT', champs: 'CHEMPIONLAR', best: 'Yangi rekord!', bestN: 'Rekord: {n}', streak: '{n} kunlik seriya', rank: 'Bugun {n} kishidan #{r}', motm: 'Match o‘yinchisi: {n}', pens: 'Penaltilarda {a}–{b}', solved: '{n}-urinishda', lost: 'Bugun emas', perfect: 'To‘liq to‘r!', draftW: '{n} tadan {w} g‘alaba', free: 'Har kuni Telegram’da bepul futbol o‘yinlari', play: 'Golazo Daily o‘ynash', months: 'uz-Latn' },
 };
 const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
@@ -44,7 +44,9 @@ function cleanName(s, fb = 'Player') {
   const t = String(s || '').normalize('NFC').replace(/[^\u0020-\u024F\u0300-\u036F\u0400-\u04FF\u2018\u2019\u02BB\u02BC]/g, '').replace(/\s+/g, ' ').trim().slice(0, 28);
   return /[\p{L}\p{N}]/u.test(t) ? t : fb;
 }
+const UZM = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
 function dateLabel(d, S) {
+  if (S.months === 'uz-Latn') return `${+d.slice(8, 10)}-${UZM[+d.slice(5, 7) - 1] || ''}`;   // many phones have no Uzbek month names
   try { return new Intl.DateTimeFormat(S.months, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z')).replace('.', ''); } catch { return d; }
 }
 
@@ -125,9 +127,15 @@ function bigScore(main, unit, y, size, S, extra = {}) {   // "84 pts": the numbe
   const nw = tw(main, size);
   return text(main, 60, y, { size, fill: extra.fill || C.chalk }) + (unit ? text(unit, 60 + nw + size * 0.07, y, { size: size * 0.3, fill: C.gold, max: 960 - nw - 40 }) : '');
 }
+// somebody: one of the 24 3D faces that belong to nobody, on the colour of his own (the same choice as in the app); a drawn face where there are no portraits
+const extra = seed => 'x' + hashOf(seed) % 24;
+function someone(seed, cx, cy, r, col) {
+  const u = photo(extra(seed), r > 60), w = r * 4.1; if (!u) return `<svg x="${cx - r * 1.17}" y="${cy - r * 1.1}" width="${r * 2.34}" height="${r * 2.34}" viewBox="0 0 100 100">${art.faceArt(seed, col)}</svg>`;
+  return `<circle cx="${cx}" cy="${cy}" r="${r * 1.5}" fill="${col}"/><image class="pface" data-f="${extra(seed)}" href="${u}" x="${(cx - w * .52).toFixed(1)}" y="${(cy - w * .27).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"/>`;
+}
 function avatarDisc(cx, cy, r, seed, shirt, id) {
   return `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r - 4}"/></clipPath><circle cx="${cx}" cy="${cy}" r="${r}" fill="${C.ink}" stroke="${C.chalk}" stroke-width="${Math.max(5, r / 12)}"/>
-  <g clip-path="url(#${id})"><svg x="${cx - r * 1.17}" y="${cy - r * 1.1}" width="${r * 2.34}" height="${r * 2.34}" viewBox="0 0 100 100">${art.faceArt(seed, shirt)}</svg></g>`;
+  <g clip-path="url(#${id})">${someone(seed, cx, cy, r, shirt)}</g>`;
 }
 function stamp(word, cx, cy, kind, S) {
   const size = 76, wd = tw(word, size) + 70, bg = kind === 'win' || kind === 'champs' ? C.gold : kind === 'loss' ? C.red : 'none';
@@ -139,7 +147,24 @@ const SHOT_SPOT = { T: [0.85, 0.2], S: [0.2, 0.3], V: [0.62, 0.5], P: [0.47, 0.8
 const CLN = { PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', BL1: 'Bundesliga', FL1: 'Ligue 1', CL: 'Champions League' };
 const kitArt = (k, cx, y, sc, no, id) => `<g transform="translate(${cx} ${y}) scale(${sc})">${shirt(0, 0, k, no, id)}</g>`;   // a shirt in the club's colours: no badges, no photos
 const dash = v => (v == null ? '–' : String(v));
+// ---------- a player's card, the same as in the game (cardSVG in index.html), in its own units: 120 × 168 ----------
+const INK = { rookie: ['#f4f7f2', '#0c2417'], common: ['#1d2a2f', '#eef2f3'], rare: ['#3b2a00', '#ffefb0'], elite: ['#f4f7f2', '#1c0d52'], legend: ['#ffd23f', '#0b0905'] }, GLOW = { rookie: '#3ddc84', common: '#dfe7ea', rare: '#ffd23f', elite: '#8a5cff', legend: '#ffd23f' };
+const RARN = { rookie: 'Rookie', common: 'Common', rare: 'Rare', elite: 'Elite', legend: 'Legend' };
+function playerCard(d, x, y, w) {
+  const rar = INK[d.rar] ? d.rar : 'common', [ink, halo] = INK[rar], u = photo(d.f, true), back = front(rar), over = front(rar + '-f');
+  const t = (s, tx, ty, o) => { const v = text(s, tx, ty, { anchor: 'middle', fill: ink, ...o }); return o.halo ? v.replace('<text ', `<text stroke="${halo}" stroke-opacity=".7" stroke-width="2.4" stroke-linejoin="round" `) + v : v; };
+  return `<svg x="${x}" y="${y}" width="${w}" height="${w * 1.4}" viewBox="0 0 120 168"><clipPath id="pc"><path d="M10 1h90l19 19v138a9 9 0 0 1-9 9H10a9 9 0 0 1-9-9V10a9 9 0 0 1 9-9z"/></clipPath>
+    <path d="M10 1h90l19 19v138a9 9 0 0 1-9 9H10a9 9 0 0 1-9-9V10a9 9 0 0 1 9-9z" fill="${halo}"/>${back ? `<image href="${back}" width="120" height="168"/>` : ''}
+    <g clip-path="url(#pc)">${u ? `<image class="pface" data-f="${esc(d.f)}" href="${u}" x="11" y="7" width="116" height="116"/>` : `<svg x="24" y="20" width="92" height="92" viewBox="0 0 100 100">${art.faceArt(d.f, '#2f7de1')}</svg>`}</g>${over ? `<image href="${over}" width="120" height="168"/>` : ''}
+    ${t(d.r, 23, 38, { size: 31, halo: 1 })}${t(d.pos, 23, 52, { size: 13.5, halo: 1 })}${art.FLAGS?.[d.nat] ? `<svg x="12" y="58" width="22" height="14.67" viewBox="0 0 30 20" preserveAspectRatio="none">${art.FLAGS[d.nat]}<rect width="30" height="20" fill="none" stroke="#000" stroke-opacity=".35"/></svg>` : ''}
+    ${t(d.n, 60, 140, { size: 17, max: 104, min: .5 })}${t((d.icon ? 'Icon' : RARN[rar]) + (d.cap ? ` · max ${d.cap}` : ''), 60, 154, { size: 9, f: 'Barlow', w: 600 })}</svg>`;
+}
 const HERO = {
+  card(d, S) {   // a new player from a pack: his card in the light
+    const col = GLOW[d.rar] || GLOW.common, cx = 540, cy = 612, rays = Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8 + .1, b = a + .17, R = 760; return `<path d="M${cx} ${cy}L${(cx + Math.cos(a) * R).toFixed(0)} ${(cy + Math.sin(a) * R).toFixed(0)}L${(cx + Math.cos(b) * R).toFixed(0)} ${(cy + Math.sin(b) * R).toFixed(0)}z" fill="url(#cr)" fill-opacity="${i % 2 ? .45 : 1}"/>`; }).join('');
+    const s = `<radialGradient id="cg"><stop offset="0" stop-color="${col}" stop-opacity=".75"/><stop offset=".55" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient><radialGradient id="cr" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="560"><stop offset=".3" stop-color="${col}" stop-opacity=".34"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient><clipPath id="cw"><rect x="0" y="130" width="${W}" height="1030"/></clipPath><g clip-path="url(#cw)">${rays}</g><circle cx="${cx}" cy="${cy}" r="470" fill="url(#cg)"/>${playerCard(d, cx - 232, 284, 464)}`;
+    return { svg: s, pose: d.rar === 'legend' ? 'trophy' : d.rar === 'elite' ? 'fire' : 'golazo' };
+  },
   player(d, S) {   // one player: shirt, club, four big numbers, his best place among the scorers
     let s = kitArt(d.k, 178, 306, 2.7, d.no, 'pl') + text(d.t, 340, 396, { size: 78, max: 680 });
     s += text([S.ppos[d.pos], d.age ? fill(S.page, { n: d.age }) : ''].filter(Boolean).join(' · '), 342, 452, { size: 42, f: 'Barlow', w: 600, fill: C.dim, max: 670 });
@@ -187,7 +212,7 @@ const HERO = {
     }
     return { svg: s, pose: !d.won ? 'sad' : n <= 2 ? 'fire' : n <= 4 ? 'golazo' : 'thumbs' };
   },
-  grid(d, S) {   // 3 × 3: each right answer shows a drawn face (made up, so it gives nothing away)
+  grid(d, S) {   // 3 × 3: each right answer shows somebody else's face, so it gives nothing away
     const got = d.cells.filter(Boolean).length;
     let s = bigScore(`${got}/9`, '', 590, 300, S);
     if (got === 9) s += text(S.perfect, 62, 668, { size: 44, f: 'Barlow', w: 600, fill: C.gold, max: 440 });
@@ -197,7 +222,7 @@ const HERO = {
       const x = px + 24 + (i % 3) * (ts + gap), y = py + 24 + Math.floor(i / 3) * (ts + gap);
       if (!pid) { s += `<rect x="${x + 1.5}" y="${y + 1.5}" width="${ts - 3}" height="${ts - 3}" rx="14" fill="${C.chalk}" fill-opacity=".05" stroke="${C.chalk}" stroke-opacity=".2" stroke-width="3"/>`; return; }
       s += `<clipPath id="gc${i}"><rect x="${x}" y="${y}" width="${ts}" height="${ts}" rx="14"/></clipPath><rect x="${x}" y="${y}" width="${ts}" height="${ts}" rx="14" fill="${C.ok}"/>
-      <g clip-path="url(#gc${i})"><svg x="${x + 4}" y="${y + 8}" width="${ts - 8}" height="${ts - 8}" viewBox="0 0 100 100">${art.faceArt(pid, SHIRTS[hashOf(pid) % SHIRTS.length])}</svg></g>`;
+      <g clip-path="url(#gc${i})">${someone('grid' + i + pid, x + ts / 2, y + ts / 2 + 6, ts * .56, SHIRTS[hashOf('grid' + pid) % SHIRTS.length])}</g>`;
     });
     return { svg: s, pose: got === 9 ? 'trophy' : got >= 6 ? 'golazo' : got >= 3 ? 'thumbs' : 'think' };
   },
@@ -281,7 +306,7 @@ const HERO = {
     return { svg: s, pose: res === 'win' ? 'golazo' : res === 'loss' ? 'sad' : 'gg' };
   },
 };
-const KIND = { player: 'player', versus: 'versus', week: 'week', daily: 'daily', wordle: 'wordle', grid: 'grid', who: 'who', pen: 'shots', fk: 'shots', pen3d: 'shots', fk3d: 'shots', gk: 'saves', gk3d: 'saves', keepy: 'keepy', battle: 'match', draft: 'match', cup: 'match', duel: 'match' };
+const KIND = { card: 'card', player: 'player', versus: 'versus', week: 'week', daily: 'daily', wordle: 'wordle', grid: 'grid', who: 'who', pen: 'shots', fk: 'shots', pen3d: 'shots', fk3d: 'shots', gk: 'saves', gk3d: 'saves', keepy: 'keepy', battle: 'match', draft: 'match', cup: 'match', duel: 'match' };
 const SHIRTS = ['#2f7de1', '#e8453c', '#2fbf71', '#ffd23f', '#8a5cff', '#ff8a1f'];
 const hashOf = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);   // the game's own hash, so faces get the same shirt colours as in the app
 const shirtOf = seed => SHIRTS[hashOf(seed) % SHIRTS.length];

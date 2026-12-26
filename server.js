@@ -1396,6 +1396,9 @@ function oppClub(uid, myR) {
   const names = ['Samarkand FC', 'Bukhara Stars', 'Navoi United', 'Fergana Lions', 'Khiva Warriors'];
   return { id: null, name: names[crypto.randomInt(names.length)], rating: clamp(myR + crypto.randomInt(13) - 6, 40, 95), color: crypto.randomInt(6) };
 }
+// what the phone needs to draw the cards of a team: [name, position, rating, rarity, country, picture, id]. xi: from xiNames or botXI ("b-…": a player of a computer club)
+const PBY = new Map(PLAYERS.map(p => [p.id, p]));
+const xiCards = (t, xi) => (xi || []).map(x => { const c = t?.cards[x.id], p = c ? null : String(x.id).startsWith('b-') && PBY.get(String(x.id).slice(2)); return c ? [c.short || c.name, c.pos, c.rating, c.rar || 'rookie', c.nat || '', c.pid || '', c.id] : p ? [p.short || p.name, p.pos, p.cap, rarityOf(p.cap), p.nat, p.id, x.id] : null; }).filter(Boolean);
 function xiNames(t) { return t ? t.slots.slice(0, 11).map(id => t.cards[id]).filter(Boolean).map(c => ({ id: c.id, name: c.short || c.name, pos: c.pos, r: c.rating })) : []; }
 function simMatch(my, opp, tactic, mine, theirs, oppTactic = 'balanced', draws = false) {   // draws: group games can end level
   const [tm0, to0] = TACTIC[tactic] || TACTIC.balanced, [om, oo] = TACTIC[oppTactic] || TACTIC.balanced, tm = tm0 * oo, to = to0 * om;
@@ -1413,7 +1416,7 @@ function simMatch(my, opp, tactic, mine, theirs, oppTactic = 'balanced', draws =
   for (let i = 0; i < go; i++) goal('opp', theirs);
   const chances = 3 + crypto.randomInt(5);   // saves and near misses so the feed feels like a match
   for (let i = 0; i < chances; i++) { const mineSide = Math.random() < clamp(0.5 + (my - opp) / 60 + (tm - to) * 0.2, 0.2, 0.8), sh = pickBy(mineSide ? mine : theirs, w);
-    ev.push({ min: 1 + crypto.randomInt(90), side: mineSide ? 'me' : 'opp', type: Math.random() < 0.55 ? 'save' : 'miss', name: sh?.name || '', gk: mineSide ? gkOf(theirs) : gkOf(mine) }); }
+    ev.push({ min: 1 + crypto.randomInt(90), side: mineSide ? 'me' : 'opp', type: Math.random() < 0.55 ? 'save' : 'miss', name: sh?.name || '', cid: sh?.id, gk: mineSide ? gkOf(theirs) : gkOf(mine) }); }
   for (const [side, list] of [['me', mine], ['opp', theirs]]) {
     const yc = poisson((side === 'me' ? tactic : oppTactic) === 'attack' ? 1.1 : 0.8);
     for (let i = 0; i < yc; i++) { const pl = pickBy(list, wc); ev.push({ min: 5 + crypto.randomInt(85), side, type: 'card', name: pl?.name || '', cid: pl?.id }); }
@@ -1533,7 +1536,7 @@ app.post('/api/battle/match', (req, res) => {
     opp = { id: c.from, name: db.teams[c.from].name, rating: ratingOf(c.from), color: db.teams[c.from].color || 0, ...designOf(db.teams[c.from]) }; challengerId = c.from;
   } else opp = oppClub(u.id, my);
   const tactic = TACTIC[req.body.tactic] ? req.body.tactic : 'balanced';
-  const xi = xiNames(t), m = simMatch(my, opp.rating, tactic, xi, xiNames(opp.id ? db.teams[opp.id] : null));
+  const xi = xiNames(t), oxi = opp.id ? xiNames(db.teams[opp.id]) : botXI(opp.rating), m = simMatch(my, opp.rating, tactic, xi, oxi);
   recordMatch(t, m, opp.name, xi);
   const ranked = challengerId ? null : rankedResult(u.id, m, my, opp.rating);
   const oppT = opp.id ? db.teams[opp.id] : null;
@@ -1543,7 +1546,7 @@ app.post('/api/battle/match', (req, res) => {
   const pr = profile(u.id); if (m.win) { pr.bw = (pr.bw || 0) + 1; track(u.id, 'battle_win'); } else pr.bl = (pr.bl || 0) + 1;
   if (challengerId) tell(challengerId, 'res', sayTo(challengerId, 'battle_match', { n: u.first_name || sayTo(challengerId, 'friend'), c: opp.name, a: m.me, b: m.them, p: m.pens ? sayTo(challengerId, 'pens', { a: m.pens[0], b: m.pens[1] }) : '', r: sayTo(challengerId, m.win ? 'they_won' : 'you_won') }));
   save();
-  res.json({ ...m, my, home, tactic, opp: { name: opp.name, rating: opp.rating, color: opp.color, kit: opp.kit || null, crest: opp.crest || null }, myName: t.name, myColor: t.color || 0, myKit: t.kit || null, myCrest: t.crest || null, coins, wallet: wallet(u.id).coins, left: Math.max(0, BATTLE_REWARDED - p.bat), ranked });
+  res.json({ ...m, xi: xiCards(t, xi), oxi: xiCards(oppT, oxi), my, home, tactic, opp: { name: opp.name, rating: opp.rating, color: opp.color, kit: opp.kit || null, crest: opp.crest || null }, myName: t.name, myColor: t.color || 0, myKit: t.kit || null, myCrest: t.crest || null, coins, wallet: wallet(u.id).coins, left: Math.max(0, BATTLE_REWARDED - p.bat), ranked });
 });
 
 // ---------- Golazo Cup: a weekly World Cup. 32 clubs, 8 groups of 4, then knockouts. One round every evening ----------
@@ -1708,7 +1711,8 @@ app.post('/api/cup/match', (req, res) => {   // replay any played match, seen fr
   if (!f?.res) return res.status(404).json({ error: 'match' });
   const ci = cup.clubs.findIndex(c => c.id === String(u.id)), away = ci >= 0 && f.a === ci, H = cup.clubs[away ? f.a : f.h], A = cup.clubs[away ? f.h : f.a], R = f.res;
   const flipSide = s => (away ? (s === 'me' ? 'opp' : 'me') : s);
-  res.json({ replay: true, myName: H.name, myColor: H.color, myCrest: H.crest || null, my: away ? R.ar : R.hr, home: 0, opp: { name: A.name, rating: away ? R.hr : R.ar, color: A.color, crest: A.crest || null }, tactic: cup.tac[away ? f.a : f.h] || 'balanced',
+  const seen = (c, side) => xiCards(c.bot ? null : db.teams[c.id], [...new Set([...R.ev.filter(e => flipSide(e.side) === side), ...(R.motm && flipSide(R.motm.side) === side ? [R.motm] : [])].map(e => e.cid).filter(Boolean))].map(id => ({ id })));   // the cards of those who did something in the match
+  res.json({ replay: true, xi: seen(H, 'me'), oxi: seen(A, 'opp'), myName: H.name, myColor: H.color, myCrest: H.crest || null, my: away ? R.ar : R.hr, home: 0, opp: { name: A.name, rating: away ? R.hr : R.ar, color: A.color, crest: A.crest || null }, tactic: cup.tac[away ? f.a : f.h] || 'balanced',
     me: away ? R.ag : R.hg, them: away ? R.hg : R.ag, pens: R.pens && (away ? [R.pens[1], R.pens[0]] : R.pens), win: R.hg === R.ag && !R.pens ? null : (winnerOf(f) === (away ? f.a : f.h)),
     ev: R.ev.map(e => ({ ...e, side: flipSide(e.side) })), motm: R.motm && { ...R.motm, side: flipSide(R.motm.side) }, stats: { poss: away ? [R.stats.poss[1], R.stats.poss[0]] : R.stats.poss, shots: away ? [R.stats.shots[1], R.stats.shots[0]] : R.stats.shots }, round: f.r, cupName: cup.name });
 });
@@ -2862,7 +2866,7 @@ const clanWall = c => (c.wall || []).map(x => ({ name: db.profile[x.from]?.name 
 // shares it: to any chat with a "Play" button under it (a prepared message), to a story, or saved to the phone.
 const SHARE_PER_DAY = 40, PREP = new Map(), SEEN = new Map();   // PREP: "player:picture" → the prepared Telegram message for it · SEEN: player → the data of the picture he is looking at, so exactly that one is sent
 setInterval(() => { const now = Date.now() / 1000; for (const [k, v] of PREP) if (v.exp < now) PREP.delete(k); }, 3600e3).unref();
-function shareInput(uid, kind, last, ids) {   // last: the week picture shows last week (also on Mondays, when the new week has just begun)
+function shareInput(uid, kind, last, ids, cid) {   // last: the week picture shows last week (also on Mondays, when the new week has just begun)
   const p = profile(uid), d = today(), lang = ['en', 'ru', 'uz'].includes(p.lang) ? p.lang : 'en', S = share.L[lang];
   const st = streakNow(p) ? p.streak || 0 : 0, club = db.teams[uid]?.name;
   const me = { name: share.cleanName(p.name || 'Player'), seed: seedOf(uid), sub: st >= 2 ? S.streak.replace('{n}', st) : club || '' };
@@ -2881,6 +2885,9 @@ function shareInput(uid, kind, last, ids) {   // last: the week picture shows la
     const g = gridDay(d).users[uid]; if (!g || !g.cells.some(Boolean) && !g.done) return null;
     I.title = `${S.grid} #${dayNo(d) - WORDLE_START + 1}`;
     I.d = { cells: g.cells.map(c => c || null) };
+  } else if (kind === 'card') {   // a card this player really owns
+    const t = db.teams[uid], c = t && Object.hasOwn(t.cards, String(cid)) && t.cards[cid]; if (!c?.pid) return null;
+    I.cta = 'ccta'; I.me.sub = club || ''; I.d = { n: c.name, r: c.rating, pos: c.pos, nat: c.nat || '', rar: c.rar || 'rookie', f: c.pid, cap: c.cap || 0, icon: c.legend ? 1 : 0 };
   } else if (kind === 'player' || kind === 'versus') {   // a real player's season, or two of them
     const P = MYT.shareData?.(kind === 'versus' ? ids.slice(0, 2) : ids.slice(0, 1), uid); if (!P) return null;
     I.cta = 'pcta'; I.me.sub = S.pby; if (kind === 'player') { I.title = P[0].n; I.d = P[0]; } else I.d = { p: P };
@@ -2920,7 +2927,7 @@ app.post('/api/share', async (req, res) => {
   const u = auth(req, res); if (!u) return;
   const kind = String(req.body.kind || ''); if (!share.KINDS.includes(kind)) return res.status(400).json({ error: 'kind' });
   const real = kind === 'player' || kind === 'versus', ids = real ? [req.body.id, req.body.id2].map(x => Math.floor(+x) || 0) : null;
-  const was = req.body.key && SEEN.get(u.id), I = was && was.key === req.body.key && was.I.kind === kind ? was.I : shareInput(u.id, kind, false, ids); if (!I) return res.json({ error: 'nothing' });
+  const was = req.body.key && SEEN.get(u.id), I = was && was.key === req.body.key && was.I.kind === kind ? was.I : shareInput(u.id, kind, false, ids, req.body.cid); if (!I) return res.json({ error: 'nothing' });
   const link = `https://t.me/${BOT_USERNAME}?start=` + (kind === 'player' ? `pl_${ids[0]}_${u.id}` : kind === 'versus' ? `vs_${ids[0]}_${ids[1]}_${u.id}` : `ref_${u.id}`), text = share.caption(I), storyText = text.split('\n')[0].slice(0, 190);
   const p = profile(u.id); if (p.shareDay?.d !== today()) p.shareDay = { d: today(), n: 0 };
   if (!share.ok() || p.shareDay.n >= SHARE_PER_DAY) return res.json({ fallback: true, text, link });
