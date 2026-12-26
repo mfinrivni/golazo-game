@@ -88,6 +88,8 @@ Set it up once:
 2. The name in wrangler.jsonc must be the Worker's name. Its address (like https://NAME.….workers.dev) is FILES_URL in Render > Environment.
 3. Render > Logs must say "The game's files come from https://...". If it says "come from this server", the reason is next to it. /status shows it too.
 If Cloudflare is down, blocked on a phone, or still has old files, players get everything from Render by themselves. Nothing to do.
+After a Sync, Cloudflare has the new version some minutes before Render. The last version's code stays there too (`public/app/` and `public/app/b/` by turns,
+`tools/build.js` does it), so players don't need Render's traffic in those minutes.
 
 After a change in public/index.html, public/art.js, public/card.js or the players' lists, the files in public/app must be made again before you Sync:
   npm i --no-save terser esbuild acorn && node tools/build.js

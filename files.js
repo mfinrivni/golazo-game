@@ -1,7 +1,8 @@
 // The game's files and how they travel, so that one player uses as little of this server's traffic as possible.
 //  - A player gets a small page from here. Its code, styles, texts, pictures and 3D files come from a free file host (Cloudflare, FILES_URL
 //    in the settings), which has no traffic limit. The host's copy must be exactly the same as ours (public/files.json). If it isn't,
-//    or the host doesn't answer, or it is blocked on a phone, players get the same files from here.
+//    or the host doesn't answer, or it is blocked on a phone, players get the same files from here. After a Sync the host has the new version some
+//    minutes before us, so public/ always has the last version's code too: in app/ and app/b/ by turns (dir in app/build.json).
 //  - Everything we send ourselves is compressed, and phones keep what can't change.
 // public/app/ is made from public/index.html by tools/build.js. When index.html was changed without a new build, the server notices and sends index.html itself.
 const crypto = require('crypto'), zlib = require('zlib'), fs = require('fs'), path = require('path');
@@ -50,32 +51,34 @@ function files({ app, DEV }) {
   let page = null;
   try {
     const j = JSON.parse(read('public/app/build.json')); for (const [f, h] of Object.entries(j.src)) if (sha(read(f)) !== h) throw new Error(`${f} was changed after the last build (tools/build.js)`);
-    const html = read('public/app/page.html').toString(); page = { j, own: pack(Buffer.from(html.replaceAll('__CDN__', ''))), cdn: null, html };
+    const html = read('public/app/page.html').toString(); const made = {}, dir = j.dir || 'app';
+    page = { dir, get: (code, pics) => (made[code + '|' + pics] ||= pack(Buffer.from(html.replaceAll('__CDN__', code).replaceAll('__PICS__', pics)))) };
   } catch (e) { console.log(`The page comes from index.html: ${e.code === 'ENOENT' ? 'no build yet' : e.message}`); }
 
   // ---------- the file host ----------
   const env = (process.env.FILES_URL || '').trim().replace(/\/+$/, '');
-  const CDN = { url: /^https:\/\/[a-z0-9.-]+$/i.test(env) || (DEV && env) ? env : '', on: false, all: false, why: '', whyAll: '', first: true, since: Date.now() };   // on: the 3D files are right there · all: everything is
+  const CDN = { url: /^https:\/\/[a-z0-9.-]+$/i.test(env) || (DEV && env) ? env : '', on: false, pics: false, all: false, why: '', whyAll: '', first: true, since: Date.now() };   // on: the 3D files are right there · pics: everything but the game's code is · all: everything is
   let ours = null, right = '';   // right: the host's list when everything was right there. The same list again needs no more questions
   const walk = (d, p = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name), p + e.name + '/') : NOT.test(p + e.name) ? [] : [p + e.name]));
   const mine = () => (ours ||= Object.fromEntries(walk(PUB).sort().map(f => [f, sha(fs.readFileSync(path.join(PUB, f)))])));
   async function check() {
-    const on = CDN.on, all = CDN.all, soon = ms => AbortSignal.timeout(ms); let why = '', whyAll = '';
+    const on = CDN.on, all = CDN.all, soon = ms => AbortSignal.timeout(ms); let why = '', whyAll = '', whyPics = '';
     try {
       const r = await fetch(CDN.url + '/files.json', { cache: 'no-store', signal: soon(8000) }), text = r.ok ? await r.text() : '', M = mine();
-      if (!text) why = whyAll = 'answer ' + r.status;
+      if (!text) why = whyAll = whyPics = 'answer ' + r.status;
       else if (text !== right) {
         const their = JSON.parse(text);
-        const wrong = Object.keys(M).filter(f => their[f] !== M[f] && !(f.startsWith('3d/p/') && their[f.slice(5)] === M[f]));   // (the first version of the host only had the 3D files, by their short names)
+        const wrong = Object.keys(M).filter(f => their[f] !== M[f] && (!f.startsWith('app/') || path.posix.dirname(f) === page?.dir) && !(f.startsWith('3d/p/') && their[f.slice(5)] === M[f]));   // (the first version of the host only had the 3D files, by their short names)
         if (wrong.some(f => f.startsWith('3d/p/') && f !== '3d/p/opts.webp')) why = 'its files are not the same as here: upload the new ones';
+        if (wrong.some(f => !f.startsWith('app/'))) whyPics = 'different';
         if (wrong.length) whyAll = `${wrong.length} of ${Object.keys(M).length} files are missing or old there, for example ${wrong[0]}`;
-        else { const g = await fetch(CDN.url + '/app/app.js', { method: 'HEAD', signal: soon(8000) }); if (!g.ok) whyAll = 'app.js: ' + g.status; else if (g.headers.get('access-control-allow-origin') !== '*') whyAll = 'the _headers file is missing there'; }
-        if (!why) { const g = await fetch(CDN.url + '/3d/p/players.glb', { method: 'HEAD', signal: soon(8000) }); if (!g.ok) why = 'players.glb: ' + g.status; }
+        else { const g = await fetch(`${CDN.url}/${page?.dir || 'app'}/app.js`, { method: 'HEAD', signal: soon(8000) }); if (!g.ok) whyAll = 'app.js: ' + g.status; else if (g.headers.get('access-control-allow-origin') !== '*') whyAll = 'the _headers file is missing there'; }
+        if (!why) { const g = await fetch(CDN.url + '/3d/p/players.glb', { method: 'HEAD', signal: soon(8000) }); if (!g.ok) why = 'players.glb: ' + g.status; else if (g.headers.get('access-control-allow-origin') !== '*') whyPics = 'no _headers'; }
         right = why || whyAll ? '' : text;
       }
-    } catch (e) { why = whyAll = e.name === 'TimeoutError' ? 'no answer' : e.cause?.code || e.message; }
+    } catch (e) { why = whyAll = whyPics = e.name === 'TimeoutError' ? 'no answer' : e.cause?.code || e.message; }
     if (!page) whyAll = 'the page was not built';
-    CDN.why = why; CDN.whyAll = whyAll; CDN.on = !why; CDN.all = !whyAll; if (CDN.all !== all || CDN.first) CDN.since = Date.now();
+    CDN.why = why; CDN.whyAll = whyAll; CDN.on = !why; CDN.pics = !why && !whyPics; CDN.all = !whyAll; if (CDN.all !== all || CDN.first) CDN.since = Date.now();
     if (CDN.on !== on || CDN.first) console.log(CDN.on ? `3D files come from ${CDN.url}` : `3D files come from this server (${CDN.url}: ${why})`);
     if (CDN.all !== all || CDN.first) console.log(CDN.all ? `The game's files come from ${CDN.url}` : `The game's files come from this server (${whyAll})`);
     CDN.first = false;
@@ -96,7 +99,7 @@ function files({ app, DEV }) {
     if ((req.method !== 'GET' && req.method !== 'HEAD') || /^\/(api|tg)\//.test(req.path)) return next();
     let rel; try { rel = decodeURIComponent(req.path); } catch { return next(); }
     if (rel.endsWith('/')) rel += 'index.html';
-    if (rel === '/index.html' && page && !(DEV && req.query.src)) return send(req, res, CDN.all ? (page.cdn ||= pack(Buffer.from(page.html.replaceAll('__CDN__', CDN.url)))) : page.own, TEXT['.html'], CHECK);
+    if (rel === '/index.html' && page && !(DEV && req.query.src)) return send(req, res, page.get(CDN.all ? CDN.url : '', CDN.all || CDN.pics ? CDN.url : ''), TEXT['.html'], CHECK);
     const cache = keep(rel, req.query.v), type = TEXT[path.extname(rel)]; res.setHeader('Cache-Control', cache); if (!type) return next();   // pictures and 3D models: sent by express.static as they are
     const file = path.join(PUB, rel); if (!file.startsWith(PUB + path.sep)) return next();
     let st; try { st = fs.statSync(file); } catch { return next(); } if (!st.isFile()) return next();
@@ -106,7 +109,7 @@ function files({ app, DEV }) {
 
   // for /status and the admin's warnings (watch.js)
   const state = () => (!CDN.url || CDN.first ? [] : [
-    { key: 'cdn', bad: !CDN.on, text: `The 3D files don't come from Cloudflare now (${CDN.why}). Players get them from Render, which uses up its traffic.`, fine: 'The 3D files come from Cloudflare again.', line: `Game files: ${CDN.all ? 'Cloudflare' : CDN.on ? 'code from Render, 3D from Cloudflare' : 'Render'}` },
+    { key: 'cdn', bad: !CDN.on, text: `The 3D files don't come from Cloudflare now (${CDN.why}). Players get them from Render, which uses up its traffic.`, fine: 'The 3D files come from Cloudflare again.', line: `Game files: ${CDN.all ? 'Cloudflare' : CDN.on ? `code from Render, ${CDN.pics ? 'pictures and ' : ''}3D from Cloudflare` : 'Render'}` },
     ...(page ? [{ key: 'cdnall', every: 72 * 3600e3, bad: !CDN.all && CDN.on && Date.now() - CDN.since > 20 * 60e3, text: `Players get the game's code from Render, not from Cloudflare (${CDN.whyAll}). Everything works, but it uses much more of Render's traffic. Look at Cloudflare > Workers & Pages > your Worker > Deployments: did the last one work?`, fine: 'The game\'s code comes from Cloudflare now.' }] : [])]);
   return { CDN, state, list, built: () => !!page, check };
 }

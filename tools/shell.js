@@ -1,11 +1,12 @@
 // The whole page that a player gets from our server is this script and a bouncing ball (tools/build.js puts it together). It gets the styles, the texts
 // in the player's language and the game itself (what is on the page is in app.js too):
-// from the file host when it works on this phone, otherwise from our own server. The two __NAMES__ below are filled in by the build and by files.js.
+// from the file host when it works on this phone, otherwise from our own server. The __NAMES__ below are filled in by the build and by files.js.
 (() => {
   const D = document, W = window, F = __FILES__, I18N = {}, busy = {};   // F: file → [version, check sum]
   const mem = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-  let b = '__CDN__', got = 0; if (b && +mem.get('golazo.own') > Date.now()) b = '';   // the file host didn't work on this phone lately · got: files that have come from it now
-  const tries = +mem.get('golazo.r') || 0, url = (n, own) => `${own ? '' : b}/app/${n}?v=${F[n][0]}${own || !tries ? '' : '&r=' + tries}`;   // r: after a failure the address is new, so a wrong file that the phone has kept is not used again
+  let b = '__CDN__', p = '__PICS__', got = 0; if (p && +mem.get('golazo.own') > Date.now()) b = p = '';   // b: the host for the code, p: for pictures and 3D files ('' = our own server). Only p: the host doesn't have the newest code yet.
+    // the file host didn't work on this phone lately · got: files that have come from it now
+  const tries = +mem.get('golazo.r') || 0, url = (n, own) => `${own ? '' : b}/__DIR__/${n}?v=${F[n][0]}${own || !tries ? '' : '&r=' + tries}`;   // r: after a failure the address is new, so a wrong file that the phone has kept is not used again
   const add = (tag, n, own, late) => new Promise((ok, no) => {
     const e = D.createElement(tag);
     if (b && !own) { e.crossOrigin = 'anonymous'; e.integrity = F[n][1]; }   // the browser itself checks that the file is exactly ours
@@ -23,10 +24,10 @@
   const lang = [new URLSearchParams(location.search).get('l'), mem.get('golazo.lang')].find(x => /^(en|ru|uz)$/.test(x)) || (/^(ru|be|uk|kk|ky)/.test(tl()) ? 'ru' : /^uz/.test(tl()) ? 'uz' : 'en');
   let go; const code = new Promise(r => { go = r; });
   const G = W.GZ = {
-    b, was: b, lang, I18N, boot: go,
-    f: p => b + p + (/^\/(art|faces|golo|stickers)\//.test(p) ? '?v=' + F.pics : ''),   // a picture or a 3D file
+    b: p, was: p, lang, I18N, boot: go,
+    f: x => p + x + (/^\/(art|faces|golo|stickers)\//.test(x) ? '?v=' + F.pics : ''),   // a picture or a 3D file
     off(slow) {   // everything from our own server now, and for some time: 2 hours, then a day, then a week. 12 minutes at first when the answer was a quick "no": a new version may be on its way
-      if (!b) return; b = G.b = ''; const n = +mem.get('golazo.owns') || 0; mem.set('golazo.owns', n + 1); mem.set('golazo.r', tries + 1); mem.set('golazo.own', Date.now() + [.2, 2, 24, 168][Math.min(n + !!slow, 3)] * 36e5);
+      if (!p) return; b = p = G.b = ''; const n = +mem.get('golazo.owns') || 0; mem.set('golazo.owns', n + 1); mem.set('golazo.r', tries + 1); mem.set('golazo.own', Date.now() + [.2, 2, 24, 168][Math.min(n + !!slow, 3)] * 36e5);
     },
     text: l => (I18N[l] ? Promise.resolve(true) : (busy[l] ||= get('script', l + '.js').then(() => !!I18N[l], () => false).finally(() => { delete busy[l]; }))),
     late: n => (busy[n] ||= get('script', n).catch(e => { delete busy[n]; throw e; })),   // code that is only loaded when it is needed (card.js)

@@ -1,9 +1,10 @@
 {
+ "dir": "app",
  "src": {
   "public/index.html": "2d195f87c4588102897fe4da9bc444aeb4bf4924",
   "public/art.js": "d8fd67f8c7e8ec08236ee59a9eb0ab16952b701f",
   "public/card.js": "f09423e86a9728a9574931193f3b5fa2ac52f88c",
-  "tools/shell.js": "d3f3647637ee6d28237d6ed6cb0bf71f9957ecff",
+  "tools/shell.js": "34770b0a9b7c4cafd0b418e5f0eca98192b63f50",
   "players.json": "42f422c314f50d00e7630219a97361e04d921d8b",
   "gridplayers.json": "b1b80504f4c07ad6bd18553c142d90d62bcfaaf7",
   "careers.json": "8147736e842230a8faa5d3395cc7da768ca2fc5c",
