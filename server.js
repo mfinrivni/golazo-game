@@ -282,33 +282,41 @@ app.post('/api/leaderboard', (req, res) => {
   res.json(topToday(10));
 });
 
-// ---------- Trivia: "quiz shootout", 7 questions a game, 3 games a day ----------
-const TRIVIA_GAMES = 3, TRIVIA_LEN = 7, TRIVIA_MS = 20000;
+// ---------- Trivia: "quiz shootout", 7 questions, one game a day. A game that was left goes on where it stopped (its clock doesn't wait) ----------
+const TRIVIA_GAMES = 1, TRIVIA_LEN = 7, TRIVIA_MS = 20000;
 const FIRST_Q = [711, 2, 3, 4, 6, 7, 8, 9, 12, 14, 15, 16, 21, 22, 23, 24, 25, 27, 28, 31, 32, 37, 38, 39, 40, 42, 47, 52, 53, 54, 55, 56, 65, 66, 76, 78, 79, 86, 90, 98, 100, 120, 121, 143, 151, 152, 168, 192, 202, 218, 566, 574, 622];   // the very first game: only well-known things (numbers of questions in trivia.json; new questions are always added at its end). 711 is the question in the advert's picture (assets/ad-*.jpg): it comes first, so people find the answer they came for
-const TS = {};   // live game per player
-const triviaDay = uid => { const day = (db.trivia ||= {}); return (day[uid] = day[uid]?.date === today() ? day[uid] : { date: today(), games: 0, seen: day[uid]?.seen || [] }); };
-function triviaQ(s) {
-  const q = TRIVIA[s.qs[s.i]]; s.order = [0, 1, 2, 3].sort(() => Math.random() - 0.5); s.at = Date.now();
-  return { i: s.i, len: s.qs.length, q: q['q_' + s.lang] || q.q, o: s.order.map(k => (q['o_' + s.lang] || q.o)[k]), ms: TRIVIA_MS, fifty: s.fifty, skip: s.skip };
+// games: started today · cur: the game being played · fin: how it ended · seen: questions he has had
+const triviaDay = uid => { const day = (db.trivia ||= {}), o = day[uid]; return o?.date === today() ? o : (day[uid] = { date: today(), games: 0, seen: o?.seen || [], ...(o?.cur && Date.now() - o.cur.at < 120e3 ? { cur: o.cur } : {}) }); };   // a game that is being played at midnight may be finished
+const triviaHome = uid => { const o = db.trivia?.[uid], me = o?.date === today() ? o : null; return { n: TRIVIA_LEN, i: me?.cur ? me.cur.i : 0, on: !!me?.cur, done: !!me && me.games >= TRIVIA_GAMES && !me.cur, right: me?.fin?.right ?? null }; };
+function triviaQ(s, again) {   // again: the same question once more, with the time that is left
+  const q = TRIVIA[s.qs[s.i]]; if (!again) { s.order = [0, 1, 2, 3].sort(() => Math.random() - 0.5); s.at = Date.now(); }
+  return { full: TRIVIA_MS, i: s.i, len: s.qs.length, q: q['q_' + s.lang] || q.q, o: s.order.map(k => (q['o_' + s.lang] || q.o)[k]), ms: again ? Math.max(1500, TRIVIA_MS - (Date.now() - s.at)) : TRIVIA_MS, fifty: s.fifty, skip: s.skip };
 }
 function triviaAdvance(u, s, extra) {
   s.i++; const w = wallet(u.id), out = { ...extra, right: s.right, res: s.res, coins: w.coins };
   if (s.i < s.qs.length) { save(); return { ...out, next: triviaQ(s) }; }
-  const bonus = s.right === s.qs.length ? 25 : 0; w.coins += bonus; s.coins += bonus; delete TS[u.id]; addDaily(u.id, u.first_name, 'trivia', s.coins); touchStreak(u.id); save();
-  return { ...out, coins: w.coins, done: true, total: s.coins, bonus, best: s.best, stars: s.right >= 7 ? 3 : s.right >= 5 ? 2 : s.right >= 3 ? 1 : 0, left: TRIVIA_GAMES - triviaDay(u.id).games };
+  const bonus = s.right === s.qs.length ? 25 : 0; w.coins += bonus; s.coins += bonus; const me = triviaDay(u.id); delete me.cur; addDaily(u.id, u.first_name, 'trivia', s.coins); touchStreak(u.id);
+  const fin = { right: s.right, res: s.res, total: s.coins, bonus, best: s.best, stars: s.right >= 7 ? 3 : s.right >= 5 ? 2 : s.right >= 3 ? 1 : 0 }; if (me.games) me.fin = fin; save();
+  return { ...out, ...fin, coins: w.coins, done: true, left: TRIVIA_GAMES - me.games };   // left: 1 after a game that was going on at midnight
 }
-const triviaGame = (req, res) => { const u = userFrom(req.body.initData); if (!u) { res.status(401).json({ error: 'auth' }); return {}; } const s = TS[u.id]; if (!s) { res.status(400).json({ error: 'nogame' }); return {}; } return { u, s }; };
+const triviaGame = (req, res) => { const u = userFrom(req.body.initData); if (!u) { res.status(401).json({ error: 'auth' }); return {}; } const s = triviaDay(u.id).cur; if (!s) { res.status(400).json({ error: 'nogame' }); return {}; } return { u, s }; };
 app.post('/api/trivia/start', (req, res) => {
   const u = userFrom(req.body.initData);
   if (!u) return res.status(401).json({ error: 'auth' });
   const me = triviaDay(u.id);
-  if (me.games >= TRIVIA_GAMES) return res.json({ locked: true, games: TRIVIA_GAMES });
+  if (me.cur) {   // he left in the middle
+    const s = me.cur, back = q => ({ ...q, res: s.res, streak: s.streak, left: 0 });
+    if (Date.now() - s.at < TRIVIA_MS - 1500) return res.json(back(triviaQ(s, true)));
+    s.streak = 0; s.res.push(0); me.seen.push(s.qs[s.i]); const r = triviaAdvance(u, s, {});   // the time of that question has run out
+    return res.json(r.done ? { locked: true, last: { ...r, next: undefined } } : back(r.next));
+  }
+  if (me.games >= TRIVIA_GAMES) return res.json({ locked: true, games: TRIVIA_GAMES, last: me.fin || null });
   let pool = me.seen.length ? TRIVIA.map((q, i) => i).filter(i => !me.seen.includes(i)) : [...FIRST_Q];
   if (pool.length < TRIVIA_LEN) { me.seen = []; pool = TRIVIA.map((q, i) => i); }
   pool.sort(() => Math.random() - 0.5); if (!me.seen.length) pool.sort((a, b) => (b === FIRST_Q[0]) - (a === FIRST_Q[0])); me.games++;
   const kinds = {}, qs = pool.filter(i => { const k = TRIVIA[i].k; return !k || (kinds[k] = (kinds[k] || 0) + 1) <= 2; }).slice(0, TRIVIA_LEN);   // at most two of the same type in a game
   for (const i of pool) { if (qs.length >= TRIVIA_LEN) break; if (!qs.includes(i)) qs.push(i); }
-  const s = TS[u.id] = { qs, i: 0, right: 0, streak: 0, best: 0, coins: 0, fifty: true, skip: true, res: [], lang: profile(u.id).lang || 'en' };
+  const s = me.cur = { qs, i: 0, right: 0, streak: 0, best: 0, coins: 0, fifty: true, skip: true, res: [], lang: profile(u.id).lang || 'en' };
   save(); res.json({ ...triviaQ(s), left: TRIVIA_GAMES - me.games });
 });
 app.post('/api/trivia/answer', (req, res) => {
@@ -652,7 +660,7 @@ app.post('/api/card/sell', (req, res) => {
 const MISSIONS = [   // off: retired, but keeps its place so the other days' picks stay the same
   { id: 'goals5', ev: 'goal', goal: 5, coins: 60 }, { id: 'top1', ev: 'top', goal: 1, coins: 50 },
   { id: 'battle1', ev: 'battle_win', goal: 1, coins: 80 }, { id: 'trivia3', ev: 'trivia_right', goal: 3, coins: 50 },
-  { id: 'career2', ev: 'career_right', goal: 2, coins: 60 }, { id: 'train2', ev: 'train', goal: 2, coins: 40 },
+  { id: 'career1', ev: 'career_right', goal: 1, coins: 50 }, { id: 'train2', ev: 'train', goal: 2, coins: 40 },
   { id: 'pack1', ev: 'pack', goal: 1, coins: 50 }, { id: 'spin1', ev: 'spin', goal: 1, coins: 30 },
   { id: 'unl5', off: true }, { id: 'daily7', ev: 'daily_done', goal: 1, coins: 70 },
   { id: 'wordle1', ev: 'wordle', goal: 1, coins: 60 }, { id: 'keepy20', ev: 'keepy20', goal: 1, coins: 50 }, { id: 'gk3', ev: 'gk_save', goal: 3, coins: 60 },
@@ -1164,7 +1172,7 @@ app.post('/api/home', (req, res) => {
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
     coins: w.coins, gems: w.gems, invites: p.invites || 0, games: gamesLeft(u.id), spinReady: p.lastSpin !== d,
     check: checklist(u.id), friends: (p.friends || []).length, freq: (p.freq || []).length, album: (() => { const a = albumOf(u.id); return { n: albumCount(a), of: ALBUM_IDS.length, packets: a.packets, free: a.free !== d, swaps: (p.swapIn || []).length }; })(), duelTurn: typeof duelTurns === 'function' ? duelTurns(u.id) : 0, freeze: p.freeze || 0, freezeMax: FREEZE_MAX, freezeGems: FREEZE_GEMS, saved: p.saved?.day === d ? p.saved : null, back, name: p.name || '', look: p.look || null,
-    admin: isAdmin(u), remind: !p.noRemind, wordle: wordleHome(u.id), who: WHO.home(u.id), inv: invHome(u.id), stadium: stadiumHome(t), grid: gridHome(u.id), cup: cupHome(u.id), squad: squadBoosts(t), missionsReady: (() => { const m = p.mis?.date === d ? p.mis : null; return missionsToday().filter(x => m && !m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal).length; })(),
+    admin: isAdmin(u), remind: !p.noRemind, wordle: wordleHome(u.id), who: WHO.home(u.id), car: carHome(u.id), triv: triviaHome(u.id), inv: invHome(u.id), stadium: stadiumHome(t), grid: gridHome(u.id), cup: cupHome(u.id), squad: squadBoosts(t), missionsReady: (() => { const m = p.mis?.date === d ? p.mis : null; return missionsToday().filter(x => m && !m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal).length; })(),
     team: t ? { name: t.name, color: t.color || 0, kit: t.kit || null, crest: t.crest || null, formation: t.formation || '4-3-3', ratings: t.slots.slice(0, 11).map(id => t.cards[id].rating),
       rating: teamRating(t), base: baseRating(t), chem: chemistry(t) } : null,
     top: topToday(3),
@@ -1179,7 +1187,7 @@ function checklist(uid) {
     { id: 'reward', done: p.cal?.last === d },
     { id: 'spin', done: p.lastSpin === d },
     { id: 'wordle', done: !!wordleHome(uid).done },
-    { id: 'trivia', done: (tr.games || 0) > 0 },
+    { id: 'trivia', done: (tr.games || 0) > 0 && !tr.cur },
     { id: 'battle', done: (pl.bat || 0) > 0 },
   ];
   return { items, done: items.filter(x => x.done).length, all: items.every(x => x.done), claimed: p.chk === d, bonus: CHECK_BONUS };
@@ -1257,9 +1265,9 @@ app.post('/api/team/style', (req, res) => {
 // ---------- Mini-games: penalty shootout, free kick, battle ----------
 // You aim at a spot in the goal. Your club rating sets how accurate the ball is (small ring = accurate)
 // and how far the keeper can reach. Everything is rolled on the server.
-const PEN_PER_DAY = 3, FK_PER_DAY = 3, BATTLE_REWARDED = 10, CAR_PER_DAY = 3;
-const plays = id => { db.plays ||= {}; if (db.plays[id]?.date !== today()) db.plays[id] = { date: today(), pen: 0, fk: 0, bat: 0, car: 0 }; db.plays[id].car ||= 0; return db.plays[id]; };
-const gamesLeft = id => { const p = plays(id); return { fk3d: Math.max(0, FK_PER_DAY - (p.fk3d || 0)), gk3d: Math.max(0, 3 - (p.gk3d || 0)), pen3d: Math.max(0, PEN_PER_DAY - (p.pen3d || 0)), gk: Math.max(0, 3 - (p.gk || 0)), pen: Math.max(0, PEN_PER_DAY - p.pen), fk: Math.max(0, FK_PER_DAY - p.fk), battle: Math.max(0, BATTLE_REWARDED - p.bat), career: Math.max(0, CAR_PER_DAY - p.car) }; };
+const PEN_PER_DAY = 3, FK_PER_DAY = 3, BATTLE_REWARDED = 10, CAR_PER_DAY = 1;
+const plays = id => { db.plays ||= {}; const o = db.plays[id]; if (o?.date !== today()) db.plays[id] = { date: today(), pen: 0, fk: 0, bat: 0, car: 0, ...(o?.cg && Date.now() - o.cg.at < 600e3 ? { cg: o.cg } : {}) }; db.plays[id].car ||= 0; return db.plays[id]; };
+const gamesLeft = id => { const p = plays(id); return { fk3d: Math.max(0, FK_PER_DAY - (p.fk3d || 0)), gk3d: Math.max(0, 3 - (p.gk3d || 0)), pen3d: Math.max(0, PEN_PER_DAY - (p.pen3d || 0)), gk: Math.max(0, 3 - (p.gk || 0)), pen: Math.max(0, PEN_PER_DAY - p.pen), fk: Math.max(0, FK_PER_DAY - p.fk), battle: Math.max(0, BATTLE_REWARDED - p.bat), career: p.cg || p.car < CAR_PER_DAY ? 1 : 0 }; };
 // Chemistry: real players from the same country in the starting 11 lift the team rating (max +5)
 function chemistry(t) {
   const n = {};
@@ -2183,7 +2191,7 @@ app.post('/api/grid/hint', (req, res) => {
   res.json(gridView(u.id));
 });
 
-// ---------- Career path: guess the player from his clubs ----------
+// ---------- Career path: guess the player from his clubs. One game a day with three players; a game that was left goes on where it stopped ----------
 const CAREERS = JSON.parse(fs.readFileSync(path.join(__dirname, 'careers.json'), 'utf8'));
 const ANS = require('./answers')({ PROMPTS, LISTS: require('./lists.json'), GPOOL, CAREERS, MORE: require('./whoami.json').map(x => x.n), norm });   // checks typed answers
 const CAR_LEN = 3, HINT_COST = { nat: 15, pos: 10, letter: 20, choices: 30 };
@@ -2202,26 +2210,30 @@ const carView = s => {
     hint: { nat: h.nat ? p.nat : null, pos: h.pos ? p.pos : null, letter: h.letter ? p.names[0][0] : null, choices: h.choices ? carChoices(s, p) : null }, cost: HINT_COST, can: { nat: !!p.nat, pos: !!p.pos } };
 };
 function carNext(u, s, pts, p) {
-  s.total += pts; s.results.push(pts > 0); s.idx++; s.revealed = 2; s.wrong = 0; s.hints = {}; s.choices = null;
+  s.total += pts; s.results.push(pts > 0); (s.names ||= []).push({ name: p.names[0], ok: pts > 0, pts }); s.idx++; s.revealed = 2; s.wrong = 0; s.hints = {}; s.choices = null;
   const reveal = { answer: p.names[0], nat: p.nat || null, pos: p.pos || null, clubs: p.clubs };
-  if (s.idx >= s.list.length) { const coins = Math.round(s.total / 20); wallet(u.id).coins += coins; delete GS[u.id]; addDaily(u.id, u.first_name, 'career', s.total); save(); return { done: true, total: s.total, coins, results: s.results, ...reveal }; }
-  return { done: false, results: s.results, ...reveal, next: carView(s) };
+  if (s.idx >= s.list.length) { const coins = Math.round(s.total / 20); wallet(u.id).coins += coins; const pl = plays(u.id); delete pl.cg; if (pl.car) pl.cf = { total: s.total, coins, names: s.names }; addDaily(u.id, u.first_name, 'career', s.total); save(); return { done: true, left: pl.car ? 0 : 1, total: s.total, coins, results: s.results, ...reveal }; }
+  save(); return { done: false, results: s.results, ...reveal, next: carView(s) };
 }
-const carState = (req, res) => { const u = auth(req, res); if (!u) return {}; const s = GS[u.id]; if (s?.type !== 'career') { res.status(400).json({ error: 'no game' }); return {}; } return { u, s, p: CAREERS.find(c => c.id === s.list[s.idx]) }; };
+const carGame = pl => (pl.cg && pl.cg.list.every(id => CAREERS.some(c => c.id === id)) ? pl.cg : null);
+const carState = (req, res) => { const u = auth(req, res); if (!u) return {}; const s = carGame(plays(u.id)); if (!s) { res.status(400).json({ error: 'no game' }); return {}; } s.at = Date.now(); return { u, s, p: CAREERS.find(c => c.id === s.list[s.idx]) }; };
+const carHome = uid => { const o = db.plays?.[uid], p = o?.date === today() ? o : null; return { n: CAR_LEN, i: p?.cg ? p.cg.idx : 0, on: !!p?.cg, done: !!p && (p.car || 0) >= CAR_PER_DAY && !p.cg, pts: p?.cf?.total ?? null }; };
 app.post('/api/career/start', (req, res) => {
   const u = auth(req, res); if (!u) return;
-  const pl = plays(u.id); if (pl.car >= CAR_PER_DAY) return res.json({ locked: true });
+  const pl = plays(u.id), on = carGame(pl), names = req.body.n ? undefined : CAR_NAMES;   // n: the page has the names already
+  if (on) return res.json({ ...carView(on), results: on.results, done: on.names || [], left: 0, names });
+  if (pl.car >= CAR_PER_DAY) return res.json({ locked: true, last: pl.cf || null });
   pl.car++; db.seenCar ||= {}; const seen = (db.seenCar[u.id] ||= []);
   let pool = CAREERS.filter(c => !seen.includes(c.id)); if (pool.length < CAR_LEN) { seen.length = 0; pool = CAREERS.slice(); }
   const list = pool.sort(() => Math.random() - 0.5).slice(0, CAR_LEN).sort((a, b) => a.level - b.level).map(c => c.id); seen.push(...list);
-  const s = GS[u.id] = { type: 'career', list, idx: 0, revealed: 2, wrong: 0, total: 0, results: [], hints: {} }; save();
-  res.json({ ...carView(s), left: CAR_PER_DAY - pl.car, names: req.body.n ? undefined : CAR_NAMES });   // n: the page has the names already
+  const s = pl.cg = { at: Date.now(), list, idx: 0, revealed: 2, wrong: 0, total: 0, results: [], hints: {} }; save();
+  res.json({ ...carView(s), left: 0, names });
 });
-app.post('/api/career/reveal', (req, res) => { const { s, p } = carState(req, res); if (!s) return; if (s.revealed < p.clubs.length) s.revealed++; res.json(carView(s)); });
+app.post('/api/career/reveal', (req, res) => { const { s, p } = carState(req, res); if (!s) return; if (s.revealed < p.clubs.length) s.revealed++; save(); res.json(carView(s)); });
 app.post('/api/career/hint', (req, res) => {
   const { s, p } = carState(req, res); if (!s) return;
   const k = req.body.kind; if (!HINT_COST[k] || (k === 'nat' && !p.nat) || (k === 'pos' && !p.pos)) return res.status(400).json({ error: 'hint' });
-  s.hints[k] = true; res.json(carView(s));
+  s.hints[k] = true; const v = carView(s); save(); res.json(v);
 });
 app.post('/api/career/guess', (req, res) => {
   const { u, s, p } = carState(req, res); if (!s) return;
@@ -2229,7 +2241,7 @@ app.post('/api/career/guess', (req, res) => {
   if (ok) { const earned = carPoints(s, p); track(u.id, 'career_right'); return res.json({ correct: true, earned, ...carNext(u, s, earned, p) }); }
   s.wrong++;
   if (s.wrong >= 3 || s.hints.choices) return res.json({ correct: false, failed: true, earned: 0, ...carNext(u, s, 0, p) });   // with 4 choices you get one pick
-  res.json({ correct: false, triesLeft: 3 - s.wrong, view: carView(s) });
+  save(); res.json({ correct: false, triesLeft: 3 - s.wrong, view: carView(s) });
 });
 app.post('/api/career/skip', (req, res) => { const { u, s, p } = carState(req, res); if (!s) return; res.json({ correct: false, skipped: true, earned: 0, ...carNext(u, s, 0, p) }); });
 
