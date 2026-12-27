@@ -25,7 +25,7 @@ share.init(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const save = () => store.save();
 let NOTIFY = null, STATS = null;   // the daily message (notify.js) and the admin's numbers (stats.js)
 const tell = (uid, kind, text, o) => NOTIFY?.news(String(uid), kind, text, o);   // news that waits for the player's one message a day
-db.scores ||= {}; db.counts ||= {}; db.profile ||= {}; db.teams ||= {}; db.wallet ||= {}; db.premium ||= {}; db.free ||= {}; db.payments ||= []; db.redeemed ||= {}; db.seen ||= {}; db.leagues ||= {}; db.weekPaid ||= {};
+db.scores ||= {}; db.counts ||= {}; db.profile ||= {}; db.teams ||= {}; db.wallet ||= {}; db.past ||= {}; db.free ||= {}; db.payments ||= []; db.redeemed ||= {}; db.seen ||= {}; db.leagues ||= {}; db.weekPaid ||= {};
 
 // Telegram Stars buy GEMS. Everything in the game is then paid with gems (or coins earned by playing).
 const GEM_PACKS = {
@@ -43,7 +43,8 @@ const yesterday = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 const pic = id => db.profile[id]?.photo || null;   // Telegram profile photo address, if the player has one
 const SEEDS = new Map();   // a short code for each player, so the app can draw them a face without seeing their Telegram id
 const seedOf = id => { id = String(id); let k = SEEDS.get(id); if (!k) { k = crypto.createHash('sha1').update('face:' + id).digest('hex').slice(0, 10); if (SEEDS.size > 50000) SEEDS.clear(); SEEDS.set(id, k); } return k; };
-const who = id => ({ ph: pic(id), k: seedOf(id) });
+let PREM = null;   // Golazo Premium (premium.js), set when the bot is ready
+const who = id => ({ ph: pic(id), k: seedOf(id), ...(PREM?.on(id) ? { pm: 1 } : {}) });   // pm: his name is gold
 // ---------- The last result of each game, kept for its share picture (p.lastRes; p.last is the streak's last day) ----------
 function lastResult(uid, kind, data) { const p = profile(uid); (p.lastRes ||= {})[kind] = { ...data, d: today() }; }
 const clubSide = t => ({ name: t.name || 'Club', color: t.color ?? null, crest: t.crest || null });
@@ -208,7 +209,7 @@ app.get(['/terms.html', '/privacy.html'], (req, res) => {
 // ---------- Files: the page, its code, pictures and 3D files (files.js) ----------
 const FILES = require('./files').files({ app, DEV: DEV_MODE === 'true' });
 const ADS = require('./ads')({ db, save, today, BOT: BOT_USERNAME });   // a link of its own for every advert
-STATS = require('./stats')({ app, db, save, userFrom, profile, today, daysBetween, isAdminId: id => isAdminId(id), ADS });
+STATS = require('./stats')({ app, db, save, userFrom, profile, today, daysBetween, isAdminId: id => isAdminId(id), ADS, prem: () => PREM?.count() });
 if (DEV_MODE === 'true') app.post('/api/dev/verify', (req, res) => res.json(store.verify()));   // tests only: is everything in memory saved?
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -889,7 +890,7 @@ app.post('/api/friends', (req, res) => {
   if (!u) return res.status(401).json({ error: 'auth' });
   const p = profile(u.id), list = (p.friends || []).map(friendCard).filter(Boolean);
   res.json({ code: friendCode(u.id), link: `https://t.me/${BOT_USERNAME}?start=ref_${u.id}`, me: friendCard(u.id), friends: list,
-    requests: (p.freq || []).map(r => ({ id: r.id, name: db.profile[r.id]?.name || 'Player', club: db.teams[r.id]?.name || null, crest: db.teams[r.id] ? { name: db.teams[r.id].name, color: db.teams[r.id].color || 0, crest: db.teams[r.id].crest || null } : null })) });
+    requests: (p.freq || []).map(r => ({ id: r.id, name: db.profile[r.id]?.name || 'Player', pm: PREM.on(r.id) ? 1 : undefined, club: db.teams[r.id]?.name || null, crest: db.teams[r.id] ? { name: db.teams[r.id].name, color: db.teams[r.id].color || 0, crest: db.teams[r.id].crest || null } : null })) });
 });
 app.post('/api/friends/add', (req, res) => {
   const u = userFrom(req.body.initData);
@@ -945,14 +946,14 @@ app.post('/api/profile/edit', (req, res) => {
 });
 
 // "My player": how your 3D player looks in every 3D game. Only small whole numbers are kept (the same list as LOOKS in public/player3d.js).
-const LOOK_N = { f: 6, s: 8, h: 12, c: 12, b: 6, w: 3, t: 5, o: 11, v: 2, k: 2, j: 2, x: 32, g: 6, l: 2, n: 100 };
+const LOOK_N = { f: 6, s: 8, h: 12, c: 12, b: 6, w: 3, t: 5, o: 12, v: 2, k: 2, j: 2, x: 32, g: 6, l: 2, n: 100, u: 4, e: 4 };   // o 11, u (shirt) and e (celebration): Premium only, see premium.js
 const cleanLook = l => Object.fromEntries(Object.entries(LOOK_N).map(([k, n]) => [k, Math.max(0, Math.min(n - 1, parseInt(l?.[k]) || 0))]));
 app.post('/api/look', (req, res) => {
   const u = userFrom(req.body.initData);
   if (!u) return res.status(401).json({ error: 'auth' });
   if (!req.body.look || typeof req.body.look !== 'object') return res.status(400).json({ error: 'look' });
-  const p = profile(u.id); p.look = cleanLook(req.body.look);
-  save(); res.json({ ok: true, look: p.look });
+  const p = profile(u.id); p.look = PREM.keepLook(u.id, p.look, cleanLook(req.body.look));
+  save(); res.json({ ok: true, look: PREM.look(u.id) });
 });
 
 app.post('/api/leagues', (req, res) => {
@@ -1171,7 +1172,7 @@ app.post('/api/home', (req, res) => {
     uid: u.id, bot: BOT_USERNAME, looking: ROOM.looking(u.id), live: LIVE?.summary(p.fav?.t) || undefined, lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
     coins: w.coins, gems: w.gems, invites: p.invites || 0, games: gamesLeft(u.id), spinReady: p.lastSpin !== d,
-    check: checklist(u.id), friends: (p.friends || []).length, freq: (p.freq || []).length, album: (() => { const a = albumOf(u.id); return { n: albumCount(a), of: ALBUM_IDS.length, packets: a.packets, free: a.free !== d, swaps: (p.swapIn || []).length }; })(), duelTurn: typeof duelTurns === 'function' ? duelTurns(u.id) : 0, freeze: p.freeze || 0, freezeMax: FREEZE_MAX, freezeGems: FREEZE_GEMS, saved: p.saved?.day === d ? p.saved : null, back, name: p.name || '', look: p.look || null,
+    check: checklist(u.id), friends: (p.friends || []).length, freq: (p.freq || []).length, album: (() => { const a = albumOf(u.id); return { n: albumCount(a), of: ALBUM_IDS.length, packets: a.packets, free: a.free !== d, swaps: (p.swapIn || []).length }; })(), duelTurn: typeof duelTurns === 'function' ? duelTurns(u.id) : 0, freeze: p.freeze || 0, freezeMax: FREEZE_MAX, freezeGems: FREEZE_GEMS, saved: p.saved?.day === d ? p.saved : null, back, name: p.name || '', look: PREM.look(u.id), pm: PREM.on(u.id) || undefined,
     admin: isAdmin(u), remind: !p.noRemind, wordle: wordleHome(u.id), who: WHO.home(u.id), car: carHome(u.id), triv: triviaHome(u.id), inv: invHome(u.id), stadium: stadiumHome(t), grid: gridHome(u.id), cup: cupHome(u.id), squad: squadBoosts(t), missionsReady: (() => { const m = p.mis?.date === d ? p.mis : null; return missionsToday().filter(x => m && !m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal).length; })(),
     team: t ? { name: t.name, color: t.color || 0, kit: t.kit || null, crest: t.crest || null, formation: t.formation || '4-3-3', ratings: t.slots.slice(0, 11).map(id => t.cards[id].rating),
       rating: teamRating(t), base: baseRating(t), chem: chemistry(t) } : null,
@@ -1308,10 +1309,10 @@ function shotXY(att, def, ax, ay, o = {}) {
 function soloStart(type, perDay) {
   return (req, res) => {
     const u = auth(req, res); if (!u) return;
-    const p = plays(u.id); if ((p[type] || 0) >= perDay) return res.json({ locked: true });
+    const p = plays(u.id), prem = PREM.on(u.id); if ((p[type] || 0) >= perDay && !prem) return res.json({ locked: true });
     p[type] = (p[type] || 0) + 1; const rating = ratingOf(u.id) ?? 45;
-    GS[u.id] = { type, kicks: 0, goals: 0, rating }; save();
-    res.json({ rating, left: perDay - p[type], sigma: sigmaFor(rating, 55), styles: STYLE_SIG });
+    GS[u.id] = { type, kicks: 0, goals: 0, rating, extra: p[type] > perDay }; save();   // extra: a game above the daily three (Premium). It is for fun: no coins
+    res.json({ rating, left: Math.max(0, perDay - p[type]), more: prem || undefined, sigma: sigmaFor(rating, 55), styles: STYLE_SIG });
   };
 }
 function soloKick(type, coinsPerGoal) {
@@ -1324,7 +1325,7 @@ function soloKick(type, coinsPerGoal) {
     s.kicks++; if (o.result === 'goal') s.goals++;
     (s.seq ||= []).push({ r: o.result, x: +o.bx.toFixed(3), y: +o.by.toFixed(3) });
     const done = s.kicks >= 5; let coins = 0;
-    if (done) { coins = s.goals * coinsPerGoal; wallet(u.id).coins += coins; delete GS[u.id]; lastResult(u.id, type, { goals: s.goals, n: 5, seq: s.seq }); save(); }
+    if (done) { coins = s.extra ? 0 : s.goals * coinsPerGoal; wallet(u.id).coins += coins; delete GS[u.id]; lastResult(u.id, type, { goals: s.goals, n: 5, seq: s.seq }); save(); }
     res.json({ ...o, kicks: s.kicks, goals: s.goals, done, coins });
   };
 }
@@ -1510,7 +1511,7 @@ function seasonOrder(key) {
 }
 function seasonTable(key, n = 20) {
   const top = seasonOrder(key).slice(0, n), P = placed(top, x => x[1].pts);
-  return top.map(([id, r], i) => ({ rank: P[i], id, name: db.profile[id]?.name || 'Player', club: db.teams[id] ? { name: db.teams[id].name, color: db.teams[id].color || 0, crest: db.teams[id].crest || null } : null, pts: r.pts, div: divOfPts(r.pts) }));
+  return top.map(([id, r], i) => ({ rank: P[i], id, name: db.profile[id]?.name || 'Player', pm: PREM.on(id) ? 1 : undefined, club: db.teams[id] ? { name: db.teams[id].name, color: db.teams[id].color || 0, crest: db.teams[id].crest || null } : null, pts: r.pts, div: divOfPts(r.pts) }));
 }
 async function settleSeason() {   // pay last month's season once: a prize by final division, extra gems for the top 3
   const key = prevSeasonKey(), flag = 'S:' + key;
@@ -1775,11 +1776,11 @@ function gkGame(kind, counter) {   // /api/<kind>/start, /shot, /dive: you are t
     const u = auth(req, res); if (!u) return;
     const t = db.teams[u.id]; if (!t) return res.json({ error: 'noteam' });
     const pl = plays(u.id); pl[counter] ||= 0;
-    if (pl[counter] >= GK_PER_DAY) return res.json({ locked: true });
+    const prem = PREM.on(u.id); if (pl[counter] >= GK_PER_DAY && !prem) return res.json({ locked: true });
     pl[counter]++;
     const gk = t.cards[t.slots[0]], r = gk?.rating || 50;
-    GS[key(u.id)] = { n: 0, saves: 0, r, shot: null, used: [] }; save();
-    res.json({ left: GK_PER_DAY - pl[counter], keeper: { name: gk?.short || gk?.name || 'Keeper', rating: r }, shots: GK_SHOTS });
+    GS[key(u.id)] = { n: 0, saves: 0, r, shot: null, used: [], extra: pl[counter] > GK_PER_DAY }; save();
+    res.json({ left: Math.max(0, GK_PER_DAY - pl[counter]), more: prem || undefined, keeper: { name: gk?.short || gk?.name || 'Keeper', rating: r }, shots: GK_SHOTS });
   });
   app.post(`/api/${kind}/shot`, (req, res) => {
     const u = auth(req, res); if (!u) return;
@@ -1805,7 +1806,7 @@ function gkGame(kind, counter) {   // /api/<kind>/start, /shot, /dive: you are t
     g.n++; if (saved) { g.saves++; track(u.id, 'gk_save'); }
     (g.seq ||= []).push({ s: saved ? 1 : 0, x: +s.x.toFixed(3), y: +s.y.toFixed(3) });
     const done = g.n >= GK_SHOTS; let coins = 0;
-    if (done) { coins = g.saves * 6 + (g.saves === GK_SHOTS ? 10 : 0); wallet(u.id).coins += coins; delete GS[key(u.id)]; lastResult(u.id, kind, { saves: g.saves, n: GK_SHOTS, seq: g.seq }); }
+    if (done) { coins = g.extra ? 0 : g.saves * 6 + (g.saves === GK_SHOTS ? 10 : 0); wallet(u.id).coins += coins; delete GS[key(u.id)]; lastResult(u.id, kind, { saves: g.saves, n: GK_SHOTS, seq: g.seq }); }
     save();
     res.json({ saved, late: !inTime, n: g.n, saves: g.saves, done, coins, reach, shot: { x: s.x, y: s.y } });
   });
@@ -1832,7 +1833,8 @@ function duelSettle(d) {
   d.win = ga > gb ? d.a : gb > ga ? d.b : null;
   for (const uid of [d.a, d.b]) {
     const out = !d.win ? 'draw' : d.win === uid ? 'win' : 'loss', p = profile(uid);
-    wallet(uid).coins += DUEL_PRIZE[out]; albumGift(uid); (p.duel ||= { w: 0, d: 0, l: 0 })[out[0]]++;   // and a sticker packet for playing it out
+    if (!d.x) { wallet(uid).coins += DUEL_PRIZE[out]; albumGift(uid); }   // x: above the daily five (Premium), only for fun
+    (p.duel ||= { w: 0, d: 0, l: 0 })[out[0]]++;   // and a sticker packet for playing it out
     if (out === 'win') track(uid, 'duel_win');
     const other = uid === d.a ? d.b : d.a, mine = uid === d.a ? ga : gb, theirs = uid === d.a ? gb : ga;
     lastResult(uid, 'duel', { faces: true, gm: mine, go: theirs, pens: null, win: out === 'win' ? true : out === 'loss' ? false : null, me: { name: db.profile[uid]?.name || 'Player', seed: seedOf(uid) }, opp: { name: db.profile[other]?.name || 'Player', seed: seedOf(other) } });
@@ -1863,7 +1865,7 @@ function duelView(d, uid) {
   const hide = k => (k.res === 'pending' ? 'pending' : k.res);   // where an unsaved shot is going stays secret
   const view = { id: d.id, step: d.step, status: d.status || null, i: d.i, at: d.at, exp: d.exp, end: d.end || null, challenger: me === 'a',
     myTurn: !d.status && d.step < 4 && duelWho(d, d.step) === uid,
-    opp: { id: opp, name: p?.name || 'Player', ...who(opp), club: t?.name || null, color: t?.color ?? 2, look: p?.look || null, ...designOf(t) },
+    opp: { id: opp, name: p?.name || 'Player', ...who(opp), club: t?.name || null, color: t?.color ?? 2, look: PREM.look(opp), ...designOf(t) },
     mine: mine.map(hide), theirs: theirs.map((k, i) => (d.step >= 4 || d.status || duelFaced(d, me, i) ? hide(k) : 'hidden')),   // their shots stay secret until you have faced them
     score: d.step >= 4 ? { me: duelGoals(mine), them: duelGoals(theirs) } : null };
   view.next = view.myTurn ? (d.step === 0 || d.step === 2 ? 'kick' : 'keep') : null;
@@ -1902,14 +1904,14 @@ app.post('/api/duel/new', (req, res) => {
   if (!db.teams[me]) return res.json({ error: 'noteam' });
   if (to === me || !areFriends(me, to)) return res.json({ error: 'friend' });
   if (!db.teams[to]) return res.json({ error: 'theirteam' });
-  const pl = plays(u.id); if ((pl.duel || 0) >= DUEL_PER_DAY) return res.json({ error: 'limit' });
+  const pl = plays(u.id); if ((pl.duel || 0) >= DUEL_PER_DAY && !PREM.on(me)) return res.json({ error: 'limit' });
   const open = (profile(me).duelIds || []).map(id => db.duels[id]).find(d => d && d.step < 4 && !d.status && [d.a, d.b].includes(to));
   if (open) return res.json({ error: 'open', id: open.id, ...(open.step === 0 && open.a === me ? { resume: true } : {}) });
   pl.duel = (pl.duel || 0) + 1;
   const id = crypto.randomBytes(5).toString('hex');
-  db.duels[id] = { id, a: me, b: to, at: Date.now(), exp: Date.now() + DUEL_START_MS, step: 0, i: 0, ka: [], kb: [] };
+  db.duels[id] = { id, a: me, b: to, at: Date.now(), exp: Date.now() + DUEL_START_MS, step: 0, i: 0, ka: [], kb: [], ...(pl.duel > DUEL_PER_DAY ? { x: 1 } : {}) };
   for (const x of [me, to]) { const p = profile(x); p.duelIds = [id, ...(p.duelIds || [])].slice(0, 40); }
-  save(); res.json({ ok: true, id, left: DUEL_PER_DAY - pl.duel });
+  save(); res.json({ ok: true, id, left: Math.max(0, DUEL_PER_DAY - pl.duel) });
 });
 app.post('/api/duel/state', (req, res) => {
   const u = auth(req, res); if (!u) return;
@@ -2124,18 +2126,19 @@ const GRID_GUESSES = 15, GRID_HINTS = 3, GRID_COINS = 15, GRID_BONUS = 50;   // 
 const gridFits = GPOOL.fits, gridAnswers = GPOOL.answers, allNames = () => [...GPOOL.names(false), ...GPOOL.names(true)];
 function gridOf(d) {
   db.gridDef ||= {}; if (db.gridDef[d]) return db.gridDef[d];
+  for (const k of Object.keys(db.gridDef)) if (k < ymd(new Date(Date.now() - 8 * 864e5))) delete db.gridDef[k];
+  return (db.gridDef[d] = makeGrid(d));
+}
+function makeGrid(d) {   // the same day always gives the same squares
   let seed = [...('grid' + d)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32, pick = (arr, n) => arr.map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
   const clubs = Object.keys(CLUB_NAMES);
   for (let k = 0; k < 3000; k++) {
     const rows = pick(clubs, 3).map(v => ({ t: 'club', v })), nNat = 1 + Math.floor(rnd() * 2);
     const cols = [...pick(GRID_NATS, nNat).map(v => ({ t: 'nat', v })), ...pick(clubs.filter(c => !rows.some(r => r.v === c)), 3 - nNat).map(v => ({ t: 'club', v }))].sort(() => rnd() - 0.5);
-    if (rows.every(r => cols.every(c => gridAnswers(r, c).length >= 5))) {
-      for (const k2 of Object.keys(db.gridDef)) if (k2 < ymd(new Date(Date.now() - 8 * 864e5))) delete db.gridDef[k2];
-      return (db.gridDef[d] = { rows, cols });
-    }
+    if (rows.every(r => cols.every(c => gridAnswers(r, c).length >= 5))) return { rows, cols };
   }
-  return (db.gridDef[d] = { rows: [{ t: 'club', v: 'RMA' }, { t: 'club', v: 'BAR' }, { t: 'club', v: 'JUV' }], cols: [{ t: 'nat', v: 'FRA' }, { t: 'nat', v: 'BRA' }, { t: 'club', v: 'MIL' }] });
+  return { rows: [{ t: 'club', v: 'RMA' }, { t: 'club', v: 'BAR' }, { t: 'club', v: 'JUV' }], cols: [{ t: 'nat', v: 'FRA' }, { t: 'nat', v: 'BRA' }, { t: 'club', v: 'MIL' }] };
 }
 const gridDay = d => { db.grid ||= {}; for (const k of Object.keys(db.grid)) if (k < ymd(new Date(Date.now() - 864e5))) delete db.grid[k]; return (db.grid[d] ||= { users: {}, picks: Array.from({ length: 9 }, () => ({})) }); };
 const gridHome = uid => { const m = db.grid?.[today()]?.users[uid]; return { done: !!m?.done, got: m ? m.cells.filter(Boolean).length : 0 }; };
@@ -2448,7 +2451,7 @@ function impView(r, uid) {
   const imp = String(uid) === String(r.imposter), playing = r.state !== 'lobby'; { const p = r.players.find(x => String(x.id) === String(uid)); if (p) p.got = r.v; }
   return {
     code: r.code, link: impLink(r.code), v: r.v, now: Date.now(), state: r.state, host: String(r.host) === String(uid),
-    players: r.players.map(p => ({ id: String(p.id), name: p.name, host: String(p.id) === String(r.host), me: String(p.id) === String(uid), voted: r.state === 'vote' ? !!r.votes[p.id] : undefined })),
+    players: r.players.map(p => ({ id: String(p.id), name: p.name, pm: p.pm, host: String(p.id) === String(r.host), me: String(p.id) === String(uid), voted: r.state === 'vote' ? !!r.votes[p.id] : undefined })),
     min: IMP_MIN, max: IMP_MAX, rounds: IMP_ROUNDS, round: r.round, turn: playing && r.state === 'clues' ? String(r.order[r.turn]) : null, deadline: r.deadline,
     role: !playing ? null : imp ? { imposter: true, kind: r.secret.kind } : { imposter: false, kind: r.secret.kind, secret: r.secret.text },
     clues: (r.clues || []).map(c => ({ id: String(c.id), name: r.players.find(p => String(p.id) === String(c.id))?.name || '—', round: c.round, text: c.text, skipped: !!c.skipped })),
@@ -2544,8 +2547,8 @@ setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [c, r] o
 
 // ---------- Last one standing and Football tic-tac-toe ----------
 const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS,
-  PEND: { ratingOf, keeperOf, shotXY, aimOk, track, albumGift: id => albumGift(id), lastResult, seedOf, areFriends,
-    lookOf: id => { const t = db.teams[id], p = db.profile[id]; return { id: String(id), name: p?.name || 'Player', ...who(id), color: t?.color ?? 2, look: p?.look || null, ...designOf(t) }; },
+  prem: id => PREM.on(id), PEND: { ratingOf, keeperOf, shotXY, aimOk, track, albumGift: id => albumGift(id), lastResult, seedOf, areFriends,
+    lookOf: id => { const t = db.teams[id], p = db.profile[id]; return { id: String(id), name: p?.name || 'Player', ...who(id), color: t?.color ?? 2, look: PREM.look(id), ...designOf(t) }; },
     call: (from, to, r) => penTell(to, { en: `⚽ ${from.first_name || 'A friend'} is waiting for you in a live penalty duel! Play now: one shoots, the other saves.`, ru: `⚽ ${from.first_name || 'Друг'} ждёт тебя на дуэль пенальти вживую! Играйте прямо сейчас: один бьёт, другой отбивает.`, uz: `⚽ ${from.first_name || 'Do‘stingiz'} sizni jonli penalti duelida kutyapti! Hozir o‘ynang: biri zarba beradi, ikkinchisi qaytaradi.` }, r),
     nudge: (to, from, r) => penTell(to, { en: `⚽ ${from.first_name || 'Your friend'} is in the room. Come back and play your penalty duel!`, ru: `⚽ ${from.first_name || 'Друг'} уже в комнате. Возвращайся на дуэль пенальти!`, uz: `⚽ ${from.first_name || 'Do‘stingiz'} xonada. Qaytib keling, penalti dueli boshlansin!` }, r) } });
 // A friend is waiting right now, so this message does not wait for the one a day. At most 6 a day, only if the player allows messages from friends, and silent at night
@@ -2563,6 +2566,9 @@ Object.assign(app.listen(PORT, () => { console.log(`Game running at http://local
 
 // ---------- Bot ----------
 const bot = new Bot(BOT_TOKEN);
+PREM = require('./premium')({ app, bot, db, store, auth, profile, wallet, sayTo, keepNow: () => keepNow(), onPaid: (p, n) => ADS.paid(p, n), DEV: DEV_MODE === 'true' });
+require('./past')({ app, auth, save, db, store, PREM, profile, today, FIRST: '2026-12-17', BOT: BOT_USERNAME, D: { PROMPTS, qOf, match, rateOf, ANS, matchPts, WHO, CAREERS, CAR_LEN, HINT_COST, carPoints, carView, TRIVIA, TRIVIA_LEN, TRIVIA_MS, triviaQ,
+  wordleOf, wordleScore, WORDLE_TRIES, deaccent, rarityOf, makeGrid, gridFits, gridAnswers, gridHint, GRID_GUESSES, GRID_HINTS, GPOOL, CLUB_NAMES, gridNo: d => dayNo(d) - WORDLE_START + 1 } });
 // The first message after /start: a picture and what the game has, in the player's Telegram language
 const WTXT = {
   en: { cap: '⚽ <b>Welcome to Golazo Daily, {name}!</b>\n\nYour football game right here in Telegram:\n\n🧠 <b>Daily match</b>: 7 football questions. The rarer your answer, the better the goal\n🎯 <b>3D penalties</b>, free kicks and goalkeeper mode\n🌟 <b>Golazo Fantasy</b>: pick real Champions League players and win your league\n📊 <b>Live tables</b>: Champions League and the top 5 leagues\n🃏 Open packs, build your club and battle your friends\n\n🔥 Play every day to grow your <b>streak</b>. I’ll remind you before it runs out.\n\nTap <b>Play</b> to start. It takes 2 minutes.', play: '▶ Play now', fan: '🌟 Fantasy', tbl: '📊 Tables', back: '⚽ Welcome back, {name}! Today’s match is waiting.' },
@@ -2675,7 +2681,7 @@ bot.command('deleteme', ctx => {
   const id = String(ctx.from.id);
   if (String(ctx.match || '').trim().toLowerCase() !== 'confirm') return ctx.reply(say(ctxLang(ctx), 'delete_ask'));
   const lang = ctxLang(ctx);
-  delete db.teams[id]; delete db.wallet[id]; delete db.premium[id]; delete db.free[id]; delete db.seen[id];
+  delete db.teams[id]; delete db.wallet[id]; PREM.drop(id); delete db.past[id]; delete db.free[id]; delete db.seen[id];
   delete db.plays[id]; delete db.trivia?.[id]; delete db.seenCar?.[id]; delete db.draft?.[id];
   if (db.pred?.picks) delete db.pred.picks[id];
   if (db.keepy?.best) delete db.keepy.best[id]; cupQuit(id);
@@ -2704,10 +2710,11 @@ bot.command('squads', async ctx => {   // admin: refresh the squads used by Foot
   GPOOL.sync(MYT.fd).then(n => ctx.reply(n === undefined ? 'Already running.' : `✅ ${n} of 15 clubs read. ${GPOOL.all().length} players in Football Grid and tic-tac-toe.`)).catch(() => {});
 });
 bot.command('aitomorrow', ctx => { if (!isAdminId(ctx.from.id)) return ctx.reply(`This command is only for the admin. Your Telegram ID is ${ctx.from.id}. Put it in .env as ADMIN_ID=${ctx.from.id} and restart the server.`); if (!AI_KEY) return ctx.reply('Add ANTHROPIC_API_KEY to your settings first.'); ctx.reply('Writing tomorrow’s content… this can take a few minutes.'); aiGenerate(tomorrow()); });
-bot.on('pre_checkout_query', ctx => ctx.answerPreCheckoutQuery(true));
+bot.on('pre_checkout_query', ctx => (/^prem:/.test(ctx.preCheckoutQuery.invoice_payload) && PREM.refuse(ctx.from.id) ? ctx.answerPreCheckoutQuery(false, sayTo(ctx.from.id, 'pm_has')) : ctx.answerPreCheckoutQuery(true)));
 bot.on('message:successful_payment', ctx => {
   const pay = ctx.message.successful_payment;
   const [kind, pack, uid] = pay.invoice_payload.split(':');
+  if (kind === 'prem') { const t = String(ctx.from.id) === uid && PREM.paid(uid, pay); return t ? ctx.reply(t) : undefined; }
   if (kind !== 'gem' || String(ctx.from.id) !== uid || !GEM_PACKS[pack]) return;
   if (db.payments.some(x => x.charge === pay.telegram_payment_charge_id)) return; // never credit twice
   wallet(uid).gems += GEM_PACKS[pack].gems;
@@ -2716,7 +2723,7 @@ bot.on('message:successful_payment', ctx => {
   ctx.reply(say(ctxLang(ctx), 'gems_added', { n: GEM_PACKS[pack].gems }));
 });
 const keepNow = () => { save(); store.flush(); store.pushRemote?.(true); };   // about money: into the backup at once
-require('./refund')({ bot, db, nameOf, isAdminId, keepNow, gemsOf: pack => GEM_PACKS[pack]?.gems || 0, tell: (uid, n) => bot.api.sendMessage(uid, sayTo(uid, 'stars_back', { n })).catch(() => {}), onBack: x => ADS.paid(db.profile[x.uid], -x.stars) });
+require('./refund')({ bot, db, nameOf, isAdminId, keepNow, gemsOf: pack => (pack === 'prem' ? PREM.GEMS : GEM_PACKS[pack]?.gems || 0), tell: (uid, n, pack) => bot.api.sendMessage(uid, sayTo(uid, pack === 'prem' ? 'pm_back' : 'stars_back', { n })).catch(() => {}), onBack: x => { ADS.paid(db.profile[x.uid], -x.stars); if (x.pack === 'prem') PREM.back(x); } });
 
 // ---------- Sticker album: 6 pages × 12, packets of 4, page prizes, swaps with friends ----------
 const ALBUM_PAGES = ['golo', 'flags', 'kits', 'legends', 'uzb', 'gear'], ALBUM_N = 12;
@@ -2736,7 +2743,7 @@ function drawSticker() {
 }
 function albumView(uid) {
   const a = albumOf(uid), d = today();
-  return { have: a.have, packets: a.packets, freeReady: a.free !== d, buyLeft: BUY_PER_DAY - (a.buy.d === d ? a.buy.n : 0), cost: PACKET_COST, pages: a.pages, done: a.done,
+  return { have: a.have, packets: a.packets, freeReady: a.free !== d, freeN: PREM.on(uid) ? 2 : 1, buyLeft: BUY_PER_DAY - (a.buy.d === d ? a.buy.n : 0), cost: PACKET_COST, pages: a.pages, done: a.done,
     count: albumCount(a), total: ALBUM_IDS.length, coins: wallet(uid).coins, prizes: { page: PAGE_PRIZE, album: ALBUM_PRIZE },
     swaps: (profile(uid).swapIn || []).map(o => ({ id: o.id, from: o.from, name: db.profile[o.from]?.name || 'Player', ...who(o.from), give: o.give, want: o.want, at: o.at })) };
 }
@@ -2745,7 +2752,7 @@ app.post('/api/album', (req, res) => { const u = auth(req, res); if (!u) return;
 app.post('/api/album/free', (req, res) => {
   const u = auth(req, res); if (!u) return; const a = albumOf(u.id), d = today();
   if (a.free === d) return res.json({ error: 'done' });
-  a.free = d; a.packets++; save(); res.json(albumView(u.id));
+  a.free = d; a.packets += PREM.on(u.id) ? 2 : 1; save(); res.json(albumView(u.id));   // Premium: two a day
 });
 app.post('/api/album/buy', (req, res) => {
   const u = auth(req, res); if (!u) return; const a = albumOf(u.id), d = today(), w = wallet(u.id);

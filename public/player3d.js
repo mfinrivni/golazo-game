@@ -11,13 +11,17 @@ export const HAIRC = ['#14100e', '#2c1d14', '#4a3020', '#74492a', '#a87840', '#d
 export const BOOTS = ['#f5f5f2', '#16181b', '#e8362e', '#1f6fe5', '#ffd23f', '#ff7a1a', '#25c26b', '#ff4fa0', '#7a4be0', '#26d0d8', '#c9a227'];
 export const HAIR = ['bald', 'buzz', 'fade', 'crop', 'fringe', 'waves', 'afro', 'hightop', 'mohawk', 'rows', 'dreads', 'bun'];
 export const BEARD = ['none', 'stubble', 'tache', 'goatee', 'short', 'full'];
+// Golazo Premium: shining gold boots (o: 11), three shirts (u) and three celebrations (e). The server lets only Premium players have them (premium.js).
+export const GOLD = BOOTS.length, SHIRTS = [null, { a: '#0f1113', b: '#e2ad36', p: 10, s: '#0f1113', k: '#0f1113' }, { a: '#2a1a66', b: '#ffd23f', p: 11, s: '#141245', k: '#2a1a66' }, { a: '#cfeef8', b: '#17395c', p: 12, s: '#f4fbfe', k: '#17395c' }];
+export const FESTS = [null, 'slide', 'flip', 'archer'];
+export const wear = (look, kit) => SHIRTS[look?.u] || kit;   // his own special shirt instead of the club's
 // key → how many choices. f face, s skin, h hair, c hair colour, b beard, w build, t height, o boots, v sleeves, k low socks, j keeper's long trousers, x extras (bits), l kicks with the left foot, g gloves
-export const LOOKS = { f: 6, s: SKIN.length, h: HAIR.length, c: HAIRC.length, b: BEARD.length, w: 3, t: 5, o: BOOTS.length, v: 2, k: 2, j: 2, x: 32, g: 6, l: 2 };
+export const LOOKS = { f: 6, s: SKIN.length, h: HAIR.length, c: HAIRC.length, b: BEARD.length, w: 3, t: 5, o: BOOTS.length + 1, v: 2, k: 2, j: 2, x: 32, g: 6, l: 2, u: 4, e: 4 };
 export const EXTRA = { band: 1, tattoo: 2, warm: 4, captain: 8, tights: 16 };
 export const GLOVES = ['#f5f5f2', '#16181b', '#e8362e', '#ffd23f', '#25c26b', '#ff7a1a'];
 const cl = (v, n) => Math.max(0, Math.min(n - 1, v | 0));
 export const cleanLook = l => Object.fromEntries(Object.entries(LOOKS).map(([k, n]) => [k, cl(l?.[k] ?? DEFAULT[k], n)]));
-export const DEFAULT = { f: 0, s: 1, h: 4, c: 1, b: 0, w: 1, t: 2, o: 0, v: 0, k: 0, j: 0, x: 0, g: 0, l: 0 };
+export const DEFAULT = { f: 0, s: 1, h: 4, c: 1, b: 0, w: 1, t: 2, o: 0, v: 0, k: 0, j: 0, x: 0, g: 0, l: 0, u: 0, e: 0 };
 function rng(seed) { let x = 2166136261; for (const c of String(seed)) x = Math.imul(x ^ c.charCodeAt(0), 16777619) >>> 0; return () => { x = (x + 0x6d2b79f5) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export function randomLook(seed) {   // a believable player for everyone who has not made their own: natural hair colours, not too many extras
   const r = rng('look:' + seed), p = (list, w) => { let t = r() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < list.length; i++) if ((t -= w[i]) < 0) return list[i]; return list[0]; };
@@ -83,13 +87,14 @@ export function releasePlayers() { if (!A) return; Object.values(A.tex).forEach(
 
 // ---------- materials: ordinary ones with a few lines added, so every player shares the same textures ----------
 const HEADV = 'varying vec3 vP; varying vec3 vNo; uniform mat4 uBind;\n';
-function patch(mat, bind, uniforms, head, main, key, rough) {
+function patch(mat, bind, uniforms, head, main, key, rough, last) {
   const face = !!uniforms.uSh;
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms, { uBind: { value: bind } });
     s.vertexShader = HEADV + (face ? DEFORM : '') + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP = (uBind * vec4(position, 1.)).xyz; vNo = normal;' + (face ? MOVE : ''));
     s.fragmentShader = 'varying vec3 vP; varying vec3 vNo;\n' + head + '\nfloat h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + main);
     if (rough) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rough);
+    if (last) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', last + '\n#include <opaque_fragment>');
   };
   mat.customProgramCacheKey = () => key; mat.userData.u = uniforms; return mat;
 }
@@ -148,8 +153,12 @@ function plainMat(bind, pants) {
     pants ? '{ float l = diffuseColor.r; diffuseColor.rgb = l < .3 ? uB : uA * (.72 + .3 * l); }' : '{ float ax = abs(vP.x - 0.), s = smoothstep(.004, .001, abs(ax - (.176 + (.97 - vP.y) * .035)) - .007); diffuseColor.rgb = mix(uA, uB, vP.y < .535 ? 1. : s * step(vP.y, .95)); }', pants ? 'gz-pants' : 'gz-shorts');
 }
 function bootMat(bind) {
-  return patch(new THREE.MeshStandardMaterial({ map: A.tex.body, normalMap: A.tex.bodyN, roughness: .42 }), bind, { uA: U(C('#fff')), uB: U(C('#fff')) }, 'uniform vec3 uA, uB;', `
-    { float l = diffuseColor.b; vec3 c = uA * (.45 + .6 * l); if (vP.y < .028) c = uB; else if (vP.z > .0 && vP.z < .075) { float s = abs(fract((vP.z + vP.y * .6) * 30.) - .5); if (abs(vP.x) > .19 && vP.y < .075 && s < .2) c = uB; } diffuseColor.rgb = c; }`, 'gz-boot');
+  return patch(new THREE.MeshStandardMaterial({ map: A.tex.body, normalMap: A.tex.bodyN, roughness: .42 }), bind, { uA: U(C('#fff')), uB: U(C('#fff')), uGold: U(0) }, 'uniform vec3 uA, uB; uniform float uGold;', `
+    { float l = diffuseColor.b; vec3 c = uA * (.45 + .6 * l); if (vP.y < .028) c = uB; else if (vP.z > .0 && vP.z < .075) { float s = abs(fract((vP.z + vP.y * .6) * 30.) - .5); if (abs(vP.x) > .19 && vP.y < .075 && s < .2) c = uB; } diffuseColor.rgb = c; }`, 'gz-boot', '',
+    // gold: the light of an imagined stadium in polished metal, worked out from the angle alone, so it costs a phone nothing
+    `if (uGold > .5 && vP.y > .02) { vec3 n = normalize(mix(normalize(vNormal), normal, .35)), rf = reflect(-normalize(vViewPosition), n); float h = rf.y * .5 + .5, sd = abs(rf.x), seam = fract((vP.z * .8 + vP.y * .7) * 26.);
+      vec3 g = mix(vec3(.12, .05, .004), vec3(.78, .40, .045), smoothstep(.12, .62, h)); g += vec3(1.25, .86, .36) * smoothstep(.56, .66, h) * (1. - smoothstep(.74, .86, h)); g += vec3(1.1, .95, .62) * smoothstep(.62, .74, sd) * (1. - smoothstep(.8, .92, sd)) * smoothstep(.25, .6, h) * .8;
+      g += vec3(.5, .28, .05) * pow(1. - abs(dot(n, normalize(vViewPosition))), 3.); if (abs(vP.x) > .15 && vP.z > -.01 && vP.z < .07 && vP.y > .035 && seam < .1) g *= .5; outgoingLight = g * (.72 + .28 * min(1., dot(outgoingLight, vec3(.6)) * 1.6)); }`);
 }
 const cardMat = map => { const m = new THREE.MeshStandardMaterial({ map, alphaTest: .32, roughness: .62, side: THREE.DoubleSide }); return m; };
 
@@ -220,6 +229,7 @@ const strands = () => (STRAND ||= (() => { const c = document.createElement('can
 const light = h => { const c = new THREE.Color(h).getHSL({}); return c.l > .6; };
 export function kitCanvas(k, { name = '', num = '', badge = null, captain = false, size = 1024 } = {}) {
   const W = size, H = size / 2, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), S = H / 512, ink = light(k.a) ? '#15181c' : '#ffffff';
+  if (k.p > 9) return special(c, x, H, k.p - 9, { name, num, badge, captain });
   for (const side of [0, 1]) {
     x.save(); x.beginPath(); x.rect(side * H, 0, H, H); x.clip(); x.translate(side * H, 0); x.scale(S, S);   // 512 × 512 = 0.72 m; the body is about 135–377 wide, 20–470 high
     x.fillStyle = k.a; x.fillRect(0, 0, 512, 512); x.fillStyle = k.b;
@@ -238,6 +248,35 @@ export function kitCanvas(k, { name = '', num = '', badge = null, captain = fals
       if (badge) { try { x.drawImage(badge, 292, 116, 46, 53); } catch {} } else { x.fillStyle = k.b === k.a ? ink : k.b; x.beginPath(); x.moveTo(296, 122); x.lineTo(332, 122); x.lineTo(332, 146); x.quadraticCurveTo(328, 162, 314, 170); x.quadraticCurveTo(300, 162, 296, 146); x.closePath(); x.fill(); x.strokeStyle = ink; x.lineWidth = 3; x.stroke(); }
     }
     if (captain) { const cx = side ? 0 : 512, s = side ? 1 : -1; x.fillStyle = light(k.a) ? '#e8362e' : '#ffd23f'; x.fillRect(cx + s * 44 - (side ? 0 : 34), 0, 34, 512); }
+    x.restore();
+  }
+  return c;
+}
+
+// The three Premium shirts, painted: 1 black and gold, 2 night sky, 3 ice. The same places for front and back as above
+function special(c, x, H, d, { name, num, captain }) {
+  const S = H / 512, r = rng('shirt' + d), star = (cx, cy, R, n = 5, k = .45) => { x.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, q = i % 2 ? R * k : R; x.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } x.closePath(); x.fill(); };
+  const gold = (x0, y0, x1, y1) => { const g = x.createLinearGradient(x0, y0, x1, y1); [[0, '#a8741a'], [.25, '#f6d56b'], [.45, '#fff3bf'], [.6, '#e2ad36'], [.8, '#b8831f'], [1, '#f3cf62']].forEach(([a, b]) => g.addColorStop(a, b)); return g; };
+  for (const side of [0, 1]) {
+    x.save(); x.beginPath(); x.rect(side * H, 0, H, H); x.clip(); x.translate(side * H, 0); x.scale(S, S); let ink = '#fff';
+    if (d === 1) { x.fillStyle = '#0f1113'; x.fillRect(0, 0, 512, 512); x.fillStyle = gold(0, 60, 0, 470); for (let i = -4; i <= 4; i++) x.fillRect(256 + i * 32 - 1.7, 0, 3.4, 512); x.fillStyle = gold(0, 0, 512, 0); x.fillRect(0, 0, 26, 512); x.fillRect(486, 0, 26, 512); x.fillRect(100, 446, 312, 7); ink = gold(190, 100, 330, 320); }
+    if (d === 2) {
+      const g = x.createLinearGradient(0, 20, 0, 480); g.addColorStop(0, '#0d1140'); g.addColorStop(.5, '#3a1a78'); g.addColorStop(1, '#b13a8a'); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 230; i++) { x.fillStyle = `rgba(255,255,255,${(.25 + r() * .7).toFixed(2)})`; x.beginPath(); x.arc(r() * 512, r() * 512, .6 + r() * 1.3, 0, 7); x.fill(); } x.fillStyle = '#ffe9a8'; for (let i = 0; i < 16; i++) star(60 + r() * 400, 40 + r() * 420, 3 + r() * 4, 4, .3); x.fillStyle = '#ffd23f'; x.fillRect(0, 0, 20, 512); x.fillRect(492, 0, 20, 512);
+    }
+    if (d === 3) {
+      x.fillStyle = '#dff4fb'; x.fillRect(0, 0, 512, 512); const T = 46; x.lineWidth = .9; x.strokeStyle = 'rgba(255,255,255,.75)';
+      for (let y = -1; y < 13; y++) for (let i = -1; i < 13; i++) for (const u of [0, 1]) { const l = .62 + r() * .38, a = i * T + (y % 2 ? T / 2 : 0), q = y * T * .87; x.fillStyle = `rgb(${Math.round(150 * l + 70 * l * l)},${Math.round(215 * l + 30)},${Math.round(236 * l + 18)})`; x.beginPath(); if (u) { x.moveTo(a, q); x.lineTo(a + T, q); x.lineTo(a + T / 2, q + T * .87); } else { x.moveTo(a + T, q); x.lineTo(a + T * 1.5, q + T * .87); x.lineTo(a + T / 2, q + T * .87); } x.closePath(); x.fill(); x.stroke(); }
+      x.fillStyle = '#17395c'; x.fillRect(0, 0, 22, 512); x.fillRect(490, 0, 22, 512); ink = '#17395c';
+    }
+    x.textAlign = 'center'; x.lineJoin = 'round';
+    const txt = (s, px, y, max, w) => { const F = '"Barlow Condensed", "Arial Narrow", sans-serif'; x.font = `800 ${px}px ${F}`; const m = x.measureText(s).width; if (m > max) x.font = `800 ${px * max / m}px ${F}`; x.strokeStyle = ['#0f1113', '#1a1140', '#fff'][d - 1]; x.lineWidth = w; x.strokeText(s, 256, y); x.fillStyle = ink; x.fillText(s, 256, y); };
+    if (side) { if (name) txt(String(name).toUpperCase().slice(0, 14), 46, 122, 215, 12); if (num !== '') txt(String(num), 190, 296, 220, 18); }
+    else {
+      if (num !== '') { x.save(); x.translate(-52, 0); txt(String(num), 44, 168, 60, 8); x.restore(); }
+      x.save(); x.translate(314, 142); x.fillStyle = gold(-22, -24, 22, 28); x.beginPath(); x.moveTo(-20, -22); x.lineTo(20, -22); x.lineTo(20, 4); x.quadraticCurveTo(16, 22, 0, 30); x.quadraticCurveTo(-16, 22, -20, 4); x.closePath(); x.fill(); x.fillStyle = '#1a1206'; star(0, 2, 13); x.restore();
+    }
+    if (captain) { const cx = side ? 0 : 512, q = side ? 1 : -1; x.fillStyle = d === 1 ? '#e8362e' : '#ffd23f'; x.fillRect(cx + q * 44 - (side ? 0 : 34), 0, 34, 512); }
     x.restore();
   }
   return c;
@@ -281,7 +320,7 @@ export function makePlayer(look, kit, { role = 'field', name = '', num = '', bad
     ua.uGl.value = gk || x & 4 ? 1 : 0; ua.uGlove.value.set(gk ? GLOVES[L.g] : '#1b1d21');
     ul.uSock.value.set(k.k); ul.uSock2.value.set(k.k === k.a ? b2 : k.a); ul.uSockY.value = L.k ? .2 : .47; ul.uTi.value = x & 16 ? 1 : 0; ul.uTight.value.set(k.s).multiplyScalar(.55);
     const long = !!(gk && L.j); M.Shorts.visible = !long; M.Pants.visible = long; M.Legs.visible = !long; for (const m of [mat.shorts, mat.pants]) { m.userData.u.uA.value.set(k.s); m.userData.u.uB.value.set(k.s === k.a ? b2 : k.a); }
-    mat.boots.userData.u.uA.value.set(BOOTS[L.o]); mat.boots.userData.u.uB.value.set(light(BOOTS[L.o]) ? '#1a1c20' : '#f5f5f2'); mat.band.color.set(k.a === '#f4f7f2' ? '#15181c' : k.a);
+    { const u = mat.boots.userData.u, c = BOOTS[L.o] || '#e2ad36'; u.uGold.value = L.o === GOLD ? 1 : 0; u.uA.value.set(c); u.uB.value.set(L.o === GOLD ? '#fff1bd' : light(c) ? '#1a1c20' : '#f5f5f2'); } mat.band.color.set(k.a === '#f4f7f2' ? '#15181c' : k.a);
   };
   P.mood = (smile = 0, brows = 0) => { for (const m of [mat.head, mat.headB, mat.bd]) m.userData.u.uEx.value.set(smile, brows); };
   P.dress = (l, k, o) => { K = k; N = { ...N, ...o }; P.setLook(l); };

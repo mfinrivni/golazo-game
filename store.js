@@ -12,7 +12,7 @@
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 
 // Collections keyed by player id that are loaded on demand
-const LAZY = ['profile', 'teams', 'wallet', 'premium', 'free', 'seen', 'plays', 'trivia', 'seenCar', 'draft', 'fteam', 'wiki'];   // (wiki: careers of footballers, by their number)
+const LAZY = ['profile', 'teams', 'wallet', 'premium', 'free', 'seen', 'plays', 'trivia', 'seenCar', 'draft', 'fteam', 'wiki', 'past'];   // (wiki: careers of footballers, by their number)
 // Containers whose entries are stored as separate rows (everything else is stored as one row)
 const SPLIT = ['scores', 'scores/*', 'wordle', 'wordle/*', 'grid', 'grid/*', 'grid/*/users', 'cup', 'cup/r', 'cup/r/*', 'cup/w', 'cup/w/*',   // (cup/reg and cup/cups: before 25 Dec 2026, one row a week)
   'cup/reg', 'cup/cups',
@@ -35,7 +35,7 @@ const LATER = [['mtc/*/*', 360], ['tables/*', 180], ['mt/teams', 360], ['mt/m/*'
 // A player's own rows change with every tap: they go when he has stopped for 40 seconds, or every 3 minutes while he keeps playing.
 // Everything else (what was paid for, leagues, clans, duels…) goes within 10 seconds.
 const SPEED = +process.env.BACKUP_SPEED || 1, QUIET = 40e3 / SPEED, LONGEST = 180e3 / SPEED, TOGETHER = 30e3 / SPEED;   // (SPEED: only for tests)
-const OWN = ['profile/*', 'teams/*', 'wallet/*', 'free/*', 'seen/*', 'plays/*', 'trivia/*', 'seenCar/*', 'draft/*', 'scores/*/*', 'wordle/*/*', 'grid/*/users/*', 'pred/picks/*', 'keepy/best/*', 'dailySet/*', 'seasons/*/*'].map(k => k.split('/'));
+const OWN = ['profile/*', 'teams/*', 'wallet/*', 'free/*', 'seen/*', 'plays/*', 'trivia/*', 'seenCar/*', 'draft/*', 'past/*', 'scores/*/*', 'wordle/*/*', 'grid/*/users/*', 'pred/picks/*', 'keepy/best/*', 'dailySet/*', 'seasons/*/*'].map(k => k.split('/'));
 const fits = (q, p) => q.length === p.length && q.every((x, i) => x === '*' || x === p[i]);
 const waitOf = k => { const p = k.split('/'); return LATER.find(([q]) => fits(q, p))?.[1] || (OWN.some(q => fits(q, p)) ? -1 : 0); };   // 0: now · -1: when the player stops · else: at most once in so many ms
 

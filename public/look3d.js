@@ -1,6 +1,7 @@
 // Golazo · "My player": a live 3D preview of your own player while you choose his look.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { loadPlayers, makePlayer, releasePlayers, warmPlayers, breath } from './player3d.js';
+import { loadPlayers, makePlayer, releasePlayers, warmPlayers, rigOf, breath, FESTS } from './player3d.js';
+import { makeMoves } from './moves3d.js';
 
 // host: the box to draw in. who: { look, kit, name, num, role }. Returns { set, view, cheer, picture, stop }.
 export async function startLook(host, who, { onProgress, reduced = false } = {}) {
@@ -17,7 +18,8 @@ export async function startLook(host, who, { onProgress, reduced = false } = {})
   await breath(); await loadPlayers(onProgress); await breath(); await warmPlayers(renderer); host.prepend(canvas);
   let P = null, cur = null, role = '', view = 'body', dead = false, raf = 0, yaw = -.3, want = -.3, drag = null, t = 0, still = false;   // still: he looks straight ahead while you choose a face
   const turn = new THREE.Group(); scene.add(turn);
-  const play = (name, once) => { const a = P.mixer.clipAction(P.clips[name]); a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!once; if (cur && cur !== a) a.crossFadeFrom(cur, .25, false); a.play(); cur = a; };
+  let MOVES = null, fest = 0;   // fest: a Premium celebration is on, the camera stands a little further away
+  const play = (name, once) => { fest = typeof name === 'string' ? 0 : 1; const a = P.mixer.clipAction(typeof name === 'string' ? P.clips[name] : name); a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!once; if (cur && cur !== a) a.crossFadeFrom(cur, .25, false); a.play(); cur = a; };
   function set(w) {
     who = { ...who, ...w };
     if (P && role === who.role) P.dress(who.look, who.kit, { name: who.name, num: who.num });
@@ -26,7 +28,7 @@ export async function startLook(host, who, { onProgress, reduced = false } = {})
   set({}); await breath(); try { await renderer.compileAsync(scene, cam); } catch {} await breath();   // the shaders are built while the loading bar still moves
   const V = (x, y, z) => new THREE.Vector3(x, y, z), at = V(0, .95, 0), pos = V(0, 1.15, 5);
   // where the camera stands: the whole player, his head, or his boots
-  const goal = () => { const h = P.root.scale.y, a = cam.aspect, d = Math.max(1, .74 / a); return view === 'head' ? { p: V(0, 1.69 * h + .02, 1.42 * Math.max(1, 1 / a)), l: V(0, 1.665 * h, 0) } : view === 'feet' ? { p: V(0, .75, 2.2 * Math.max(1, 1 / a)), l: V(0, .3, 0) } : { p: V(0, 1.25, 4.9 * d * Math.max(1, h)), l: V(0, .97 * h + .07, 0) }; };
+  const goal = () => { const h = P.root.scale.y, a = cam.aspect, d = Math.max(1, .74 / a) * (fest ? 1.22 : 1); return view === 'head' ? { p: V(0, 1.69 * h + .02, 1.42 * Math.max(1, 1 / a)), l: V(0, 1.665 * h, 0) } : view === 'feet' ? { p: V(0, .75, 2.2 * Math.max(1, 1 / a)), l: V(0, .3, 0) } : { p: V(0, 1.25, 4.9 * d * Math.max(1, h)), l: V(0, .97 * h + .07, 0) }; };
   const size = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   const ro = new ResizeObserver(size); ro.observe(host); size(); { const g = goal(); pos.copy(g.p); at.copy(g.l); }
   function step(dt) {
@@ -38,7 +40,7 @@ export async function startLook(host, who, { onProgress, reduced = false } = {})
   const loop = now => { if (dead) return; const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; step(dt); renderer.render(scene, cam); raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
   canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y0: want, moved: 0 }; try { canvas.setPointerCapture(e.pointerId); } catch {} });
   canvas.addEventListener('pointermove', e => { if (!drag) return; const d = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(d)); want = drag.y0 + d * .012; });
-  const cheer = () => still || play(role === 'gk' ? 'catch_high' : 'celebrate', true);
+  const cheer = () => { if (still) return; const f = FESTS[who.look?.e]; if (f) MOVES ||= makeMoves(rigOf()); play(f ? MOVES.fest(f, true) : role === 'gk' ? 'catch_high' : 'celebrate', true); };
   canvas.addEventListener('pointerup', () => { if (drag && drag.moved < 6) cheer(); drag = null; }); canvas.addEventListener('pointercancel', () => (drag = null));
   return {
     set, cheer, view(v) { view = v; if (v !== 'head' && v !== 'feet') return; want = Math.round(want / (Math.PI * 2)) * Math.PI * 2 - .3; }, spin(v) { want = v; },

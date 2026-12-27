@@ -113,6 +113,7 @@ module.exports = function ({ app, room, plan, bump, pay, stop, rnd, P, S, save, 
   });
   app.post('/api/pl/again', (req, res) => {   // both want a rematch: it starts by itself
     const { uid, r, me } = room(req, res); if (!r) return; if (!me || r.g !== 'pen') return res.status(403).json({ error: 'notin' });
+    if (r.state === 'end' && !D.may(r)) return res.json({ error: 'limit' });
     if (r.state === 'end') { r.again[uid] = true; const o = r.players.find(p => p.id !== uid); if (o && (o.cpu || r.again[o.id])) D.begin(r); else bump(r); }
     res.json(D.view(r, uid));
   });

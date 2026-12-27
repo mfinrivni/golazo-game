@@ -93,21 +93,65 @@ export function makeMoves({ scene, clips }) {
 
   // ---- a run that can go on for ever (for celebrations), with the arms as you like ----
   const aim = (p, name, child, dir, k) => { const [a, b] = place(p, [name, child]); const d = b.sub(a).normalize(), r = Q().setFromUnitVectors(d, dir.clone().normalize()), ang = 2 * Math.acos(Math.min(1, Math.abs(r.w))), ax = V(r.x, r.y, r.z).multiplyScalar(Math.sign(r.w) || 1).normalize(); if (ang > 1e-3) bend(p, name, ax, ang * k); };
-  function run(arms) {
-    const key = 'run_' + arms; if (made[key]) return made[key];
+  const STEP2 = (B0 - A0) * 2;   // seconds for two steps
+  function runPose(arms) {
     const L = B0 - A0, step = (m, t) => { let p = pose('kick', t); if (m) p = turn(mirror(p), SWING); p = turn(p, -SWING / 2); return p; }, y = t => pose('kick', t).h.y;
     const flat = p => { p.h.x = 0; p.h.z = 0; return p; };
-    return (made[key] = bake(key, L * 2, t => {
+    return t => {
       const i = t >= L ? 1 : 0, u = t - i * L; let p = flat(step(!!i, A0 + u)); if (u > L - .06) p = mixPose(p, flat(step(!i, A0 + u - L)), ss(L - .06, L + .06, u)); else if (u < .06) p = mixPose(p, flat(step(!i, B0 + u)), 1 - ss(-.06, .06, u));
       bend(p, 'Spine', X, -.12);
       if (arms === 'plane') { const w = .12 * Math.sin(t / (2 * L) * 6.283); aim(p, 'LeftArm', 'LeftForeArm', V(1, .12 + w, -.1), .95); aim(p, 'LeftForeArm', 'LeftHand', V(1, .1 + w, 0), .9); aim(p, 'RightArm', 'RightForeArm', V(-1, .12 - w, -.1), .95); aim(p, 'RightForeArm', 'RightHand', V(-1, .1 - w, 0), .9); }
       if (arms === 'point') { aim(p, 'RightArm', 'RightForeArm', V(-.25, 1, .25), .95); aim(p, 'RightForeArm', 'RightHand', V(-.1, 1, .15), .95); bend(p, 'Head', X, -.25); }
       if (arms === 'fists') { const s = .3 * Math.sin(t / (2 * L) * 12.566); for (const [a, k] of [['Left', 1], ['Right', -1]]) { aim(p, a + 'Arm', a + 'ForeArm', V(k * .7, .55 + s, .5), .9); aim(p, a + 'ForeArm', a + 'Hand', V(-k * .1, 1, .25), .9); } }
       return p;
-    }, 60));
+    };
   }
+  const run = arms => (made['run_' + arms] ||= bake('run_' + arms, STEP2, runPose(arms), 60));
   const RUN_V = pose('kick', B0).h.setY(0).distanceTo(pose('kick', A0).h.setY(0)) / (B0 - A0);   // metres a second at normal speed
-  return { clip, at, kick, run, RUN_V };
+
+  // ---- three celebrations of Golazo Premium: a slide on the knees, a somersault backwards, the archer ----
+  // Each one is a single clip that starts running (or standing) and ends in a pose. still: he stays where he is (for the preview on "My player")
+  const leg = (p, side, thigh, shin, toes) => { aim(p, side + 'UpLeg', side + 'Leg', thigh, 1); aim(p, side + 'Leg', side + 'Foot', shin, 1); aim(p, side + 'Foot', side + 'ToeBase', toes, 1); };
+  const arm = (p, side, up, fore, k = 1) => { aim(p, side + 'Arm', side + 'ForeArm', up, k); aim(p, side + 'ForeArm', side + 'Hand', fore, k); };
+  const TWO = [['Left', 1], ['Right', -1]], GROUND = ['LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
+  const low = p => Math.min(...place(p, GROUND).map((v, i) => v.y - [.062, .062, .085, .085, .02, .02][i])), settle = p => { p.h.y -= low(p); return p; };   // the lowest point of the legs stands on the grass
+  const stand = t => { const p = pose('idle', .34 + .1 * Math.sin(t * 1.4)); p.h.x = 0; p.h.z = 0; return p; };   // breathing, looking straight ahead
+  function kneel(t) {   // on both knees, leaning back, arms wide, looking up
+    const p = stand(t * .6), w = .05 * Math.sin(t * 5); for (const [a, k] of TWO) leg(p, a, V(k * .26, -.86, .5), V(k * .06, -.03, -1), V(k * .05, -.12, -1));
+    bend(p, 'Spine', X, -.2); bend(p, 'Spine1', X, -.16); bend(p, 'Spine2', X, -.1); for (const [a, k] of TWO) arm(p, a, V(k, .28 + w, .12), V(k * .85, .62 + w, .22), .97); bend(p, 'Head', X, -.3); return settle(p);
+  }
+  function squat(k, back = 1) {   // k 0–1: how deep. The arms swing back before the jump
+    const p = stand(0); for (const [a, s] of TWO) leg(p, a, V(s * .16, -1 + .45 * k, .85 * k), V(s * .05, -1, -.62 * k), V(s * .18, -.35, 1)); bend(p, 'Spine', X, .55 * k); bend(p, 'Head', X, -.4 * k); for (const [a, s] of TWO) arm(p, a, V(s * .3, -1, -.95 * k * back), V(s * .2, -1, -.5 * k * back), .9); return settle(p);
+  }
+  function tuck() { const p = stand(0); for (const [a, s] of TWO) { leg(p, a, V(s * .17, .1, 1), V(s * .08, -.9, -.42), V(s * .05, -.75, .65)); arm(p, a, V(s * .42, -.75, .5), V(-s * .12, -.35, .93), .97); } bend(p, 'Spine', X, .5); bend(p, 'Spine1', X, .22); bend(p, 'Head', X, .3); return p; }
+  function hero(t) { const p = stand(t), w = .04 * Math.sin(t * 6); for (const [a, s] of TWO) { leg(p, a, V(s * .2, -1, s * .04), V(s * .1, -1, -.03), V(s * .3, -.32, 1)); arm(p, a, V(s * .62, .78 + w, .1), V(s * .4, 1, .12), .97); } bend(p, 'Spine', X, -.1); bend(p, 'Head', X, -.18); return settle(p); }
+  function bow(draw, t, loose = 0) {   // side on, the left arm holds the bow, the right one pulls (draw 0–1). loose: the arrow has gone
+    const p = stand(t * .5); for (const [a, s] of TWO) leg(p, a, V(s * .36, -1, s * -.02), V(s * .16, -1, -.03), V(s * .75, -.3, .8)); bend(p, 'Spine1', Z, -.05); bend(p, 'Spine', X, -.05);
+    arm(p, 'Left', V(1, .1 + .03 * loose, .12), V(1, .13 + .06 * loose, .06), .98); const o = 1 - draw; arm(p, 'Right', V(-.95 + 1.35 * o - .1 * loose, .06, .3 + .72 * o - .25 * loose), V(1 - 1.7 * loose, .12 + .3 * loose, .22 + .1 * o), .98); bend(p, 'Head', UP, .95); return settle(p);
+  }
+  const lerpTo = (list, t) => {   // list: [seconds, pose at that time] …: goes from one to the next
+    let i = 0; while (i < list.length - 1 && t >= list[i + 1][0]) i++; if (i === list.length - 1) return list[i][1](t); const [a, f] = list[i], [b, g] = list[i + 1], fade = list[i + 1][2] ?? .2, k = ss(b - fade, b, t); return k <= 0 ? f(t) : mixPose(f(t), g(t), k); };
+  const FEST = {
+    slide() {
+      const rp = runPose('fists'), T0 = 1.1, T1 = 1.35, V0 = RUN_V * 1.15, run1 = t => rp((t * 1.15) % STEP2), stop = 1.25, way = t => (t < T1 ? V0 * t : V0 * T1 + V0 * stop / 2 * (1 - (1 - Math.min(1, (t - T1) / stop)) ** 2));
+      return { dur: 3.8, way, fn: t => { const p = lerpTo([[0, run1], [T1, kneel, T1 - T0]], t); if (t > T0 && t < T1) p.h.y -= Math.max(-.02, low(p)) * ss(T0, T0 + .1, t); bend(p, 'Spine', X, -.16 * bump(t, T1 - .05, T1 + .15, T1 + .5, T1 + 1.2)); return p; } };
+    },
+    flip() {
+      const rp = runPose('fists'), T0 = .9, J = 1.36, AIR = .84, E = J + AIR, V0 = RUN_V * .95, way = t => V0 * (t < T0 ? t : T0 + .2 * (1 - (1 - Math.min(1, (t - T0) / .4)) ** 2)) - .55 * ss(J, E, t), H0 = hero(0).h.y;
+      return { dur: 3.8, way, fn: t => {
+        if (t < J) { const p = lerpTo([[0, u => rp(u % STEP2)], [T0 + .22, () => squat(1)], [J, () => hero(0), .13]], t); return t > T0 ? settle(p) : p; }
+        if (t < E) { const u = (t - J) / AIR, p = u < .3 ? mixPose(hero(0), tuck(), ss(0, .3, u)) : u < .62 ? tuck() : mixPose(tuck(), squat(.55, -.2), ss(.62, .96, u)); p.h.y = H0 + 2.9 * u * (1 - u) * 1.02 - .1 * u; p.q[0].premultiply(Q().setFromAxisAngle(X, -6.2832 * (.04 * u + .96 * ss(.02, .95, u)))); return p; }
+        const p = lerpTo([[E, () => squat(.55, -.2)], [E + .12, () => squat(.8, -.1), .12], [E + .62, u => hero(u), .42]], t); return settle(p);
+      } };
+    },
+    archer() {
+      const R = 2.2; return { dur: 3.8, way: () => 0, fn: t => { const p = lerpTo([[0, stand], [.95, () => bow(0, t), .55], [1.7, () => bow(1, t), .65], [R, () => bow(1, t), .01], [R + .1, () => bow(1, t, 1), .1], [R + .85, () => hero(t), .45]], t); return t > .1 ? settle(p) : p; } };
+    },
+  };
+  function fest(kind, still = false) {
+    const key = `fest_${kind}${still ? '_s' : ''}`; if (made[key]) return made[key]; const f = FEST[kind](); return (made[key] = bake(key, f.dur, t => { const p = f.fn(t); if (!still) p.h.z += f.way(t); return p; }, 40));
+  }
+  return { clip, at, kick, run, fest, RUN_V };
 }
 
 // ---------- steering hands and feet (every frame, after the recorded move has been set) ----------

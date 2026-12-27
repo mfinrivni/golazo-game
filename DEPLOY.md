@@ -272,6 +272,15 @@ links (`t.me/<bot>?start=fl_CODE`).
 - **The bot's own page** (what people read before they press Start) is `ABOUT` in `server.js`. The bot sends it to Telegram by itself when it has changed.
 - **New players** see one window and then an easy quiz of 7 questions (`FIRST_Q` in `server.js`). The 4 pages of the guide are in Settings > How to play.
 
+## Golazo Premium (`premium.js`, `past.js`)
+- 50 Stars every 30 days, a Telegram subscription. Telegram takes the Stars by itself and the bot gets a new payment each time; when no payment comes, Premium ends half a day after its last day.
+- To change the price or the gifts: `STARS`, `GEMS`, `SAVERS`, `TRY_DAYS` at the top of `premium.js` (and the price in the shop's line, `pm_price` in `public/index.html`). People who already pay keep the old price until they stop.
+- Every payment gives 100 gems and 2 streak savers. The 3 free days (once for each player) don't.
+- Extra 3D games and extra duels give no coins, past daily games give nothing at all, so Premium can't be used to climb the tables.
+- A free player can start 5 penalty duels a day with friends. When one of the two has Premium there is no limit.
+- `/stats` shows how many have Premium. `/refund` works for it too: the Stars go back, Premium stops, and Telegram takes nothing more.
+- Test it once yourself: buy it in the game, look at the message from the bot, then give the Stars back with `/refund`.
+
 ## Giving Stars back (`refund.js`)
 - Send `/refund` to the bot (only `ADMIN_ID` can): the last 10 payments, each with a button. The bot asks once more, then the Stars go back,
   the gems of that payment are taken back (as many as the player still has) and he gets a message.

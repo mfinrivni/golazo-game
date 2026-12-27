@@ -1,7 +1,7 @@
 // Golazo · the 3D football games: penalty, free kick, goalkeeper, duel turns and goal replays. Loaded only when needed.
 // The players are put together in player3d.js: every one has his own look, kit, name and number.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { loadPlayers, makePlayer, releasePlayers, randomLook, cleanLook, rigOf, warmPlayers, breath } from './player3d.js';
+import { loadPlayers, makePlayer, releasePlayers, randomLook, cleanLook, rigOf, warmPlayers, breath, FESTS } from './player3d.js';
 import { makeMoves, undo, hand, foot, stretch, crouch, bendW, posOf, flight, ss, bump } from './moves3d.js';
 import { buildStadium } from './stadium3d.js';
 import { buildGolo } from './golo3d.js';
@@ -208,7 +208,7 @@ export async function start(host, opts) {
     placeShooter(G.spot); S.root.position.copy(S.idleAt);
     wallAt = placeWall(G.spot, kind === 'fk' || (kind === 'auto' && G.item.wall));
     K.root.position.set(kind === 'fk' ? -Math.sign(G.spot.x) * 0.45 : 0, 0, 0.25); K.dive = null; K.root.rotation.y = 0; G.moved = false; G.go = null;
-    act(S, 'idle', { loop: true }); act(K, 'gk_idle', { loop: true });
+    act(S, 'idle', { loop: true }); act(K, 'gk_idle', { loop: true }); for (const P of [S, K, ...WALL]) P.mixer.update(0);   // in their poses at once, not one picture later
     ball.position.copy(G.spot); ball.rotation.set(rnd() * 6, rnd() * 6, 0); B.w = V(0, 0, 0); ball.visible = true; B.fly = null; trailPts.length = 0; trail.visible = false;
     net.geometry.dispose(); net.geometry = netGeometry(null);
     openCam(kind); G.slow = null;
@@ -316,6 +316,11 @@ export async function start(host, opts) {
   // ---- how he feels about it: the reaction starts from his own feet, blending smoothly ----
   function reacts(P, mood) {
     P.root.updateMatrixWorld(true); const h = posOf(P.bones.Hips), yaw = P.root.rotation.y, now = clock.elapsedTime, F = 0.35;
+    const fest = mood === 'happy' && P === S && FESTS[P.look?.e];   // his own celebration (Golazo Premium)
+    if (fest) {
+      const c = M.fest(fest), at0 = V(0, 0, 0); P.fix = { h, oldOff: h.clone().sub(P.root.position), newOff: turned(P, at0, yaw), t0: now, F, y0: P.root.position.y }; P.dive = null; act(P, c, { fade: F });
+      P.runTo = { t0: now, y0: yaw, da: fest === 'archer' ? -.2 : (rnd() < 0.5 ? -1 : 1) * (wallAt ? 1.15 : .5), v: 0 }; return;
+    }
     const run = mood === 'happy' && P === S && rnd() < 0.62 ? pickOne(['plane', 'point', 'fists']) : null, head = mood === 'sad' && rnd() < 0.45;
     const name = run ? M.run(run) : head ? 'idle' : mood === 'happy' ? pickOne(['celebrate', 'celebrate_m']) : pickOne(['frustrated', 'frustrated_m']), from = run ? 0 : head ? 0.2 : mood === 'happy' ? 1.25 : 1.05;
     const at0 = run ? V(0, 0, 0) : M.at(name, from, ['Hips'])[0]; at0.y = 0;
@@ -326,7 +331,7 @@ export async function start(host, opts) {
   function stepReact(P, now, dt) {
     if (P.fix) {   // while one move blends into the other, keep his hips where they were
       const x = P.fix, s = Math.min(1, (now - x.t0) / x.F), off = x.oldOff.clone().multiplyScalar(1 - s).addScaledVector(x.newOff, s);
-      if (!P.runTo || s < 1) P.root.position.set(x.h.x - off.x, x.y0 * (1 - s), x.h.z - off.z);
+      if (!P.runTo || s < 1) P.root.position.set(x.h.x - off.x, x.y0 * (1 - s), x.h.z - off.z); else P.root.position.y = 0;
     }
     if (P.runTo) { const r = P.runTo, k = ss(0.1, 0.9, now - r.t0); P.root.rotation.y = r.y0 + r.da * k; const v = r.v * ss(0, 0.5, now - r.t0) * dt; P.root.position.x += Math.sin(P.root.rotation.y) * v; P.root.position.z += Math.cos(P.root.rotation.y) * v; if (P.fix) { P.fix.h.x += Math.sin(P.root.rotation.y) * v; P.fix.h.z += Math.cos(P.root.rotation.y) * v; } }
     if (P.over) {   // hands on his head
@@ -424,7 +429,8 @@ export async function start(host, opts) {
     if (G.kind !== 'gk') {
       later(r.result === 'goal' ? 0.3 : 0.45, () => reacts(S, r.result === 'goal' ? 'happy' : 'sad'));
       // then the camera swings round to the taker's face: over his head (or over the wall), never through anyone
-      later(r.result === 'goal' ? 1.25 : 0.7, () => camMove(faceCam(-1), r.result === 'goal' ? 1.2 : 1.35, wallAt ? 2.2 : 0.5, hipsNow));
+      const fest = r.result === 'goal' && FESTS[S.look?.e];   // his own celebration: the camera is there in time
+      later(fest ? 0.6 : r.result === 'goal' ? 1.25 : 0.7, () => camMove(faceCam(-1), fest ? 1.05 : r.result === 'goal' ? 1.2 : 1.35, wallAt ? 2.2 : 0.5, hipsNow));
     } else if (G.kind === 'gk') later(r.result === 'goal' ? 0.3 : 0.45, () => reacts(S, r.result === 'goal' ? 'happy' : 'sad'));
   }
 

@@ -2,9 +2,9 @@
 // Also "Auction" (auc, 2–6 players): its rules are in auction.js. "Live penalty duel" (pen, 2 players): penlive.js.
 // Three ways in: a private room by invite, a random opponent (open rooms), or the computer. Telegram groups (groupgame.js) use the same rules.
 // Rooms live in memory, like Imposter: a server restart closes them. Only coins and the daily reward count are saved.
-module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS, PEND }) {
+module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS, PEND, prem = () => false }) {
   const crypto = require('crypto');
-  const ROOMS = {}, REWARDED_PER_DAY = 5, rnd = n => crypto.randomInt(n);
+  const ROOMS = {}, REWARDED_PER_DAY = 5, PEN_FREE = 5, rnd = n => crypto.randomInt(n);
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const G = { los: { min: 2, max: 8 }, ttt: { min: 2, max: 2 }, auc: { min: 2, max: 6 }, pen: { min: 2, max: 2 } };
   const LIVES = 2, TURN = 20000, TURN_FIRST = 27000, PAUSE = 5500, TTT_TURN = 45000, GRACE = 900;
@@ -34,12 +34,16 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     }
     save();
   }
+  // Penalty duels with friends: a player can start 5 a day (the one whose room it is counts). No limit when one of the two has Premium
+  const dayOf = id => { const pr = profile(id); return (pr.roomDay = pr.roomDay?.date === today() ? pr.roomDay : { date: today() }); };
+  const penFree = r => r.g !== 'pen' || r.cpu || r.rnd || r.open || r.players.some(p => prem(p.id)), penOk = r => penFree(r) || (dayOf(r.host).ps || 0) < PEN_FREE;
   const AUC = require('./auction')({ PLAYERS, plan, bump, pay, stop, rnd, shuffle, P });
   // Auction only: a friend who leaves keeps his place, and the computer plays for him (left). away: he only lost the connection, so he gets it back
   const inn = (r, id) => { const p = P(r, id); return p && !p.left ? p : null; };
   function start(r) {
     r.players = r.players.filter(p => !p.left);
     if (r.open) { r.open = false; r.rnd = true; }
+    if (!penFree(r)) { const d = dayOf(r.host); d.ps = (d.ps || 0) + 1; save(); }
     r.state = 'play'; r.last = null; r.coins = {}; r.winner = null; r.why = null; r.turns = 0; r.line = null;
     if (r.g === 'los') { for (const p of r.players) { p.lives = LIVES; p.n = 0; p.place = 0; } r.order = shuffle(r.players.map(p => p.id)); r.i = -1; r.qn = 0; question(r); } else r.g === 'auc' ? AUC.start(r) : r.g === 'pen' ? PEN.start(r) : tttStart(r);
   }
@@ -150,7 +154,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     { const p = P(r, uid); if (p) p.got = r.v; }
     const l = profile(uid).lang || 'en', d = n => country(n, l), on = r.state !== 'lobby', nm = p => (p?.cpu && !p.left ? (p.no && l === 'ru' ? 'Комп' : CPU[l] || CPU.en) + (p.no ? ' ' + p.no : '') : p?.name);
     const v = { g: r.g, code: r.code, link: link(r), v: r.v, now: Date.now(), state: r.state, host: r.host === uid, me: uid, min: G[r.g].min, max: G[r.g].max, turn: on ? r.turn : null, deadline: r.deadline, open: !!r.open, rnd: !!r.rnd, cpu: !!r.cpu,
-      players: r.players.map(p => ({ id: p.id, name: nm(p), cpu: p.cpu, ph: p.ph, k: p.k, host: p.id === r.host, me: p.id === uid, lives: p.lives, n: p.n, place: p.place, left: p.left || undefined })), last: on ? r.last : null };
+      players: r.players.map(p => ({ id: p.id, name: nm(p), cpu: p.cpu, ph: p.ph, k: p.k, pm: p.pm, host: p.id === r.host, me: p.id === uid, lives: p.lives, n: p.n, place: p.place, left: p.left || undefined })), last: on ? r.last : null };
     if (on && r.g === 'los') {
       Object.assign(v, { lives: LIVES, qn: r.qn, q: r.q['q_' + l] || r.q.q, total: r.q.answers.length, used: r.used.map(x => ({ n: d(x.n), id: x.id })), order: r.order.filter(id => P(r, id)) });
       if (r.last?.could) v.last = { ...r.last, could: r.last.could.map(d) };
@@ -158,6 +162,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     if (on && r.g === 'ttt') Object.assign(v, { rows: r.b.rows.map(cat), cols: r.b.cols.map(cat), n: r.b.n, cells: r.cells, first: r.first, line: r.line });
     if (on && r.g === 'auc') Object.assign(v, AUC.view(r, uid));
     if (on && r.g === 'pen') v.pen = PEN.view(r, uid);
+    if (r.g === 'pen' && r.state === 'lobby' && !penOk(r)) v.limit = true;
     if (r.state === 'end') v.result = { winner: r.winner, name: nm(P(r, r.winner)) || null, why: r.why, coins: r.coins?.[uid] || 0 };
     return v;
   }
@@ -170,7 +175,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     if (me?.left) { if (me.away || req.path.endsWith('/join')) { me.left = me.away = me.cpu = false; bump(r); } else me = null; }
     return { uid: S(u.id), u, r, me };
   };
-  const PEN = require('./penlive')({ app, room, plan, bump, pay, stop, rnd, P, S, save, profile, D: { ...PEND, begin: r => start(r), view } });
+  const PEN = require('./penlive')({ app, room, plan, bump, pay, stop, rnd, P, S, save, profile, D: { ...PEND, begin: r => start(r), may: r => penOk(r), view } });
   function close(r) { stop(r); clearTimeout(r.ct); delete ROOMS[r.code]; wake(r); if (r.g === 'pen') { r.state = 'end'; PEN.wake(r); } }
   function leave(r, uid) {
     const me = inn(r, uid); if (!me) return;
@@ -196,7 +201,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     return ROOMS[code] = { g, code, host: S(u.id), players: [seat(u)], state: 'lobby', v: 1, at: Date.now(), deadline: 0 };
   }
   const player = (req, res) => { const u = auth(req, res); if (!u) return {}; const g = req.body.g; if (!Object.hasOwn(G, g)) { res.status(400).json({ error: 'game' }); return {}; } return { u, g }; };
-  app.post('/api/room/create', (req, res) => { const { u, g } = player(req, res); if (u) res.json(view(make(u, g), S(u.id))); });
+  app.post('/api/room/create', (req, res) => { const { u, g } = player(req, res); if (!u) return; if (g === 'pen' && !prem(u.id) && (dayOf(u.id).ps || 0) >= PEN_FREE) return res.json({ error: 'limit' }); res.json(view(make(u, g), S(u.id))); });
 
   // a random opponent: join someone who is searching now, or start searching. Tic-tac-toe starts at once; Last one standing waits a few seconds for up to 4 players
   const OPEN_MAX = { los: 4, ttt: 2, auc: 4, pen: 2 }, seenAt = p => (p.held ? Date.now() : p.seen), fresh = (r, ms = 9000) => r.players.every(p => p.cpu || Date.now() - seenAt(p) < ms);   // held: his phone is waiting for news right now
@@ -221,7 +226,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     for (const r of Object.values(ROOMS)) if (r.open || (r.rnd && r.g !== 'auc' && r.g !== 'pen')) for (const p of [...r.players]) if (!p.cpu && Date.now() - seenAt(p) > (r.open ? 9000 : 30000)) leave(r, p.id);
     for (const r of Object.values(ROOMS)) if (r.g === 'pen' && !r.cpu) {   // two friends in the room and both looking at it: it starts by itself. Gone for 25 seconds during a duel: the other one wins
       if (r.state === 'play') { for (const p of [...r.players]) if (Date.now() - seenAt(p) > 25000 && ROOMS[r.code] && r.state === 'play') leave(r, p.id); }
-      else if (r.state === 'lobby' && !r.open && r.players.length === 2 && !r.timer && fresh(r, 5000)) { plan(r, 2500, () => { if (r.state === 'lobby' && r.players.length === 2 && fresh(r, 7000)) start(r); else { r.deadline = 0; bump(r); } }, 0); bump(r); }
+      else if (r.state === 'lobby' && !r.open && r.players.length === 2 && !r.timer && penOk(r) && fresh(r, 5000)) { plan(r, 2500, () => { if (r.state === 'lobby' && r.players.length === 2 && fresh(r, 7000)) start(r); else { r.deadline = 0; bump(r); } }, 0); bump(r); }
     }
     for (const r of Object.values(ROOMS)) if (r.g === 'auc' && !r.cpu && ['play', 'pause'].includes(r.state)) for (const p of [...r.players]) if (!p.cpu && Date.now() - seenAt(p) > 25000 && ROOMS[r.code]) { p.away = true; leave(r, p.id); }   // lost the connection: the computer plays until he is back
   }, 3000).unref?.();
@@ -251,6 +256,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     const { uid, r, me } = room(req, res); if (!r) return; if (!me || r.host !== uid) return res.status(403).json({ error: 'host' });
     if (!['lobby', 'end'].includes(r.state)) return res.status(409).json({ error: 'started' });
     if (r.players.length < G[r.g].min) return res.status(400).json({ error: 'players' });
+    if (!penOk(r)) return res.json({ error: 'limit' });
     start(r); res.json(view(r, uid));
   });
   app.post('/api/room/act', (req, res) => {
