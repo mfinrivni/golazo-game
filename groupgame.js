@@ -198,7 +198,7 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
   const HI = new Map();
   function greet(chat, from, thread) {
     chat = S(chat); if (Date.now() - (HI.get(chat) || 0) < 20e3) return; HI.set(chat, Date.now());   // being added and "/start" arrive together
-    const l = langFor(chat, from); const G = group(chat); delete G.out; G.lang ||= l; if (thread) G.thread = thread; save(); say({ chat, thread }, tr(l, 'hi') + (G.qoff ? '' : tr(l, 'hi2')), { reply_markup: pickKb(l) });
+    const l = langFor(chat, from); const G = group(chat); delete G.out; delete G.oc; delete G.om; G.lang ||= l; if (thread) G.thread = thread; save(); say({ chat, thread }, tr(l, 'hi') + (G.qoff ? '' : tr(l, 'hi2')), { reply_markup: pickKb(l) });
   }
   const pickKb = l => btns([{ text: tr(l, 'b_los'), callback_data: 'g:new' }], [{ text: tr(l, 'b_imp'), callback_data: 'g:new:imp' }]);
   const isBoss = async (g, id, as) => S(id) === g.host || S(as) === g.chat ||   // as: an admin who writes in the group's name
