@@ -19,7 +19,7 @@ const SPLIT = ['scores', 'scores/*', 'wordle', 'wordle/*', 'grid', 'grid/*', 'gr
   'pred', 'pred/picks', 'pred/matches', 'keepy', 'keepy/best', 'counts', 'leagues', 'clans', 'challenges', 'dailySet', 'ai',
   'gridDef', 'weekPaid', 'clanPaid', 'redeemed', 'payments', 'codes', 'ads', 'duels', 'seasons', 'seasons/*',
   'groups', 'stat', 'tables', 'mt', 'mt/m', 'mt/x', 'mt/sent',   // (tables and mt: before 26 Dec 2026, one row each)
-  'mtc', 'mtc/sq', 'mtc/m', 'mtc/sc', 'lv', 'fan', 'fan/players', 'fan/leagues', 'fan/ms'];
+  'mtc', 'mtc/sq', 'mtc/m', 'mtc/sc', 'lv', 'fdone', 'fan', 'fan/players', 'fan/leagues', 'fan/ms'];
 const KEEP_DAYS = +process.env.KEEP_SCORE_DAYS || 1;           // today's and yesterday's scores are complete in memory. Of older days only each player's points are kept (eachTotal); the rest stays in the file (score)
 const SMALL = (() => { const m = +process.env.MEMORY_MB * 1048576 || process.constrainedMemory?.() || 0; return m > 64e6 && m < 1e9; })();   // a server with less than 1 GB of memory
 const CACHE_MAX = +process.env.CACHE_PLAYERS || (SMALL ? 2500 : 6000);   // per collection: player records kept in memory at most

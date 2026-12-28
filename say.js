@@ -61,6 +61,6 @@ const T = {
     delete_ask: 'Bu klubingiz, kartalar, tangalar, kristallar, ochkolar va ligalaringizni butunlay o‘chiradi, Premium ham to‘xtaydi. Sotib olingan narsalar qaytarilmaydi. Davom etish uchun yuboring:\n/deleteme confirm', deleted: 'Ma’lumotlaringiz o‘chirildi. Telegram saqlaydigan to‘lov yozuvlari o‘zgarmaydi. O‘ynaganingiz uchun rahmat!',
   },
 };
-const say = (lang, key, v = {}) => String((T[lang] || T.en)[key] ?? T.en[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (v[k] ?? m));
+const say = (lang, key, v = {}) => String((T[lang] || T.en)[key] ?? T.en[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] ?? '' : m));
 const list = (lang, key) => (T[lang] || T.en)[key];
 module.exports = { say, list, T };

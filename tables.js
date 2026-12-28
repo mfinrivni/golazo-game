@@ -10,7 +10,7 @@ module.exports = function ({ app, auth, db, save, kitOf }) {
     CL: { cl: 8, eu: 16, po: 0, rel: 0 },   // the league phase table, used by My team messages
   };
   db.tables ||= {};
-  const AT = {}, seen = c => Math.max(AT[c] || 0, db.tables[c]?.at || 0);   // AT: when a table was last looked at. It is not saved: a table is written (and sent to the backup) only when something in it changed
+  const LESS = {}, AT = {}, seen = c => Math.max(AT[c] || 0, db.tables[c]?.at || 0);   // AT: when a table was last looked at. It is not saved: a table is written (and sent to the backup) only when something in it changed
   let busy = false;
   async function fetchOne(code) {
     const j = await ask(`/competitions/${code}/standings`);
@@ -22,6 +22,9 @@ module.exports = function ({ app, auth, db, save, kitOf }) {
         typeof x.form === 'string' ? x.form.replace(/[^WDL]/g, '').slice(-5) : '', { a: k.a, b: k.b, p: k.p }, x.team?.id ?? null];
     });
     const old = db.tables[code], md = j.season?.currentMatchday ?? null; AT[code] = Date.now();
+    // fewer games played than before: football-data has lost results it already had. The fuller table stays for up to 3 days (a new season starts from 0: that one is believed)
+    const n = R => (R || []).reduce((s, r) => s + (+r[3] || 0), 0), gone = n(old?.rows) - n(rows);
+    if (gone > 0 && gone <= 60 && n(rows) > 60) { LESS[code] ||= Date.now(); if (Date.now() - LESS[code] < 3 * 864e5) return; } else delete LESS[code];
     if (!old || old.err || old.md !== md || JSON.stringify(old.rows) !== JSON.stringify(rows)) db.tables[code] = { at: Date.now(), md, rows, err: null };
   }
   async function refresh(force) {

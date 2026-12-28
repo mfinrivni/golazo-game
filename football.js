@@ -17,11 +17,30 @@ async function pump() {
         line.unshift(j); await sleep((Math.min(60, s) + 1) * 1000); continue;
       }
       if (!r.ok) throw new Error(`football-data ${r.status} ${(await r.text()).slice(0, 100)}`);
-      j.ok(await r.json());
+      j.ok(steady(await r.json()));
     } catch (e) { j.no(e); }
   }
   busy = false;
 }
 // path → the answer. first: before the others in the same line
 const ask = (path, line = 1, first = false) => new Promise((ok, no) => { LINES[line][first ? 'unshift' : 'push']({ path, ok, no }); pump(); });
-module.exports = { ask, KEY, waiting: () => LINES[2].length };
+
+// ---------- a finished game stays finished ----------
+// Some days football-data shows yesterday's games as "not played yet" again, without a score (28 Dec 2026). The last result it gave is used then,
+// so the predictions, the Live page, the club pages and the weekly prizes don't lose a result they already had. A game with a new date, or one called off, is believed.
+const DONE = ['FINISHED', 'AWARDED'], OFF = ['POSTPONED', 'CANCELLED', 'SUSPENDED'], DAY = 864e5; let FIN = null, keep = () => {}; const kept = new Map();
+function remember(db, save) { db.fdone ||= {}; FIN = db.fdone; keep = save; }   // db.fdone: one small row a game { s: status, ko, r: the score }, for 10 days
+function know(id, ko, r, s = 'FINISHED') { if (FIN && !FIN[id]) { FIN[id] = { s, ko, r }; keep(); } }
+function steady(j) {
+  if (!FIN || !Array.isArray(j?.matches)) return j; let ch = false; const t = Date.now();
+  for (const m of j.matches) {
+    const ft = m.score?.fullTime, has = ft?.home != null && ft?.away != null, fin = DONE.includes(m.status), ko = Date.parse(m.utcDate), o = FIN[m.id];
+    if (fin && has) {
+      kept.delete(m.id); if (!(t - ko < 10 * DAY)) continue; const { halfTime, ...r } = m.score;
+      if (!o || o.s !== m.status || o.ko !== ko || JSON.stringify(o.r) !== JSON.stringify(r)) { FIN[m.id] = { s: m.status, ko, r }; ch = true; }
+    } else if (o && Math.abs(ko - o.ko) < 5 * 60e3 && (fin || !OFF.includes(m.status) && (!has || m.status === 'TIMED' || m.status === 'SCHEDULED'))) { m.status = o.s; m.score = { ...o.r }; m.minute = null; kept.set(m.id, t); }
+  }
+  if (ch) { for (const [id, o] of Object.entries(FIN)) if (t - o.ko > 10 * DAY) delete FIN[id]; keep(); }
+  return j;
+}
+module.exports = { ask, KEY, waiting: () => LINES[2].length, remember, know, steady, kept: () => { for (const [id, t] of kept) if (Date.now() - t > 36e5) kept.delete(id); return kept.size; } };

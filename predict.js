@@ -13,7 +13,7 @@ module.exports = function ({ app, auth, db, save, isAdmin, wallet, track, nameOf
     ru: { res: '🔮 Твои прогнозы: +{p} {u}, монет: {c}', res0: '🔮 Твои прогнозы: в этот раз без очков', line: '{h} {a}–{b} {w} · твой прогноз {x}–{y}: {r}', exact: 'точно! +{p}', pts: '+{p}', zero: '0', x2: ' (×2)', more: '…и ещё {n}', rem: ['🔮 Сегодня большой матч, а твоего прогноза ещё нет: {l}', '🔮 Больших матчей сегодня без твоего прогноза: {n}. {l}'], btn: '🔮 Прогнозы', prize: '🔮 Ты занял(а) #{i} место в прогнозах прошлой недели: {p} очк. +{g} кристаллов!', u: ['очко', 'очка', 'очков'] },
     uz: { res: '🔮 Bashoratlaringiz: +{p} ochko, {c} tanga', res0: '🔮 Bashoratlaringiz: bu safar ochko yo‘q', line: '{h} {a}–{b} {w} · siz {x}–{y} degandingiz: {r}', exact: 'aniq! +{p}', pts: '+{p}', zero: '0', x2: ' (×2)', more: '…va yana {n} ta', rem: ['🔮 Bugun katta o‘yin bor, bashoratingiz esa hali yo‘q: {l}', '🔮 Bugun {n} ta katta o‘yinda bashoratingiz yo‘q: {l}'], btn: '🔮 Bashoratlar', prize: '🔮 O‘tgan hafta bashoratlarida #{i} o‘rin: {p} ochko. +{g} kristall!', u: ['ochko'] },
   };
-  const L = l => T[l] || T.en, fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k] ?? m);
+  const L = l => T[l] || T.en, fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => (k in o ? o[k] ?? '' : m));
   const plural = (f, n) => f.length < 3 ? f[n === 1 ? 0 : f.length - 1] : f[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2];
   let off = 0; const now = () => Date.now() + (DEV ? off : 0), ymd = t => new Date(t).toISOString().slice(0, 10);
 

@@ -132,7 +132,7 @@ module.exports = function ({ app, auth, db, save: saveAll, store, bot, InlineKey
       if (lu || left < Math.max(12 * MIN, n * 45 + 5 * MIN)) { S.l = lu ? 1 : 2; save(); }   // without line-ups it goes out early enough for everybody to have it before kick-off (40,000 messages take half an hour)
     }
     if (S.l && !S.ld && n && left > -45 * MIN) job(m.id, 'l');
-    if (!S.f && DONE.includes(m.s) && sizeOf(fans, m)) {   // full time: the table is refreshed first; up to 20 minutes for it to catch up
+    if (!S.f && DONE.includes(m.s) && m.sh != null && sizeOf(fans, m)) {   // full time: the table is refreshed first; up to 20 minutes for it to catch up
       S.ft ||= t; const tb = m.c && tables ? await tables.refreshOne(m.c, DEV && M.off ? 0 : undefined) : null, row = id => tb?.rows?.find(r => r[12] === +id);
       const fresh = [m.h.id, m.a.id].every(id => { const r = row(id); return !r || !S.pg || r[3] > (S.pg[id] ?? -1); });
       if (fresh || now() - S.ft > 20 * MIN || !tb?.rows?.length || m.st !== 'LEAGUE_STAGE' && m.st !== 'REGULAR_SEASON') { S.f = 1; save(); }

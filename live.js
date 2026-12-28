@@ -5,7 +5,7 @@
 //   scores: football-data.org, once a minute while something is being played (its free plan is a few minutes behind)
 //   minute, scorers, cards, team stats, line-ups: Highlightly, one request a game. The free plan has 100 requests a day for everything,
 //   so they go to the games people are watching. With a paid plan (HIGHLIGHTLY_DAILY=7000) every watched game is fetched once a minute.
-const zlib = require('zlib'), crypto = require('crypto');
+const zlib = require('zlib'), crypto = require('crypto'), FD = require('./football');
 module.exports = function ({ db, store, save, M, now, fd, hl, kitOf, clubOf, fansOf, wantN, COMPS, count, DEV }) {
   const MORE = (process.env.LIVE_MORE || '').split(',').map(s => s.trim()).filter(Boolean);   // more leagues for the Live page, for example ELC,DED,PPL. None by default: a longer list, and requests for games few people look for
   const ORDER = ['CL', 'PL', 'PD', 'SA', 'BL1', 'FL1', ...MORE], rankC = c => { const i = ORDER.indexOf(c); return i < 0 ? 99 : i; };
@@ -19,6 +19,8 @@ module.exports = function ({ db, store, save, M, now, fd, hl, kitOf, clubOf, fan
   const peek = id => store.peek('lv', String(id)) || {}, own = id => (db.lv[id] ||= {});
   const all = () => [...Object.values(M.m), ...Object.values(M.x)], find = id => M.m[id] || M.x[id] || null;
   const day = (ms, d = 0) => new Date(ms + d * 864e5).toISOString().slice(0, 10);
+  // results that football-data had taken back before the server started: what we saw when the game ended goes into the memory of finished games (football.js)
+  for (const m of all()) { const D = peek(m.id), s = D.x?.ps ? null : D.ft && D.f ? D.f : D.x?.p === 'FT' && m.c !== 'CL' ? D.x.s : null; if (s && m.sh == null && !DONE.includes(m.s) && !OFF[m.s] && m.ko < now() - 2 * HOUR) FD.know(m.id, m.ko, { fullTime: { home: s[0], away: s[1] } }); }
 
   // ---------- names in two sources ----------
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !/^(fc|cf|afc|ac|as|ss|ssc|us|rc|rcd|cd|ud|sc|sv|vfb|vfl|tsg|fsv|bc|club|calcio|de|of|the|1|04|05|1899|1907|1909|1910|1913|1846|1901|29)$/.test(w));
@@ -41,7 +43,7 @@ module.exports = function ({ db, store, save, M, now, fd, hl, kitOf, clubOf, fan
   const fdScore = m => (m.rs ? m.rs : m.sh == null || m.sa == null ? null : [m.sh, m.sa]);
   function score(m, D, p) {
     if (p === 'NS' || p === 'PP') return null; const f = fdScore(m), x = D.x?.s;
-    if (!x) return f || [0, 0]; if (!f) return x; if (DONE.includes(m.s)) return f;
+    if (!x) return f || (p === 'FT' ? null : [0, 0]); if (!f) return x; if (DONE.includes(m.s)) return f;
     return (now() - D.x.at < 6 * MIN || D.x.p === 'FT') && x[0] + x[1] >= f[0] + f[1] ? x : f;   // football-data can be some minutes behind
   }
   function clock(m, D, p) {   // [minute, when it was that minute, 1 = worked out from the kick-off time]
@@ -238,7 +240,7 @@ module.exports = function ({ db, store, save, M, now, fd, hl, kitOf, clubOf, fan
     for (const id of Object.keys(store.peek('lv') || {})) if (!find(id)) delete db.lv[id];
     for (const id of Object.keys(M.tm)) if (!find(id)) delete M.tm[id];
   }
-  const health = () => { const t = now(), L = all(), on = L.filter(m => ON.has(phase(m, peek(m.id)))); return { games: L.length, live: on.length, left: hl ? hl.left() : null, free: free(), plan: RICH ? 'paid' : 'free', details: L.filter(m => peek(m.id).d?.st).length, lineups: L.filter(m => peek(m.id).lu).length, scores: M.mAt ? new Date(M.mAt).toISOString() : null, other: (M.xOff || 0) > Date.now() ? 'off' : M.xAt ? new Date(M.xAt).toISOString() : null, stats: [...seen], unknown: [...seen].filter(n => !KEYS[String(n).toLowerCase().trim()]).length, err, now: on.slice(0, 20).map(m => `${m.h.n} ${(score(m, peek(m.id), '1H') || []).join('–')} ${m.a.n} ${phase(m, peek(m.id))} ${minuteOf(clock(m, peek(m.id), phase(m, peek(m.id)))) ?? ''} · ${viewers(m.id)} watching · stats ${peek(m.id).d ? Math.round((t - peek(m.id).d.at) / MIN) + ' min ago' : 'none'}`) }; };
+  const health = () => { const t = now(), L = all(), on = L.filter(m => ON.has(phase(m, peek(m.id)))); return { games: L.length, live: on.length, kept: FD.kept(), left: hl ? hl.left() : null, free: free(), plan: RICH ? 'paid' : 'free', details: L.filter(m => peek(m.id).d?.st).length, lineups: L.filter(m => peek(m.id).lu).length, scores: M.mAt ? new Date(M.mAt).toISOString() : null, other: (M.xOff || 0) > Date.now() ? 'off' : M.xAt ? new Date(M.xAt).toISOString() : null, stats: [...seen], unknown: [...seen].filter(n => !KEYS[String(n).toLowerCase().trim()]).length, err, now: on.slice(0, 20).map(m => `${m.h.n} ${(score(m, peek(m.id), '1H') || []).join('–')} ${m.a.n} ${phase(m, peek(m.id))} ${minuteOf(clock(m, peek(m.id), phase(m, peek(m.id)))) ?? ''} · ${viewers(m.id)} watching · stats ${peek(m.id).d ? Math.round((t - peek(m.id).d.at) / MIN) + ' min ago' : 'none'}`) }; };
   if (DEV) { module.exports.test = { run: spend, spend: async n => { tok = n || 3; pause = 0; tokAt = Date.now(); await spend(); }, look, next, free, reserve, viewers, hit, clear: () => OUT.clear() }; }
   return { hot, track, more, mapM, like, norm, lineups, lu: id => peek(id).lu || null, serve, summary, prune, health, phase: m => phase(m, peek(m.id)), board, list };
 };

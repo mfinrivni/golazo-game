@@ -23,7 +23,7 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
       rem: 'Eslatma va seriya', res: 'Natijalar: kubok, janglar, sovrinlar', fr: 'Do‘stlar: so‘rov, duel, almashuv', fan: 'Fantasy: muddat va ochkolar', week: 'Hafta rasmi (dushanba)', n: 'Klubim: bugungi o‘yin', f: 'Klubim: yakuniy hisob', l: 'Klubim: tarkiblar va jonli tablo', pick: '⭐ Klubni kuzatish', none: '🔕 Hammasini o‘chirish', all: '🔔 Xabarlarni yoqish', saved: 'Saqlandi',
       c: ['O‘yinni ochish', 'Xabarlar va til', 'Yordam va to‘lov', 'Telegram guruhida o‘ynash'] },
   };
-  const L = l => T[l] || T.en, fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k] ?? m);
+  const L = l => T[l] || T.en, fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => (k in o ? o[k] ?? '' : m));
   const EXTRA = {};   // lines worked out when the message is sent: club(uid, p) from myteam.js, fan(uid, p) from fantasy.js, pred(uid, p) from predict.js; sent(uid, p) runs after it was sent
 
   // Something happened that can wait for the daily message. key: a newer item about the same thing replaces the old one

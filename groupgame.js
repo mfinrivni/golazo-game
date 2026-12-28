@@ -49,7 +49,7 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
   };
   const HI2 = { en: ['Let’s play football games right here in the group.', '🏆 <b>Last one standing</b>: take turns naming players, clubs or countries. The last one left wins!\n🕵️ <b>Imposter</b>: everyone knows the secret footballer, except one of you. Find him!'], ru: ['Давайте играть в футбольные игры прямо в группе.', '🏆 <b>Последний герой</b>: по очереди называйте игроков, клубы или страны. Побеждает последний оставшийся!\n🕵️ <b>Самозванец</b>: все знают секретного футболиста, кроме одного из вас. Найдите его!'], uz: ['Keling, futbol o‘yinlarini shu guruhning o‘zida o‘ynaymiz.', '🏆 <b>Oxirgi qahramon</b>: navbat bilan futbolchi, klub yoki davlat nomini ayting. Oxirgi qolgan yutadi!\n🕵️ <b>Josus</b>: yashirin futbolchini hamma biladi, faqat bittangiz bilmaydi. Uni toping!'] };
   for (const l of Object.keys(T)) T[l].hi = `${T[l].hi.split('</b>.')[0]}</b>. ${HI2[l].join('\n\n')}`;
-  const tr = (l, k, v = {}) => (T[l]?.[k] ?? T.en[k]).replace(/\{(\w+)\}/g, (m, x) => v[x] ?? m);
+  const tr = (l, k, v = {}) => (T[l]?.[k] ?? T.en[k]).replace(/\{(\w+)\}/g, (m, x) => (x in v ? v[x] ?? '' : m));
   const h = s => S(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const nm = p => `<b>${h(E.clean(p.name))}</b>`, tag = p => (p.un ? `@${h(p.un)}` : `<a href="tg://user?id=${p.id}">${h(E.clean(p.name))}</a>`);   // tag: Telegram notifies them and opens the reply box
   const group = id => (db.groups[id] ||= { lang: null, games: 0, since: today(), t: {} });

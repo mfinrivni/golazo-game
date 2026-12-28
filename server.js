@@ -2113,6 +2113,7 @@ app.post('/api/clans/join', (req, res) => { const u = auth(req, res); if (!u) re
 app.post('/api/clans/leave', (req, res) => { const u = auth(req, res); if (!u) return; leaveClan(u.id); save(); res.json({ ok: true }); });
 
 // ---------- Score predictor (predict.js) ----------
+require('./football').remember(db, save);
 const PREDX = { url: WEBAPP_URL };
 const PRED = require('./predict')({ app, auth, db, save, isAdmin, wallet, track, nameOf, who, weekStart, weekKey, tell, DEV: DEV_MODE === 'true', X: PREDX });
 const ymd = d => d.toISOString().slice(0, 10);
