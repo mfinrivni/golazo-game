@@ -1,6 +1,6 @@
 // Golazo · how the 3D players move. The recorded moves are cut, mirrored, joined and bent into many different ones:
 // kicks with either foot, short and long run-ups, five ways to strike the ball, mirrored dives, and hands and feet that are
-// steered to where the ball really is. Also the flight of the ball (gravity, air, spin).
+// steered to where the ball really is.
 import * as THREE from '/vendor/three/three.module.min.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), UP = V(0, 1, 0);
@@ -190,15 +190,4 @@ export function crouch(P, c, spread = 0) {   // bends the knees: the hips go dow
   if (Math.abs(c) < .003 && !spread) return; const B = P.bones; for (let i = 0; i < 2; i++) { const f = B[NAMES[FEET[i].s].foot]; posOf(f, FEET[i].p); f.getWorldQuaternion(FEET[i].q); }
   P.hipY ??= B.Hips.position.y; B.Hips.position.y -= c / P.root.scale.y; B.Hips.updateMatrixWorld(true);
   for (let i = 0; i < 2; i++) { const x = FEET[i], b = B[NAMES[x.s].foot]; foot(P, x.s, x.p, 1); keep(P, b); b.parent.getWorldQuaternion(_q); b.quaternion.copy(_q.invert().multiply(x.q)); b.updateMatrixWorld(true); }
-}
-
-// ---------- the ball in the air: gravity, air resistance and spin, solved so that it arrives at T after `dur` seconds ----------
-// side: pull to one side in m/s² (curl), dip: extra pull down (topspin), wobble: metres (a ball without spin), roll: it stays on the grass
-export function flight(from, T, dur, { side = 0, dip = 0, wobble = 0, roll = false, bend: right = null } = {}) {
-  const N = Math.max(12, Math.round(dur * 120)), h = dur / N, KD = .0105, p = V(), v = V(), P = new Float32Array((N + 1) * 3), v0 = T.clone().sub(from).divideScalar(dur);
-  if (!roll) v0.y += (9.81 + dip) * dur / 2; const r = right || V(1, 0, 0), sim = save => { p.copy(from); v.copy(v0); for (let i = 0; i <= N; i++) { if (save) p.toArray(P, i * 3); const s = v.length(); v.addScaledVector(v, -KD * s * h); if (!roll) v.y -= (9.81 + dip) * h; v.addScaledVector(r, side * h); p.addScaledVector(v, h); } };
-  for (let k = 0; k < 9; k++) { sim(true); v0.x += (T.x - P[N * 3]) / dur; v0.y += (T.y - P[N * 3 + 1]) / dur; v0.z += (T.z - P[N * 3 + 2]) / dur; } sim(true);
-  for (let i = 0; i <= N; i++) { const s = i / N; if (wobble) { const w = wobble * Math.sin(s * 9.4) * Math.sin(Math.PI * s); P[i * 3] += r.x * w; P[i * 3 + 1] += w * .35; P[i * 3 + 2] += r.z * w; } if (roll) { const y0 = from.y; P[i * 3 + 1] = y0 + (T.y - y0) * s + .13 * Math.abs(Math.sin(s * Math.PI * 2.6)) * (1 - s); } }
-  const pos = (t, o = V()) => { const x = Math.max(0, Math.min(N - 1e-6, t / h)), i = Math.floor(x), k = x - i; return o.set(P[i * 3] + (P[i * 3 + 3] - P[i * 3]) * k, P[i * 3 + 1] + (P[i * 3 + 4] - P[i * 3 + 1]) * k, P[i * 3 + 2] + (P[i * 3 + 5] - P[i * 3 + 2]) * k); };
-  return { dur, pos, vel: t => { const a = Math.max(0, Math.min(dur - 2 * h, t - h)); return pos(a + 2 * h).sub(pos(a)).divideScalar(2 * h); }, whenZ: z => { for (let i = 1; i <= N; i++) if (P[i * 3 + 2] <= z) { const a = P[i * 3 - 1], b = P[i * 3 + 2]; return h * (i - 1 + (a - z) / Math.max(1e-6, a - b)); } return dur; } };
 }

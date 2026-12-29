@@ -294,6 +294,7 @@ input.bad{border-color:var(--red);animation:shake .4s}
 .dupick{display:grid;gap:6px;margin:6px 0 14px}.dupick button{display:flex;align-items:center;gap:10px;text-align:left;background:rgba(244,247,242,.08);color:var(--chalk);padding:9px 12px}
 .dupick button small{margin-left:auto;opacity:.7}
 .dudots{display:flex;gap:4px;margin-top:4px}.dudots i{width:14px;height:14px;border-radius:50%;background:rgba(244,247,242,.18);display:inline-block}.dudots i.g{background:var(--ok)}.dudots i.x{background:var(--red)}.dudots i.p{background:var(--card)}
+@media (max-width:389px){html:not(.tgback) .p3hud{gap:6px;padding-left:8px;padding-right:8px}html:not(.tgback) .p3dots span{width:23px;height:23px}html:not(.tgback) .p3dots{gap:4px}}
 .p3score{font:800 1.4rem "Barlow Condensed",sans-serif;color:var(--card);min-width:48px;text-align:right}
 .p3big{position:absolute;left:8px;right:8px;top:15%;z-index:3;text-align:center;font:800 clamp(3rem,16vw,5.5rem)/1 "Barlow Condensed",sans-serif;color:#fff;paint-order:stroke;-webkit-text-stroke:3px #06170d;text-shadow:0 6px 24px rgba(0,0,0,.6);opacity:0;transform:scale(.4);pointer-events:none}
 .p3big.ok{color:var(--card)}.p3big.bad{color:#fff}.p3big.long{font-size:clamp(2.2rem,11vw,4rem)}
@@ -5571,7 +5572,7 @@ function updateRing() {
 async function startSolo(type) {
   const r = await api(type === 'pen' ? '/api/pen/start' : '/api/fk/start');
   if (r.locked) return premNote('pm_lim3');
-  if (r.error) return;
+  if (r.error) return; ballLoad();
   A = { type, busy: false, goals: 0, kicks: 0, hist: [], my: r.rating, left: r.left, sigma: r.sigma, styles: r.styles, style: 'dip', aim: null }; openArena();
 }
 
@@ -5672,7 +5673,7 @@ async function playShot(r, kt, defend, power) {
         else if (t < T_LAND + 700) camAt(1.42, focusG[0], focusG[1]);
         else { const u = ease(clamp((t - T_LAND - 700) / 700, 0, 1)); camAt(1.42 - 0.42 * u, focusG[0] + (focus0[0] - focusG[0]) * u, focusG[1] + (focus0[1] - focusG[1]) * u); }
       }
-      if (t >= T_STRIKE && !struck) { struck = true; strikeBurst(); tone(95, 0.12, 'sine', 0.12); tg?.HapticFeedback?.impactOccurred?.('heavy'); }
+      if (t >= T_STRIKE && !struck) { struck = true; strikeBurst(); ballHit('kick', 0.75, () => tone(95, 0.12, 'sine', 0.12)); tg?.HapticFeedback?.impactOccurred?.('heavy'); }
       let bp = null;
       if (t >= T_STRIKE && t < T_LAND) {
         const u = (t - T_STRIKE) / flight, e = 1 - Math.pow(1 - u, 2.2), sc = 1 - 0.58 * e;
@@ -5690,7 +5691,7 @@ async function playShot(r, kt, defend, power) {
       if (t >= T_LAND && !landed) {
         landed = true; A.landed = true; A.skipNow = false;
         if (scored) { bulge(to[0], to[1]); ripple(to[0], to[1]); if (!defend) { confetti(); shake(1.2); crowdFx(); flashScreen(); roar(2.4, 0.09, 650); } else { shake(0.6); roar(1.2, 0.04, 400); } }
-        else if (saved) { tone(140, 0.12, 'sine', 0.1); roar(1.1, defend ? 0.08 : 0.05, defend ? 650 : 420); if (defend) { crowdFx(); flashScreen(0.35); } }
+        else if (saved) { ballHit('save', false, () => tone(140, 0.12, 'sine', 0.1)); roar(1.1, defend ? 0.08 : 0.05, defend ? 650 : 420); if (defend) { crowdFx(); flashScreen(0.35); } }
         else if (r.result === 'post') { tone(1250, 0.3, 'triangle', 0.08); tone(1870, 0.25, 'sine', 0.04); shake(0.5); roar(1, 0.05, 420); }
         else roar(1, 0.04, 380);
         say(word, win);
@@ -6061,9 +6062,9 @@ const P3MODE = {
   gk: { start: '/api/gk3d/start', title: 'gk3', hint: 'gk3_hint', next: 'gk3_tap', end: 'gk3_end' },
 };
 const p3Opp = col => (String(col).toLowerCase() === '#e8453c' ? '#f2f2f2' : '#e8453c');   // the other team: red, or white against a red club
-const p3Sfx = live => {   // live: the penalty duel has real match sounds (sound3d.js)
+const p3Sfx = () => {   // the match sounds (sound3d.js), or the simple ones if they cannot be had
   const plain = { ambience: on => ARENA.ambience(on), whistle: () => ARENA.whistle(), runup: () => ARENA.hush(), kick: k => ARENA.kick(k), net: () => ARENA.net(), post: () => ARENA.post(), save: () => ARENA.save(), goal: () => ARENA.cheer(), nogoal: k => ARENA.groan(k) };
-  if (!live) return plain; const s = P3S ? P3S.match({ ac: audio, out: () => BUS.sfx, on: () => SOUND, other: plain }) : plain; if (P3) P3.snd = s; p3Mute(true); return s;
+  const s = P3S ? P3S.match({ ac: audio, out: () => BUS.sfx, on: () => SOUND, other: plain }) : plain; if (P3) P3.snd = s; p3Mute(true); return s;
 };
 function p3Mute(v) { const b = $('p3mute'); b.classList.toggle('hidden', !v); b.setAttribute('aria-pressed', !SOUND); b.setAttribute('aria-label', t('sfx')); }
 $('p3mute').onclick = e => { e.stopPropagation(); if (SOUND) { SET.was = SET.sfx; MUS.setSfx(0); } else { MUS.setSfx(SET.was || 0.8); P3?.snd?.ambience(true); } p3Mute(true); };   // the same switch as "Sound effects" in Settings
@@ -6080,8 +6081,8 @@ const p3Progress = k => { if ($('p3bar')) $('p3bar').style.width = `${Math.round
 function p3Nudge(k) { $('p3hint').textContent = t(k); $('p3hint').classList.remove('nudge'); void $('p3hint').offsetWidth; $('p3hint').classList.add('nudge'); }
 // ---- who is on the pitch: every 3D player has a look (player3d.js), a full club kit, a name and a number ----
 let P3M = null;   // the player module, loaded with the first 3D game
-let P3S = null;   // the match sounds, loaded with the first penalty duel
-const p3Mods = async live => { const [[m, pm], s] = await Promise.all([mods('/pen3d.js', '/player3d.js'), live && !P3S ? mods('/sound3d.js').catch(() => null) : null]); P3M = pm; if (s) P3S = s[0]; return m; };
+let P3S = null;   // the match sounds, loaded with the first 3D game
+const p3Mods = async () => { const [[m, pm], s] = await Promise.all([mods('/pen3d.js', '/player3d.js'), !P3S ? mods('/sound3d.js').catch(() => null) : null]); P3M = pm; if (s) P3S = s[0]; return m; };
 const numOf = seed => 2 + hashOf('n:' + seed) % 22;
 const myLook = () => H?.look || { ...P3M.randomLook('u' + H?.uid), n: numOf(H?.uid) };
 const lookOf = v => v?.look || { ...P3M.randomLook('u' + v?.id), n: numOf(v?.id) };
@@ -6112,7 +6113,7 @@ async function open3d(mode = 'pen') {
       takerCast: mode === 'gk' ? s => cardCast(s.taker.pid || s.taker.name, rival) : null,
       onState: s => { p3Dots(s); if (s.diving) $('p3hint').textContent = t(s.planned ? 'gk3_set' : 'gk3_tap'); else if (s.ready && mode !== 'gk') $('p3hint').textContent = s.kicks ? t(M.next).replace('{n}', s.kicks + 1) : t(M.hint); else if (mode === 'gk' && !s.kicks && !s.ready) $('p3hint').textContent = t('gk3_hint'); },
       onTaker: tk => { $('p3hint').textContent = `${tk.short || tk.name} ${t('gkstepsup')}`; },
-      onResult: (res, word, good) => { p3Big(word, good ? 'ok' : 'bad'); if (good && (res === 'goal' || mode === 'gk')) popConfetti(); if (mode === 'gk') $('p3hint').textContent = ''; },
+      onResult: (res, word, good) => { p3Big(word, good ? 'ok' : 'bad'); if (good && (res === 'goal' || mode === 'gk')) popConfetti(); $('p3hint').textContent = ''; },
       onTrail: p3Trail, onSkippable: p3Skippable, onPlan: () => { $('p3hint').textContent = t('gk3_set'); },
       onHint: () => p3Nudge('p3_swipehint'),
       onPower: p => { const k = p < 0.62 ? 'p3_soft' : p > 0.86 ? 'p3_hard' : Math.abs(p - 0.74) < 0.05 ? 'p3_perfect' : 'p3_good'; $('p3hint').textContent = t(k); },
@@ -7025,9 +7026,9 @@ async function openDuel(id) {
   hud();
   const wrap = fn => async (...a) => { const r = await fn(...a); if (r.view) { D.v = r.view; hud(); } return r; };
   try {
-    const m = await p3Mods(true);
+    const m = await p3Mods();
     const ctl = await m.start($('p3host'), {
-      api, t, mode: 'duel', title: `${t('du_you')} ${t('cup_vs')} ${st.opp.name}`, sfx: p3Sfx(true), haptic: p3Haptic, onProgress: p3Progress,
+      api, t, mode: 'duel', title: `${t('du_you')} ${t('cup_vs')} ${st.opp.name}`, sfx: p3Sfx(), haptic: p3Haptic, onProgress: p3Progress,
       color: myHex, stadiumColor: myHex, seed: hashOf(id) % 99991,
       kickFn: wrap((x, y, power) => api('/api/duel/kick', { id, x, y, power })),
       shotFn: wrap(() => api('/api/duel/shot', { id })),
@@ -7098,9 +7099,9 @@ async function penLive(r) {
   const hint = (k, o = {}) => { $('p3hint').textContent = rf(k, { n: me.name, ...o }); };
   plClock(4);
   try {
-    const m = await p3Mods(true); if (PL !== me || P3?.mode !== 'live') return;
+    const m = await p3Mods(); if (PL !== me || P3?.mode !== 'live') return;
     const ctl = await m.start($('p3host'), {
-      api, t, mode: 'live', title: `${t('du_you')} ${t('cup_vs')} ${me.name}`, sfx: p3Sfx(true), haptic: p3Haptic, onProgress: p3Progress, color: myK.a, stadiumColor: myK.a, seed: hashOf(me.code + me.g) % 99991, serverNow: plNow, kickNo: () => me.n,
+      api, t, mode: 'live', title: `${t('du_you')} ${t('cup_vs')} ${me.name}`, sfx: p3Sfx(), haptic: p3Haptic, onProgress: p3Progress, color: myK.a, stadiumColor: myK.a, seed: hashOf(me.code + me.g) % 99991, serverNow: plNow, kickNo: () => me.n,
       nextKind: G => { me.n = me.base + G.n; plClock(); me.aim = me.landed = false; if (me.n === 10 && !me.sd) { me.sd = 1; setTimeout(() => plOn() && p3Big(t('pl_sd'), 'ok'), 300); } plHud(); return plMine(me.n) ? 'pen' : 'gk'; },
       cast: kind => (kind === 'gk' ? { shooter: oppCast(), keeper: { ...meCast(keepK('me')), num: 1 } } : { shooter: meCast(myK), keeper: oppCast(true) }),
       kickFn: async (x, y, power, style, curl) => {
@@ -7450,7 +7451,11 @@ async function predSave(m) {
 
 // ---------- Keepie-uppie ----------
 let KP = null;
-async function openKeepy() {
+// the real ball, also outside the 3D games: juggling and the simple penalty games. plain: what is heard if the sounds are not here (yet)
+let BALL = null;
+const ballLoad = async () => { if (BALL) return; try { if (!P3S) P3S = (await mods('/sound3d.js'))[0]; BALL = P3S.match({ ac: audio, out: () => BUS.sfx, on: () => SOUND }); } catch {} };
+const ballHit = (how, v, plain) => { if (!BALL?.[how]?.(v)) plain?.(); };
+async function openKeepy() { ballLoad();
   show('keepy'); $('kend').classList.add('hidden');
   const r = await api('/api/keepy/start'); if (r.error) return;
   KP = { info: r, best: r.best }; keepyBoard(r); keepyReset();
@@ -7502,10 +7507,10 @@ function keepyLoop(now) {
   if (g.state === 'play' || g.state === 'over') {
     const grav = 1300 * (1 + Math.min(g.touches, 120) * 0.004);
     g.vy += grav * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.a += g.vx * dt / g.r;
-    if (g.x < g.r) { g.x = g.r; g.vx = Math.abs(g.vx) * 0.8; tone(300, 0.04, 'sine', 0.04); }
-    if (g.x > g.W - g.r) { g.x = g.W - g.r; g.vx = -Math.abs(g.vx) * 0.8; tone(300, 0.04, 'sine', 0.04); }
+    if (g.x < g.r) { g.x = g.r; g.vx = Math.abs(g.vx) * 0.8; ballHit('bounce', 4, () => tone(300, 0.04, 'sine', 0.04)); }
+    if (g.x > g.W - g.r) { g.x = g.W - g.r; g.vx = -Math.abs(g.vx) * 0.8; ballHit('bounce', 4, () => tone(300, 0.04, 'sine', 0.04)); }
     if (g.y + g.r >= g.ground && g.vy > 0) {
-      g.y = g.ground - g.r; g.vy = -g.vy * 0.45; g.vx *= 0.7; g.bounces++;
+      if (g.bounces < 4) ballHit('bounce', g.vy / 130); g.y = g.ground - g.r; g.vy = -g.vy * 0.45; g.vx *= 0.7; g.bounces++;
       if (g.state === 'play') keepyOver();
       if (g.bounces > 3) { g.vy = 0; g.vx = 0; }
     }
@@ -7538,7 +7543,7 @@ function keepyTap(e) {
   const pts = g.combo >= 3 ? 2 : 1; g.score += pts;
   g.boot = { x: g.x - dx * g.r, y: g.y + g.r + 10, t: performance.now() };
   g.fx.push({ txt: perfect ? t('kperfect') : `+${pts}`, x: g.x, y: g.y - g.r - 10, c: perfect ? '#ffd23f' : '#f4f7f2', s: perfect ? 24 : 20, t: performance.now() });
-  tone(150, 0.09, 'sine', 0.14); tone(perfect ? 1320 : 880, 0.04, 'triangle', 0.03);
+  ballHit('touch', perfect ? 1 : 0.8, () => tone(150, 0.09, 'sine', 0.14));
   if (g.score % 10 === 0 || (pts === 2 && g.score % 10 === 1)) { tone(988, 0.1, 'triangle', 0.05, 0.05); tone(1319, 0.14, 'triangle', 0.05, 0.13); }
   tg?.HapticFeedback?.impactOccurred?.(perfect ? 'medium' : 'light');
 }
@@ -7589,7 +7594,7 @@ function gkGloves(x, y, s = 1, rot = 0) {
 }
 function gkBall(x, y, r) { return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${r.toFixed(1)}" fill="url(#gkballg)" stroke="#06170d" stroke-width="${Math.max(0.8, r / 12).toFixed(2)}"/><path d="M0 ${(-r * 0.36).toFixed(1)} L${(r * 0.34).toFixed(1)} ${(-r * 0.11).toFixed(1)} L${(r * 0.21).toFixed(1)} ${(r * 0.29).toFixed(1)} L${(-r * 0.21).toFixed(1)} ${(r * 0.29).toFixed(1)} L${(-r * 0.34).toFixed(1)} ${(-r * 0.11).toFixed(1)} Z" fill="#10261a"/></g>`; }
 async function openGk() {
-  const r = await api('/api/gk/start'); if (r.error === 'noteam') return openTeam();
+  ballLoad(); const r = await api('/api/gk/start'); if (r.error === 'noteam') return openTeam();
   show('gk'); $('gkend').classList.add('hidden');
   if (r.locked) { $('gkinfo').textContent = t('gklocked'); $('gksvg').innerHTML = gkScene(); $('gkdots').innerHTML = ''; return; }
   GK = { ...r, n: 0, saves: 0, res: [], busy: false };
@@ -7611,7 +7616,7 @@ async function gkNext() {
   g.armed = true; g.busy = false;   // you can dive early (a guess) from the run-up on
   const t0 = performance.now(), RUN = REDUCED ? 200 : 750;
   await new Promise(res => { const f = now => { const k = Math.min(1, (now - t0) / RUN); $('gktaker').innerHTML = gkTaker(shirt, k, false); k < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
-  $('gktaker').innerHTML = gkTaker(shirt, 1, true); tone(110, 0.1, 'sine', 0.16); tone(1600, 0.02, 'square', 0.02);
+  $('gktaker').innerHTML = gkTaker(shirt, 1, true); ballHit('kick', 0.75, () => tone(110, 0.1, 'sine', 0.16));
   g.strike = performance.now(); const tx = GKX(s.x), ty = GKY(s.y);
   await new Promise(res => {
     const f = now => {
