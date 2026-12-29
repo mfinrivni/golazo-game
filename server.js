@@ -43,6 +43,7 @@ const yesterday = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 const pic = id => db.profile[id]?.photo || null;   // Telegram profile photo address, if the player has one
 const SEEDS = new Map();   // a short code for each player, so the app can draw them a face without seeing their Telegram id
 const seedOf = id => { id = String(id); let k = SEEDS.get(id); if (!k) { k = crypto.createHash('sha1').update('face:' + id).digest('hex').slice(0, 10); if (SEEDS.size > 50000) SEEDS.clear(); SEEDS.set(id, k); } return k; };
+let HOL = null;   // holiday gifts (holiday.js)
 let PREM = null;   // Golazo Premium (premium.js), set when the bot is ready
 const who = id => ({ ph: pic(id), k: seedOf(id), ...(PREM?.on(id) ? { pm: 1 } : {}) });   // pm: his name is gold
 // ---------- The last result of each game, kept for its share picture (p.lastRes; p.last is the streak's last day) ----------
@@ -1165,6 +1166,7 @@ app.post('/api/home', (req, res) => {
     w.coins += coins; w.gems += gems; back = { away, coins, gems };
   }
   if (p.seen !== d) { STATS.opened(p); p.seen = d; save(); }
+  HOL.give(u.id);
   res.json({ cdn: FILES.CDN.on || undefined,
     uid: u.id, bot: BOT_USERNAME, looking: ROOM.looking(u.id), live: LIVE?.summary(p.fav?.t) || undefined, lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
@@ -2565,6 +2567,7 @@ Object.assign(app.listen(PORT, () => { console.log(`Game running at http://local
 // ---------- Bot ----------
 const bot = new Bot(BOT_TOKEN);
 PREM = require('./premium')({ app, bot, db, store, auth, profile, wallet, sayTo, keepNow: () => keepNow(), onPaid: (p, n) => ADS.paid(p, n), DEV: DEV_MODE === 'true' });
+HOL = require('./holiday')({ db, save, today, PREM, count: k => STATS.count(k) });
 INV = require('./invites')({ app, auth, db, save, profile, wallet, tell, today, who, track, WEBAPP_URL, PREM, secret: BOT_TOKEN, count: k => STATS.count(k),
   send: (uid, text, o) => NOTIFY.one(() => bot.api.sendMessage(uid, text, o), true).catch(() => {}),
   owner: m => { const i = m.indexOf('_'), c = m.slice(i + 1); return { rm: () => ROOM.ROOMS[c.toUpperCase()]?.host, imp: () => IMP[c.toUpperCase()]?.host, clan: () => db.clans[c.toUpperCase()]?.owner, league: () => db.leagues[c.toUpperCase()]?.owner, fl: () => FAN.leagueOwner(c), battle: () => db.challenges[c]?.from }[m.slice(0, i)]?.(); },   // an invite that doesn't say who sent it
@@ -2645,6 +2648,7 @@ NOTIFY = require('./notify')({ bot, db, store, save, profile, InlineKeyboard, WE
 WATCH = require('./watch')({ bot, app, db, store, save, ADMIN, isAdminId: id => isAdminId(id), extra: () => [
   ...FILES.state(),
   ...(process.env.FOOTBALL_DATA_KEY && db.pred?.fetched ? [{ key: 'foot', bad: Date.now() - db.pred.fetched > 3 * 3600e3, text: 'No new football results for more than 3 hours. football-data.org may be down, or the key stopped working.', fine: 'Football results arrive again.', line: `Football results: ${Math.round((Date.now() - db.pred.fetched) / 60e3)} min ago` }] : [])] });
+NOTIFY.EXTRA.gift = p => HOL.line(p); NOTIFY.EXTRA.given = id => HOL.give(id);
 NOTIFY.EXTRA.done = r => { if (r.failed > 20 && r.failed > r.of * .05) WATCH.alert('daily', `Daily messages: ${r.failed} of ${r.of} could not be sent.`); };
 STATS.command(bot); ADS.command(bot, isAdminId);
 bot.command('whoami', ctx => ctx.reply(`Your Telegram ID: ${ctx.from.id}\nAdmin ID this server loaded: ${!ADMIN ? '(none, ADMIN_ID is empty)' : isAdminId(ctx.from.id) ? ADMIN : 'set, ends in …' + ADMIN.slice(-2)}\nYou are admin here: ${isAdminId(ctx.from.id) ? 'YES ✅' : 'NO ❌'}\nServer started: ${STARTED}`));

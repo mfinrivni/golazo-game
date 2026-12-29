@@ -42,12 +42,13 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
     if (pred?.res && !off.res) lines.push(pred.res); else if (pred) pred.res = null; if (pred?.rem && !off.rem) lines.push(pred.rem); else if (pred) pred.rem = null;
     if (club) lines.push(fill(l.club, club)); if (fan) lines.push(fan.t);
     const week = monday && !off.week && active ? weekInput(uid, true) : null, rem = !played && active && !off.rem;
-    if (!lines.length && !rem && !week) return null;
-    const top = rem ? (st >= 2 ? fill(l.streak, { n: st, m: st + 1 }) : l.daily) : week ? null : l.head;
-    const text = [week && fill(l.weekh, { p: week.d.total }), top, ...lines].filter(Boolean).join('\n\n');
+    const gift = EXTRA.gift?.(p) || null;   // a holiday gift (holiday.js): it comes first, the usual reminder is left out unless a streak is at stake
+    if (!lines.length && !rem && !week && !gift) return null;
+    const top = rem ? (st >= 2 ? fill(l.streak, { n: st, m: st + 1 }) : gift ? null : l.daily) : week || gift ? null : l.head;
+    const text = [gift, week && fill(l.weekh, { p: week.d.total }), top, ...lines].filter(Boolean).join('\n\n');
     const kb = new InlineKeyboard().webApp(l.btn, WEBAPP_URL), seen = new Set();
     for (const x of [...items, ...(pred?.res || pred?.rem ? [pred] : []), ...(fan?.u ? [{ b: fan.b, u: fan.u }] : [])]) if (x.b && x.u && !seen.has(x.u) && seen.size < 3) { seen.add(x.u); kb.row().webApp(x.b, x.u); }
-    return { text, kb, week };
+    return { text, kb, week, gift };
   }
   let pics = 0;
   async function send(uid, m) {
@@ -116,7 +117,7 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
       if (byClock && !okHour(new Date().getUTCHours(), tzOf(p))) return;   // it got late: not at night
       let m = null; try { m = compose(id, p); } catch (e) { console.error('Daily message:', e.message); }
       if (!m) { if (p.news?.length) { delete p.news; save(); } return; }
-      try { await one(() => { const q = db.profile[id]; if (q) { q.dg = d; q.dga = Date.now(); save(); } return send(id, m); }); sent++; EXTRA.count?.('msent'); const q = db.profile[id]; if (q?.news) delete q.news; EXTRA.sent?.(id, q); }
+      try { await one(() => { const q = db.profile[id]; if (q) { q.dg = d; q.dga = Date.now(); save(); } if (m.gift) EXTRA.given?.(id); return send(id, m); }); sent++; EXTRA.count?.('msent'); const q = db.profile[id]; if (q?.news) delete q.news; EXTRA.sent?.(id, q); }
       catch (e) { const q = db.profile[id]; if (q) delete q.dga; if (e.error_code === 403) { if (q) { q.chat = false; delete q.news; } } else { failed++; if (failed < 6) console.error('Daily message:', e.description || e.message); } }
       save();
     });
