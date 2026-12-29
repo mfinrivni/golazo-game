@@ -58,6 +58,7 @@ export async function start(host, opts) {
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { canvas.remove(); throw new Error('webgl'); }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  window.GZFPS?.(renderer, { pen: 'Penalty', fk: 'Free kick', gk: 'Goalkeeper', duel: 'Duel', live: 'Live duel', replay: 'Replay' }[mode] || mode);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
   const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);

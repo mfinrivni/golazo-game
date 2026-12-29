@@ -45,6 +45,7 @@ export async function startPack(host, opt) {
   try { R = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: !!opt.manual, powerPreference: 'high-performance' }); } catch { throw new Error('webgl'); }
   Object.assign(el.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', touchAction: 'none' });
   const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3; let dpr = Math.min(devicePixelRatio || 1, weak ? 1.5 : 2), lite = 0; R.setPixelRatio(dpr); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.outputColorSpace = THREE.SRGBColorSpace; R.setClearColor(0x020806);
+  if (!opt.manual) window.GZFPS?.(R, 'Pack');
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .05, 60), kept = [], keep = o => (kept.push(o), o), GL = keep(glowTex()), SM = keep(smokeTex()); scene.fog = new THREE.FogExp2(0x020806, .055);
   let dead = false, raf = 0, T = 0, tint = C('#8fe8bb'), want = C('#8fe8bb'), power = .5, powerTo = .5, shake = 0, jobs = [];
   const every = f => (jobs.push(f), () => (jobs = jobs.filter(x => x !== f)));   // f(dt, seconds) is called for every picture, until it returns true

@@ -8,7 +8,7 @@ export async function startLook(host, who, { onProgress, reduced = false } = {})
   const canvas = document.createElement('canvas'); let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { throw new Error('webgl'); }
   Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', touchAction: 'pan-y' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  window.GZFPS?.(renderer, 'My player'); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, .1, 30);
   scene.add(new THREE.HemisphereLight(0xe6efff, 0x3a5a45, 1.5));
   const key = new THREE.DirectionalLight(0xfff4e2, 2.5); key.position.set(-1.8, 3.4, 3.6); key.castShadow = true; Object.assign(key.shadow.camera, { left: -1.4, right: 1.4, top: 2.4, bottom: -.6, near: .5, far: 9 }); key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0006; key.shadow.normalBias = .012; scene.add(key);

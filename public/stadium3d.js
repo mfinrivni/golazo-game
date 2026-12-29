@@ -406,7 +406,7 @@ export function view(host, o = {}) {
   Object.assign(canvas.style, { width: '100%', height: '100%', display: 'block', touchAction: 'pan-y' });
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { canvas.remove(); throw new Error('webgl'); }
-  const px = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(px);
+  window.GZFPS?.(renderer, 'Stadium'); const px = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(px);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 16 / 10, 1, 900);
   scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1e3d2b, 1.25));
