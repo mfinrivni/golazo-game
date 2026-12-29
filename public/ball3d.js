@@ -99,10 +99,10 @@ export function squeeze(B, p, out) {   // the ball is at p: how far must he move
 
 // ---------- the ball after it has arrived: P = { p, v, w, in: a goal, keep: it may not go into the goal, body, net, t } ----------
 const FRONT = -7, SEAT = 1.25;   // the front wall of the stand behind the goal, and how high it is
-export function tick(P, on) {   // 1/60 of a second. on(what, how hard): 'post', 'net', 'body', 'board'
+export function tick(P, on) {   // 1/60 of a second. on(what, how hard): 'post', 'net', 'grass', 'body', 'board'
   const p = P.p, v = P.v, w = P.w; if (P.still) return;
   for (let i = 0; i < 4; i++) {
-    const z0 = p.z; air(p, v, w, H); grass(p, v, w, H); P.t += H; const f = frame(p, v, w); if (f > 1.5) on('post', f);
+    const z0 = p.z; air(p, v, w, H); const fall = -v.y; if (grass(p, v, w, H) && fall > 1.2) on('grass', fall); P.t += H; const f = frame(p, v, w); if (f > 1.5) on('post', f);
     if (P.body && P.t > P.free) { const k = hitBody(P.body, p, v, w); if (k > 1.5) on('body', k); }
     if (P.in) { if (P.net) P.net.touch(p, v, w, H, P, on); if (p.z > -R - 0.02 && v.z > 0 && P.t > 0.05) { p.z = -R - 0.02; v.z *= -0.05; } continue; }   // a goal is a goal: it does not come out again
     if (p.z < 0 && z0 >= 0 && Math.abs(p.x) < POST_X && p.y < BAR_Y) { p.z = 0; v.z = Math.abs(v.z) * 0.4 + 0.6; }   // not a goal: it never crosses the line (the shot was chosen so that this does not happen)

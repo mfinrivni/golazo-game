@@ -281,7 +281,7 @@ function special(c, x, H, d, { name, num, captain }) {
   const gold = (x0, y0, x1, y1) => { const g = x.createLinearGradient(x0, y0, x1, y1); [[0, '#a8741a'], [.25, '#f6d56b'], [.45, '#fff3bf'], [.6, '#e2ad36'], [.8, '#b8831f'], [1, '#f3cf62']].forEach(([a, b]) => g.addColorStop(a, b)); return g; };
   for (const side of [0, 1]) {
     x.save(); x.beginPath(); x.rect(side * H, 0, H, H); x.clip(); x.translate(side * H, 0); x.scale(S, S); let ink = '#fff';
-    if (d === 1) { x.fillStyle = '#0f1113'; x.fillRect(0, 0, 512, 512); x.fillStyle = gold(0, 60, 0, 470); for (let i = -4; i <= 4; i++) x.fillRect(256 + i * 32 - 1.7, 0, 3.4, 512); x.fillStyle = gold(0, 0, 512, 0); x.fillRect(0, 0, 26, 512); x.fillRect(486, 0, 26, 512); x.fillRect(100, 446, 312, 7); ink = gold(190, 100, 330, 320); }
+    if (d === 1) { x.fillStyle = '#0f1113'; x.fillRect(0, 0, 512, 512); x.fillStyle = gold(0, 60, 0, 470); for (let i = -2; i <= 2; i++) x.fillRect(256 + i * 40 - 1.9, 0, 3.8, 512); x.fillStyle = gold(0, 0, 512, 0); x.fillRect(0, 0, 26, 512); x.fillRect(486, 0, 26, 512); x.fillRect(100, 446, 312, 7); ink = gold(190, 100, 330, 320); }
     if (d === 2) {
       const g = x.createLinearGradient(0, 20, 0, 480); g.addColorStop(0, '#0d1140'); g.addColorStop(.5, '#3a1a78'); g.addColorStop(1, '#b13a8a'); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
       for (let i = 0; i < 230; i++) { x.fillStyle = `rgba(255,255,255,${(.25 + r() * .7).toFixed(2)})`; x.beginPath(); x.arc(r() * 512, r() * 512, .6 + r() * 1.3, 0, 7); x.fill(); } x.fillStyle = '#ffe9a8'; for (let i = 0; i < 16; i++) star(60 + r() * 400, 40 + r() * 420, 3 + r() * 4, 4, .3); x.fillStyle = '#ffd23f'; x.fillRect(0, 0, 20, 512); x.fillRect(492, 0, 20, 512);

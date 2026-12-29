@@ -299,6 +299,7 @@ input.bad{border-color:var(--red);animation:shake .4s}
 .p3big.ok{color:var(--card)}.p3big.bad{color:#fff}.p3big.long{font-size:clamp(2.2rem,11vw,4rem)}
 .p3big.show{animation:p3pop 1.9s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes p3pop{0%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:scale(1.08)}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.p3mute{flex:none;align-self:flex-start;display:grid;place-items:center;width:40px;height:40px;padding:0;margin:0;border-radius:50%;background:rgba(4,16,9,.6);color:var(--chalk);border:1px solid rgba(244,247,242,.28)}.p3mute.hidden{display:none}.p3mute .x,.p3mute[aria-pressed="true"] .w{display:none}.p3mute[aria-pressed="true"] .x{display:inline}.p3mute[aria-pressed="true"]{color:rgba(244,247,242,.7)}
 .p3hint{position:absolute;left:16px;right:16px;bottom:calc(18px + var(--sb));z-index:3;text-align:center;font-weight:700;font-size:14px;color:var(--chalk);text-shadow:0 2px 6px rgba(0,0,0,.8);pointer-events:none}
 .p3hint.nudge{animation:wshake .4s}
 .p3skip{position:absolute;right:14px;bottom:calc(58px + var(--sb));z-index:4;width:auto;min-height:40px;padding:8px 16px;border-radius:20px;background:rgba(4,16,9,.78);color:var(--chalk);border:1.5px solid rgba(244,247,242,.35);font-weight:800;animation:fadein .2s}
@@ -1846,7 +1847,7 @@ html[lang=ru] .tdi span{font:800 13px "Barlow Condensed",sans-serif}
   <section id="pen3d" class="hidden">
     <div class="p3host" id="p3host">
       <canvas id="p3trail" class="p3trail" aria-hidden="true"></canvas>
-      <div class="p3hud"><button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button><div id="p3dots" class="p3dots"></div><div id="p3score" class="p3score"></div></div>
+      <div class="p3hud"><button class="backbtn" data-goback aria-label="Back">‹ <span data-i="back"></span></button><button id="p3mute" class="p3mute hidden" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9.3h3.4L12 5.4v13.2l-4.6-3.9H4z" fill="currentColor" stroke-linejoin="round"/><path class="w" d="M15.4 9a4.3 4.3 0 0 1 0 6M17.9 6.4a8 8 0 0 1 0 11.2"/><path class="x" d="m15.8 9.6 4.8 4.8m0-4.8-4.8 4.8"/></svg></button><div id="p3dots" class="p3dots"></div><div id="p3score" class="p3score"></div></div>
       <div id="p3big" class="p3big" aria-live="assertive"></div>
       <div id="p3hint" class="p3hint" aria-live="polite"></div>
       <button id="p3skip" class="p3skip hidden" type="button"></button>
@@ -6060,13 +6061,18 @@ const P3MODE = {
   gk: { start: '/api/gk3d/start', title: 'gk3', hint: 'gk3_hint', next: 'gk3_tap', end: 'gk3_end' },
 };
 const p3Opp = col => (String(col).toLowerCase() === '#e8453c' ? '#f2f2f2' : '#e8453c');   // the other team: red, or white against a red club
-const p3Sfx = () => ({ ambience: on => ARENA.ambience(on), whistle: ARENA.whistle, runup: ARENA.hush, kick: ARENA.kick, net: ARENA.net, post: ARENA.post, save: ARENA.save, goal: ARENA.cheer, nogoal: ARENA.groan });
+const p3Sfx = live => {   // live: the penalty duel has real match sounds (sound3d.js)
+  const plain = { ambience: on => ARENA.ambience(on), whistle: () => ARENA.whistle(), runup: () => ARENA.hush(), kick: k => ARENA.kick(k), net: () => ARENA.net(), post: () => ARENA.post(), save: () => ARENA.save(), goal: () => ARENA.cheer(), nogoal: k => ARENA.groan(k) };
+  if (!live) return plain; const s = P3S ? P3S.match({ ac: audio, out: () => BUS.sfx, on: () => SOUND, other: plain }) : plain; if (P3) P3.snd = s; p3Mute(true); return s;
+};
+function p3Mute(v) { const b = $('p3mute'); b.classList.toggle('hidden', !v); b.setAttribute('aria-pressed', !SOUND); b.setAttribute('aria-label', t('sfx')); }
+$('p3mute').onclick = e => { e.stopPropagation(); if (SOUND) { SET.was = SET.sfx; MUS.setSfx(0); } else { MUS.setSfx(SET.was || 0.8); P3?.snd?.ambience(true); } p3Mute(true); };   // the same switch as "Sound effects" in Settings
 const p3Haptic = k => (k === 'success' || k === 'error' ? tg?.HapticFeedback?.notificationOccurred?.(k) : tg?.HapticFeedback?.impactOccurred?.(k));
 function p3Open(onLoad) {   // the 3D screen, before the scene is ready
   show('pen3d'); tg?.disableVerticalSwipes?.();
   $('p3end').classList.add('hidden'); $('p3load').classList.remove('hidden'); $('p3load').innerHTML = `<b>${esc(t('p3_loading'))}</b><div class="stbar"><i id="p3bar" style="width:4%"></i></div>`;
   $('p3hint').textContent = ''; $('p3big').textContent = ''; $('p3dots').innerHTML = ''; $('p3score').className = 'p3score'; $('p3score').textContent = '';
-  $('p3skip').textContent = t('p3_skip'); $('p3skip').classList.add('hidden');
+  $('p3skip').textContent = t('p3_skip'); $('p3skip').classList.add('hidden'); p3Mute(false);
 }
 const p3Skippable = v => $('p3skip').classList.toggle('hidden', !v);
 $('p3skip').onclick = e => { e.stopPropagation(); P3?.ctl?.skip?.(); };
@@ -6074,7 +6080,8 @@ const p3Progress = k => { if ($('p3bar')) $('p3bar').style.width = `${Math.round
 function p3Nudge(k) { $('p3hint').textContent = t(k); $('p3hint').classList.remove('nudge'); void $('p3hint').offsetWidth; $('p3hint').classList.add('nudge'); }
 // ---- who is on the pitch: every 3D player has a look (player3d.js), a full club kit, a name and a number ----
 let P3M = null;   // the player module, loaded with the first 3D game
-const p3Mods = async () => { const [m, pm] = await mods('/pen3d.js', '/player3d.js'); P3M = pm; return m; };
+let P3S = null;   // the match sounds, loaded with the first penalty duel
+const p3Mods = async live => { const [[m, pm], s] = await Promise.all([mods('/pen3d.js', '/player3d.js'), live && !P3S ? mods('/sound3d.js').catch(() => null) : null]); P3M = pm; if (s) P3S = s[0]; return m; };
 const numOf = seed => 2 + hashOf('n:' + seed) % 22;
 const myLook = () => H?.look || { ...P3M.randomLook('u' + H?.uid), n: numOf(H?.uid) };
 const lookOf = v => v?.look || { ...P3M.randomLook('u' + v?.id), n: numOf(v?.id) };
@@ -7018,9 +7025,9 @@ async function openDuel(id) {
   hud();
   const wrap = fn => async (...a) => { const r = await fn(...a); if (r.view) { D.v = r.view; hud(); } return r; };
   try {
-    const m = await p3Mods();
+    const m = await p3Mods(true);
     const ctl = await m.start($('p3host'), {
-      api, t, mode: 'duel', title: `${t('du_you')} ${t('cup_vs')} ${st.opp.name}`, sfx: p3Sfx(), haptic: p3Haptic, onProgress: p3Progress,
+      api, t, mode: 'duel', title: `${t('du_you')} ${t('cup_vs')} ${st.opp.name}`, sfx: p3Sfx(true), haptic: p3Haptic, onProgress: p3Progress,
       color: myHex, stadiumColor: myHex, seed: hashOf(id) % 99991,
       kickFn: wrap((x, y, power) => api('/api/duel/kick', { id, x, y, power })),
       shotFn: wrap(() => api('/api/duel/shot', { id })),
@@ -7091,9 +7098,9 @@ async function penLive(r) {
   const hint = (k, o = {}) => { $('p3hint').textContent = rf(k, { n: me.name, ...o }); };
   plClock(4);
   try {
-    const m = await p3Mods(); if (PL !== me || P3?.mode !== 'live') return;
+    const m = await p3Mods(true); if (PL !== me || P3?.mode !== 'live') return;
     const ctl = await m.start($('p3host'), {
-      api, t, mode: 'live', title: `${t('du_you')} ${t('cup_vs')} ${me.name}`, sfx: p3Sfx(), haptic: p3Haptic, onProgress: p3Progress, color: myK.a, stadiumColor: myK.a, seed: hashOf(me.code + me.g) % 99991, serverNow: plNow, kickNo: () => me.n,
+      api, t, mode: 'live', title: `${t('du_you')} ${t('cup_vs')} ${me.name}`, sfx: p3Sfx(true), haptic: p3Haptic, onProgress: p3Progress, color: myK.a, stadiumColor: myK.a, seed: hashOf(me.code + me.g) % 99991, serverNow: plNow, kickNo: () => me.n,
       nextKind: G => { me.n = me.base + G.n; plClock(); me.aim = me.landed = false; if (me.n === 10 && !me.sd) { me.sd = 1; setTimeout(() => plOn() && p3Big(t('pl_sd'), 'ok'), 300); } plHud(); return plMine(me.n) ? 'pen' : 'gk'; },
       cast: kind => (kind === 'gk' ? { shooter: oppCast(), keeper: { ...meCast(keepK('me')), num: 1 } } : { shooter: meCast(myK), keeper: oppCast(true) }),
       kickFn: async (x, y, power, style, curl) => {
@@ -8037,13 +8044,13 @@ window.GZFPS = (R, name) => {   // R: the renderer; the numbers count the shadow
   if (!fpsOn()) return; FPSW?.el.remove();
   const el = document.createElement('pre'), g = R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), gpu = String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '?').replace(/ANGLE \(|\)$/g, '').slice(0, 44);
   el.style.cssText = 'position:fixed;left:6px;top:calc(var(--sat, 0px) + 96px);z-index:99999;margin:0;padding:5px 7px;border-radius:8px;background:rgba(0,0,0,.6);color:#7dffa8;font:600 10px/1.3 ui-monospace,monospace;pointer-events:none;white-space:pre';
-  document.body.append(el); const W = FPSW = { el }, L = [], draw = R.render.bind(R), all = { n: 0, ms: 0, stop: 0 }; let last = 0, calls = 0, tris = 0, top = 0, tick = 0, end = 0, seen = 0;
+  document.body.append(el); const W = FPSW = { el }, L = [], draw = R.render.bind(R), all = { n: 0, ms: 0, stop: 0 }; let last = 0, calls = 0, tris = 0, top = 0, tick = 0, end = 0, seen = 0, own = 0, ownTop = 0;
   R.info.autoReset = false; R.render = (a, b) => { R.info.reset(); draw(a, b); if (R.gzwarm) return; calls = R.info.render.calls; tris = R.info.render.triangles; top = Math.max(top, calls); };
   const say = done => { const s = L.map(q => q[1]).sort((a, b) => b - a), m = s.reduce((a, b) => a + b, 0) / (s.length || 1), low = s[Math.floor(s.length * .01)] || 16, d = R.domElement;
-    el.textContent = `${name}${done ? ' · END' : ''}\nFPS ${Math.round(1000 / m)}  low ${Math.round(1000 / low)}\ngame avg ${Math.round(all.n * 1000 / (all.ms || 1))}\nlongest stop ${Math.round(all.stop)} ms\ncalls ${calls} (max ${top})\ntriangles ${Math.round(tris / 1000)}k\npicture ${d.width}x${d.height}\npixel ratio ${R.getPixelRatio()} of ${devicePixelRatio}${R.gzq ? ` · quality ${R.gzq} of 4` : ''}\nmemory ${R.info.memory.textures} tex ${R.info.memory.geometries} geo\n${gpu}\ncores ${navigator.hardwareConcurrency || '?'} ram ${navigator.deviceMemory || '?'}`; };
+    el.textContent = `${name}${done ? ' · END' : ''}\nFPS ${Math.round(1000 / m)}  low ${Math.round(1000 / low)}\ngame avg ${Math.round(all.n * 1000 / (all.ms || 1))}\nlongest stop ${Math.round(all.stop)} ms\n${ownTop ? `own work ${own.toFixed(1)} ms (max ${Math.round(ownTop)}) late ${all.late || 0} of ${all.n}\n` : ''}calls ${calls} (max ${top})\ntriangles ${Math.round(tris / 1000)}k\npicture ${d.width}x${d.height}\npixel ratio ${R.getPixelRatio()} of ${devicePixelRatio}${R.gzq ? ` · quality ${R.gzq} of 4` : ''}\nmemory ${R.info.memory.textures} tex ${R.info.memory.geometries} geo\n${gpu}\ncores ${navigator.hardwareConcurrency || '?'} ram ${navigator.deviceMemory || '?'}`; };
   const loop = now => {   // the last 5 seconds, and the whole game
     if (FPSW !== W) return; if (R.domElement.isConnected) seen = 1; else if (!seen) return requestAnimationFrame(loop); else { if (!end) { end = now; say(1); } if (now - end > 15e3) { el.remove(); FPSW = null; return; } last = 0; return requestAnimationFrame(loop); }
-    const ms = now - last; if (last && ms < 5000 && calls) { L.push([now, ms]); all.n++; all.ms += ms; all.stop = Math.max(all.stop, ms); } last = now; while (L.length && now - L[0][0] > 5000) L.shift();
+    const ms = now - last; if (last && ms < 5000 && calls) { L.push([now, ms]); all.n++; all.ms += ms; all.stop = Math.max(all.stop, ms); if (R.gzms) { own += (R.gzms - own) * .05; ownTop = Math.max(ownTop, R.gzms); if (ms > 25) all.late = (all.late || 0) + 1; } } last = now; while (L.length && now - L[0][0] > 5000) L.shift();
     if (now - tick > 400 && calls) { tick = now; say(0); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 };

@@ -20,6 +20,10 @@ const LEVELS = [
   { px: 1.25, sh: 512, every: 2, fans: 0.55, s: 2, k: 2 },
   { px: 1, sh: 512, every: 3, fans: 0.35, s: 2, k: 2 },
 ];
+// From light to colour in the duel: colours stay true, only very bright spots are held back. Like three.js's own "neutral" way, but black cloth keeps its folds and the grass does not glow.
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  color *= toneMappingExposure; float x = min(color.r, min(color.g, color.b)); color -= x < .024 ? x - 20.8 * x * x : .012; float peak = max(color.r, max(color.g, color.b)); if (peak < .76) return color;
+  float d = .24, top = 1. - d * d / (peak + d - .76), g = 1. - 1. / (.15 * (peak - top) + 1.); return mix(color * top / peak, vec3(top), g); }`);
 // what this phone managed last time (kept for a few days: perhaps it was only hot or low on battery)
 const savedLevel = () => { try { const [v, day] = (localStorage.getItem('golazo.q') || '').split(':').map(Number); return LEVELS[v] && day > Date.now() / 864e5 - 4 ? v : null; } catch { return null; } };
 const saveLevel = v => { try { localStorage.setItem('golazo.q', `${v}:${Math.floor(Date.now() / 864e5)}`); } catch {} };
@@ -80,7 +84,7 @@ export async function start(host, opts) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { canvas.remove(); throw new Error('webgl'); }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LEVELS[Q.v].px)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = SMOOTH ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;   // (neutral: shirts and skin keep their true colours)
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = SMOOTH ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;   // (neutral: shirts and skin keep their true colours)
   window.GZFPS?.(renderer, { pen: 'Penalty', fk: 'Free kick', gk: 'Goalkeeper', duel: 'Duel', live: 'Live duel', replay: 'Replay' }[mode] || mode);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
@@ -188,10 +192,11 @@ export async function start(host, opts) {
     const d = dirOf(sp), yaw = Math.atan2(d.x, d.z), k = M.kick(G.run); S.root.rotation.y = yaw;
     S.idleAt = kickSpot(k, sp).add(turned(S, k.hip0, yaw)).sub(turned(S, idleHip, yaw));
   }
+  function boot(power) { if (SMOOTH && G.thud) return; G.thud = true; sfx.kick?.(power); }   // the sound of the kick, once
   function runUp(style, inSec = 0) {   // starts the run and tells when the ball will be struck (inSec: it must be struck that many seconds from now)
     const k = M.kick({ ...G.run, style }), ts = inSec ? THREE.MathUtils.clamp(k.hit / inSec, 0.85, 1.6) : 1, hit = k.hit / ts, to = kickSpot(k, G.spot);
     if (SMOOTH) { const hip = turned(S, k.hip0).add(to); S.slip = { to, off: S.life.hp.clone().sub(hip).setY(0), t0: clock.elapsedTime, dur: hit * 0.75 }; if (S.life.seen < 1) S.slip.off.set(0, 0, 0); }   // he starts from where he stands and is in the right place well before the strike
-    S.root.position.copy(to); if (S.slip) S.root.position.add(S.slip.off); act(S, k.clip, { fade: 0.12, ts }); sfx.runup?.(); G.tk = clock.elapsedTime + hit; return hit;
+    S.root.position.copy(to); if (S.slip) S.root.position.add(S.slip.off); act(S, k.clip, { fade: 0.12, ts }); sfx.runup?.(hit); G.tk = clock.elapsedTime + hit; G.lead = sfx.lead?.() || 0; return hit;
   }
   function placeWall(sp, show) {
     WALL.forEach(w => (w.root.visible = show)); if (!show) return null;
@@ -212,13 +217,47 @@ export async function start(host, opts) {
   const TO = { pos: V(0, 0, 0), look: V(0, 0, 0) };
   function camMove(toFn, dur, arc = 0, around = null) {
     camTo = null; const c0 = around?.(V(0, 0, 0));
-    camMv = { fp: camera.position.clone(), fl: camLook.clone(), toFn, t0: clock.elapsedTime, dur, arc, around, o0: c0 && camera.position.clone().sub(c0) };
+    camMv = { fp: camera.position.clone(), fl: camLook.clone(), toFn, t0: clock.elapsedTime, dur, arc, around, o0: c0 && camera.position.clone().sub(c0), v: CAM.v.clone(), lv: CAM.lv.clone(), yaw: CAM.yaw, tilt: CAM.tilt, wy: CAM.wy, wt: CAM.wt, turn: 0, c0 };
+  }
+  // The duel's camera hangs on springs: it never jumps and never stops dead. It steps forward with the run-up, flies after the ball, looks where the ball goes,
+  // stays with it in the net or on its way back, and only then turns to the man.
+  const CAM = { p0: V(0, 0, 0), l0: V(0, 0, 0), v: V(0, 0, 0), lv: V(0, 0, 0), p: V(0, 0, 0), l: V(0, 0, 0), b: V(0, 0, 0), jolt: 0, yaw: 0, tilt: 0, wy: 0, wt: 0 }, round = a => Math.atan2(Math.sin(a), Math.cos(a));
+  function spring(x, v, to, T, dt) { const w = 2 / T, e = Math.exp(-w * dt); for (let i = 0; i < 3; i++) { const k = i ? (i > 1 ? 'z' : 'y') : 'x', d = x[k] - to[k], q = (v[k] + w * d) * dt; v[k] = (v[k] - w * q) * e; x[k] = to[k] + (d + q) * e; } }
+  function followCam(now, dt) {
+    const f = B.fly, gk = G.kind === 'gk', p = CAM.p.copy(CAM.p0), l = CAM.l.copy(CAM.l0), run = G.tk ? ss(G.tk - 1.1, G.tk + 0.1, now) : 0; let T = 0.5, TL = 0.4; p.z -= (gk ? 0.4 : 0.7) * run;
+    if (f) {
+      const go = THREE.MathUtils.clamp((SPOT_Z - ball.position.z) / SPOT_Z, 0, 1.2), s = Math.sign(f.T.x) || 1, b = CAM.b.copy(ball.position); b.x = THREE.MathUtils.clamp(b.x, -4.6, 4.6); b.y = THREE.MathUtils.clamp(b.y, 0.5, 3); b.z = Math.max(-2, b.z);
+      if (gk) { p.z -= (f.after ? 1.5 : 0.5) * go; l.lerp(b, f.after ? 0.34 : 0.14 * go); T = 0.5; TL = 0.35; }   // (you choose where to dive: the picture must stay calm)
+      else if (!f.after) { p.z -= 3.2 * go; p.x += s * 1.1 * go; l.lerp(b, 0.6 * Math.min(1, go * 1.7)); T = 0.34; TL = 0.24; }
+      else if (f.r.result === 'goal') { p.set(s * 3.3, 1.45, 8.6); l.set(b.x * 0.94, Math.max(0.7, b.y), -1); T = 0.55; TL = 0.26; }
+      else { p.set(s * 1.5, 1.6, 12.4); l.lerp(b, 0.8); T = 0.5; TL = 0.3; }
+      if (!gk) { posOf(S.bones.Hips, v1); const dx = p.x - v1.x, dz = p.z - v1.z, far = Math.hypot(dx, dz); if (far < 1.7) p.x = v1.x + Math.sign(dx || s) * Math.sqrt(Math.max(0, 1.7 ** 2 - dz * dz)); }   // never through him
+    }
+    spring(camera.position, CAM.v, p, T, dt); spring(camLook, CAM.lv, l, TL, dt);
+  }
+  const camWas = V(0, 0, 0), lookWas = V(0, 0, 0);
+  function eye(dt) {   // which way it looks now and how fast it turns
+    const x = camLook.x - camera.position.x, y = camLook.y - camera.position.y, z = camLook.z - camera.position.z, yaw = Math.atan2(x, z), tilt = Math.atan2(y, Math.hypot(x, z)); if (dt > 0) { CAM.wy = round(yaw - CAM.yaw) / dt; CAM.wt = (tilt - CAM.tilt) / dt; } CAM.yaw = yaw; CAM.tilt = tilt;
   }
   function stepCam(dt) {
+    if (SMOOTH) {
+      if (dt <= 0) return; const m = camMv, k = m ? (clock.elapsedTime - m.t0) / m.dur : 1; if (!m) followCam(clock.elapsedTime, dt);
+      else if (k >= 1) { m.toFn(TO); spring(camera.position, CAM.v, TO.pos, 0.4, dt); spring(camLook, CAM.lv, TO.look, 0.25, dt); }
+      else {   // round to his face: the way goes on with the speed it had, and the head turns evenly
+        camWas.copy(camera.position); lookWas.copy(camLook); flyCam(dt); camera.position.addScaledVector(m.v, m.dur * k * (1 - k) ** 2);
+        const u = Math.min(1, k * 1.2), e = ss(0, 1, u), go = m.dur / 1.2 * u * (1 - u) ** 2, x = TO.look.x - camera.position.x, y = TO.look.y - camera.position.y, z = TO.look.z - camera.position.z, flat = Math.hypot(x, z); m.turn += round(Math.atan2(x, z) - m.yaw - m.turn);
+        const yaw = m.yaw + m.turn * e + m.wy * go, tilt = m.tilt + (Math.atan2(y, flat) - m.tilt) * e + m.wt * go, far = Math.hypot(flat, y), c = Math.cos(tilt) * far; camLook.set(camera.position.x + Math.sin(yaw) * c, camera.position.y + Math.sin(tilt) * far, camera.position.z + Math.cos(yaw) * c);
+        if (m.on) { CAM.v.subVectors(camera.position, camWas).divideScalar(dt); CAM.lv.subVectors(camLook, lookWas).divideScalar(dt); } m.on = true;
+      }
+      eye(dt); return;
+    }
+    flyCam(dt);
+  }
+  function flyCam(dt) {
     if (!camMv) return;
     const m = camMv, k = Math.min(1, (clock.elapsedTime - m.t0) / m.dur), e = ease(k), to = TO; m.toFn(to);
     if (k < 1 && m.around) {
-      const c = m.around(v1), o1 = v2.subVectors(to.pos, c), r0 = Math.hypot(m.o0.x, m.o0.z), r1 = Math.hypot(o1.x, o1.z), a0 = Math.atan2(m.o0.x, m.o0.z);
+      const c = m.around(v1); if (SMOOTH) c.lerpVectors(m.c0, c, e); const o1 = v2.subVectors(to.pos, c), r0 = Math.hypot(m.o0.x, m.o0.z), r1 = Math.hypot(o1.x, o1.z), a0 = Math.atan2(m.o0.x, m.o0.z);
       let da = Math.atan2(o1.x, o1.z) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));   // the short way round
       const a = a0 + da * e, r = r0 + (r1 - r0) * e;
       camera.position.set(c.x + Math.sin(a) * r, m.fp.y + (to.pos.y - m.fp.y) * e + Math.sin(Math.PI * e) * m.arc, c.z + Math.cos(a) * r);
@@ -245,7 +284,7 @@ export async function start(host, opts) {
       if ([-0.5, 0.5].every(k => Math.abs(see.copy(S.idleAt).addScaledVector(pp, k).setY(1).project(camera).x) < 0.97)) break;
       c.pos.addScaledVector(d, -0.28).addScaledVector(pp, sd * 0.05); c.pos.y += 0.02; c.look.addScaledVector(pp, sd * 0.02);
     }
-    camLook.copy(c.look); camTo = null; camMv = null;
+    camLook.copy(c.look); camTo = null; camMv = null; CAM.p0.copy(c.pos); CAM.l0.copy(c.look); CAM.v.set(0, 0, 0); CAM.lv.set(0, 0, 0); CAM.jolt = 0; eye(0); CAM.wy = CAM.wt = 0;
   }
   const B = { fly: null, w: V(0, 0, 0) };
   let wallAt = null;
@@ -261,7 +300,7 @@ export async function start(host, opts) {
   const STEPS = { live: { pen: [1, 2], gk: [1, 2] }, own: { pen: [0, 1, 1, 2], gk: [0, 1, 1] } };   // how many running steps a taker may take
   function resetTurn(kind) {
     calmLevel();
-    G.kind = kind; G.shot = null; G.dived = false; G.diveRes = null; G.kickAt = 0; G.pending = null; G.plan = null; G.noSave = false; mark.visible = false;
+    G.kind = kind; G.shot = null; G.dived = false; G.diveRes = null; G.kickAt = 0; G.pending = null; G.plan = null; G.noSave = G.thud = false; mark.visible = false;
     for (const P of [S, K]) { if (P.life) begin(P); else undo(P); P.mixer.stopAllAction(); P.cur = P.fix = P.runTo = P.over = P.slip = null; }
     G.tk = 0; G.run = { left: isLeft(kind), steps: (mode === 'live' ? l => l[Math.floor(shotRandom(opts.seed, opts.kickNo?.() ?? G.n, 5)() * l.length)] : pickOne)(kind === 'fk' ? [1, 2, 2, 3] : kind === 'auto' ? [1, 2, 3] : STEPS[mode === 'live' ? 'live' : 'own'][kind === 'gk' ? 'gk' : 'pen']), stutter: kind !== 'fk' && mode !== 'live' && rnd() < 0.2 };
     if (SMOOTH && G.run.stutter) G.run.steps = 1;   // (that one is prepared)
@@ -490,10 +529,10 @@ export async function start(host, opts) {
     dur ??= style === 'chip' ? 0.98 : THREE.MathUtils.clamp(0.78 - power * 0.36, 0.38, 0.72); const chance = k => shotRandom(r.bx, r.by, dur, k), q = chance(0), from = G.spot.clone(), T = place(r.bx, r.by, r.result, q), right = perpOf(dirOf(from));
     const skim = T.y < 0.3 && r.result !== 'post' && /placed|normal/.test(style) && q() < 0.6, bend = Math.abs(curl) < 0.1 ? (q() - 0.5) * 0.14 : THREE.MathUtils.clamp(curl, -1, 1);
     const back = skim ? -24 : { chip: 42, power: -14, placed: 14, curl: 12, outside: 12 }[style] ?? 10 + q() * 8, w = right.multiplyScalar(back).addScaledVector(UP, bend * 88);   // radians a second: backwards lifts it, sideways bends it
-    const F = solve(from, T, dur, w, { skim }), tHit = F.whenZ(ZC); return { from, T, F, dur, r, power, style, w, tHit, C: F.pos(tHit), by: F.pos(F.whenZ(0.4)), after: null, t0: null, rs: chance(1), rl: chance(2), rg: chance(3) };
+    const F = solve(from, T, dur, w, { skim }), tHit = F.whenZ(ZC); return { from, T, F, dur, r, power, style, w, tHit, C: F.pos(tHit), by: F.pos(F.whenZ(0.4)), after: null, t0: null, rs: chance(1), rl: chance(2), rg: chance(3), luck: chance(4) };
   }
   function makeShot(r, { style = 'normal', power = 0.75, curl = 0, dur } = {}) {
-    if (SMOOTH) return realShot(r, { style, power, curl, dur });
+    if (SMOOTH) { G.pw = power; return realShot(r, { style, power, curl, dur }); }
     const from = G.spot.clone(), d = dirOf(from), pp = perpOf(d), dist = from.length(), far = dist > 15, ft = G.run.left ? -1 : 1;
     let T = V(goalX(r.bx), Math.max(BALL_R, goalY(Math.min(1, r.by))), 0);   // a low shot skims the grass, it never stops short
     if (r.result === 'post') {   // it meets the front of the post or the bar, then comes back out
@@ -514,7 +553,7 @@ export async function start(host, opts) {
   function launch(f) {   // the ball leaves his foot
     const now = f.t0 = SMOOTH && Math.abs(clock.elapsedTime - G.tk) < 0.06 ? G.tk : clock.elapsedTime, r = f.r, T = f.T, dur = f.dur; B.fly = f; B.w.copy(f.w);
     const corner = Math.abs(T.x) > GOAL_W / 2 - 1.1 && T.y > GOAL_H - 0.9, at = r.result === 'saved' ? f.tHit : dur;
-    if ((r.result === 'goal' && corner) || r.result === 'post' || (r.result === 'saved' && (Math.abs(T.x) > 1.4 || (f.rg || rnd)() < 0.35))) G.slow = { from: now + at - 0.16, to: now + at + 0.24 };
+    if (!SMOOTH && ((r.result === 'goal' && corner) || r.result === 'post' || (r.result === 'saved' && (Math.abs(T.x) > 1.4 || (f.rg || rnd)() < 0.35)))) G.slow = { from: now + at - 0.16, to: now + at + 0.24 };
     // Golo stands on the bar: if the ball is coming at his feet, he jumps over it
     if (Math.abs(T.x - GL.root.position.x) < 0.9 && T.y > GOAL_H - 0.45) GL.dodge = now + dur - 0.25;
     if (wallAt) { const t = Math.max(0.04, dur * 9.15 / f.from.length() - 0.36); WALL.forEach(w => { if (w.root.visible) w.jump = now + t + rnd() * 0.09; }); }
@@ -534,7 +573,14 @@ export async function start(host, opts) {
     }
     return P;
   }
-  const heard = (what, v) => { if (what === 'post') sfx.post?.(); if (what === 'net') sfx.net?.(); };
+  const side3 = () => ball.position.x / 8;   // left or right in the speakers
+  const heard = (what, v) => { if (what === 'post') sfx.post?.(v, side3()); else if (what === 'net') sfx.net?.(v, side3()); else if (what === 'grass') sfx.bounce?.(v, side3()); else if (what === 'board') sfx.board?.(v, side3()); };
+  // Slow motion for a moment: some of the goals (the kick that decides the duel always), now and then a great save or the post. It is decided by the shot itself,
+  // so both phones slow down for the same kicks and for the same time.
+  function slowly(f) {
+    const res = f.r.result, x = Math.abs(f.T.x), top = x > 2.3 && f.T.y > 1.4, last = !!G.pending?.done, want = last ? 1 : res === 'goal' ? (top ? 0.6 : /curl|chip|outside/.test(f.style) ? 0.4 : 0.2) : res === 'saved' ? (f.held ? 0 : x > 1.8 ? 0.25 : 0) : res === 'post' ? 0.3 : 0;
+    if (f.luck() < want) { const now = clock.elapsedTime; G.slow = { from: now, to: now + (res === 'goal' ? 0.27 : 0.15), k: 0.3, soft: true }; }
+  }
   function landShot(over = 0) {   // over: seconds since it really arrived (pictures are 1/60 of a second or more apart)
     const f = B.fly, r = f.r;
     opts.onSkippable?.(true);
@@ -545,8 +591,8 @@ export async function start(host, opts) {
     }
     const sv = K.dive, v0 = f.F.vel(clock.elapsedTime - f.t0), sx = Math.sign(ball.position.x - (sv?.from?.x || 0)) || 1;   // the ball's speed as it arrives
     const P = SMOOTH ? realLanding(f, sv, over) : { p: ball.position.clone(), q: ball.position.clone(), v: v0.clone(), acc: Math.min(over, 0.1), net: false, hold: false };
-    if (r.result === 'goal') { P.net ??= true; if (!SMOOTH) P.net = true; if (G.kind !== 'gk') camMove(goalCam(f.T), 0.75, 0.3); else camShake = 0.35; }
-    else if (SMOOTH) f.held = P.hold;
+    if (SMOOTH) { f.held = P.hold; CAM.jolt = r.result === 'post' ? 0.9 : r.result === 'goal' ? 0.7 : r.result === 'saved' ? 0.4 : 0; }
+    else if (r.result === 'goal') { P.net = true; if (G.kind !== 'gk') camMove(goalCam(f.T), 0.75, 0.3); else camShake = 0.35; }
     else if (r.result === 'saved') {
       const out = sv?.out; f.held = !!sv?.hold;
       if (sv?.hold) { P.hold = true; P.t0 = clock.elapsedTime; }   // he holds on to it
@@ -569,18 +615,23 @@ export async function start(host, opts) {
       : { goal: t('goal2'), saved: t('saved2'), post: f.T.y > GOAL_H - 0.05 ? t('p3_bar') : t('p3_post'), miss: overBar ? t('p3_over') : t('p3_miss'), wall: t('p3_wall') }[r.result] || r.result;
     opts.onResult?.(r.result, word, good); opts.onState?.({ kind: G.kind, kicks: G.kicks, goals: G.goals, res: G.res, ready: false });
     later(0.15, () => { goloPose(good ? 'golazo' : r.result === 'post' ? 'nooo' : 'sad'); GL.back = clock.elapsedTime + 2.6; });
-    if (r.result === 'goal') { if (!SMOOTH) later(0.22, () => sfx.net?.()); if (good) { sfx.goal?.(); stad.cheer(1); } else { sfx.nogoal?.('goal'); stad.groan(0.7); } haptic(good ? 'success' : 'error'); }
+    if (SMOOTH) {   // a small buzz only for a goal, your save and the post
+      if (r.result === 'saved') sfx.save?.(P.hold, side3()); if (good) { sfx.goal?.(r.result === 'goal' ? 1 : 0.65); stad.cheer(r.result === 'goal' ? 1 : 0.8); } else { sfx.nogoal?.(r.result); stad.groan(r.result === 'goal' ? 0.7 : 1); }
+      if (r.result === 'goal' || (r.result === 'saved' && good)) haptic(good ? 'success' : 'medium'); else if (r.result === 'post') haptic('light'); slowly(f);
+    }
+    else if (r.result === 'goal') { later(0.22, () => sfx.net?.()); if (good) { sfx.goal?.(); stad.cheer(1); } else { sfx.nogoal?.('goal'); stad.groan(0.7); } haptic(good ? 'success' : 'error'); }
     else { if (r.result === 'saved') sfx.save?.(); else if (r.result === 'post') sfx.post?.(); if (good) { sfx.goal?.(); stad.cheer(0.8); } else { sfx.nogoal?.(r.result); stad.groan(1); } haptic(good ? 'success' : 'error'); }
-    stad.setScreen(word.toUpperCase(), opts.scoreText?.(G) ?? `${G.goals} / ${G.kicks}`);
+    const board = () => stad.setScreen(word.toUpperCase(), opts.scoreText?.(G) ?? `${G.goals} / ${G.kicks}`); if (SMOOTH) later(0.1, board); else board();   // (not everything in the same picture)
     if (G.kind !== 'gk') {
       later(r.result === 'goal' ? 0.3 : 0.45, () => reacts(S, r.result === 'goal' ? 'happy' : 'sad'));
       if (SMOOTH) later(0.8, () => { if (!K.dive?.from && !K.fix) reacts(K, r.result === 'goal' ? 'sad' : 'happy'); });
       // then the camera swings round to the taker's face: over his head (or over the wall), never through anyone
       const fest = r.result === 'goal' && FESTS[S.look?.e];   // his own celebration: the camera is there in time
-      later(fest ? 0.6 : r.result === 'goal' ? 1.25 : 0.7, () => camMove(faceCam(-1), fest ? 1.05 : r.result === 'goal' ? 1.2 : 1.35, wallAt ? 2.2 : 0.5, hipsNow));
+      later(fest ? 0.6 : r.result === 'goal' ? 1.25 : 0.7, () => camMove(faceCam(SMOOTH ? Math.sign(f.T.x) || 1 : -1), fest ? 1.05 : r.result === 'goal' ? 1.2 : 1.35, wallAt ? 2.2 : 0.5, hipsNow));
     } else if (G.kind === 'gk') later(r.result === 'goal' ? 0.3 : 0.45, () => reacts(S, r.result === 'goal' ? 'happy' : 'sad'));
   }
 
+  const struck = () => { haptic(SMOOTH ? 'medium' : 'heavy'); stad.flash(0.5); if (SMOOTH) CAM.jolt = 0.35; };
   // ---- your shot (penalty, free kick, duel) ----
   const kickFn = opts.kickFn || (mode === 'fk' ? (x, y, power, style) => api('/api/fk3d/kick', { x, y, power, style }) : (x, y, power) => api('/api/pen3d/kick', { x, y, power }));
   async function shoot(x, y, power, curl) {
@@ -589,7 +640,7 @@ export async function start(host, opts) {
     const how = mode === 'live' ? styleOf(x, y, power, curl) : style, r = await kickFn(THREE.MathUtils.clamp(x, 0, 1), THREE.MathUtils.clamp(y, 0, 1), power, how, curl); if (G.dead) return;
     if (r.error) { G.busy = false; opts.onState?.({ kind: G.kind, kicks: G.kicks, goals: G.goals, res: G.res, ready: true }); opts.onError?.(r.error); return; }
     if (mode === 'live') return liveKick(r, how, power, curl);
-    playShot(r, { style: styleOf(x, y, power, curl), power, curl }, () => { sfx.kick?.(power); haptic('heavy'); stad.flash(0.5); });
+    playShot(r, { style: styleOf(x, y, power, curl), power, curl }, () => { boot(power); struck(); });
     G.kicks = r.kicks ?? G.kicks + 1; G.goals = r.goals ?? G.goals + (r.result === 'goal' ? 1 : 0); G.res.push(r.result === 'goal');
     G.pending = r;
   }
@@ -609,7 +660,7 @@ export async function start(host, opts) {
     };
     r.final.then(d => { end = d; if (f.t0 != null && !G.dead) answer(); });
     const at = r.at ? await r.at : 0; if (G.dead) return;
-    strikeAt(at, style, end ? 0.4 : 1.2, () => { if (end?.over) { opts.onOver?.(); return; } f.mine = true; launch(f); sfx.kick?.(power); haptic('heavy'); stad.flash(0.5); if (end) answer(); else f.waitFor = true; });
+    strikeAt(at, style, end ? 0.4 : 1.2, () => { if (end?.over) { opts.onOver?.(); return; } f.mine = true; launch(f); boot(power); struck(); if (end) answer(); else f.waitFor = true; });
   }
 
   // ---- you are the keeper: a real player shoots, you tap or swipe where to dive ----
@@ -624,7 +675,7 @@ export async function start(host, opts) {
       const r = { result: s.decided ? s.result : null, bx: s.x, by: s.y, kx: null }, style = s.style || rivalStyle(s.ms);
       const f = makeShot(r, { style, power: s.pw ?? 0.8, curl: s.cu ?? (rnd() - 0.5) * 0.4, dur: s.ms / 1000 }), ready = () => opts.onState?.({ kind: 'gk', kicks: G.kicks, goals: G.goals, res: G.res, ready: true, diving: true, planned: !!G.plan });
       const strike = () => {
-        sfx.kick?.(0.8); stad.flash(0.4); launch(f); G.kickAt = f.t0;
+        boot(SMOOTH ? s.pw ?? 0.8 : 0.8); stad.flash(0.4); launch(f); G.kickAt = f.t0; if (SMOOTH) { haptic('light'); CAM.jolt = 0.25; }
         if (!s.decided) B.fly.waitFor = true;
         else { G.kicks = s.n ?? G.kicks + 1; G.res.push(true); G.pending = { ...s }; opts.onDecided?.(s); }
         if (G.plan && !G.dived) { const pl = G.plan; G.plan = null; later(SMOOTH ? 0.17 : 0.06, () => { if (G.shot === s && !G.dived) commitDive(pl.x, pl.y, 0); }); }   // you chose before the kick: he goes now that it is struck
@@ -759,7 +810,7 @@ export async function start(host, opts) {
   }
   function step(dt) {
     const now = clock.elapsedTime; if (SMOOTH) { begin(S); begin(K); due(now); S.mixer.update(S.fresh ? 0 : dt); K.mixer.update(K.fresh ? 0 : dt); S.fresh = K.fresh = false; keepMove(S); keepMove(K); } else { undo(S); undo(K); S.mixer.update(dt); K.mixer.update(dt); } for (const w of WALL) if (w.root.visible) { undo(w); w.mixer.update(dt); }
-    stad.update(dt, camera); if (!SMOOTH) due(now);
+    stad.update(dt, camera); if (!SMOOTH) due(now); else if (G.tk && !G.thud && !B.fly && now >= G.tk - G.lead) boot(G.pw ?? 0.75);   // (a little earlier on a phone whose speaker is late)
     stepWait(now, dt); stepDive(now, dt); stepReact(S, now, dt); stepReact(K, now, dt); if (SMOOTH) { stepAside(now, dt); stepLife(now, dt); } reachDive(now); stepWall(now);
     const f = B.fly;
     stepMark(now);
@@ -768,6 +819,7 @@ export async function start(host, opts) {
       if (SMOOTH && f.waitFor && !f.mine && G.dived && G.diveRes) settleKeeperShot();   // the answer is here before the ball: no need to wait at his hands
       if (f.waitFor && tt >= f.tHit && (f.mine || !settleKeeperShot())) { f.t0 += tt - f.tHit; tt = f.tHit; }   // the answer is still on its way: the moment stands still at his hands
       const end = f.waitFor ? f.tHit : f.r.result === 'saved' ? f.tHit : f.r.result === 'pending' ? f.tHit * 0.93 : f.dur;
+      if (SMOOTH && !f.rang && !f.waitFor && f.r.result === 'post' && tt >= end - G.lead) { f.rang = true; sfx.post?.(f.F.vel(end, v1).length(), side3()); }
       f.F.pos(Math.min(end, tt), ball.position); if (f.F.spin) f.F.spin(Math.min(end, tt), B.w); if (tt >= end && !f.waitFor) landShot(tt - end);
     } else if (f?.after) {
       const a = f.after;
@@ -788,10 +840,11 @@ export async function start(host, opts) {
     stepCam(dt);
     if (camTo) { camera.position.lerp(camTo.pos, 1 - Math.exp(-dt * 2.2)); camLook.lerp(camTo.look, 1 - Math.exp(-dt * 4)); }
     camera.lookAt(camLook);
+    if (CAM.jolt > 0.01) { const j = CAM.jolt *= Math.exp(-dt * 7); camera.rotateX(Math.sin(now * 55) * j * 0.006); camera.rotateY(Math.sin(now * 43 + 1) * j * 0.005); }   // a short knock
     if (camShake > 0) { camShake = Math.max(0, camShake - dt); camera.position.x += (Math.random() - 0.5) * camShake * 0.25; camera.position.y += (Math.random() - 0.5) * camShake * 0.18; }
   }
   const spinQ = new THREE.Quaternion(), spinA = V(0, 0, 0);
-  let raf = 0, last = performance.now();
+  let raf = 0, last = performance.now(), tickAt = last, beat = 16.7;
   // slow phone? draw at a slightly lower resolution instead of stuttering
   const perf = { n: 0, sum: 0 };
   function tune(ms) {
@@ -819,13 +872,14 @@ export async function start(host, opts) {
   function timeScale() {
     const f = B.fly, now = clock.elapsedTime;
     if (SMOOTH && f?.waitFor && (f.mine || G.dived)) { const left = f.t0 + f.tHit - now; if (left < 0.16) return Math.max(0.08, left / 0.16); }   // the answer is still on its way: the ball slows down just before the hands
-    return G.slow && now >= G.slow.from && now < G.slow.to ? G.slow.k ?? 0.33 : 1;
+    const s = G.slow; if (!s || now < s.from || now >= s.to) return 1; const k = s.k ?? 0.33;
+    return s.soft ? 1 - (1 - k) * Math.min(1, 0.35 + ss(s.from, s.from + 0.03, now)) * (1 - ss(s.to - 0.07, s.to, now)) : k;   // soft: it slides into slow motion and out of it
   }
   const loop = now => {
     if (G.dead) return; raf = requestAnimationFrame(loop);
-    const ms = now - last; if (SMOOTH && ms < 9.5) return;   // a 120 Hz screen: every second picture is enough, and the phone stays cool
+    const ms = now - last; if (SMOOTH) { const gap = now - tickAt; tickAt = now; if (gap < 100) beat += (gap - beat) * 0.05; if (beat < 11.5 && ms < 9.5) return; }   // a 120 Hz screen: every second picture is enough, and the phone stays cool
     const dt = Math.max(0, Math.min(SMOOTH ? 0.1 : 0.05, ms / 1000)) * timeScale(); last = now; if (ms < 200) SMOOTH ? watch(ms) : tune(ms);
-    clock.elapsedTime += dt; step(dt); draw();
+    clock.elapsedTime += dt; const w0 = performance.now(); step(dt); draw(); renderer.gzms = performance.now() - w0;
   };
   // soft dark spots where feet, bodies and the ball are near the grass: they tie everything to the ground, also between two shadow pictures of a slow phone
   const SPOTS = 7, dark = SMOOTH ? (() => {
