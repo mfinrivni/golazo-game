@@ -166,8 +166,8 @@ export async function start(host, opts) {
     const d = dirOf(sp), yaw = Math.atan2(d.x, d.z), k = M.kick(G.run); S.root.rotation.y = yaw;
     S.idleAt = kickSpot(k, sp).add(turned(S, k.hip0, yaw)).sub(turned(S, idleHip, yaw));
   }
-  function runUp(style) {   // starts the run and tells when the ball will be struck
-    const k = M.kick({ ...G.run, style }); S.root.position.copy(kickSpot(k, G.spot)); act(S, k.clip, { fade: 0.12 }); sfx.runup?.(); G.tk = clock.elapsedTime + k.hit; return k.hit;
+  function runUp(style, inSec = 0) {   // starts the run and tells when the ball will be struck (inSec: it must be struck that many seconds from now)
+    const k = M.kick({ ...G.run, style }), ts = inSec ? THREE.MathUtils.clamp(k.hit / inSec, 0.85, 1.6) : 1, hit = k.hit / ts; S.root.position.copy(kickSpot(k, G.spot)); act(S, k.clip, { fade: 0.12, ts }); sfx.runup?.(); G.tk = clock.elapsedTime + hit; return hit;
   }
   function placeWall(sp, show) {
     WALL.forEach(w => (w.root.visible = show)); if (!show) return null;
@@ -234,12 +234,12 @@ export async function start(host, opts) {
     const s = now - mark.t0; mark.scale.setScalar(s < 0.18 ? 0.5 + s / 0.18 * 0.7 : 1.2 - Math.min(0.2, (s - 0.18) * 2) + Math.sin(s * 7) * 0.05);
     if (mark.out) { const k = (now - mark.out) / 0.35; mark.mat.opacity = 0.95 * Math.max(0, 1 - k); if (k >= 1) mark.visible = false; }
   }
-  const STEPS = { live: { pen: [1, 2], gk: [0, 1] }, own: { pen: [0, 1, 1, 2], gk: [0, 1, 1] } };   // how many running steps a taker may take
+  const STEPS = { live: { pen: [1, 2], gk: [1, 2] }, own: { pen: [0, 1, 1, 2], gk: [0, 1, 1] } };   // how many running steps a taker may take
   function resetTurn(kind) {
     calmLevel();
     G.kind = kind; G.shot = null; G.dived = false; G.diveRes = null; G.kickAt = 0; G.pending = null; G.plan = null; G.noSave = false; mark.visible = false;
     for (const P of [S, K]) { undo(P); P.mixer.stopAllAction(); P.cur = P.fix = P.runTo = P.over = null; }
-    G.tk = 0; G.run = { left: isLeft(kind), steps: pickOne(kind === 'fk' ? [1, 2, 2, 3] : kind === 'auto' ? [1, 2, 3] : STEPS[mode === 'live' ? 'live' : 'own'][kind === 'gk' ? 'gk' : 'pen']), stutter: kind !== 'fk' && mode !== 'live' && rnd() < 0.2 };
+    G.tk = 0; G.run = { left: isLeft(kind), steps: (mode === 'live' ? l => l[Math.floor(shotRandom(opts.seed, opts.kickNo?.() ?? G.n, 5)() * l.length)] : pickOne)(kind === 'fk' ? [1, 2, 2, 3] : kind === 'auto' ? [1, 2, 3] : STEPS[mode === 'live' ? 'live' : 'own'][kind === 'gk' ? 'gk' : 'pen']), stutter: kind !== 'fk' && mode !== 'live' && rnd() < 0.2 };
     if (SMOOTH && G.run.stutter) G.run.steps = 1;   // (that one is prepared)
     K.pre = pickOne(['still', 'bounce', 'shuffle', 'wide', 'wide']); K.home = null;
     const who = castOf(kind, G); if (!(kind === 'gk' && opts.takerCast)) dress(S, who.shooter, `s${seed}:${G.n}`); dress(K, who.keeper, `k${seed}`); S.root.visible = true; G.run.left = isLeft(kind);
@@ -516,19 +516,22 @@ export async function start(host, opts) {
     G.pending = r;
   }
 
-  // Live duel: your friend is diving at this very shot on his own phone. You wait on the spot for a moment, run up, and if his answer
-  // is still on its way when your foot reaches the ball, time slows down until it is here. Then both of you see the same thing.
-  function liveKick(r, style, power, curl) {
+  // Live duel: both phones strike the ball at the same moment, at: a time on the server's clock (0: not known, an older server or the computer). Then the ball is on its way on
+  // both screens. Your friend dives at this very shot; what came of it reaches you a moment later. If the ball is almost there first, time slows down until the answer is here.
+  function strikeAt(at, style, soon, strike) {
+    const k = M.kick({ ...G.run, style }), left = () => (at - opts.serverNow()) / 1000; if (!at || !opts.serverNow || !(left() < 4)) { later(soon, () => later(runUp(style), strike)); return; }
+    later(Math.max(0, left() - k.hit - 0.02), () => later(runUp(style, Math.max(0.3, left())), strike));
+  }
+  async function liveKick(r, style, power, curl) {
     const f = makeShot({ result: r.out || null, bx: r.x, by: r.y, kx: null }, { style, power, curl, dur: r.ms / 1000 }); let end = null;
-    r.final.then(d => { end = d; G.hold = false; });
-    const strike = () => {
-      if (!end) { G.hold = true; later(0.01, strike); return; }
-      if (end.over) { opts.onOver?.(); return; }
-      const res = end.res, dv = end.dive; f.r = { ...f.r, result: res }; launch(f); sfx.kick?.(power); haptic('heavy'); stad.flash(0.5);
-      if (dv) later(Math.min(f.tHit * 0.8, Math.max(0.03, dv.rt / 1000)), () => keeperDive(f, spotIn(dv.x, dv.y), null));   // (a save: his hands find the ball by themselves, see stepDive)
+    const answer = () => {
+      if (end.over) { f.waitFor = false; opts.onOver?.(); return; } const res = end.res, dv = end.dive, now = clock.elapsedTime; f.r = { ...f.r, result: res }; f.waitFor = false;
+      if (dv) { const left = f.t0 + f.tHit - now; if (left < 0.26 && left > 0) G.slow = { from: now, to: now + left, k: 0.6 }; later(Math.max(0, Math.min(f.tHit * 0.8, Math.max(0.03, dv.rt / 1000)) - (now - f.t0)), () => keeperDive(f, spotIn(dv.x, dv.y), null)); }   // (a late dive gets a little slow motion. A save: his hands find the ball by themselves, see stepDive)
       G.kicks++; if (res === 'goal') G.goals++; G.res.push(res === 'goal'); G.pending = { result: res, done: end.last }; opts.onDecided?.(end);
     };
-    later(end ? 0.4 : 1.2, () => { const hit = runUp(style); later(hit - 0.02, strike); });
+    r.final.then(d => { end = d; if (f.t0 != null && !G.dead) answer(); });
+    const at = r.at ? await r.at : 0; if (G.dead) return;
+    strikeAt(at, style, end ? 0.4 : 1.2, () => { if (end?.over) { opts.onOver?.(); return; } f.mine = true; launch(f); sfx.kick?.(power); haptic('heavy'); stad.flash(0.5); if (end) answer(); else f.waitFor = true; });
   }
 
   // ---- you are the keeper: a real player shoots, you tap or swipe where to dive ----
@@ -539,17 +542,17 @@ export async function start(host, opts) {
     G.shot = s; opts.onTaker?.(s.taker, s.n);
     if (opts.takerCast) { dress(S, opts.takerCast(s), `t${s.taker?.name}`); G.run.left = !!S.look?.l; placeShooter(G.spot); S.root.position.copy(S.idleAt); openCam('gk'); } S.root.visible = true;
     if (s.decided) G.noSave = true;   // it is going wide or onto the post: nothing to save (he may still dive, for show)
-    later(mode === 'live' ? 0.5 : 1.6, () => {
+    {
       const r = { result: s.decided ? s.result : null, bx: s.x, by: s.y, kx: null }, style = s.style || rivalStyle(s.ms);
-      const f = makeShot(r, { style, power: s.pw ?? 0.8, curl: s.cu ?? (rnd() - 0.5) * 0.4, dur: s.ms / 1000 }), hit = runUp(style);
-      opts.onState?.({ kind: 'gk', kicks: G.kicks, goals: G.goals, res: G.res, ready: true, diving: true, planned: !!G.plan });
-      later(hit, () => {
+      const f = makeShot(r, { style, power: s.pw ?? 0.8, curl: s.cu ?? (rnd() - 0.5) * 0.4, dur: s.ms / 1000 }), ready = () => opts.onState?.({ kind: 'gk', kicks: G.kicks, goals: G.goals, res: G.res, ready: true, diving: true, planned: !!G.plan });
+      const strike = () => {
         sfx.kick?.(0.8); stad.flash(0.4); G.kickAt = clock.elapsedTime; launch(f);
         if (!s.decided) B.fly.waitFor = true;
         else { G.kicks = s.n ?? G.kicks + 1; G.res.push(true); G.pending = { ...s }; opts.onDecided?.(s); }
         if (G.plan && !G.dived) { const pl = G.plan; G.plan = null; later(0.06, () => { if (G.shot === s && !G.dived) commitDive(pl.x, pl.y, 0); }); }   // you chose before the kick: he goes now that it is struck
-      });
-    });
+      };
+      if (mode === 'live') { strikeAt(s.at, style, 0.5, strike); later(0.3, ready); } else later(1.6, () => { const hit = runUp(style); ready(); later(hit, strike); });
+    }
   }
   // A keeper never goes before the ball is struck. Tap early and he only learns where to go: a ring marks it, you may
   // tap again to change it, and he dives the moment the taker hits the ball. Tap after the kick and he dives at once.
@@ -683,7 +686,8 @@ export async function start(host, opts) {
     stepMark(now);
     if (f && !f.after) {
       let tt = now - f.t0;
-      if (f.waitFor && tt >= f.tHit && !settleKeeperShot()) { f.t0 += tt - f.tHit; tt = f.tHit; }   // the answer is still on its way: the moment stands still at his hands
+      if (SMOOTH && f.waitFor && !f.mine && G.dived && G.diveRes) settleKeeperShot();   // the answer is here before the ball: no need to wait at his hands
+      if (f.waitFor && tt >= f.tHit && (f.mine || !settleKeeperShot())) { f.t0 += tt - f.tHit; tt = f.tHit; }   // the answer is still on its way: the moment stands still at his hands
       const end = f.waitFor ? f.tHit : f.r.result === 'saved' ? f.tHit : f.r.result === 'pending' ? f.tHit * 0.93 : f.dur;
       f.F.pos(Math.min(end, tt), ball.position); if (f.F.spin) f.F.spin(Math.min(end, tt), B.w); if (tt >= end && !f.waitFor) landShot(tt - end);
     } else if (f?.after) {
@@ -733,7 +737,11 @@ export async function start(host, opts) {
   function calmLevel() {
     if (!SMOOTH || Q.locked) return; if (Q.v > Q.best && !Q.fails.includes(Q.v - 1) && Q.all > 150 && Q.late < Q.all * 0.03) { Q.up = true; setLevel(Q.v - 1); } Q.all = Q.late = 0;
   }
-  const timeScale = () => (G.hold ? 0.05 : G.slow && clock.elapsedTime >= G.slow.from && clock.elapsedTime < G.slow.to ? 0.33 : 1);
+  function timeScale() {
+    const f = B.fly, now = clock.elapsedTime;
+    if (SMOOTH && f?.waitFor && (f.mine || G.dived)) { const left = f.t0 + f.tHit - now; if (left < 0.16) return Math.max(0.08, left / 0.16); }   // the answer is still on its way: the ball slows down just before the hands
+    return G.slow && now >= G.slow.from && now < G.slow.to ? G.slow.k ?? 0.33 : 1;
+  }
   const loop = now => {
     if (G.dead) return; raf = requestAnimationFrame(loop);
     const ms = now - last; if (SMOOTH && ms < 9.5) return;   // a 120 Hz screen: every second picture is enough, and the phone stays cool

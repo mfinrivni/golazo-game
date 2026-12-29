@@ -7080,22 +7080,26 @@ function plHud() {
   $('p3dots').innerHTML = `<div class="plhud">${row(true)}${row(false)}</div>`; $('p3score').className = 'p3score hidden'; $('p3score').textContent = '';
 }
 const plAsk = async (path, b) => { for (let i = 0; ; i++) { try { const r = await api(path, { code: PL.code, g: PL.g, ...b }); if (r.error !== 'toofast') return r; } catch { if (i > 8) return { over: true }; } await new Promise(ok => setTimeout(ok, 500)); } };   // a weak connection: try again
-async function plWait(want, n) { const me = PL; for (;;) { const r = await plAsk('/api/pl/wait', { want, n }); if (PL !== me) return new Promise(() => {}); if (!r.again) return r.error ? { over: true } : r; } }
+async function plWait(want, n, onAt) { const me = PL; let at; for (;;) { const r = await plAsk('/api/pl/wait', { want, n, sync: onAt ? 1 : undefined, at }); if (PL !== me) return new Promise(() => {}); if (r.at && onAt) { onAt(r.at); at = 1; } if (!r.again) return r.error ? { over: true } : r; } }
+// The clocks of two phones are never quite equal: each one measures how far it is from the server's. The quickest answer of the last minutes is the truest one.
+const PLT = { off: null, best: 1e9, t: 0 }, plNow = () => Date.now() + (PLT.off ?? RM.off);
+async function plClock(times = 1) { for (let i = 0; i < times; i++) { const a = Date.now(), p = performance.now(); let r; try { r = await api('/api/pl/time', {}); } catch { return; } const took = performance.now() - p; if (r?.now && (took <= PLT.best || a - PLT.t > 12e4)) { PLT.best = took; PLT.t = a; PLT.off = r.now + took / 2 - (a + took); } if (i < times - 1) await new Promise(ok => setTimeout(ok, 120)); } }
 async function penLive(r) {
   p3Stop(); const v = r.pen, me = { code: r.code, g: v.gid, first: v.first, me: r.me, ids: r.players.map(p => p.id), base: v.past.length, n: v.past.length, ks: [...v.past], opp: v.opp, name: v.opp.cpu ? r.players.find(p => !p.me).name : v.opp.name, cpu: !!r.cpu, fin: false };
   PL = me; P3 = { mode: 'live', opp: v.opp.cpu ? null : v.opp }; p3Open(); plHud();
   const myK = clubKit(H?.team), opK = awayKit(me.opp, myK.a), keepK = P => gkKit(P, myK.a, opK.a), oppCast = keep => { const look = lookOf(me.opp); return { look, kit: p3Wear(look.u === myLook().u ? null : look, keep ? keepK('o' + me.opp.id) : opK), name: me.name, num: keep ? 1 : look.n || 10 }; };
   const hint = (k, o = {}) => { $('p3hint').textContent = rf(k, { n: me.name, ...o }); };
+  plClock(4);
   try {
     const m = await p3Mods(); if (PL !== me || P3?.mode !== 'live') return;
     const ctl = await m.start($('p3host'), {
-      api, t, mode: 'live', title: `${t('du_you')} ${t('cup_vs')} ${me.name}`, sfx: p3Sfx(), haptic: p3Haptic, onProgress: p3Progress, color: myK.a, stadiumColor: myK.a, seed: hashOf(me.code + me.g) % 99991,
-      nextKind: G => { me.n = me.base + G.n; me.aim = me.landed = false; if (me.n === 10 && !me.sd) { me.sd = 1; setTimeout(() => plOn() && p3Big(t('pl_sd'), 'ok'), 300); } plHud(); return plMine(me.n) ? 'pen' : 'gk'; },
+      api, t, mode: 'live', title: `${t('du_you')} ${t('cup_vs')} ${me.name}`, sfx: p3Sfx(), haptic: p3Haptic, onProgress: p3Progress, color: myK.a, stadiumColor: myK.a, seed: hashOf(me.code + me.g) % 99991, serverNow: plNow, kickNo: () => me.n,
+      nextKind: G => { me.n = me.base + G.n; plClock(); me.aim = me.landed = false; if (me.n === 10 && !me.sd) { me.sd = 1; setTimeout(() => plOn() && p3Big(t('pl_sd'), 'ok'), 300); } plHud(); return plMine(me.n) ? 'pen' : 'gk'; },
       cast: kind => (kind === 'gk' ? { shooter: oppCast(), keeper: { ...meCast(keepK('me')), num: 1 } } : { shooter: meCast(myK), keeper: oppCast(true) }),
       kickFn: async (x, y, power, style, curl) => {
-        me.aim = false; const n = me.n, k = await plAsk('/api/pl/kick', { n, x, y, power, style, curl });
+        me.aim = false; let tell; const n = me.n, at = new Promise(ok => { tell = ok; }), k = await plAsk('/api/pl/kick', { n, x, y, power, style, curl });
         if (k.error || k.over) { const d = await plWait('res', n); if (d.over) { plOver(me); return new Promise(() => {}); } return { x: d.x, y: d.y, ms: d.ms, out: ['miss', 'post'].includes(d.res) ? d.res : null, final: Promise.resolve(d) }; }   // too late: the kick was taken for us
-        hint('pl_kwait'); return { ...k, final: plWait('res', n) };
+        hint('pl_kwait'); const final = plWait('res', n, tell); final.then(d => tell(d.at || 0)); return { ...k, final, at };
       },
       shotFn: async () => { const s = await plWait('shot', me.n); return s.over ? s : { ...s, n: me.n + 1, taker: { name: me.name }, decided: !!(s.out || s.late), result: s.out || s.res, done: s.last }; },
       diveFn: async (x, y, rt) => { const d = await plAsk('/api/pl/dive', { n: me.n, x, y, rt }); return d.error || d.over ? { error: 'late' } : { saved: d.res === 'saved', done: d.last }; },

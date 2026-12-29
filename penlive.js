@@ -1,9 +1,10 @@
 // Live penalty duel (pen), a room game for 2: both are on the pitch at the same time. One shoots, the other saves that very shot, then they swap.
 // Five each, then sudden death (one each) up to ten. It stops as soon as one side cannot be caught, like a real shoot-out.
 // rooms.js owns the rooms, clocks and pay; this file owns the kicks. The phones do not guess: every kick is decided here and both show the same one.
+// Both see the kick at the same moment: when the keeper's phone has the shot, the server names the time of the strike (k.at), and both phones run up to it.
 //   k = { by, to, st: 'aim' → 'shot' → 'done', x, y, pw, cu, ms, res: 'goal' | 'saved' | 'miss' | 'post', dive: { x, y, rt } | null }
 module.exports = function ({ app, room, plan, bump, pay, stop, rnd, P, S, save, profile, D }) {
-  const EACH = 5, MAX = 10, AIM = 15000, SHOW = 6500, GRACE = 3500, PICKUP = 13000, HOLD = 8000, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const EACH = 5, MAX = 10, AIM = 15000, SHOW = 6500, GRACE = 3500, PICKUP = 13000, HOLD = 8000, LEAD = 1800, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const STYLES = ['normal', 'placed', 'curl', 'outside', 'power', 'chip', 'knuckle'], PRIZE = { win: 60, draw: 30, loss: 15 };
   const goals = (r, id) => r.ks.filter(k => k.by === id && k.res === 'goal').length, taken = (r, id) => r.ks.filter(k => k.by === id && k.st === 'done').length;
   const cur = r => r.ks[r.ks.length - 1], otherOf = (r, id) => r.players.find(p => p.id !== id)?.id;
@@ -72,8 +73,8 @@ module.exports = function ({ app, room, plan, bump, pay, stop, rnd, P, S, save, 
   // ---------- what the phones see ----------
   const opp = (r, uid) => { const o = r.players.find(p => p.id !== uid); if (!o) return null; return o.cpu ? { id: 'cpu', cpu: true, color: 1 } : D.lookOf(o.id); };
   const view = (r, uid) => ({ gid: r.gid, first: r.first, opp: opp(r, uid), until: cur(r)?.until || 0, past: (r.ks || []).filter(k => k.st === 'done').map(k => k.res), again: r.state === 'end' ? { me: !!r.again?.[uid], opp: !!r.again?.[otherOf(r, uid)] } : undefined });
-  const shotView = (r, k, n) => ({ ok: 1, n, x: k.x, y: k.y, pw: k.pw, cu: k.cu, ms: k.ms, out: k.out || null, ...(k.st === 'done' ? { late: true, res: k.res, last: !!k.last } : {}), style: k.style });
-  const resView = (r, k, n) => ({ ok: 1, n, res: k.res, x: k.x, y: k.y, pw: k.pw, cu: k.cu, ms: k.ms, dive: k.dive, last: !!k.last });
+  const shotView = (r, k, n) => ({ ok: 1, n, x: k.x, y: k.y, pw: k.pw, cu: k.cu, ms: k.ms, out: k.out || null, at: k.at || 0, ...(k.st === 'done' ? { late: true, res: k.res, last: !!k.last } : {}), style: k.style });
+  const resView = (r, k, n) => ({ ok: 1, n, res: k.res, x: k.x, y: k.y, pw: k.pw, cu: k.cu, ms: k.ms, dive: k.dive, at: k.at || 0, last: !!k.last });
 
   // want: 'shot' (the keeper waits for the kick) or 'res' (the shooter waits for what the keeper did). n: which kick, g: which game
   app.post('/api/pl/wait', async (req, res) => {
@@ -83,13 +84,16 @@ module.exports = function ({ app, room, plan, bump, pay, stop, rnd, P, S, save, 
     for (;;) {
       if (gone) return; if (r.gid !== g) return res.json({ over: true });
       const k = r.ks[n]; if (k && k.by !== uid && k.to !== uid) return res.json({ over: true });
+      if (k && shot && k.st === 'shot' && !k.at) { k.at = Date.now() + LEAD; wake(r); }
       if (k && shot && k.st === 'shot' && k.out) done(r, { x: rnd(100) / 100, y: 0.5, rt: 90 });   // wide or onto the post anyway: nothing to wait for
       if (k && (k.st === 'done' || (shot && k.st === 'shot'))) return res.json(shot ? shotView(r, k, n) : resView(r, k, n));
+      if (k && !shot && k.at && req.body.sync && !req.body.at) return res.json({ again: true, at: k.at });   // the shooter learns the time at once, the answer follows
       if (r.state === 'end') return res.json({ over: true, why: r.why });
       const left = till - Date.now(); if (left <= 0) return res.json({ again: true });
       await waitFor(r, left); me.seen = Date.now();
     }
   });
+  app.post('/api/pl/time', (req, res) => res.json({ now: Date.now() }));   // so that a phone knows how far its clock is from this one
   app.post('/api/pl/kick', (req, res) => {
     const { uid, r, me } = room(req, res); if (!r) return; if (!me || r.g !== 'pen') return res.status(403).json({ error: 'notin' });
     const k = r.ks?.[r.ks.length - 1], { x, y, power, curl } = req.body;
