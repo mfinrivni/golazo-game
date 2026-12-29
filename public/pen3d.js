@@ -4,10 +4,27 @@ import * as THREE from '/vendor/three/three.module.min.js';
 import { loadPlayers, makePlayer, releasePlayers, randomLook, cleanLook, rigOf, warmPlayers, breath, FESTS } from './player3d.js';
 import { makeMoves, undo, hand, foot, stretch, crouch, bendW, posOf, flight, ss, bump } from './moves3d.js';
 import { buildStadium } from './stadium3d.js';
-import { buildGolo } from './golo3d.js';
+import { buildGolo, mergeGolo } from './golo3d.js';
 
 let MOVES = null;   // the moves, made once
 const GOAL_W = 7.32, GOAL_H = 2.44, SPOT_Z = 11, BALL_R = 0.11;
+const TICK = 1 / 60;   // the ball's bounces are worked out in steps of this length, whatever the speed of the phone
+
+// ---- the quality levels: the game finds the right one by itself ----
+// px: sharpness of the picture, sh: size of the shadow picture, every: a new shadow every n-th picture, fans: how much of the crowd, s and k: how light the taker and the keeper are
+const LEVELS = [
+  { px: 2, sh: 1024, every: 1, fans: 1, s: 1, k: 2 },
+  { px: 1.5, sh: 1024, every: 1, fans: 0.8, s: 1, k: 2 },
+  { px: 1.25, sh: 512, every: 2, fans: 0.55, s: 2, k: 2 },
+  { px: 1, sh: 512, every: 3, fans: 0.35, s: 2, k: 2 },
+];
+// what this phone managed last time (kept for a few days: perhaps it was only hot or low on battery)
+const savedLevel = () => { try { const [v, day] = (localStorage.getItem('golazo.q') || '').split(':').map(Number); return LEVELS[v] && day > Date.now() / 864e5 - 4 ? v : null; } catch { return null; } };
+const saveLevel = v => { try { localStorage.setItem('golazo.q', `${v}:${Math.floor(Date.now() / 864e5)}`); } catch {} };
+function guessLevel() {   // from what the phone says about itself (iPhones say little and are quick enough)
+  const ram = navigator.deviceMemory || 8, cores = /iPhone|iPad|Mac/.test(navigator.userAgent) ? 8 : navigator.hardwareConcurrency || 8;
+  return ram <= 2 ? 2 : ram <= 4 || cores <= 4 ? 1 : 0;
+}
 
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -17,22 +34,25 @@ function canvasTex(w, h, draw, repeat) {
 }
 function seeded(k) { let x = k >>> 0 || 1; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 2 ** 32); }
 
-function netGeometry(bulge) {
-  // The net as lines: back wall at z = -2, sloping roof, two sides. bulge = {x, y, a} pushes it out where the ball hits.
-  const pts = [], hw = GOAL_W / 2, D = 2, push = (x, y, z) => { if (!bulge) return [x, y, z]; const d = Math.hypot(x - bulge.x, y - bulge.y); return [x, y, z - bulge.a * Math.max(0, 1 - d / 1.3)]; };
-  const seg = (a, b) => pts.push(...push(...a), ...push(...b));
+function netGeometry() {
+  // The net as lines: back wall at z = -2, sloping roof, two sides
+  const pts = [], hw = GOAL_W / 2, D = 2, seg = (a, b) => pts.push(...a, ...b);
   for (let i = 0; i <= 24; i++) { const x = -hw + i * GOAL_W / 24; seg([x, 0, -D], [x, GOAL_H * 0.8, -D]); seg([x, GOAL_H * 0.8, -D], [x, GOAL_H, 0]); }
   for (let j = 0; j <= 8; j++) { const y = j * GOAL_H * 0.8 / 8; seg([-hw, y, -D], [hw, y, -D]); }
   for (let j = 1; j <= 6; j++) { const k = j / 6, y = GOAL_H * 0.8 + k * GOAL_H * 0.2, z = -D + k * D; seg([-hw, y, z], [hw, y, z]); }
   for (const s of [-1, 1]) { for (let j = 0; j <= 8; j++) { const y = j * GOAL_H / 8, z = y > GOAL_H * 0.8 ? -D * (GOAL_H - y) / (GOAL_H * 0.2) : -D; seg([s * hw, y, 0], [s * hw, y, z]); }
     for (let i = 0; i <= 6; i++) { const z = -i * D / 6; seg([s * hw, 0, z], [s * hw, z > -D * 0.01 ? GOAL_H : GOAL_H * 0.8 + (z + D) / D * GOAL_H * 0.2, z]); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.userData.rest = new Float32Array(pts); return g;
+}
+function pushNet(net, x, y, a) {   // the ball pushes the net out at x, y by a metres (0: at rest)
+  const p = net.geometry.attributes.position, q = p.array, r = net.geometry.userData.rest;
+  for (let i = 0; i < r.length; i += 3) { const dx = r[i] - x, dy = r[i + 1] - y; q[i + 2] = r[i + 2] - a * Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / 1.3); } p.needsUpdate = true;
 }
 function buildGoal(scene) {
   const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }), r = 0.06, hw = GOAL_W / 2 + r;
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, GOAL_H + r, 16), white); p.position.set(s * hw, (GOAL_H + r) / 2, 0); p.castShadow = true; scene.add(p); }
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(r, r, GOAL_W + 4 * r, 16), white); bar.rotation.z = Math.PI / 2; bar.position.set(0, GOAL_H + r, 0); bar.castShadow = true; scene.add(bar);
-  const net = new THREE.LineSegments(netGeometry(null), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })); scene.add(net);
+  const net = new THREE.LineSegments(netGeometry(), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })); net.frustumCulled = false; scene.add(net);
   return net;
 }
 function ballTexture() {
@@ -50,40 +70,49 @@ function ballTexture() {
 // mode: 'pen' (penalties), 'fk' (free kicks with a wall), 'gk' (you keep goal), 'duel' (turns given by opts.nextKind),
 // 'live' (as 'duel', but both players are here now: see liveKick), 'replay' (goals played back by themselves from opts.script).
 export async function start(host, opts) {
-  const mode = opts.mode || 'pen';
-  const { api, t, color = 0x2f7de1, sfx = {}, haptic = () => {}, onEnd, onProgress } = opts;
+  const mode = opts.mode || 'pen', SMOOTH = mode === 'duel' || mode === 'live';   // SMOOTH: lighter players, everything prepared before the first picture, quality by itself (the penalty duel first, the other games follow)
+  const { api, t, color = 0x2f7de1, sfx = {}, haptic = () => {}, onEnd } = opts, onProgress = SMOOTH ? k => opts.onProgress?.(k * 0.8) : opts.onProgress;
+  const best = SMOOTH ? savedLevel() : 0, Q = { v: best ?? guessLevel(), best: best ?? 0, n: 0, ms: new Float32Array(45), skip: 30, fails: [], first: null, locked: false, all: 0, late: 0, pic: 0 };
   const canvas = document.createElement('canvas'); canvas.className = 'p3cv'; host.prepend(canvas);
   Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block' });   // fit the screen on high-res (Retina) phones too
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { canvas.remove(); throw new Error('webgl'); }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LEVELS[Q.v].px)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   window.GZFPS?.(renderer, { pen: 'Penalty', fk: 'Free kick', gk: 'Goalkeeper', duel: 'Duel', live: 'Live duel', replay: 'Replay' }[mode] || mode);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), XV = V(1, 0, 0), ZV = V(0, 0, 1);
+  const v1 = V(0, 0, 0), v2 = V(0, 0, 0), v3 = V(0, 0, 0), v4 = V(0, 0, 0), v5 = V(0, 0, 0), v6 = V(0, 0, 0);   // helpers for the code that runs in every picture (it makes no new objects)
   scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1e4d2b, 1.1));
   const sun = new THREE.DirectionalLight(0xfff6e0, 2.6); sun.position.set(-8, 18, 16); sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -4, near: 1, far: 70 }); sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0005; scene.add(sun);
+  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -4, near: 1, far: 70 }); sun.shadow.mapSize.set(LEVELS[Q.v].sh, LEVELS[Q.v].sh); sun.shadow.bias = -0.0005; scene.add(sun);
   const title = opts.title || t('p3');
-  const stad = buildStadium(scene, { level: 8, team: opts.stadiumColor || color, goals: ['S'], cheapFar: true, pixelRatio: renderer.getPixelRatio(), screenText: title.toUpperCase(), screenSmall: '' });
+  const stad = buildStadium(scene, { level: 8, team: opts.stadiumColor || color, goals: ['S'], cheapFar: true, pixelRatio: renderer.getPixelRatio(), sectors: SMOOTH ? 16 : 0, screenText: title.toUpperCase(), screenSmall: '' });
   const net = buildGoal(scene);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 16), new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.45 })); ball.castShadow = true; scene.add(ball);
   // a soft white trail behind the flying ball, so the shot is easy to follow on a small screen
-  const TN = 18, trailPts = [], trailGeo = new THREE.BufferGeometry();
+  // (its points are 1/60 of a second apart, so it is equally long on a fast and on a slow phone)
+  const TN = 18, trailPts = Array.from({ length: TN }, () => V(0, 0, 0)), TR = { n: 0, acc: 0, last: V(0, 0, 0) }, trailGeo = new THREE.BufferGeometry();
   trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TN * 2 * 3), 3));
   trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TN * 2 * 4), 4));
   const idx = []; for (let i = 0; i < TN - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } trailGeo.setIndex(idx);
-  const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
   trail.frustumCulled = false; trail.visible = false; scene.add(trail);
-  function stepTrail(on) {
-    if (on) { trailPts.unshift(ball.position.clone()); if (trailPts.length > TN) trailPts.pop(); } else if (trailPts.length) trailPts.pop();
-    trail.visible = trailPts.length > 1; if (!trail.visible) return;
-    const pos = trailGeo.attributes.position, col = trailGeo.attributes.color, view = V(0, 0, 0);
+  function clearTrail() { TR.n = 0; TR.acc = 0; TR.last.copy(ball.position); trail.visible = false; }
+  function stepTrail(on, dt) {
+    if (!on && !TR.n) { TR.last.copy(ball.position); return; }
+    TR.acc += dt / TICK; const k = Math.min(TN, Math.floor(TR.acc)); TR.acc -= Math.floor(TR.acc);
+    for (let j = 1; j <= k; j++) {
+      if (!on) { TR.n = Math.max(0, TR.n - 1); continue; }
+      const l = trailPts[TN - 1]; for (let i = TN - 1; i > 0; i--) trailPts[i] = trailPts[i - 1]; trailPts[0] = l.lerpVectors(TR.last, ball.position, j / k); TR.n = Math.min(TN, TR.n + 1);
+    }
+    if (k) TR.last.copy(ball.position); trail.visible = TR.n > 1; if (!trail.visible) return;
+    const pos = trailGeo.attributes.position, col = trailGeo.attributes.color;
     for (let i = 0; i < TN; i++) {
-      const pnt = trailPts[Math.min(i, trailPts.length - 1)], nxt = trailPts[Math.min(i + 1, trailPts.length - 1)];
-      const dir = pnt.clone().sub(nxt); if (dir.lengthSq() < 1e-8) dir.set(0, 0, 1);
-      view.copy(camera.position).sub(pnt); const side = dir.cross(view).normalize(), w = BALL_R * 0.9 * (1 - i / TN), a = i < trailPts.length ? 0.5 * (1 - i / TN) : 0;
+      const pnt = trailPts[Math.min(i, TR.n - 1)], nxt = trailPts[Math.min(i + 1, TR.n - 1)];
+      v1.subVectors(pnt, nxt); if (v1.lengthSq() < 1e-8) v1.set(0, 0, 1);
+      v2.subVectors(camera.position, pnt); const side = v1.cross(v2).normalize(), w = BALL_R * 0.9 * (1 - i / TN), a = i < TR.n ? 0.5 * (1 - i / TN) : 0;
       pos.setXYZ(i * 2, pnt.x + side.x * w, pnt.y + side.y * w, pnt.z + side.z * w); pos.setXYZ(i * 2 + 1, pnt.x - side.x * w, pnt.y - side.y * w, pnt.z - side.z * w);
       col.setXYZW(i * 2, 1, 1, 1, a); col.setXYZW(i * 2 + 1, 1, 1, 1, a);
     }
@@ -94,17 +123,21 @@ export async function start(host, opts) {
   // opts.cast(kind, G) says who is on the pitch this turn: { shooter, keeper, wall: { kit, seed } }, each { look, kit, name, num }
   const seed = opts.seed ?? 1, castOf = (kind, G) => opts.cast?.(kind, G) || {};
   const first = castOf(mode === 'gk' ? 'gk' : mode === 'fk' ? 'fk' : 'pen', { n: 0, item: opts.script?.[0], first: true });
-  const hired = (c, role, id) => { const o = { look: cleanLook(c?.look || randomLook(id)), kit: c?.kit || {}, name: c?.name || '', num: c?.num ?? '' }, P = makePlayer(o.look, o.kit, { role, name: o.name, num: o.num }); P.worn = JSON.stringify(o); return P; };
+  const hired = (c, role, id) => { const o = { look: cleanLook(c?.look || randomLook(id)), kit: c?.kit || {}, name: c?.name || '', num: c?.num ?? '' }, P = makePlayer(o.look, o.kit, { role, name: o.name, num: o.num, lite: SMOOTH }); P.worn = JSON.stringify(o); return P; };
   const dress = (P, c, id) => {   // a new look or kit only when something really changed
     if (!c) return; const o = { look: cleanLook(c.look || randomLook(id)), kit: c.kit || {}, name: c.name || '', num: c.num ?? '' }, w = JSON.stringify(o); if (P.worn === w) return; P.worn = w;
     P.kit = o.kit; P.dress(o.look, o.kit, { name: o.name, num: o.num });
   };
   const S = hired(first.shooter, 'field', `s${seed}`), K = hired(first.keeper, 'gk', `k${seed}`);
   scene.add(S.root, K.root);
+  if (SMOOTH) {   // the simple shadow bodies are only there while the shadows are drawn
+    const sm = renderer.shadowMap, draw = sm.render.bind(sm); sm.autoUpdate = false;
+    sm.render = (a, b, c) => { S.shade.visible = K.shade.visible = true; draw(a, b, c); S.shade.visible = K.shade.visible = false; };
+  }
   // Golo, the mascot, stands on the crossbar and reacts to every shot (one model per pose, only one shown)
   const GL = { root: new THREE.Group(), poses: {}, cur: '', t0: 0, back: 0, dodge: 0 };
   GL.root.position.set(2.45, GOAL_H + 0.12, 0.02); GL.root.scale.setScalar(0.44); GL.root.rotation.y = -0.15; scene.add(GL.root);
-  for (const p of ['wave', 'golazo', 'sad', 'nooo']) { const g = buildGolo(THREE, { pose: p, lite: true, noShadow: true }); g.visible = false; GL.root.add(g); GL.poses[p] = g; }
+  for (const p of ['wave', 'golazo', 'sad', 'nooo']) { let g = buildGolo(THREE, { pose: p, lite: SMOOTH ? 2 : true, noShadow: true }); if (SMOOTH) g = mergeGolo(THREE, g); g.visible = false; GL.root.add(g); GL.poses[p] = g; }
   const goloPose = p => { for (const [k, g] of Object.entries(GL.poses)) g.visible = k === p; GL.cur = p; GL.t0 = clock.elapsedTime; };
   GL.poses.wave.visible = true; GL.cur = 'wave';   // (the game clock starts further down)
   MOVES ||= makeMoves(rigOf()); const M = MOVES;
@@ -150,15 +183,17 @@ export async function start(host, opts) {
   // A camera move: eases from where the camera is to a target that may move (toFn is asked every frame), rising by arc
   // metres half-way so it goes over players and the wall instead of through them, then keeps following the target.
   const ease = k => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
-  function camMove(toFn, dur, arc = 0, around = null) {   // around: a function giving the point to circle round (the taker's hips): the camera orbits it and never loses him
-    camTo = null; const c0 = around?.();
+  // toFn(out) writes the wanted place and view into out; around(v) writes the point to circle round into v (the taker's hips: the camera never loses him).
+  const TO = { pos: V(0, 0, 0), look: V(0, 0, 0) };
+  function camMove(toFn, dur, arc = 0, around = null) {
+    camTo = null; const c0 = around?.(V(0, 0, 0));
     camMv = { fp: camera.position.clone(), fl: camLook.clone(), toFn, t0: clock.elapsedTime, dur, arc, around, o0: c0 && camera.position.clone().sub(c0) };
   }
   function stepCam(dt) {
     if (!camMv) return;
-    const m = camMv, k = Math.min(1, (clock.elapsedTime - m.t0) / m.dur), e = ease(k), to = m.toFn();
+    const m = camMv, k = Math.min(1, (clock.elapsedTime - m.t0) / m.dur), e = ease(k), to = TO; m.toFn(to);
     if (k < 1 && m.around) {
-      const c = m.around(), o1 = to.pos.clone().sub(c), r0 = Math.hypot(m.o0.x, m.o0.z), r1 = Math.hypot(o1.x, o1.z), a0 = Math.atan2(m.o0.x, m.o0.z);
+      const c = m.around(v1), o1 = v2.subVectors(to.pos, c), r0 = Math.hypot(m.o0.x, m.o0.z), r1 = Math.hypot(o1.x, o1.z), a0 = Math.atan2(m.o0.x, m.o0.z);
       let da = Math.atan2(o1.x, o1.z) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));   // the short way round
       const a = a0 + da * e, r = r0 + (r1 - r0) * e;
       camera.position.set(c.x + Math.sin(a) * r, m.fp.y + (to.pos.y - m.fp.y) * e + Math.sin(Math.PI * e) * m.arc, c.z + Math.cos(a) * r);
@@ -166,12 +201,12 @@ export async function start(host, opts) {
     } else if (k < 1) { camera.position.lerpVectors(m.fp, to.pos, e); camera.position.y += Math.sin(Math.PI * e) * m.arc; camLook.lerpVectors(m.fl, to.look, e); }
     else { camera.position.lerp(to.pos, 1 - Math.exp(-dt * 3)); camLook.lerp(to.look, 1 - Math.exp(-dt * 5)); }
   }
-  const hipsNow = () => { S.root.updateMatrixWorld(true); return S.bones.Hips.getWorldPosition(V(0, 0, 0)); };
+  const hipsNow = v => { S.root.updateMatrixWorld(true); return S.bones.Hips.getWorldPosition(v); };
   function faceCam(side = -1) {   // in front of the taker, a little to one side, following him as he celebrates or sulks
     const d = dirOf(G.spot), pp = perpOf(d);
-    return () => { const h = hipsNow(); return { pos: h.clone().addScaledVector(d, 4.3).addScaledVector(pp, 1.5 * side).setY(1.5), look: V(h.x, 1.05, h.z) }; };
+    return out => { const h = hipsNow(out.look); out.pos.copy(h).addScaledVector(d, 4.3).addScaledVector(pp, 1.5 * side).setY(1.5); h.y = 1.05; };
   }
-  const goalCam = T => { const s = Math.sign(T.x) || 1; return () => ({ pos: V(s * 6.4, 1.8, 5.6), look: V(T.x * 0.55, Math.max(0.45, Math.min(1.4, T.y * 0.6)), -1) }); };
+  const goalCam = T => { const s = Math.sign(T.x) || 1, pos = V(s * 6.4, 1.8, 5.6), look = V(T.x * 0.55, Math.max(0.45, Math.min(1.4, T.y * 0.6)), -1); return out => { out.pos.copy(pos); out.look.copy(look); }; };
   function camFor(kind) {
     if (kind === 'gk') { const m = G.run?.left ? -1 : 1; return { pos: V(0.75 * m, 2.8, 20.9), look: V(-0.28 * m, 1.05, 1) }; }   // raised, from behind the taker: the whole goal is in view on a tall phone
     if (kind === 'fk' || kind === 'auto') { const sp = G.spot, d = dirOf(sp), pp = perpOf(d); return { pos: sp.clone().addScaledVector(d, -7.4).addScaledVector(pp, -0.6).setY(2.7), look: V(0, 1.2, 0).lerp(sp, 0.2) }; }
@@ -198,10 +233,13 @@ export async function start(host, opts) {
     const s = now - mark.t0; mark.scale.setScalar(s < 0.18 ? 0.5 + s / 0.18 * 0.7 : 1.2 - Math.min(0.2, (s - 0.18) * 2) + Math.sin(s * 7) * 0.05);
     if (mark.out) { const k = (now - mark.out) / 0.35; mark.mat.opacity = 0.95 * Math.max(0, 1 - k); if (k >= 1) mark.visible = false; }
   }
+  const STEPS = { live: { pen: [1, 2], gk: [0, 1] }, own: { pen: [0, 1, 1, 2], gk: [0, 1, 1] } };   // how many running steps a taker may take
   function resetTurn(kind) {
+    calmLevel();
     G.kind = kind; G.shot = null; G.dived = false; G.diveRes = null; G.kickAt = 0; G.pending = null; G.plan = null; G.noSave = false; mark.visible = false;
     for (const P of [S, K]) { undo(P); P.mixer.stopAllAction(); P.cur = P.fix = P.runTo = P.over = null; }
-    G.tk = 0; G.run = { left: isLeft(kind), steps: pickOne(kind === 'fk' ? [1, 2, 2, 3] : kind === 'auto' ? [1, 2, 3] : mode === 'live' ? (kind === 'gk' ? [0, 1] : [1, 2]) : kind === 'gk' ? [0, 1, 1] : [0, 1, 1, 2]), stutter: kind !== 'fk' && mode !== 'live' && rnd() < 0.2 };
+    G.tk = 0; G.run = { left: isLeft(kind), steps: pickOne(kind === 'fk' ? [1, 2, 2, 3] : kind === 'auto' ? [1, 2, 3] : STEPS[mode === 'live' ? 'live' : 'own'][kind === 'gk' ? 'gk' : 'pen']), stutter: kind !== 'fk' && mode !== 'live' && rnd() < 0.2 };
+    if (SMOOTH && G.run.stutter) G.run.steps = 1;   // (that one is prepared)
     K.pre = pickOne(['still', 'bounce', 'shuffle', 'wide', 'wide']); K.home = null;
     const who = castOf(kind, G); if (!(kind === 'gk' && opts.takerCast)) dress(S, who.shooter, `s${seed}:${G.n}`); dress(K, who.keeper, `k${seed}`); S.root.visible = true; G.run.left = isLeft(kind);
     if (who.wall) for (const w of WALL) { const k = JSON.stringify(who.wall.kit); if (w.worn !== k) { w.worn = k; w.setKit(who.wall.kit); } }
@@ -210,8 +248,7 @@ export async function start(host, opts) {
     wallAt = placeWall(G.spot, kind === 'fk' || (kind === 'auto' && G.item.wall));
     K.root.position.set(kind === 'fk' ? -Math.sign(G.spot.x) * 0.45 : 0, 0, 0.25); K.dive = null; K.root.rotation.y = 0; G.moved = false; G.go = null;
     act(S, 'idle', { loop: true }); act(K, 'gk_idle', { loop: true }); for (const P of [S, K, ...WALL]) P.mixer.update(0);   // in their poses at once, not one picture later
-    ball.position.copy(G.spot); ball.rotation.set(rnd() * 6, rnd() * 6, 0); B.w = V(0, 0, 0); ball.visible = true; B.fly = null; trailPts.length = 0; trail.visible = false;
-    net.geometry.dispose(); net.geometry = netGeometry(null);
+    ball.position.copy(G.spot); ball.rotation.set(rnd() * 6, rnd() * 6, 0); B.w = V(0, 0, 0); ball.visible = true; B.fly = null; clearTrail(); pushNet(net, 0, 0, 0);
     openCam(kind); G.slow = null;
     G.busy = kind === 'gk' || kind === 'auto';
     opts.onState?.({ kind, kicks: G.kicks, goals: G.goals, res: G.res, ready: !G.busy });
@@ -260,6 +297,9 @@ export async function start(host, opts) {
     });
   }
   const fateOf = f => f.r.result ?? (G.diveRes && !G.diveRes.error ? (G.diveRes.saved ? 'saved' : 'goal') : null);
+  const SOLES = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
+  function lowOf(P, names) { let m = 1e9; for (let i = 0; i < names.length; i++) m = Math.min(m, P.bones[names[i]].matrixWorld.elements[13]); return m; }   // height of the lowest of these
+  const FLYS = /dive|block/, JUMPS = /high|miss/;
   function stepDive(now, dt) {   // the whole body: across, up and down, along the line
     const d = K.dive; if (!d?.from || K.fix) return;
     if (B.fly === d.f && !d.f.after) d.hitAt = d.f.t0 + d.f.tHit;
@@ -268,42 +308,40 @@ export async function start(host, opts) {
     if (!d.act) {   // a save with the foot
       const k = ss(d.t0, d.hitAt, now); K.root.position.set(d.from.x + (d.D.x - d.sd * 0.6 * w - d.from.x) * k, 0, d.from.z); return;
     }
-    const t = d.act.time, k = ss(d.s0, d.c, t), H = K.bones.Hips.position, flying = /dive|block/.test(d.clip), jump = /high|miss/.test(d.clip);
+    const t = d.act.time, k = ss(d.s0, d.c, t), H = K.bones.Hips.position, flying = d.flying ??= FLYS.test(d.clip), jump = d.jump ??= JUMPS.test(d.clip);
     const toX = d.D.x - d.hand.x * w, toZ = ZC - 0.12 - d.hand.z * w; let y = 0;
     if (flying || jump) {
       const up = THREE.MathUtils.clamp(d.D.y - d.hand.y * sy, -d.hip.y + 0.3, 0.8), t1 = flying ? d.c - 0.38 : d.c - 0.3;
       if (up > 0) y = t < d.c ? up * ss(t1, d.c, t) : up * Math.max(0, 1 - ((t - d.c) / 0.3) ** 2);
-      else { K.root.updateMatrixWorld(true); const low = Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map(b => K.bones[b].matrixWorld.elements[13])) - K.root.position.y - 0.05; y = Math.max(-Math.max(0, low), up * ss(t1, d.c, t) * (jump ? 1 - ss(d.c + 0.1, d.c + 0.5, t) : 1) * THREE.MathUtils.clamp((H.y - 0.17) / Math.max(0.05, d.hip.y - 0.17), 0, 1)); }
+      else { K.root.updateMatrixWorld(true); const low = lowOf(K, SOLES) - K.root.position.y - 0.05; y = Math.max(-Math.max(0, low), up * ss(t1, d.c, t) * (jump ? 1 - ss(d.c + 0.1, d.c + 0.5, t) : 1) * THREE.MathUtils.clamp((H.y - 0.17) / Math.max(0.05, d.hip.y - 0.17), 0, 1)); }
     }
     const over = t > d.c && flying ? (H.x - d.hip.x) * w * 0.35 : 0;   // he does not slide for ever
-    if (flying && t > d.c - 0.4) { K.root.updateMatrixWorld(true); const lo = Math.min(...LOWEST.map(b => K.bones[b].matrixWorld.elements[13])) - K.root.position.y; if (y + lo < -0.01) y = -0.01 - lo; }   // never into the grass
+    if (flying && t > d.c - 0.4) { K.root.updateMatrixWorld(true); const lo = lowOf(K, LOWEST) - K.root.position.y; if (y + lo < -0.01) y = -0.01 - lo; }   // never into the grass
     K.root.position.set(d.from.x + (toX - d.from.x) * k - over, y, d.from.z + (toZ - d.from.z) * k);
     if (!d.act.isRunning() && !d.done && G.kind !== 'pen0') { d.done = true; if (B.fly?.after && B.fly.r.result !== 'pending' && !d.hold) reacts(K, B.fly.r.result === 'goal' ? 'sad' : 'happy'); }
   }
-  const lat = V(0, 0, 0);
+  const lat = V(0, 0, 0), HT = V(0, 0, 0), HS = V(0, 0, 0), DN = V(0, 0, 0);
+  function armsOut(P, w) { bendW(P, 'LeftArm', ZV, w); bendW(P, 'RightArm', ZV, -w); }
   function reachDive(now) {   // the hands (or the foot) meet the ball
     const d = K.dive; if (!d?.from || K.fix) return; K.root.updateMatrixWorld(true);
-    const w = ss(d.hitAt - 0.22, d.hitAt - 0.02, now) * (1 - ss(d.hitAt + 0.05, d.hitAt + 0.32, now)), fate = fateOf(d.f), D = d.D.clone(); if (w <= 0) return;
-    if (fate !== 'saved') { const g = D.clone().sub(d.f.C); g.z = 0; const l = g.length(); if (l < 0.36) D.add(g.lengthSq() > 1e-4 ? g.multiplyScalar(0.36 / l - 1) : V(-d.sd * 0.3, -0.2, 0)); }   // beaten: just out of reach
-    if (d.foot) {
-      crouch(K, 0.17 * w); bendW(K, 'Spine', V(0, 0, 1), d.sd * 0.3 * w); foot(K, d.foot, V(D.x, Math.max(0.09, D.y - 0.03), D.z - 0.13), w);
-      for (const [a, k] of [['Left', 1], ['Right', -1]]) bendW(K, a + 'Arm', V(0, 0, 1), k * 0.55 * w); return;
-    }
+    const w = ss(d.hitAt - 0.22, d.hitAt - 0.02, now) * (1 - ss(d.hitAt + 0.05, d.hitAt + 0.32, now)), fate = fateOf(d.f), D = DN.copy(d.D); if (w <= 0) return;
+    if (fate !== 'saved') { const g = v1.subVectors(D, d.f.C); g.z = 0; const l = g.length(); if (l < 0.36) D.add(g.lengthSq() > 1e-4 ? g.multiplyScalar(0.36 / l - 1) : g.set(-d.sd * 0.3, -0.2, 0)); }   // beaten: just out of reach
+    if (d.foot) { crouch(K, 0.17 * w); bendW(K, 'Spine', ZV, d.sd * 0.3 * w); foot(K, d.foot, HT.set(D.x, Math.max(0.09, D.y - 0.03), D.z - 0.13), w); armsOut(K, 0.55 * w); return; }
     if (d.id === 'chest' || d.id === 'fists' || d.id === 'scoop') crouch(K, THREE.MathUtils.clamp((d.hand.y * K.root.scale.y - D.y) * 0.8, 0, 0.3) * w);
     if (d.out === 'punch') D.z += 0.3 * bump(now, d.hitAt - 0.06, d.hitAt + 0.05, d.hitAt + 0.1, d.hitAt + 0.3) - 0.05;
-    lat.copy(posOf(K.bones.LeftHand)).sub(posOf(K.bones.RightHand)); if (lat.lengthSq() < 1e-4) lat.set(1, 0, 0); lat.normalize().multiplyScalar(0.1);
-    for (const h of d.hands) {
-      const T = D.clone().add(V(0, 0, -0.07)); if (d.hands.length === 2) T.addScaledVector(lat, h === 'Left' ? 1 : -1);
-      const from = posOf(K.bones[h + 'Arm']); T.addScaledVector(T.clone().sub(from).normalize(), -0.08); stretch(K, h, T, w); hand(K, h, T, w);
+    posOf(K.bones.LeftHand, lat).sub(posOf(K.bones.RightHand, HS)); if (lat.lengthSq() < 1e-4) lat.set(1, 0, 0); lat.normalize().multiplyScalar(0.1);
+    for (let i = 0; i < d.hands.length; i++) {
+      const h = d.hands[i], T = HT.copy(D); T.z -= 0.07; if (d.hands.length === 2) T.addScaledVector(lat, h === 'Left' ? 1 : -1);
+      HS.subVectors(T, posOf(K.bones[h === 'Left' ? 'LeftArm' : 'RightArm'], HS)).normalize(); T.addScaledVector(HS, -0.08); stretch(K, h, T, w); hand(K, h, T, w);
     }
   }
   function hug() {   // both hands stay on a ball he has caught
-    K.root.updateMatrixWorld(true); const l = posOf(K.bones.LeftHand), r = posOf(K.bones.RightHand), side = l.clone().sub(r); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize().multiplyScalar(0.115);
-    const back = posOf(K.bones.Spine2).sub(ball.position).normalize().multiplyScalar(0.05);
-    hand(K, 'Left', ball.position.clone().add(side).add(back), 1); hand(K, 'Right', ball.position.clone().sub(side).add(back), 1);
+    K.root.updateMatrixWorld(true); const side = posOf(K.bones.LeftHand, v1).sub(posOf(K.bones.RightHand, v2)); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize().multiplyScalar(0.115);
+    const back = posOf(K.bones.Spine2, v2).sub(ball.position).normalize().multiplyScalar(0.05);
+    hand(K, 'Left', HT.copy(ball.position).add(side).add(back), 1); hand(K, 'Right', HT.copy(ball.position).sub(side).add(back), 1);
   }
-  function heldAt() {   // where a caught ball is: between his hands, a little in front of the body
-    K.root.updateMatrixWorld(true); const m = posOf(K.bones.LeftHand).add(posOf(K.bones.RightHand)).multiplyScalar(0.5); m.add(m.clone().sub(posOf(K.bones.Spine2)).normalize().multiplyScalar(0.07)); m.y = Math.max(BALL_R, m.y); return m;
+  function heldAt(m) {   // where a caught ball is: between his hands, a little in front of the body
+    K.root.updateMatrixWorld(true); posOf(K.bones.LeftHand, m).add(posOf(K.bones.RightHand, v1)).multiplyScalar(0.5); m.add(v1.subVectors(m, posOf(K.bones.Spine2, v2)).normalize().multiplyScalar(0.07)); m.y = Math.max(BALL_R, m.y); return m;
   }
   // waiting on his line: every keeper has his own habits, and all of them set their feet just before the strike
   function stepWait(now, dt) {
@@ -312,7 +350,7 @@ export async function start(host, opts) {
     const set = G.tk ? bump(now, G.tk - 0.3, G.tk - 0.17, G.tk - 0.16, G.tk - 0.03) * 0.09 : 0, load = G.tk ? bump(now, G.tk - 0.12, G.tk + 0.02, G.tk + 0.1, G.tk + 0.35) * 0.13 : 0;
     K.root.position.x += (K.home + sway * k * s - K.root.position.x) * (1 - Math.exp(-dt * 10)); K.root.position.y = hop * k + set; K.root.updateMatrixWorld(true);
     crouch(K, load + 0.05 * hop / 0.05 * k * 0.4);
-    const arms = (K.pre === 'wide' ? 0.55 : 0) + load * 2; if (arms) for (const [a, d] of [['Left', 1], ['Right', -1]]) bendW(K, a + 'Arm', V(0, 0, 1), d * arms);
+    const arms = (K.pre === 'wide' ? 0.55 : 0) + load * 2; if (arms) armsOut(K, arms);
   }
   // ---- how he feels about it: the reaction starts from his own feet, blending smoothly ----
   function reacts(P, mood) {
@@ -331,13 +369,13 @@ export async function start(host, opts) {
   }
   function stepReact(P, now, dt) {
     if (P.fix) {   // while one move blends into the other, keep his hips where they were
-      const x = P.fix, s = Math.min(1, (now - x.t0) / x.F), off = x.oldOff.clone().multiplyScalar(1 - s).addScaledVector(x.newOff, s);
+      const x = P.fix, s = Math.min(1, (now - x.t0) / x.F), off = v1.lerpVectors(x.oldOff, x.newOff, s);
       if (!P.runTo || s < 1) P.root.position.set(x.h.x - off.x, x.y0 * (1 - s), x.h.z - off.z); else P.root.position.y = 0;
     }
     if (P.runTo) { const r = P.runTo, k = ss(0.1, 0.9, now - r.t0); P.root.rotation.y = r.y0 + r.da * k; const v = r.v * ss(0, 0.5, now - r.t0) * dt; P.root.position.x += Math.sin(P.root.rotation.y) * v; P.root.position.z += Math.cos(P.root.rotation.y) * v; if (P.fix) { P.fix.h.x += Math.sin(P.root.rotation.y) * v; P.fix.h.z += Math.cos(P.root.rotation.y) * v; } }
     if (P.over) {   // hands on his head
-      const w = ss(0.1, 0.55, now - P.over.t0), H = P.bones.Head; P.root.updateMatrixWorld(true); bendW(P, 'Head', V(1, 0, 0).applyAxisAngle(UP, P.root.rotation.y), 0.35 * w); const c = posOf(H), sd = V(1, 0, 0).applyAxisAngle(UP, P.root.rotation.y), fw = V(0, 0, 1).applyAxisAngle(UP, P.root.rotation.y);
-      for (const [a, k] of [['Left', 1], ['Right', -1]]) hand(P, a, c.clone().addScaledVector(sd, k * 0.1).addScaledVector(fw, 0.03).add(V(0, 0.13, 0)), w, sd.clone().multiplyScalar(k).add(V(0, 0.25, 0)).addScaledVector(fw, 0.5));
+      const w = ss(0.1, 0.55, now - P.over.t0), yaw = P.root.rotation.y; P.root.updateMatrixWorld(true); const sd = v1.copy(XV).applyAxisAngle(UP, yaw), fw = v2.copy(ZV).applyAxisAngle(UP, yaw); bendW(P, 'Head', sd, 0.35 * w); const c = posOf(P.bones.Head, v3);
+      for (let k = 1; k > -2; k -= 2) { v4.copy(c).addScaledVector(sd, k * 0.1).addScaledVector(fw, 0.03); v4.y += 0.13; v5.copy(sd).multiplyScalar(k).addScaledVector(fw, 0.5); v5.y += 0.25; hand(P, k > 0 ? 'Left' : 'Right', v4, w, v5); }
     }
   }
   function stepWall(now) {
@@ -391,7 +429,7 @@ export async function start(host, opts) {
     if (r.kx != null && r.result !== 'wall') keeperDive(f, r.result === 'saved' ? f.C : spotIn(r.kx, r.ky), G.tk);
     later(hit, () => { launch(f); onHit?.(f); }); return f;
   }
-  function landShot() {
+  function landShot(over = 0) {   // over: seconds since it really arrived (pictures are 1/60 of a second or more apart)
     const f = B.fly, r = f.r;
     opts.onSkippable?.(true);
     if (r.result === 'pending') {   // duel: on target, and the friend will try to save it later. Freeze the ball before the line
@@ -400,7 +438,7 @@ export async function start(host, opts) {
       stad.setScreen(word.toUpperCase(), opts.scoreText?.(G) ?? ''); return;
     }
     const sv = K.dive, v0 = f.F.vel(clock.elapsedTime - f.t0), sx = Math.sign(ball.position.x - (sv?.from?.x || 0)) || 1;   // the ball's speed as it arrives
-    const P = { p: ball.position.clone(), v: v0.clone(), net: false, hold: false };
+    const P = { p: ball.position.clone(), q: ball.position.clone(), v: v0.clone(), acc: Math.min(over, 0.1), net: false, hold: false };
     if (r.result === 'goal') { P.net = true; if (G.kind !== 'gk') camMove(goalCam(f.T), 0.75, 0.3); else camShake = 0.35; }
     else if (r.result === 'saved') {
       const out = sv?.out; f.held = !!sv?.hold;
@@ -565,9 +603,17 @@ export async function start(host, opts) {
     if (!f.after.done) { f.after.done = true; afterTurn(); timers = []; }
     G.go?.(); return true;
   }
-  function ballPhysics(P, dt) {   // after the shot: gravity, bounces, the net, the boards behind the goal
-    if (P.hold) { const k = ss(0.02, 0.3, clock.elapsedTime - P.t0); ball.position.lerp(heldAt(), k < 1 ? Math.min(1, 0.12 + k) : 1); B.w.multiplyScalar(0.7); hug(); return; }
-    const n = 4, h = dt / n, hw = GOAL_W / 2 - BALL_R;
+  // After the shot: gravity, bounces, the net, the boards behind the goal. Always in the same steps of 1/60 s, so a shot rebounds in the same way at 30 and at
+  // 60 pictures a second; between two steps the ball is drawn on the line from one to the other.
+  function ballPhysics(P, dt) {
+    if (P.hold) { const k = ss(0.02, 0.3, clock.elapsedTime - P.t0); ball.position.lerp(heldAt(v3), k < 1 ? 1 - (1 - Math.min(1, 0.12 + k)) ** (dt / TICK) : 1); B.w.multiplyScalar(0.7 ** (dt / TICK)); hug(); return; }
+    P.acc += dt; while (P.acc >= TICK) { P.q.copy(P.p); ballTick(P); P.acc -= TICK; }
+    ball.position.lerpVectors(P.q, P.p, P.acc / TICK);
+    if (P.p.y < BALL_R + 0.02) B.w.lerp(v1.crossVectors(UP, P.v).divideScalar(BALL_R), 1 - Math.exp(-dt * 12)); else if (P.hit) B.w.multiplyScalar(Math.exp(-dt * 4));   // on the grass it rolls the way it goes
+    if (P.hit && !P.hitDone) { const a = P.hit.a * Math.exp(-(clock.elapsedTime - P.hit.t) * 4.5); P.hitDone = a <= 0.02; pushNet(net, P.hit.x, P.hit.y, P.hitDone ? 0 : a); }
+  }
+  function ballTick(P) {
+    const n = 4, h = TICK / n, hw = GOAL_W / 2 - BALL_R;
     for (let i = 0; i < n; i++) {
       P.v.y -= 9.81 * h; P.p.addScaledVector(P.v, h);
       if (P.p.y < BALL_R) { P.p.y = BALL_R; if (P.v.y < -0.9) { P.v.y = -P.v.y * 0.5; P.v.x *= 0.85; P.v.z *= 0.85; } else P.v.y = 0; }
@@ -590,28 +636,27 @@ export async function start(host, opts) {
         }
       }
     }
-    ball.position.copy(P.p);
-    if (P.p.y < BALL_R + 0.02) B.w.lerp(UP.clone().cross(P.v).divideScalar(BALL_R), 1 - Math.exp(-dt * 12)); else if (P.hit) B.w.multiplyScalar(Math.exp(-dt * 4));   // on the grass it rolls the way it goes
-    if (P.hit) { const a = P.hit.a * Math.exp(-(clock.elapsedTime - P.hit.t) * 4.5); if (a > 0.02 || !P.hitDone) { net.geometry.dispose(); net.geometry = netGeometry({ x: P.hit.x, y: P.hit.y, a: Math.max(0, a) }); P.hitDone = a <= 0.02; } }
   }
   function step(dt) {
     undo(S); undo(K); S.mixer.update(dt); K.mixer.update(dt); for (const w of WALL) if (w.root.visible) { undo(w); w.mixer.update(dt); }
     stad.update(dt, camera);
     const now = clock.elapsedTime;
-    if (timers.length) { const due = timers.filter(x => now >= x.t); if (due.length) { timers = timers.filter(x => now < x.t); for (const x of due) if (!G.dead) x.fn(); } }
+    let ready = false; for (let i = 0; i < timers.length; i++) if (now >= timers[i].t) ready = true;
+    if (ready) { const due = timers.filter(x => now >= x.t); { timers = timers.filter(x => now < x.t); for (const x of due) if (!G.dead) x.fn(); } }
     stepWait(now, dt); stepDive(now, dt); stepReact(S, now, dt); stepReact(K, now, dt); reachDive(now); stepWall(now);
     const f = B.fly;
-    stepTrail(!!f && !f.after); stepMark(now);
+    stepMark(now);
     if (f && !f.after) {
       let tt = now - f.t0;
       if (f.waitFor && tt >= f.tHit && !settleKeeperShot()) { f.t0 += tt - f.tHit; tt = f.tHit; }   // the answer is still on its way: the moment stands still at his hands
       const end = f.waitFor ? f.tHit : f.r.result === 'saved' ? f.tHit : f.r.result === 'pending' ? f.tHit * 0.93 : f.dur;
-      ball.position.copy(f.F.pos(Math.min(end, tt))); if (tt >= end && !f.waitFor) landShot();
+      f.F.pos(Math.min(end, tt), ball.position); if (tt >= end && !f.waitFor) landShot(tt - end);
     } else if (f?.after) {
       const a = f.after;
       if (a.P) ballPhysics(a.P, dt);
       if (now - a.t0 >= a.dur && !a.done) { a.done = true; afterTurn(); }
     }
+    stepTrail(!!B.fly && !B.fly.after, dt);
     if (B.w.lengthSq() > 1e-3 && !(f?.after && f.after.type === 'freeze')) { const a = B.w.length(); ball.quaternion.premultiply(spinQ.setFromAxisAngle(spinA.copy(B.w).divideScalar(a), a * dt)); }
     {   // Golo: bounces when happy, droops when not, sways while he waits
       const t = now - GL.t0, b = GL.root.children.length ? GL.poses[GL.cur] : null;
@@ -637,15 +682,69 @@ export async function start(host, opts) {
     if (avg > 26 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - 0.25)); resize(); }
     else if (avg < 14 && pr < Math.min(devicePixelRatio || 1, 2)) { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, pr + 0.25)); resize(); }
   }
+  // The duel: whole quality levels. Too slow for 45 pictures in a row → one level down at once. Back up only between two kicks, and never to a level that was too slow.
+  function setLevel(v) {
+    const L = LEVELS[Q.v = v], px = Math.min(devicePixelRatio || 1, L.px); if (renderer.getPixelRatio() !== px) { renderer.setPixelRatio(px); resize(); }
+    if (sun.shadow.mapSize.x !== L.sh) { sun.shadow.mapSize.set(L.sh, L.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; Q.pic = 0; }
+    stad.crowdSize(L.fans); S.lod.body = S.lod.hair = L.s; K.lod.body = K.lod.hair = L.k; renderer.gzq = LEVELS.length - v; Q.n = Q.all = Q.late = 0; Q.skip = 30;
+  }
+  function watch(ms) {
+    if (Q.skip) { Q.skip--; return; } Q.all++; if (ms > 19.5) Q.late++;
+    Q.ms[Q.n++] = ms; if (Q.n < Q.ms.length) return; Q.n = 0; Q.ms.sort(); const mid = Q.ms[22]; if (mid < 21 || Q.locked) return;
+    const low = Q.v === LEVELS.length - 1; Q.first ??= { v: Q.v, mid };
+    if ((low || Q.v - Q.first.v >= 2) && mid > Q.first.mid * 0.9) { const v = Q.first.v; if (v !== Q.v) setLevel(v); Q.locked = true; return; }   // nothing helps: the phone itself holds the speed down (battery saving), so keep the better picture
+    if (!low) { Q.fails.push(Q.v); setLevel(Q.v + 1); }
+  }
+  function calmLevel() {
+    if (!SMOOTH || Q.locked) return; if (Q.v > Q.best && !Q.fails.includes(Q.v - 1) && Q.all > 150 && Q.late < Q.all * 0.03) { Q.up = true; setLevel(Q.v - 1); } Q.all = Q.late = 0;
+  }
   const timeScale = () => (G.hold ? 0.05 : G.slow && clock.elapsedTime >= G.slow.from && clock.elapsedTime < G.slow.to ? 0.33 : 1);
-  const loop = now => { if (G.dead) return; const ms = now - last, dt = Math.max(0, Math.min(0.05, ms / 1000)) * timeScale(); last = now; if (ms < 200) tune(ms); clock.elapsedTime += dt; step(dt); renderer.render(scene, camera); raf = requestAnimationFrame(loop); };
+  const loop = now => {
+    if (G.dead) return; raf = requestAnimationFrame(loop);
+    const ms = now - last; if (SMOOTH && ms < 9.5) return;   // a 120 Hz screen: every second picture is enough, and the phone stays cool
+    const dt = Math.max(0, Math.min(SMOOTH ? 0.1 : 0.05, ms / 1000)) * timeScale(); last = now; if (ms < 200) SMOOTH ? watch(ms) : tune(ms);
+    clock.elapsedTime += dt; step(dt); draw();
+  };
+  function draw() { if (SMOOTH && Q.pic++ % LEVELS[Q.v].every === 0) renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); }
+  // nothing is worked out or drawn while the game cannot be seen
+  const tgApp = globalThis.Telegram?.WebApp, phone = /ios|android/.test(tgApp?.platform || ''); let away = false;
+  const pause = () => { if (document.hidden || away) { cancelAnimationFrame(raf); raf = 0; } else if (!raf && !G.dead) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+  const goAway = () => { away = phone; pause(); }, comeBack = () => { away = false; pause(); };
+  // Behind the loading bar: all moves of this duel, both shirts and hair of both players, every picture and every drawing recipe go to the phone's graphics chip,
+  // so that nothing has to be prepared when the ball is struck.
+  async function warm() {
+    const jobs = [], say = k => opts.onProgress?.(0.8 + k * 0.2), own = mode === 'live' ? 'live' : 'own';
+    for (const kind of ['pen', 'gk']) {
+      const who = castOf(kind, G), l = cleanLook(who.shooter?.look || S.look); jobs.push(() => dress(S, who.shooter, `s${seed}:0`), () => dress(K, who.keeper, `k${seed}`));
+      for (const style of ['normal', 'placed', 'power', 'curl', 'outside', 'chip']) { for (const steps of new Set(STEPS[own][kind])) jobs.push(() => M.kick({ left: !!l.l, steps, style })); if (own === 'own') jobs.push(() => M.kick({ left: !!l.l, steps: 1, style, stutter: true })); }
+      if (FESTS[l.e]) jobs.push(() => M.fest(FESTS[l.e]));
+    }
+    for (const n of ['celebrate', 'frustrated', ...Object.keys(CONTACT)]) jobs.push(() => M.clip(n + '_m')); for (const r of ['plane', 'point', 'fists']) jobs.push(() => M.run(r));
+    let t0 = performance.now(); const rest = async k => { if (performance.now() - t0 < 10) return; say(k); await breath(); t0 = performance.now(); };
+    for (let i = 0; i < jobs.length; i++) { jobs[i](); await rest(i / jobs.length * 0.6); }
+    const was = [], pics = new Set(), add = v => { if (v?.isTexture) pics.add(v); };
+    scene.traverse(o => { if (o.isLight || o === S.shade || o === K.shade) return; was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; const m = o.material; if (m) { Object.values(m).forEach(add); for (const u of [m.uniforms, m.userData.u]) if (u) Object.values(u).forEach(x => add(x?.value)); } });
+    for (const P of [S, K]) P.own.shirts.forEach(add);
+    try { await renderer.compileAsync(scene, camera); } catch {} say(0.8); t0 = performance.now(); let i = 0; for (const x of pics) { if (x.image) renderer.initTexture(x); await rest(0.8 + 0.15 * ++i / pics.size); }
+    const gl = renderer.getContext(); renderer.setViewport(0, 0, 8, 8); renderer.gzwarm = renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); renderer.gzwarm = false; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));   // one tiny picture with everything in it
+    for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } resize(); say(1);
+  }
+  if (SMOOTH) { await warm(); setLevel(Q.v); }
   clock.elapsedTime = 0;
   sfx.ambience?.(true);
   if (mode === 'replay') nextItem(); else resetTurn(opts.nextKind ? opts.nextKind(G) : mode === 'gk' ? 'gk' : mode === 'fk' ? 'fk' : 'pen');
-  raf = requestAnimationFrame(loop);
+  if (SMOOTH) { step(0); draw(); }   // the first picture is there before the loading bar goes away
+  document.addEventListener('visibilitychange', pause); tgApp?.onEvent?.('deactivated', goAway); tgApp?.onEvent?.('activated', comeBack);
+  last = performance.now(); raf = requestAnimationFrame(loop);
   return {
-    stop() { G.dead = true; cancelAnimationFrame(raf); ro.disconnect(); stad.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); sfx.ambience?.(false); [S, K, ...WALL].forEach(p => p.dispose()); releasePlayers(); },
+    stop() {   // everything goes back: the loop, the listeners and all the memory of the graphics chip
+      if (G.dead) return; G.dead = true; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', pause); tgApp?.offEvent?.('deactivated', goAway); tgApp?.offEvent?.('activated', comeBack);
+      if (SMOOTH && !Q.locked && (Q.fails.length || Q.up)) saveLevel(Q.v);
+      stad.dispose(); [S, K, ...WALL].forEach(p => p.dispose()); releasePlayers();
+      scene.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m) { for (const x of Object.values(m)) if (x?.isTexture) x.dispose(); m.dispose(); } }); sun.shadow.map?.dispose(); scene.clear();
+      renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); sfx.ambience?.(false);
+    },
     shoot, dive, skip,
-    debug: { clock, scene, camera, renderer, S, K, ball, G, B, M, stad, WALL, kick(r, power = 0.75, curl = 0, style = null) { if (G.busy) return; G.busy = true; playShot(r, { style: style || styleOf(r.bx, r.by, power, curl), power, curl }); G.kicks++; G.res.push(r.result === 'goal'); G.pending = { ...r, kicks: G.kicks }; }, frame(dt = 1 / 30, n = 1) { cancelAnimationFrame(raf); for (let i = 0; i < n; i++) { const d = dt * timeScale(); clock.elapsedTime += d; step(d); } renderer.render(scene, camera); }, resume() { last = performance.now(); raf = requestAnimationFrame(loop); } },
+    debug: { Q, setLevel, watch, calmLevel, clock, scene, camera, renderer, S, K, ball, G, B, M, stad, WALL, kick(r, power = 0.75, curl = 0, style = null) { if (G.busy) return; G.busy = true; playShot(r, { style: style || styleOf(r.bx, r.by, power, curl), power, curl }); G.kicks++; G.res.push(r.result === 'goal'); G.pending = { ...r, kicks: G.kicks }; }, frame(dt = 1 / 30, n = 1) { cancelAnimationFrame(raf); for (let i = 0; i < n; i++) { const d = dt * timeScale(); clock.elapsedTime += d; step(d); } draw(); }, resume() { last = performance.now(); raf = requestAnimationFrame(loop); } },
   };
 }

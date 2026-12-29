@@ -1,5 +1,5 @@
 // Golazo · 3D players put together from parts: six faces, 12 hairstyles, beards, any skin tone, club kits with name and number, boots, gloves…
-// One file (/3d/p/players.glb: Mixamo characters Bryce and Adam, cut into parts on one skeleton, with all 13 moves) and a few shared textures.
+// One file (/3d/p/men.glb: Mixamo characters Bryce and Adam, cut into parts on one skeleton, with all 13 moves) and a few shared textures.
 // A look is a small object of numbers (see LOOKS); the same look always gives the same player.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { GLTFLoader } from '/vendor/three/addons/loaders/GLTFLoader.js';
@@ -51,31 +51,49 @@ export function loadPlayers(onProgress) {
 const ownFirst = () => { try { return +localStorage.getItem('golazo.own') > Date.now(); } catch { return false; } };
 async function load(onProgress) {
   if (!(host() || globalThis.GZ_CDN) || ownFirst()) return loadFrom(ownFirst() ? '&own=1' : '', onProgress);
-  try { return await loadFrom('', onProgress, await fetchMoving(host() + DIR + 'players.glb' + VER, onProgress)); }
+  try { return await loadFrom('', onProgress, await fetchMoving(host() + DIR + 'men.glb' + VER, onProgress)); }
   catch { try { localStorage.setItem('golazo.own', String(Date.now() + 7 * 864e5)); } catch {} return loadFrom('&own=1', onProgress); }
 }
 async function fetchMoving(url, onProgress) {   // the big file first: given up (and its connection freed) when nothing arrives for 7 seconds
   const stop = new AbortController(); let last = performance.now(); const timer = setInterval(() => { if (performance.now() - last > 7000) stop.abort(); }, 500);
   try {
     const r = await fetch(url, { signal: stop.signal }); if (!r.ok) throw new Error(r.status);
-    const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; last = performance.now(); parts.push(value); n += value.length; onProgress?.(Math.min(.74, n / 2.45e6)); }
+    const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; last = performance.now(); parts.push(value); n += value.length; onProgress?.(Math.min(.74, n / 1.52e6)); }
     return URL.createObjectURL(new Blob(parts));
   } finally { clearInterval(timer); }
 }
 async function loadFrom(own, onProgress, glbUrl) {
-  const V = VER + own, at = (own ? '' : host()) + DIR, total = 2.45e6, got = {}, up = () => onProgress?.(Math.min(1, Object.values(got).reduce((a, b) => a + b, 0) / total));
+  const V = VER + own, at = (own ? '' : host()) + DIR, total = 1.52e6, got = {}, up = () => onProgress?.(Math.min(1, Object.values(got).reduce((a, b) => a + b, 0) / total));
   const tex = async (n, srgb, size) => { const t = await new THREE.TextureLoader().loadAsync(at + n + '.webp' + V); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; try { await t.image.decode?.(); } catch {} got[n] = size; up(); return t; };
-  const glb = new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(glbUrl || at + 'players.glb' + V, x => { if (glbUrl) URL.revokeObjectURL(glbUrl); res(x); }, e => { got.glb = e.loaded; up(); }, rej));
+  const glb = new Promise((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(glbUrl || at + 'men.glb' + V, x => { if (glbUrl) URL.revokeObjectURL(glbUrl); res(x); }, e => { got.glb = e.loaded; up(); }, rej));
   const [g, heads, masks, headsN, body, bodyN, pants, pantsN, hairA, hairB] = await Promise.all([glb, tex('heads', 1, 51e3), tex('masks', 0, 23e3), tex('heads_n', 0, 86e3), tex('body', 0, 38e3), tex('body_n', 0, 56e3), tex('pants', 0, 12e3), tex('pants_n', 0, 13e3), tex('hair_a', 0, 223e3), tex('hair_b', 0, 186e3)]);
-  const parts = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isSkinnedMesh) parts[o.name] = o; });
+  const parts = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isSkinnedMesh) { parts[o.name] = o; o.geometry.setDrawRange(...ranges(o.geometry)[0]); } });
   // each mesh stores its points in its own small box: B brings them back to metres in the T-pose (feet at 0, arms along x, facing z)
   const any = parts.Shirt, hipI = any.skeleton.bones.findIndex(b => b.name === 'Hips'), inv = new THREE.Matrix4().fromArray(g.scene.userData.hip).invert();
   const bind = new Map(); for (const [n, m] of Object.entries(parts)) { const i = m.skeleton.bones.findIndex(b => b.name === 'Hips'); bind.set(n, inv.clone().multiply(m.skeleton.boneInverses[i < 0 ? hipI : i])); }
   const c = document.createElement('canvas'); c.width = 512; c.height = 768; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(masks.image, 0, 0, 512, 768);
   try { await Promise.race([Promise.all([document.fonts.load('800 46px "Barlow Condensed"', 'A1')]), new Promise(r => setTimeout(r, 1200))]); } catch {}   // names and numbers use the app's own letters
   if (A) return A;   // the other try was faster
-  A = { gltf: g, parts, bind, headInv: new THREE.Matrix4().fromArray(g.scene.userData.head), tex: { heads, masks, headsN, body, bodyN, pants, pantsN, hairA, hairB }, mask: x.getImageData(0, 0, 512, 768).data, clips: Object.fromEntries(g.animations.map(a => [a.name, a])), shells: new Map() };
+  A = { gltf: g, parts, bind, headInv: new THREE.Matrix4().fromArray(g.scene.userData.head), tex: { heads, masks, headsN, body, bodyN, pants, pantsN, hairA, hairB }, mask: x.getImageData(0, 0, 512, 768).data, clips: Object.fromEntries(g.animations.map(a => [a.name, a])), shells: new Map(), shade: new Map() };
   got.glb = total; up(); return A;
+}
+
+// Every mesh carries shorter lists of its triangles behind the full one: [full, half, quarter, shadow]. Which one is drawn is chosen by the player's lod.
+function ranges(g) {
+  if (!g.userData.at) { let from = 0; g.userData.at = (g.userData.r || [g.index.count]).map(n => { const q = [from, n]; from += n; return q; }); }
+  return g.userData.at;
+}
+function useLod(m, lod, key) {
+  const at = ranges(m.geometry); if (at.length < 2) return;
+  m.onBeforeRender = (r, s, c, g) => { const q = at[Math.min(lod[key], 2)]; g.setDrawRange(q[0], q[1]); }; m.onAfterRender = (r, s, c, g) => g.setDrawRange(at[0][0], at[0][1]);
+}
+// The body that throws the shadow: all parts in one simple mesh (no hair, no picture), so a shadow costs one draw instead of nine
+function shadeGeo(names) {
+  const key = names.join(); if (A.shade.has(key)) return A.shade.get(key);
+  const N = ['position', 'skinIndex', 'skinWeight'], src = names.map(n => A.parts[n].geometry), out = {}, ix = []; let base = 0;
+  const used = src.map(g => { const [a, n] = ranges(g)[3] || ranges(g)[0], by = new Map(); for (let i = a; i < a + n; i++) { const v = g.index.getX(i); if (!by.has(v)) by.set(v, base++); ix.push(by.get(v)); } return by; });
+  for (const k of N) { const a = src[0].attributes[k], T = k === 'position' ? Float32Array : k === 'skinIndex' ? Uint16Array : Float32Array, o = out[k] = new T(base * a.itemSize); src.forEach((g, i) => { const q = g.attributes[k]; for (const [v, w] of used[i]) for (let c = 0; c < a.itemSize; c++) o[w * a.itemSize + c] = q.getComponent(v, c); }); }
+  const g = new THREE.BufferGeometry(); for (const k of N) g.setAttribute(k, new THREE.BufferAttribute(out[k], src[0].attributes[k].itemSize)); g.setIndex(ix); A.shade.set(key, g); return g;
 }
 
 // Lets the screen draw between two heavy steps, so the page never stands still for a second
@@ -83,7 +101,7 @@ export const breath = () => new Promise(r => { const c = new MessageChannel(); c
 export async function warmPlayers(renderer) { if (A) for (const t of Object.values(A.tex)) { renderer.initTexture(t); await breath(); } }   // pictures go to the graphics chip one at a time
 export const rigOf = () => ({ scene: A.gltf.scene, clips: A.clips });   // for moves3d.js
 // give the graphics memory back when a game closes (the files stay in memory, so the next game starts at once)
-export function releasePlayers() { if (!A) return; Object.values(A.tex).forEach(t => t.dispose()); Object.values(A.parts).forEach(m => m.geometry.dispose()); A.shells.forEach(g => g.dispose?.()); [NECK, BUN, BAND, STRAND].forEach(g => g?.dispose()); }
+export function releasePlayers() { if (!A) return; Object.values(A.tex).forEach(t => t.dispose()); Object.values(A.parts).forEach(m => m.geometry.dispose()); A.shells.forEach(g => g.dispose?.()); A.shade.forEach(g => g.dispose()); [NECK, BUN, BAND, STRAND].forEach(g => g?.dispose()); }
 
 // ---------- materials: ordinary ones with a few lines added, so every player shares the same textures ----------
 const HEADV = 'varying vec3 vP; varying vec3 vNo; uniform mat4 uBind;\n';
@@ -176,27 +194,28 @@ const STY = {
   bun: { h: .011, side: .85, n: 7, cell: 520, curl: 0, slick: 1 },
 };
 const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-function scalp(face) {   // the hair-covered triangles of a head, in T-pose metres, cut finer
-  const key = 'scalp' + face; if (A.shells.has(key)) return A.shells.get(key);
+function scalp(face, lite) {   // the hair-covered triangles of a head, in T-pose metres, cut finer (lite: not cut)
+  const key = 'scalp' + face + (lite ? 'l' : ''); if (A.shells.has(key)) return A.shells.get(key);
   const m = A.parts[face ? 'HeadB' : 'HeadA'], g = m.geometry, B = A.bind.get(m.name), P = [], v = new THREE.Vector3(), pos = g.attributes.position, uv = g.attributes.uv, idx = g.index;
   const mk = (u, w) => A.mask[(Math.max(0, Math.min(767, Math.floor(w * 768))) * 512 + Math.max(0, Math.min(511, Math.floor(u * 512)))) * 4] / 255;
   const pt = i => { v.fromBufferAttribute(pos, i).applyMatrix4(B); const face3 = v.z > .055 && v.y < 1.7; return { p: v.clone(), k: face3 ? 0 : mk(uv.getX(i), uv.getY(i)) }; };
   const mid = (a, b) => ({ p: a.p.clone().add(b.p).multiplyScalar(.5), k: (a.k + b.k) / 2 });
-  for (let i = 0; i < idx.count; i += 3) { const a = pt(idx.getX(i)), b = pt(idx.getX(i + 1)), c = pt(idx.getX(i + 2)); if (Math.max(a.k, b.k, c.k) < .12) continue; const d = mid(a, b), e = mid(b, c), f = mid(c, a); P.push(a, d, f, d, b, e, f, e, c, d, e, f); }
+  for (let i = 0; i < ranges(g)[0][1]; i += 3) { const a = pt(idx.getX(i)), b = pt(idx.getX(i + 1)), c = pt(idx.getX(i + 2)); if (Math.max(a.k, b.k, c.k) < .12) continue; if (lite) { P.push(a, b, c); continue; } const d = mid(a, b), e = mid(b, c), f = mid(c, a); P.push(a, d, f, d, b, e, f, e, c, d, e, f); }
   const by = new Map(), V3 = [], K = [], I = []; for (const q of P) { const s = `${q.p.x.toFixed(4)},${q.p.y.toFixed(4)},${q.p.z.toFixed(4)}`; let j = by.get(s); if (j == null) { by.set(s, j = V3.length); V3.push(q.p); K.push(q.k); } else K[j] = Math.max(K[j], q.k); I.push(j); }
   const N = V3.map(() => new THREE.Vector3()), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(); for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [V3[I[i]], V3[I[i + 1]], V3[I[i + 2]]]; t1.subVectors(b, a); t2.subVectors(c, a); t1.cross(t2); for (let k = 0; k < 3; k++) N[I[i + k]].add(t1); } N.forEach(n => n.normalize());
   const r = { P: V3, N, K, I }; A.shells.set(key, r); return r;
 }
 const HC = new THREE.Vector3(0, 1.675, .012);   // the middle of the head
-function shellGeo(face, name, few) {
-  const key = `${name}${face}${few ? 'f' : ''}`; if (A.shells.has(key)) return A.shells.get(key);
-  const S = STY[name], { P, N, K, I } = scalp(face), n = few ? Math.max(4, Math.round(S.n * .55)) : S.n, pos = [], nor = [], ro = [], la = [], ix = [], d = new THREE.Vector3(), o = new THREE.Vector3();
+function shellGeo(face, name, few, lite) {   // lite: fewer triangles, and shorter lists with fewer layers for far away (see ranges)
+  const key = `${name}${face}${few ? 'f' : ''}${lite ? 'l' : ''}`; if (A.shells.has(key)) return A.shells.get(key);
+  const S = STY[name], { P, N, K, I } = scalp(face, lite), n = few ? Math.max(4, Math.round(S.n * .55)) : S.n, pos = [], nor = [], ro = [], la = [], ix = [], d = new THREE.Vector3(), o = new THREE.Vector3();
   const H = P.map((p, i) => { d.subVectors(p, HC).normalize(); const top = ss(.15, .72, d.y + .12 * Math.max(0, -d.z)); let h = S.h * (S.side + (1 - S.side) * top) * ss(.1, .75, K[i]);
     if (S.strip) h = Math.max(.0035, h * ss(S.strip + .012, S.strip, Math.abs(p.x))) * ss(.1, .75, K[i]); if (S.flat) { const up = ss(.2, .5, d.y); h = up > .01 ? Math.max(.003, (1.822 - p.y) * up) * ss(.1, .6, K[i]) : .003 * ss(.1, .75, K[i]); } if (S.round) h *= .75 + .25 * ss(-.4, .5, d.y); if (S.rows) h *= .35 + .65 * Math.pow(Math.abs(Math.sin(p.x * 210)), .6); return h; });
   for (let l = 0; l < n; l++) { const k = l / (n - 1), base = pos.length / 3; P.forEach((p, i) => { const h = H[i]; d.subVectors(p, HC).normalize(); o.copy(N[i]); if (S.round) o.lerp(d, .7).normalize(); if (S.flat) o.lerp(new THREE.Vector3(d.x * .12, 1, d.z * .12), ss(.02, .05, h)).normalize(); if (S.strip) o.lerp(new THREE.Vector3(0, 1, -.08), Math.min(.9, h / S.h)).normalize(); if (S.sweep) o.add(new THREE.Vector3(.25, 0, .55 * ss(0, .1, p.z)).multiplyScalar(S.sweep * k)).normalize();
       const hh = h * k + .0008;
-      pos.push(p.x + o.x * hh, p.y + o.y * hh, p.z + o.z * hh); nor.push(...o.toArray()); ro.push(p.x, p.y, p.z); la.push(h < .002 ? 1.2 : k); }); for (const i of I) ix.push(base + i); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aRoot', new THREE.Float32BufferAttribute(ro, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(la, 1)); g.setIndex(ix); A.shells.set(key, g); return g;
+      pos.push(p.x + o.x * hh, p.y + o.y * hh, p.z + o.z * hh); nor.push(...o.toArray()); ro.push(p.x, p.y, p.z); la.push(h < .002 ? 1.2 : k); }); if (!lite) for (const i of I) ix.push(base + i); }
+  const r = lite && [1, .62, .4].map(q => { const m = Math.max(3, Math.round(n * q)); for (let j = 0; j < m; j++) { const b = Math.round(j * (n - 1) / (m - 1)) * P.length; for (const i of I) ix.push(b + i); } return m * I.length; });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aRoot', new THREE.Float32BufferAttribute(ro, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(la, 1)); g.setIndex(ix); if (r) { g.userData.r = r; g.setDrawRange(...ranges(g)[0]); } A.shells.set(key, g); return g;
 }
 function shellMat(style, color) {
   const S = STY[style] || STY.crop, u = { uCell: U(S.cell), uCurl: U(S.curl), uFull: U(S.full ?? .35) }, m = new THREE.MeshStandardMaterial({ color, roughness: .78 });
@@ -284,47 +303,58 @@ function special(c, x, H, d, { name, num, captain }) {
 
 // ---------- one player ----------
 // role 'gk': gloves and long sleeves. few: lighter hair for people far away.
-export function makePlayer(look, kit, { role = 'field', name = '', num = '', badge = null, few = false } = {}) {
+// lite: for games that must run smoothly on every phone. The body can be drawn with fewer triangles (P.lod: 0 full, 1 half, 2 quarter), one simple mesh
+// throws the shadow (P.shade: only visible while the shadows are drawn), and shirts and hair that were worn once are kept, so a change of clothes costs nothing.
+export function makePlayer(look, kit, { role = 'field', name = '', num = '', badge = null, few = false, lite = false } = {}) {
   const root = cloneSkinned(A.gltf.scene), M = {}, bones = {}, own = []; root.position.set(0, 0, 0);
   root.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { M[o.name] = o; o.castShadow = true; o.frustumCulled = false; o.visible = false; } });
   const B = n => A.bind.get(n), keep = m => (own.push(m), m);
   const mat = { head: keep(skinHead(B('HeadA'))), headB: keep(skinHead(B('HeadB'))), arms: keep(skinBody(B('Arms'))), legs: keep(skinBody(B('Legs'))), shorts: keep(plainMat(B('Shorts'))), pants: keep(plainMat(B('Pants'), 1)), boots: keep(bootMat(B('Boots'))), eyes: keep(new THREE.MeshStandardMaterial({ map: A.tex.heads, roughness: .12 })), ha: keep(cardMat(A.tex.hairA)), hb: keep(cardMat(A.tex.hairB)), bd: keep(patch(cardMat(A.tex.hairB), B('BeardB'), shapeOf(), '', '', 'gz-beard')), neck: keep(new THREE.MeshStandardMaterial({ roughness: .6 })), band: keep(new THREE.MeshStandardMaterial({ roughness: .8 })) };
   const kt = keep(new THREE.CanvasTexture(document.createElement('canvas'))); kt.colorSpace = THREE.SRGBColorSpace; kt.anisotropy = 8; mat.shirt = keep(shirtMat(B('Shirt'), kt));
   Object.assign(M.HeadA, { material: mat.head }); M.HeadB.material = mat.headB; M.Eyes.material = mat.eyes; M.Arms.material = mat.arms; M.Legs.material = mat.legs; M.Shirt.material = mat.shirt; M.Shorts.material = mat.shorts; M.Pants.material = mat.pants; M.Boots.material = mat.boots; M.HairA.material = mat.ha; M.HairB.material = mat.hb; M.BeardB.material = mat.bd;
+  const lod = { body: 0, hair: 0 }, shirts = new Map(), hairs = new Map(); let shade = null;
+  if (lite) { const sk = M.Shirt.skeleton; for (const m of Object.values(M)) { if (m.skeleton.boneInverses.every((x, i) => x.equals(sk.boneInverses[i]))) m.skeleton = sk; m.castShadow = false; useLod(m, lod, 'body'); }
+    shade = new THREE.SkinnedMesh(new THREE.BufferGeometry(), keep(new THREE.MeshBasicMaterial())); shade.frustumCulled = shade.visible = false; shade.castShadow = true; M.Shirt.parent.add(shade); shade.bind(sk, M.Shirt.bindMatrix); }
   for (const n of ['Arms', 'Legs', 'Shirt', 'Boots']) M[n].visible = true; M.EyesB.material = mat.eyes; M.Eyes.castShadow = M.EyesB.castShadow = false;
   // things that sit on the head move with the Head bone: their points are in T-pose metres
   const cap = new THREE.Group(); A.headInv.decompose(cap.position, cap.quaternion, cap.scale); bones.Head.add(cap);
-  const neck = new THREE.Mesh(NECK, mat.neck), ng = new THREE.Group(), ni = M.Shirt.skeleton; { const i = ni.bones.findIndex(b => b.name === 'Neck'); ni.boneInverses[i].clone().multiply(A.bind.get('Shirt').clone().invert()).decompose(ng.position, ng.quaternion, ng.scale); } neck.position.set(0, 1.487, -.012); neck.castShadow = true; ng.add(neck); bones.Neck.add(ng);
+  const neck = new THREE.Mesh(NECK, mat.neck), ng = new THREE.Group(), ni = M.Shirt.skeleton; { const i = ni.bones.findIndex(b => b.name === 'Neck'); ni.boneInverses[i].clone().multiply(A.bind.get('Shirt').clone().invert()).decompose(ng.position, ng.quaternion, ng.scale); } neck.position.set(0, 1.487, -.012); neck.castShadow = !lite; ng.add(neck); bones.Neck.add(ng);
   const band = new THREE.Mesh(BAND, mat.band); band.position.set(0, 1.706, .017); band.rotation.x = -.17; band.scale.set(.085, .02, .107); cap.add(band);
   let hair = [], K = kit, L = null, N = { name, num, badge };
-  const P = { root, bones, look: null, kit: null, clips: A.clips, mixer: new THREE.AnimationMixer(root) };
+  const P = { root, bones, look: null, kit: null, clips: A.clips, mixer: new THREE.AnimationMixer(root), lod, shade, own: { shirts, hairs, cap } };
   P.setLook = l => {
     L = P.look = cleanLook(l); const tone = C(SKIN[L.s]), hc = C(HAIRC[L.c]), st = HAIR[L.h], bd = BEARD[L.b], F = L.f % 2, x = L.x; for (const m of [mat.head, mat.headB, mat.bd]) setShape(m.userData.u, L.f >> 1);
     M.HeadA.visible = !F; M.HeadB.visible = !!F; M.Eyes.visible = !F; M.EyesB.visible = !!F;
     for (const m of [mat.head, mat.headB]) { const u = m.userData.u; u.uTone.value.copy(tone); u.uHair.value.copy(hc); u.uScalp.value = st === 'bald' ? 0 : st === 'fade' || st === 'hightop' || st === 'mohawk' ? .82 : .97; u.uBeard.value.set(bd === 'none' || bd === 'tache' ? 0 : 1, bd === 'goatee' ? 0 : 1, ['tache', 'goatee', 'short', 'full'].includes(bd) ? 1 : bd === 'stubble' ? .8 : 0, bd === 'stubble' ? .42 : bd === 'short' ? .8 : 1); }
     for (const m of [mat.arms, mat.legs]) { m.userData.u.uTone.value.copy(tone); m.userData.u.uTat.value = x & 2 ? 1 : 0; } mat.neck.color.copy(tone);
-    hair.forEach(h => { h.removeFromParent(); h.material.dispose(); }); hair = [];
+    if (lite) hair.forEach(h => (h.visible = false)); else hair.forEach(h => { h.removeFromParent(); h.material.dispose(); }); hair = [];
     M.HairA.visible = st === 'fringe'; M.HairB.visible = st === 'waves'; M.BeardB.visible = bd === 'full';
     const lift = hc.clone().multiplyScalar(2.6); mat.ha.color.copy(lift); mat.hb.color.copy(lift); mat.bd.color.copy(lift);
-    if (STY[st]) { const m = new THREE.Mesh(shellGeo(F, st, few), shellMat(st, hc)); m.receiveShadow = false; cap.add(m); hair.push(m); }
+    const hk = `${F} ${st} ${L.c}`; if (lite && hairs.has(hk)) { hair = hairs.get(hk); hair.forEach(h => (h.visible = true)); } else {
+    if (STY[st]) { const m = new THREE.Mesh(shellGeo(F, st, few, lite), shellMat(st, hc)); if (lite) useLod(m, lod, 'hair'); m.receiveShadow = false; cap.add(m); hair.push(m); }
     if (st === 'dreads') { const m = new THREE.Mesh(dreadGeo(F), new THREE.MeshStandardMaterial({ map: strands(), color: hc.clone().multiplyScalar(1.8), roughness: .95 })); m.castShadow = true; cap.add(m); hair.push(m); }
     if (st === 'bun') { const m = new THREE.Mesh(BUN, new THREE.MeshStandardMaterial({ map: strands(), color: hc.clone().multiplyScalar(1.7), roughness: .85 })); m.position.set(0, 1.782, -.062); m.castShadow = true; cap.add(m); hair.push(m); }
+    if (lite) { hair.forEach(h => (h.castShadow = false)); hairs.set(hk, hair); } }
     band.visible = !!(x & 1);
     const h = [.945, .972, 1, 1.025, 1.05][L.t], w = [.95, 1, 1.075][L.w]; root.scale.set(h * w, h, h * w);
     P.setKit(K, N);
   };
   P.setKit = (k, o) => {
     K = P.kit = k = { a: '#2f7de1', b: '#f4f7f2', p: 0, s: '#f4f7f2', k: '#2f7de1', ...k }; if (o) N = { ...N, ...o }; const x = L.x, gk = role === 'gk', b2 = k.b === k.a ? (light(k.a) ? '#15181c' : '#f4f7f2') : k.b;
-    kt.image = kitCanvas(k, { ...N, captain: !!(x & 8), size: few ? 512 : 1024 }); kt.needsUpdate = true;
+    if (!lite) { kt.image = kitCanvas(k, { ...N, captain: !!(x & 8), size: few ? 512 : 1024 }); kt.needsUpdate = true; } else {
+      const sk = JSON.stringify([k, N.name, N.num, x & 8]); let tx = shirts.get(sk);
+      if (!tx) { tx = new THREE.CanvasTexture(kitCanvas(k, { ...N, captain: !!(x & 8), size: 1024 })); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; shirts.set(sk, tx); }
+      mat.shirt.userData.u.uKit.value = tx;
+    }
     const ua = mat.arms.userData.u, ul = mat.legs.userData.u; ua.uLong.value = gk || L.v ? 1 : 0; ua.uSleeve.value.set(gk ? k.a : k.p === 5 ? k.b : k.a).multiplyScalar(gk ? 1 : .8);
     ua.uGl.value = gk || x & 4 ? 1 : 0; ua.uGlove.value.set(gk ? GLOVES[L.g] : '#1b1d21');
     ul.uSock.value.set(k.k); ul.uSock2.value.set(k.k === k.a ? b2 : k.a); ul.uSockY.value = L.k ? .2 : .47; ul.uTi.value = x & 16 ? 1 : 0; ul.uTight.value.set(k.s).multiplyScalar(.55);
-    const long = !!(gk && L.j); M.Shorts.visible = !long; M.Pants.visible = long; M.Legs.visible = !long; for (const m of [mat.shorts, mat.pants]) { m.userData.u.uA.value.set(k.s); m.userData.u.uB.value.set(k.s === k.a ? b2 : k.a); }
+    const long = !!(gk && L.j); M.Shorts.visible = !long; M.Pants.visible = long; M.Legs.visible = !long; if (shade) shade.geometry = shadeGeo([L.f % 2 ? 'HeadB' : 'HeadA', 'Arms', 'Shirt', 'Boots', ...(long ? ['Pants'] : ['Legs', 'Shorts'])]); for (const m of [mat.shorts, mat.pants]) { m.userData.u.uA.value.set(k.s); m.userData.u.uB.value.set(k.s === k.a ? b2 : k.a); }
     { const u = mat.boots.userData.u, c = BOOTS[L.o] || '#e2ad36'; u.uGold.value = L.o === GOLD ? 1 : 0; u.uA.value.set(c); u.uB.value.set(L.o === GOLD ? '#fff1bd' : light(c) ? '#1a1c20' : '#f5f5f2'); } mat.band.color.set(k.a === '#f4f7f2' ? '#15181c' : k.a);
   };
   P.mood = (smile = 0, brows = 0) => { for (const m of [mat.head, mat.headB, mat.bd]) m.userData.u.uEx.value.set(smile, brows); };
   P.dress = (l, k, o) => { K = k; N = { ...N, ...o }; P.setLook(l); };
-  P.dispose = () => { root.removeFromParent(); hair.forEach(h => h.material.dispose()); own.forEach(m => m.dispose()); };
+  P.dispose = () => { root.removeFromParent(); hair.forEach(h => h.material.dispose()); hairs.forEach(l => l.forEach(h => h.material.dispose())); shirts.forEach(t => t.dispose()); kt.dispose(); own.forEach(m => m.dispose()); P.mixer.stopAllAction(); P.mixer.uncacheRoot(root); };
   P.setLook(look); return P;
 }
 const NECK = new THREE.CylinderGeometry(.056, .07, .1, 18, 1, true), BUN = new THREE.SphereGeometry(.036, 18, 14), BAND = new THREE.CylinderGeometry(1, 1, 1, 40, 1, true);

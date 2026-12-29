@@ -155,35 +155,41 @@ export function makeMoves({ scene, clips }) {
 }
 
 // ---------- steering hands and feet (every frame, after the recorded move has been set) ----------
-const _a = V(), _b = V(), _c = V(), _d = V(), _n = V(), _q = Q(), _r = Q(), _s = Q();
+// These run many times in every picture, so they only use the helpers below and make no new objects.
+const _a = V(), _b = V(), _c = V(), _d = V(), _n = V(), _q = Q(), _r = Q(), _s = Q(), _t = Q(), _qu = Q(), _ql = Q(), _ab = V(), _ax = V(), _e = V(), _g = V(), _p = V(), _x = V();
+const NAMES = { Left: { arm: 'LeftArm', fore: 'LeftForeArm', hand: 'LeftHand', up: 'LeftUpLeg', leg: 'LeftLeg', foot: 'LeftFoot' }, Right: { arm: 'RightArm', fore: 'RightForeArm', hand: 'RightHand', up: 'RightUpLeg', leg: 'RightLeg', foot: 'RightFoot' } };
 export const posOf = (o, v = V()) => v.setFromMatrixPosition(o.matrixWorld);
 // The mixer only writes a bone when its own value changes, so what we bent must be put back before the next frame.
-export function undo(P) { if (P.bent) { for (const [b, q] of P.bent) b.quaternion.copy(q); P.bent.clear(); } if (P.hipY != null) { P.bones.Hips.position.y = P.hipY; P.hipY = null; } }
-const keep = (P, b) => { P.bent ||= new Map(); if (!P.bent.has(b)) P.bent.set(b, b.quaternion.clone()); };
-function rotW(b, r) { b.parent.getWorldQuaternion(_s); b.quaternion.premultiply(_s.clone().invert().multiply(r).multiply(_s)); b.updateMatrixWorld(true); }
+export function undo(P) { if (P.bent) { for (let i = 0; i < P.bentN; i++) P.bent[i].quaternion.copy(P.bent[i].userData.q0); P.bentN = 0; } if (P.hipY != null) { P.bones.Hips.position.y = P.hipY; P.hipY = null; } }
+function keep(P, b) { if (!P.bent) { P.bent = []; P.bentN = 0; } for (let i = 0; i < P.bentN; i++) if (P.bent[i] === b) return; P.bent[P.bentN++] = b; (b.userData.q0 ||= Q()).copy(b.quaternion); }
+function rotW(b, r) { b.parent.getWorldQuaternion(_s); b.quaternion.premultiply(_t.copy(_s).invert().multiply(r).multiply(_s)); b.updateMatrixWorld(true); }
 export function bendW(P, name, axis, ang) { const b = P.bones[name]; keep(P, b); rotW(b, _r.setFromAxisAngle(axis, ang)); }
 // Puts the end of a limb on a point in the world. w 0–1: how much. pole: which way the elbow or knee should point (optional)
 export function limb(P, upN, loN, enN, target, w = 1, pole = null) {
-  if (w <= .001) return; const up = P.bones[upN], lo = P.bones[loN], en = P.bones[enN]; keep(P, up); keep(P, lo); const qu = up.quaternion.clone(), ql = lo.quaternion.clone();
+  if (w <= .001) return; const up = P.bones[upN], lo = P.bones[loN], en = P.bones[enN]; keep(P, up); keep(P, lo); _qu.copy(up.quaternion); _ql.copy(lo.quaternion);
   posOf(up, _a); posOf(lo, _b); posOf(en, _c); const a = _a.distanceTo(_b), b = _b.distanceTo(_c), d = Math.max(Math.abs(a - b) + .02, Math.min((a + b) * .997, _a.distanceTo(target)));
-  _d.subVectors(_b, _a); _n.subVectors(_c, _b); const ab = _d.clone().normalize(), bc = _n.clone().normalize(), cur = Math.acos(Math.max(-1, Math.min(1, ab.dot(bc)))), ax = ab.clone().cross(bc);
-  if (ax.lengthSq() < 1e-4) ax.copy(ab).cross(pole || UP).negate(); if (ax.lengthSq() < 1e-6) ax.set(1, 0, 0); ax.normalize();
+  _ab.subVectors(_b, _a).normalize(); _n.subVectors(_c, _b).normalize(); const cur = Math.acos(Math.max(-1, Math.min(1, _ab.dot(_n)))); _ax.crossVectors(_ab, _n);
+  if (_ax.lengthSq() < 1e-4) _ax.crossVectors(_ab, pole || UP).negate(); if (_ax.lengthSq() < 1e-6) _ax.set(1, 0, 0); _ax.normalize();
   const want = Math.PI - Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b))));
-  rotW(lo, _r.setFromAxisAngle(ax, want - cur)); posOf(en, _c);
+  rotW(lo, _r.setFromAxisAngle(_ax, want - cur)); posOf(en, _c);
   rotW(up, _r.setFromUnitVectors(_c.sub(_a).normalize(), _d.subVectors(target, _a).normalize()));
-  if (pole) { const t = _d.clone(); posOf(lo, _b); const e = _b.clone().sub(_a); e.addScaledVector(t, -e.dot(t)); const g = pole.clone().addScaledVector(t, -pole.dot(t)); if (e.lengthSq() > 1e-5 && g.lengthSq() > 1e-5) { e.normalize(); g.normalize(); const s = Math.atan2(e.clone().cross(g).dot(t), e.dot(g)); rotW(up, _r.setFromAxisAngle(t, s)); } }
-  if (w < 1) { up.quaternion.copy(qu.slerp(up.quaternion, w)); lo.quaternion.copy(ql.slerp(lo.quaternion, w)); up.updateMatrixWorld(true); }
+  if (pole) {
+    posOf(lo, _b); _e.subVectors(_b, _a); _e.addScaledVector(_d, -_e.dot(_d)); _g.copy(pole).addScaledVector(_d, -pole.dot(_d));
+    if (_e.lengthSq() > 1e-5 && _g.lengthSq() > 1e-5) { _e.normalize(); _g.normalize(); const c = _e.dot(_g); rotW(up, _r.setFromAxisAngle(_d, Math.atan2(_e.cross(_g).dot(_d), c))); }
+  }
+  if (w < 1) { up.quaternion.copy(_qu.slerp(up.quaternion, w)); lo.quaternion.copy(_ql.slerp(lo.quaternion, w)); up.updateMatrixWorld(true); }
 }
-export const hand = (P, side, target, w, pole) => limb(P, side + 'Arm', side + 'ForeArm', side + 'Hand', target, w, pole);
-export const foot = (P, side, target, w, pole) => limb(P, side + 'UpLeg', side + 'Leg', side + 'Foot', target, w, pole);
+export const hand = (P, side, target, w, pole) => limb(P, NAMES[side].arm, NAMES[side].fore, NAMES[side].hand, target, w, pole);
+export const foot = (P, side, target, w, pole) => limb(P, NAMES[side].up, NAMES[side].leg, NAMES[side].foot, target, w, pole);
 export function stretch(P, side, target, w) {   // the shoulder and back give a little more reach when the arm alone is too short
-  const s = posOf(P.bones[side + 'Arm']), e = posOf(P.bones[side + 'ForeArm']), h = posOf(P.bones[side + 'Hand']), need = s.distanceTo(target) - s.distanceTo(e) - e.distanceTo(h) + .02; if (need <= 0 || w <= 0) return;
-  const o = posOf(P.bones.Spine1), v1 = s.sub(o).normalize(), v2 = target.clone().sub(o).normalize(), ax = v1.clone().cross(v2); if (ax.lengthSq() < 1e-5) return; bendW(P, 'Spine1', ax.normalize(), Math.min(.5, need * 2.2, v1.angleTo(v2)) * w);
+  const n = NAMES[side]; posOf(P.bones[n.arm], _a); posOf(P.bones[n.fore], _b); posOf(P.bones[n.hand], _c); const need = _a.distanceTo(target) - _a.distanceTo(_b) - _b.distanceTo(_c) + .02; if (need <= 0 || w <= 0) return;
+  posOf(P.bones.Spine1, _p); _a.sub(_p).normalize(); _b.subVectors(target, _p).normalize(); _x.crossVectors(_a, _b); if (_x.lengthSq() < 1e-5) return; bendW(P, 'Spine1', _x.normalize(), Math.min(.5, need * 2.2, _a.angleTo(_b)) * w);
 }
+const FEET = [{ s: 'Left', p: V(), q: Q() }, { s: 'Right', p: V(), q: Q() }];
 export function crouch(P, c, spread = 0) {   // bends the knees: the hips go down, the feet stay where they are
-  if (Math.abs(c) < .003 && !spread) return; const B = P.bones, f = ['Left', 'Right'].map(s => ({ s, p: posOf(B[s + 'Foot']), q: B[s + 'Foot'].getWorldQuaternion(Q()) }));
+  if (Math.abs(c) < .003 && !spread) return; const B = P.bones; for (let i = 0; i < 2; i++) { const f = B[NAMES[FEET[i].s].foot]; posOf(f, FEET[i].p); f.getWorldQuaternion(FEET[i].q); }
   P.hipY ??= B.Hips.position.y; B.Hips.position.y -= c / P.root.scale.y; B.Hips.updateMatrixWorld(true);
-  for (const x of f) { foot(P, x.s, x.p, 1); const b = B[x.s + 'Foot']; keep(P, b); b.parent.getWorldQuaternion(_q); b.quaternion.copy(_q.invert().multiply(x.q)); b.updateMatrixWorld(true); }
+  for (let i = 0; i < 2; i++) { const x = FEET[i], b = B[NAMES[x.s].foot]; foot(P, x.s, x.p, 1); keep(P, b); b.parent.getWorldQuaternion(_q); b.quaternion.copy(_q.invert().multiply(x.q)); b.updateMatrixWorld(true); }
 }
 
 // ---------- the ball in the air: gravity, air resistance and spin, solved so that it arrives at T after `dur` seconds ----------

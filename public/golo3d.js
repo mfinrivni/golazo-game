@@ -69,6 +69,7 @@ const POSE = {
 };
 
 export function buildGolo(THREE, o = {}) {
+  const q = o.lite === 2 ? n => Math.max(4, Math.round(n * 0.5)) : n => n;   // lite 2: for a Golo far away, round parts with half the detail
   const P = POSE[o.pose] || POSE.wave, root = new THREE.Group(), body = new THREE.Group(), FY = o.faceY ?? 0.08;   // FY: height of the eyes on the ball
   const M = (color, rough = 0.45, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra });
   const mats = { limb: M(0xeef1ee, 0.5), glove: M(0x2fbf71, 0.42), cuff: M(0xffd23f, 0.4), boot: M(0xffd23f, 0.32), sole: M(0x1b1f22, 0.6), ink: M(0x16181a, 0.25), white: M(0xffffff, 0.15), mouth: M(0x7a1c25, 0.5), tongue: M(0xff6b81, 0.5), cheek: M(0xff8fa3, 0.7, { transparent: true, opacity: 0.55 }), tear: M(0x6fc3ff, 0.1, { transparent: true, opacity: 0.85 }), heart: M(0xff3d5f, 0.3), gold: new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.25, metalness: 0.85 }), flame: M(0xff7a1a, 0.5, { emissive: 0xff5a00, emissiveIntensity: 0.35 }), flameIn: M(0xffd23f, 0.5, { emissive: 0xffb000, emissiveIntensity: 0.4 }), confR: M(0xff6b5f, 0.5), confB: M(0x4c8fe8, 0.5) };
@@ -83,12 +84,12 @@ export function buildGolo(THREE, o = {}) {
   const onBall = (obj, x, y, out = 0) => { obj.position.copy(surf(x, y, out)); obj.lookAt(obj.position.clone().multiplyScalar(2)); body.add(obj); return obj; };
 
   // the ball
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(1, o.lite ? 48 : 96, o.lite ? 32 : 64), ballMaterial(THREE, o.clean ?? 2));   // lite: fewer triangles, for live 3D on phones
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1, o.lite ? q(48) : 96, o.lite ? q(32) : 64), ballMaterial(THREE, o.clean ?? 2));   // lite: fewer triangles, for live 3D on phones
   body.add(ball);
 
   // a flat shape laid onto the ball's surface (mouth, cheeks)
   const conform = (shape, cx, cy, mat, out = 0.004) => {
-    const g = new THREE.ShapeGeometry(shape, 24), p = g.attributes.position;
+    const g = new THREE.ShapeGeometry(shape, q(24)), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const v = surf(cx + p.getX(i), cy + p.getY(i), out); p.setXYZ(i, v.x, v.y, v.z); }
     g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); body.add(m); return m;
   };
@@ -98,19 +99,19 @@ export function buildGolo(THREE, o = {}) {
     const ex = s * 0.29, ey = FY;
     const closed = P.eyes === 'happy' || P.eyes === 'closed' || (P.eyes === 'wink' && s === 1);
     if (closed) {
-      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, 10, 28, Math.PI), mats.ink);
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, q(10), q(28), Math.PI), mats.ink);
       onBall(arc, ex, ey - 0.03, 0.01);
       if (P.eyes === 'closed') { arc.rotateZ(Math.PI); arc.position.copy(surf(ex, ey + 0.02, 0.01)); }
     } else if (P.eyes === 'heart') {
       const h = new THREE.Mesh(heartGeo(0.17), mats.heart); onBall(h, ex, ey, 0.01);
     } else {
       const eye = new THREE.Group(); onBall(eye, ex, ey, -0.02);
-      const w = new THREE.Mesh(new THREE.SphereGeometry(0.19, 32, 20), mats.white); w.scale.set(1, 1.28, 0.5); eye.add(w);
-      const pu = new THREE.Mesh(new THREE.SphereGeometry(P.eyes === 'wide' ? 0.065 : 0.1, 24, 16), mats.ink); pu.scale.set(1, 1.15, 0.5); pu.position.set(P.look[0] * 0.07, P.look[1] * 0.09 - 0.01, 0.075); eye.add(pu);
-      const hi = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 8), mats.white); hi.position.set(P.look[0] * 0.07 + 0.035, P.look[1] * 0.09 + 0.045, 0.12); eye.add(hi);
+      const w = new THREE.Mesh(new THREE.SphereGeometry(0.19, q(32), q(20)), mats.white); w.scale.set(1, 1.28, 0.5); eye.add(w);
+      const pu = new THREE.Mesh(new THREE.SphereGeometry(P.eyes === 'wide' ? 0.065 : 0.1, q(24), q(16)), mats.ink); pu.scale.set(1, 1.15, 0.5); pu.position.set(P.look[0] * 0.07, P.look[1] * 0.09 - 0.01, 0.075); eye.add(pu);
+      const hi = new THREE.Mesh(new THREE.SphereGeometry(0.032, q(12), q(8)), mats.white); hi.position.set(P.look[0] * 0.07 + 0.035, P.look[1] * 0.09 + 0.045, 0.12); eye.add(hi);
     }
     // eyebrow
-    const br = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.15, 4, 10), mats.ink);
+    const br = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.15, q(4), q(10)), mats.ink);
     br.rotation.z = Math.PI / 2;
     const bg = new THREE.Group(); bg.add(br); onBall(bg, ex, FY + 0.29 + (P.eyes === 'happy' ? 0.02 : 0), 0.01);
     bg.rotateZ(s === -1 ? P.brows[0] : P.brows[1]);   // positive left / negative right: inner ends up (worried); the other way: determined
@@ -139,8 +140,8 @@ export function buildGolo(THREE, o = {}) {
   } else {
     const sh = new THREE.Shape(); sh.moveTo(-0.16, 0.01); sh.quadraticCurveTo(0, -0.02, 0.12, 0.05); sh.lineTo(0.12, 0.01); sh.quadraticCurveTo(0, -0.06, -0.16, -0.03); sh.lineTo(-0.16, 0.01); conform(sh, -0.06, my + 0.02, mats.ink, 0.004);
   }
-  if (P.joy) for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), mats.tear); t.scale.set(1, 1.5, 0.6); onBall(t, s * 0.47, FY - 0.08, 0.03); }
-  if (P.tear) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), mats.tear); t.scale.set(1, 1.5, 0.6); onBall(t, -0.35, FY - 0.2, 0.03); }
+  if (P.joy) for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.05, q(16), q(12)), mats.tear); t.scale.set(1, 1.5, 0.6); onBall(t, s * 0.47, FY - 0.08, 0.03); }
+  if (P.tear) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.05, q(16), q(12)), mats.tear); t.scale.set(1, 1.5, 0.6); onBall(t, -0.35, FY - 0.2, 0.03); }
 
   // arms with gloves
   const limb = (a, b, bend, mat, r) => {
@@ -154,13 +155,13 @@ export function buildGolo(THREE, o = {}) {
     const dir = limb(sh, hand, V(s * 0.12, -0.1, 0.05), mats.limb, 0.062);
     const g = new THREE.Group(); g.position.copy(hand);
     g.quaternion.setFromUnitVectors(V(0, 1, 0), dir.clone().normalize());
-    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.2, 28, 20), mats.glove); palm.scale.set(1.0, 1.15, 0.78); palm.position.y = 0.1; g.add(palm);
-    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, P.thumb && s === 1 ? 0.14 : 0.06, 6, 12), mats.glove);
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.2, q(28), q(20)), mats.glove); palm.scale.set(1.0, 1.15, 0.78); palm.position.y = 0.1; g.add(palm);
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, P.thumb && s === 1 ? 0.14 : 0.06, q(6), q(12)), mats.glove);
     if (P.thumb && s === 1) { thumb.position.set(-s * 0.02, 0.3, 0.05); }
     else if (P.point && s === 1) { thumb.position.set(0, 0.32, 0); thumb.scale.set(0.85, 1.5, 0.85); }
     else { thumb.position.set(-s * 0.17, 0.04, 0.07); thumb.rotation.z = s * 0.7; }
     g.add(thumb);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.11, 24), mats.cuff); cuff.position.y = -0.1; g.add(cuff);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.11, q(24)), mats.cuff); cuff.position.y = -0.1; g.add(cuff);
     body.add(g);
   });
   // legs with boots
@@ -168,9 +169,9 @@ export function buildGolo(THREE, o = {}) {
     const s = i === 0 ? -1 : 1, hip = V(s * 0.32, -0.9, 0.22), foot = V(fx, fy, fz);
     limb(hip, foot, V(s * 0.04, 0, 0.03), mats.limb, 0.065);
     const b = new THREE.Group(); b.position.copy(foot);
-    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.2, 28, 20), mats.boot); boot.scale.set(1, 0.68, 1.45); boot.position.set(0, -0.05, 0.1); b.add(boot);
-    const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 24), mats.sole); sole.scale.set(1, 1, 1.5); sole.position.set(0, -0.17, 0.1); b.add(sole);
-    const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, 8, 24, Math.PI), mats.sole); stripe.rotation.set(-0.2, 0, 0); stripe.position.set(0, 0.03, 0.02); b.add(stripe);
+    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.2, q(28), q(20)), mats.boot); boot.scale.set(1, 0.68, 1.45); boot.position.set(0, -0.05, 0.1); b.add(boot);
+    const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.05, q(24)), mats.sole); sole.scale.set(1, 1, 1.5); sole.position.set(0, -0.17, 0.1); b.add(sole);
+    const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, q(8), q(24), Math.PI), mats.sole); stripe.rotation.set(-0.2, 0, 0); stripe.position.set(0, 0.03, 0.02); b.add(stripe);
     body.add(b);
   });
 
@@ -211,4 +212,20 @@ export function buildGolo(THREE, o = {}) {
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.002; root.add(shadow);
   root.userData = { body, pose: o.pose || 'wave' };
   return root;
+}
+
+// One pose as a few meshes instead of thirty: everything of one colour becomes one piece (the pose itself never changes, only the whole Golo moves)
+export function mergeGolo(THREE, g) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), out = new THREE.Group(), v = new THREE.Vector3(), M = new THREE.Matrix4(), N = new THREE.Matrix3();
+  g.traverse(o => { if (!o.isMesh) return; if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); });
+  for (const [mat, list] of by) {
+    if (list.length === 1) { const o = list[0], m = new THREE.Mesh(o.geometry, mat); M.multiplyMatrices(inv, o.matrixWorld).decompose(m.position, m.quaternion, m.scale); out.add(m); continue; }
+    const pos = [], nor = [], ix = []; for (const o of list) {
+      const G = o.geometry, p = G.attributes.position, n = G.attributes.normal, base = pos.length / 3; M.multiplyMatrices(inv, o.matrixWorld); N.getNormalMatrix(M);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); }
+      if (G.index) for (let i = 0; i < G.index.count; i++) ix.push(base + G.index.getX(i)); else for (let i = 0; i < p.count; i++) ix.push(base + i); G.dispose();
+    }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); G.setIndex(ix); out.add(new THREE.Mesh(G, mat));
+  }
+  out.userData = g.userData; return out;
 }

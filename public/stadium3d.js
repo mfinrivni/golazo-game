@@ -274,7 +274,7 @@ export function buildStadium(scene, opts = {}) {
   const mats = {
     concrete: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }),
     seats: new THREE.MeshStandardMaterial({ map: seatTex, roughness: 0.8, side: THREE.DoubleSide }),
-    roof: new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.6, metalness: 0.15, side: THREE.DoubleSide, transparent: true, opacity: 0.62, depthWrite: false }),   // see-through panels, so the crowd shows from above
+    roof: new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.6, metalness: 0.15, side: THREE.DoubleSide, transparent: true, opacity: 0.62, depthWrite: false, forceSinglePass: true }),   // see-through panels, so the crowd shows from above
     fascia: new THREE.MeshStandardMaterial({ color: 0xd9dee1, roughness: 0.5, side: THREE.DoubleSide }),
     lamps: new THREE.MeshBasicMaterial({ color: 0xfff4d6, side: THREE.DoubleSide }),
     ribbon: new THREE.MeshBasicMaterial({ map: ribbonTex, side: THREE.DoubleSide }),
@@ -363,14 +363,24 @@ export function buildStadium(scene, opts = {}) {
     }
   }
   const quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, 0.5, 0);
-  const cg = new THREE.InstancedBufferGeometry(); cg.index = quad.index; cg.setAttribute('position', quad.getAttribute('position')); cg.setAttribute('uv', quad.getAttribute('uv'));
-  cg.setAttribute('aPos', new THREE.InstancedBufferAttribute(new Float32Array(pos), 4)); cg.setAttribute('aD', new THREE.InstancedBufferAttribute(new Float32Array(dat), 4));
-  cg.instanceCount = pos.length / 4;
+  // opts.sectors: the crowd in that many slices round the pitch, so the phone only works on the fans the camera can see. Inside a slice they stand in
+  // mixed order: a weak phone may leave some out (crowdSize) without an empty block of seats.
+  const parts = [], nf = pos.length / 4, crowdGeo = list => {
+    const cg = new THREE.InstancedBufferGeometry(), n = list ? list.length : nf; cg.index = quad.index; cg.setAttribute('position', quad.getAttribute('position')); cg.setAttribute('uv', quad.getAttribute('uv'));
+    let P = new Float32Array(pos), D = new Float32Array(dat); if (list) { P = new Float32Array(n * 4); D = new Float32Array(n * 4); list.forEach((q, i) => { for (let c = 0; c < 4; c++) { P[i * 4 + c] = pos[q * 4 + c]; D[i * 4 + c] = dat[q * 4 + c]; } }); }
+    cg.setAttribute('aPos', new THREE.InstancedBufferAttribute(P, 4)); cg.setAttribute('aD', new THREE.InstancedBufferAttribute(D, 4)); cg.instanceCount = cg.userData.n = n;
+    if (list) { const box = new THREE.Box3(), v = new THREE.Vector3(); for (let i = 0; i < n; i++) box.expandByPoint(v.set(P[i * 4], P[i * 4 + 1], P[i * 4 + 2])); cg.boundingSphere = box.expandByScalar(3).getBoundingSphere(new THREE.Sphere()); }
+    parts.push(cg); return cg;
+  };
+  if (opts.sectors) {
+    const S = Array.from({ length: opts.sectors }, () => []), mix = seeded(11); for (let i = 0; i < nf; i++) S[Math.min(opts.sectors - 1, Math.floor(dat[i * 4 + 2] * opts.sectors))].push(i);
+    for (const l of S) { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(mix() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } if (l.length) crowdGeo(l); }
+  } else crowdGeo(null);
   const atlas = fanAtlas(team, away);
   const cu = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uEx: { value: 0 }, uGroan: { value: 0 }, uWave: { value: 0 }, uWaveAmp: { value: 0 }, uCam: { value: new THREE.Vector3() }, uMap: { value: null }, uLight: { value: opts.light ?? 0.95 } }]);
   cu.uMap.value = atlas;
-  const crowd = new THREE.Mesh(cg, new THREE.ShaderMaterial({ uniforms: cu, vertexShader: CROWD_VS, fragmentShader: CROWD_FS, fog: true, side: THREE.DoubleSide }));
-  crowd.frustumCulled = false; group.add(crowd);
+  const crowdMat = new THREE.ShaderMaterial({ uniforms: cu, vertexShader: CROWD_VS, fragmentShader: CROWD_FS, fog: true, side: THREE.DoubleSide });
+  for (const cg of parts) { const crowd = new THREE.Mesh(cg, crowdMat); crowd.frustumCulled = !!opts.sectors; group.add(crowd); }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(flashes, 3));
   fg.setAttribute('aPh', new THREE.Float32BufferAttribute(flashes.filter((_, i) => i % 3 === 0).map(() => rnd()), 1));
   const fu = { uT: { value: 0 }, uFlash: { value: 0 }, uPx: { value: opts.pixelRatio || 1 } };
@@ -379,7 +389,8 @@ export function buildStadium(scene, opts = {}) {
 
   let ex = 0, groan = 0, fl = 0, waveOn = !!opts.wave;
   return {
-    group, top, back, roofY, fans: cg.instanceCount, level: lvl,
+    group, top, back, roofY, fans: nf, level: lvl,
+    crowdSize(k) { for (const g of parts) g.instanceCount = Math.ceil(g.userData.n * k); },
     update(dt, camera) {
       cu.uT.value += dt; fu.uT.value = cu.uT.value; cu.uCam.value.copy(camera.position);
       ex = Math.max(0, ex - dt * 0.22); groan = Math.max(0, groan - dt * 0.35); fl = Math.max(0, fl - dt * 0.5);
