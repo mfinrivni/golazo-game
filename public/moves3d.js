@@ -87,8 +87,8 @@ export function makeMoves({ scene, clips }) {
     const R = runner(steps), S = STYLE[style] || STYLE.normal, table = [], dt = 1 / 120; let u = 0, hit = 0;
     while (u < R.dur) { const x = u - R.hit; table.push(u); let r = x < .1 ? RATE[style] || 1 : 1; if (stutter) r *= 1 - .68 * bump(x, -.62, -.5, -.42, -.3); if (style === 'chip') r *= 1 - .3 * bump(x, -.7, -.5, -.25, -.12); if (x < 0 && x + r * dt >= 0) hit = table.length * dt; u += r * dt; }
     const fn = t => { const i = Math.min(table.length - 1, t / dt), f = Math.floor(i), uu = f + 1 < table.length ? table[f] + (table[f + 1] - table[f]) * (i - f) : table[f]; let p = R.pose(uu); S(p, uu - R.hit); return left ? mirror(p) : p; };
-    const dur = (table.length - 1) * dt, c = bake(key, dur, fn), side = left ? 'Left' : 'Right', [a, b] = place(fn(hit), [side + 'Foot', side + 'ToeBase']);
-    return (kicks[key] = { clip: c, name: key, hit, dur, side, foot: a.clone().add(b).multiplyScalar(.5), hip0: fn(0).h.setY(0), left, style });
+    const dur = (table.length - 1) * dt, c = bake(key, dur, fn), side = left ? 'Left' : 'Right', [a, b, end] = place(fn(hit), [side + 'Foot', side + 'ToeBase', side + 'Toe_End']), ankle = a.clone();
+    return (kicks[key] = { clip: c, name: key, hit, dur, side, ankle, tip: end || b.clone(), foot: a.clone().add(b).multiplyScalar(.5), hip0: fn(0).h.setY(0), left, style });
   }
 
   // ---- a run that can go on for ever (for celebrations), with the arms as you like ----

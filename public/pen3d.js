@@ -5,7 +5,8 @@ import { loadPlayers, makePlayer, releasePlayers, randomLook, cleanLook, rigOf, 
 import { makeMoves, undo, hand, foot, stretch, crouch, bendW, posOf, flight, ss, bump } from './moves3d.js';
 import { buildStadium } from './stadium3d.js';
 import { buildGolo, mergeGolo } from './golo3d.js';
-import { solve, place, shotRandom, tick, frame, parry, makeNet, bodyOf, readBody, makeWay } from './ball3d.js';
+import { giveLife, begin, keepMove, changes, cut, flow, plant, breathe, gaze, shift } from './life3d.js';
+import { solve, place, shotRandom, tick, frame, parry, makeNet, bodyOf, readBody, makeWay, squeeze } from './ball3d.js';
 
 let MOVES = null;   // the moves, made once
 const GOAL_W = 7.32, GOAL_H = 2.44, SPOT_Z = 11, BALL_R = 0.11;
@@ -71,7 +72,7 @@ function ballTexture() {
 // mode: 'pen' (penalties), 'fk' (free kicks with a wall), 'gk' (you keep goal), 'duel' (turns given by opts.nextKind),
 // 'live' (as 'duel', but both players are here now: see liveKick), 'replay' (goals played back by themselves from opts.script).
 export async function start(host, opts) {
-  const mode = opts.mode || 'pen', SMOOTH = mode === 'duel' || mode === 'live';   // SMOOTH: lighter players, everything prepared before the first picture, quality by itself, the real ball of ball3d.js (the penalty duel first, the other games follow)
+  const mode = opts.mode || 'pen', SMOOTH = mode === 'duel' || mode === 'live';   // SMOOTH: lighter players, everything prepared before the first picture, quality by itself, the real ball of ball3d.js, the living players of life3d.js (the penalty duel first, the other games follow)
   const { api, t, color = 0x2f7de1, sfx = {}, haptic = () => {}, onEnd } = opts, onProgress = SMOOTH ? k => opts.onProgress?.(k * 0.8) : opts.onProgress;
   const best = SMOOTH ? savedLevel() : 0, Q = { v: best ?? guessLevel(), best: best ?? 0, n: 0, ms: new Float32Array(45), skip: 30, fails: [], first: null, locked: false, all: 0, late: 0, pic: 0 };
   const canvas = document.createElement('canvas'); canvas.className = 'p3cv'; host.prepend(canvas);
@@ -142,11 +143,13 @@ export async function start(host, opts) {
   const goloPose = p => { for (const [k, g] of Object.entries(GL.poses)) g.visible = k === p; GL.cur = p; GL.t0 = clock.elapsedTime; };
   GL.poses.wave.visible = true; GL.cur = 'wave';   // (the game clock starts further down)
   MOVES ||= makeMoves(rigOf()); const M = MOVES;
+  if (SMOOTH) for (const P of [S, K]) giveLife(P, Math.min(...M.at('idle', 0, ['LeftToeBase', 'RightToeBase']).map(p => p.y)));
   const wide = P => P.root.scale.x, rnd = Math.random, pickOne = l => l[Math.floor(rnd() * l.length)];
   const turned = (P, v, yaw = P.root.rotation.y) => V(v.x * wide(P), v.y * P.root.scale.y, v.z * wide(P)).applyAxisAngle(UP, yaw);   // from a player's own space to the pitch
   const act = (ch, name, { loop = false, fade = 0.2, ts = 1, from = 0 } = {}) => {
     const a = ch.mixer.clipAction(typeof name === 'string' ? M.clip(name) : name); a.reset(); a.time = from; a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop; a.timeScale = ts;
-    if (ch.cur && ch.cur !== a) a.crossFadeFrom(ch.cur, fade, false); a.play(); ch.cur = a; return a;
+    if (ch.life) { if (ch.cur && ch.cur !== a) { a.play(); ch.cur.stop(); } else a.play(); changes(ch, Math.max(0.2, fade * 1.1)); ch.fresh = true; } else { if (ch.cur && ch.cur !== a) a.crossFadeFrom(ch.cur, fade, false); a.play(); }
+    ch.cur = a; return a;
   };
 
   // ---- the free-kick wall: four different players of the other team ----
@@ -161,13 +164,21 @@ export async function start(host, opts) {
   const dirOf = sp => V(-sp.x, 0, -sp.z).normalize(), perpOf = d => V(-d.z, 0, d.x);
   const idleHip = M.at('idle', 0, ['Hips'])[0].setY(0);
   // Where he must stand so that this kick meets the ball exactly: the middle of his boot, just behind it
-  function kickSpot(k, sp) { const d = dirOf(sp), yaw = Math.atan2(d.x, d.z); return sp.clone().sub(turned(S, k.foot, yaw)).addScaledVector(d, -0.13).setY(0); }
+  function kickSpot(k, sp) {
+    if (SMOOTH) {   // the side of his boot touches the back of the ball in the picture in which it leaves
+      const d = dirOf(sp), pp = perpOf(d), yaw = Math.atan2(d.x, d.z), A = turned(S, k.ankle, yaw), n = turned(S, k.tip, yaw).sub(A), q = A.clone().addScaledVector(n, 0.62), near = BALL_R + 0.045, up = THREE.MathUtils.clamp(q.y - sp.y, -near * 0.8, near * 0.8);
+      return sp.clone().sub(q).addScaledVector(d, -Math.sqrt(near * near - up * up)).setY(0);   // (0.62: a little in front of the middle of the boot)
+    }
+    const d = dirOf(sp), yaw = Math.atan2(d.x, d.z); return sp.clone().sub(turned(S, k.foot, yaw)).addScaledVector(d, -0.13).setY(0);
+  }
   function placeShooter(sp) {   // a new run-up every time: how many steps, from which side, sometimes with a little stop
     const d = dirOf(sp), yaw = Math.atan2(d.x, d.z), k = M.kick(G.run); S.root.rotation.y = yaw;
     S.idleAt = kickSpot(k, sp).add(turned(S, k.hip0, yaw)).sub(turned(S, idleHip, yaw));
   }
   function runUp(style, inSec = 0) {   // starts the run and tells when the ball will be struck (inSec: it must be struck that many seconds from now)
-    const k = M.kick({ ...G.run, style }), ts = inSec ? THREE.MathUtils.clamp(k.hit / inSec, 0.85, 1.6) : 1, hit = k.hit / ts; S.root.position.copy(kickSpot(k, G.spot)); act(S, k.clip, { fade: 0.12, ts }); sfx.runup?.(); G.tk = clock.elapsedTime + hit; return hit;
+    const k = M.kick({ ...G.run, style }), ts = inSec ? THREE.MathUtils.clamp(k.hit / inSec, 0.85, 1.6) : 1, hit = k.hit / ts, to = kickSpot(k, G.spot);
+    if (SMOOTH) { const hip = turned(S, k.hip0).add(to); S.slip = { to, off: S.life.hp.clone().sub(hip).setY(0), t0: clock.elapsedTime, dur: hit * 0.75 }; if (S.life.seen < 1) S.slip.off.set(0, 0, 0); }   // he starts from where he stands and is in the right place well before the strike
+    S.root.position.copy(to); if (S.slip) S.root.position.add(S.slip.off); act(S, k.clip, { fade: 0.12, ts }); sfx.runup?.(); G.tk = clock.elapsedTime + hit; return hit;
   }
   function placeWall(sp, show) {
     WALL.forEach(w => (w.root.visible = show)); if (!show) return null;
@@ -238,7 +249,7 @@ export async function start(host, opts) {
   function resetTurn(kind) {
     calmLevel();
     G.kind = kind; G.shot = null; G.dived = false; G.diveRes = null; G.kickAt = 0; G.pending = null; G.plan = null; G.noSave = false; mark.visible = false;
-    for (const P of [S, K]) { undo(P); P.mixer.stopAllAction(); P.cur = P.fix = P.runTo = P.over = null; }
+    for (const P of [S, K]) { if (P.life) begin(P); else undo(P); P.mixer.stopAllAction(); P.cur = P.fix = P.runTo = P.over = P.slip = null; }
     G.tk = 0; G.run = { left: isLeft(kind), steps: (mode === 'live' ? l => l[Math.floor(shotRandom(opts.seed, opts.kickNo?.() ?? G.n, 5)() * l.length)] : pickOne)(kind === 'fk' ? [1, 2, 2, 3] : kind === 'auto' ? [1, 2, 3] : STEPS[mode === 'live' ? 'live' : 'own'][kind === 'gk' ? 'gk' : 'pen']), stutter: kind !== 'fk' && mode !== 'live' && rnd() < 0.2 };
     if (SMOOTH && G.run.stutter) G.run.steps = 1;   // (that one is prepared)
     K.pre = pickOne(['still', 'bounce', 'shuffle', 'wide', 'wide']); K.home = null;
@@ -249,6 +260,7 @@ export async function start(host, opts) {
     wallAt = placeWall(G.spot, kind === 'fk' || (kind === 'auto' && G.item.wall));
     K.root.position.set(kind === 'fk' ? -Math.sign(G.spot.x) * 0.45 : 0, 0, 0.25); K.dive = null; K.root.rotation.y = 0; G.moved = false; G.go = null;
     act(S, 'idle', { loop: true }); act(K, 'gk_idle', { loop: true }); for (const P of [S, K, ...WALL]) P.mixer.update(0);   // in their poses at once, not one picture later
+    if (SMOOTH) { cut(S); cut(K); }
     ball.position.copy(G.spot); ball.rotation.set(rnd() * 6, rnd() * 6, 0); B.w = V(0, 0, 0); ball.visible = true; B.fly = null; clearTrail(); if (web) web.rest(); else pushNet(net, 0, 0, 0);
     openCam(kind); G.slow = null;
     G.busy = kind === 'gk' || kind === 'auto';
@@ -292,7 +304,7 @@ export async function start(host, opts) {
     // he pushes off so that his hands and the ball get there together; a late decision starts further into the move
     const lead = Math.min(sv.clip ? sv.c / 1.2 : 0.3, f.tHit + 0.13), wait = Math.max(0, hitAt - now - lead);
     later(wait, () => {
-      if (K.dive !== dv) return; dv.from = K.root.position.clone(); dv.t0 = clock.elapsedTime; if (!sv.clip) return;
+      if (K.dive !== dv) return; dv.from = K.root.position.clone(); dv.t0 = clock.elapsedTime; if (!sv.clip) { if (K.life) changes(K, 0.2); return; }
       const left = Math.max(0.12, dv.hitAt - clock.elapsedTime), s0 = THREE.MathUtils.clamp(sv.c - left * 1.2, 0, sv.c * 0.55); dv.s0 = s0;
       dv.act = act(K, sv.clip, { fade: 0.12, from: s0, ts: THREE.MathUtils.clamp((sv.c - s0) / left, 0.75, 2.6) });
     });
@@ -303,7 +315,10 @@ export async function start(host, opts) {
   const FLYS = /dive|block/, JUMPS = /high|miss/;
   function stepDive(now, dt) {   // the whole body: across, up and down, along the line
     const d = K.dive; if (!d?.from || K.fix) return;
-    if (B.fly === d.f && !d.f.after) d.hitAt = d.f.t0 + d.f.tHit;
+    if (B.fly === d.f && !d.f.after) d.hitAt = d.f.t0 + d.f.tHit + (d.late || 0);
+    if (SMOOTH && d.act && d.late == null && fateOf(d.f) === 'goal') {   // the right way, but a very good shot: his hands come a moment too late
+      d.late = d.D.distanceTo(d.f.C) < 1.5 ? 0.22 : 0; if (d.late) { d.hitAt += d.late; const go = d.c - d.act.time; if (go > 0) d.act.timeScale = THREE.MathUtils.clamp(go / Math.max(0.08, d.hitAt - now), 0.6, 2.6); }
+    }
     if (fateOf(d.f) === 'saved') d.D.lerp(d.f.C, 1 - Math.exp(-dt * 14));   // it will be saved: the hands go to the ball itself
     const w = wide(K), sy = K.root.scale.y;
     if (!d.act) {   // a save with the foot
@@ -319,30 +334,43 @@ export async function start(host, opts) {
     const over = t > d.c && flying ? (H.x - d.hip.x) * w * 0.35 : 0;   // he does not slide for ever
     if (flying && t > d.c - 0.4) { K.root.updateMatrixWorld(true); const lo = lowOf(K, LOWEST) - K.root.position.y; if (y + lo < -0.01) y = -0.01 - lo; }   // never into the grass
     K.root.position.set(d.from.x + (toX - d.from.x) * k - over, y, d.from.z + (toZ - d.from.z) * k);
-    if (!d.act.isRunning() && !d.done && G.kind !== 'pen0') { d.done = true; if (B.fly?.after && B.fly.r.result !== 'pending' && !d.hold) reacts(K, B.fly.r.result === 'goal' ? 'sad' : 'happy'); }
+    if (!d.act.isRunning() && !d.done && G.kind !== 'pen0') { d.done = true; if (B.fly?.after && B.fly.r.result !== 'pending' && !d.hold) { const res = B.fly.r.result, go = () => { if (K.dive === d) reacts(K, res === 'goal' ? 'sad' : 'happy', res); }; if (SMOOTH) later(0, go); else go(); } }
   }
-  // Beaten: the ball passes him and never flies through him. In the short moment it goes by, his body gives way as far as it must: to one side, or up when he is in the air
-  const him = bodyOf();
+  // Beaten: the ball passes him and never flies through him. From how he moves now follows where every part of him will be when the ball goes by; his body gives way in
+  // time and only as far as it must: to one side, or up when he is in the air
+  const him = bodyOf(), before = bodyOf(), then = bodyOf(), WAYS = [[1, 0], [-1, 0], [0, 1]]; let frameT = 1 / 60;
+  function seeHim(dt) { if (dt <= 0) return; before.q.set(him.q); before.n = him.n; frameT = dt; K.root.updateMatrixWorld(true); readBody(him, K); const f = B.fly; if (f?.by && fateOf(f) === 'goal' && Math.abs(clock.elapsedTime - f.t0 - f.tHit) < 0.12 && squeeze(him, ball.position, v1).lengthSq() > 1e-6) shift(K, v1); }   // at the end of every picture
   function stepAside(now, dt) {
-    const f = B.fly; if (!f?.by || K.fix) return; const fate = fateOf(f), hit = f.t0 + f.tHit; if (!fate || fate === 'saved' || now < hit - 0.22 || now > hit + 0.5) { f.way = 0; return; }
-    K.root.updateMatrixWorld(true); readBody(him, K); const { x, y, z } = f.by, sx = (f.C.x - f.T.x) / f.C.z, sy = (f.C.y - f.T.y) / f.C.z;
-    if (!f.dir) { const r = makeWay(him, x, y, z, sx, sy, 1, 0); if (!r) return; const l = makeWay(him, x, y, z, sx, sy, -1, 0), u = K.dive?.act ? makeWay(him, x, y, z, sx, sy, 0, 1) : 9; f.dir = u <= l && u <= r ? [0, 1] : l < r ? [-1, 0] : [1, 0]; }
-    const want = now < hit + 0.09 ? Math.min(0.6, makeWay(him, x, y, z, sx, sy, f.dir[0], f.dir[1])) : 0; f.way = (f.way || 0) + (want - (f.way || 0)) * (1 - Math.exp(-dt * (want ? 26 : 7)));
-    K.root.position.x += f.dir[0] * f.way; K.root.position.y += f.dir[1] * f.way;
+    const f = B.fly; if (!f?.by || K.fix || !before.n) return; const fate = fateOf(f), hit = f.t0 + f.tHit; if (!fate || fate === 'saved' || now < hit - 0.26 || now > hit + 0.6) { f.way = 0; return; }
+    const { x, y, z } = f.by, sx = (f.C.x - f.T.x) / f.C.z, sy = (f.C.y - f.T.y) / f.C.z, vz = Math.max(6, f.C.z / Math.max(0.01, f.dur - f.tHit)), q = him.q, o = before.q, way = f.way || 0, w = f.dir || WAYS[0]; then.n = him.n;
+    for (let i = 0; i < him.n; i++) {
+      const j = i * 7, wait = hit + (f.C.z - (q[j + 2] + q[j + 5]) / 2) / vz - now, k = Math.max(0, Math.min(0.2, wait)) / frameT; for (let c = 0; c < 6; c++) then.q[j + c] = q[j + c] + (q[j + c] - o[j + c]) * k - (c % 3 < 2 ? w[c % 3] * way : 0); then.q[j + 6] = wait < -0.02 ? -1 : q[j + 6] + 0.02;   // (a part he has already passed does not count)
+    }
+    if (!f.dir || way < 0.02) { let best = 9; for (let i = 0; i < (K.dive?.act ? 3 : 2); i++) { const m = makeWay(then, x, y, z, sx, sy, WAYS[i][0], WAYS[i][1]); if (m < best) { best = m; f.dir = WAYS[i]; } } if (!best) { f.dir = null; f.way = way * 0.8; return; } }
+    const want = Math.min(0.9, makeWay(then, x, y, z, sx, sy, f.dir[0], f.dir[1])); f.way = way + (want - way) * (1 - Math.exp(-dt * (want > way ? 32 : 6))); K.root.position.x += f.dir[0] * f.way; K.root.position.y += f.dir[1] * f.way;
   }
   const lat = V(0, 0, 0), HT = V(0, 0, 0), HS = V(0, 0, 0), DN = V(0, 0, 0);
   function armsOut(P, w) { bendW(P, 'LeftArm', ZV, w); bendW(P, 'RightArm', ZV, -w); }
+  const turnQ = new THREE.Quaternion(), partQ = new THREE.Quaternion();
+  function swing(P, h, T, w) {   // the hand goes to T in an arc round the shoulder, w: how far on the way (0–1)
+    const s = posOf(P.bones[h === 'Left' ? 'LeftArm' : 'RightArm'], v3), c = posOf(P.bones[h === 'Left' ? 'LeftHand' : 'RightHand'], v4).sub(s), g = v5.subVectors(T, s), lc = c.length(), lg = g.length(); if (lc < 0.02 || lg < 0.02) return hand(P, h, T, w);
+    turnQ.setFromUnitVectors(c.divideScalar(lc), g.divideScalar(lg)); partQ.identity().slerp(turnQ, w); hand(P, h, c.applyQuaternion(partQ).multiplyScalar(lc + (lg - lc) * w).add(s), 1);
+  }
   function reachDive(now) {   // the hands (or the foot) meet the ball
     const d = K.dive; if (!d?.from || K.fix) return; K.root.updateMatrixWorld(true);
     const w = ss(d.hitAt - 0.22, d.hitAt - 0.02, now) * (1 - ss(d.hitAt + 0.05, d.hitAt + 0.32, now)), fate = fateOf(d.f), D = DN.copy(d.D); if (w <= 0) return;
-    if (fate !== 'saved') { const g = v1.subVectors(D, d.f.C); g.z = 0; const l = g.length(); if (l < 0.36) D.add(g.lengthSq() > 1e-4 ? g.multiplyScalar(0.36 / l - 1) : g.set(-d.sd * 0.3, -0.2, 0)); }   // beaten: just out of reach
+    if (fate !== 'saved' && !d.late) { const g = v1.subVectors(D, d.f.C); g.z = 0; const l = g.length(); if (l < 0.36) D.add(g.lengthSq() > 1e-4 ? g.multiplyScalar(0.36 / l - 1) : g.set(-d.sd * 0.3, -0.2, 0)); }   // beaten: just out of reach
     if (d.foot) { crouch(K, 0.17 * w); bendW(K, 'Spine', ZV, d.sd * 0.3 * w); foot(K, d.foot, HT.set(D.x, Math.max(0.09, D.y - 0.03), D.z - 0.13), w); armsOut(K, 0.55 * w); return; }
     if (d.id === 'chest' || d.id === 'fists' || d.id === 'scoop') crouch(K, THREE.MathUtils.clamp((d.hand.y * K.root.scale.y - D.y) * 0.8, 0, 0.3) * w);
     if (d.out === 'punch') D.z += 0.3 * bump(now, d.hitAt - 0.06, d.hitAt + 0.05, d.hitAt + 0.1, d.hitAt + 0.3) - 0.05;
     posOf(K.bones.LeftHand, lat).sub(posOf(K.bones.RightHand, HS)); if (lat.lengthSq() < 1e-4) lat.set(1, 0, 0); lat.normalize().multiplyScalar(0.1);
+    if (SMOOTH && (fate === 'saved' || d.late)) {   // the arms alone would be too short: his whole body stretches towards the ball
+      HS.set(0, 0, 0); for (let i = 0; i < d.hands.length; i++) { const l = d.hands[i] === 'Left', s = posOf(K.bones[l ? 'LeftArm' : 'RightArm'], v1), e = posOf(K.bones[l ? 'LeftForeArm' : 'RightForeArm'], v2), arm = s.distanceTo(e) + e.distanceTo(posOf(K.bones[l ? 'LeftHand' : 'RightHand'], v3)); v4.copy(D).addScaledVector(lat, d.hands.length === 2 ? (l ? 1 : -1) : 0).sub(s); const need = v4.length() - arm * 0.94 - 0.06; if (need > 0) HS.addScaledVector(v4.normalize(), need / d.hands.length); }
+      if (HS.lengthSq() > 1e-6) shift(K, HS.multiplyScalar(w));
+    }
     for (let i = 0; i < d.hands.length; i++) {
       const h = d.hands[i], T = HT.copy(D); T.z -= 0.07; if (d.hands.length === 2) T.addScaledVector(lat, h === 'Left' ? 1 : -1);
-      HS.subVectors(T, posOf(K.bones[h === 'Left' ? 'LeftArm' : 'RightArm'], HS)).normalize(); T.addScaledVector(HS, -0.08); stretch(K, h, T, w); hand(K, h, T, w);
+      HS.subVectors(T, posOf(K.bones[h === 'Left' ? 'LeftArm' : 'RightArm'], HS)).normalize(); T.addScaledVector(HS, -0.08); stretch(K, h, T, w); if (SMOOTH) swing(K, h, T, w); else hand(K, h, T, w);
     }
   }
   function hug() {   // both hands stay on a ball he has caught
@@ -362,19 +390,24 @@ export async function start(host, opts) {
     crouch(K, load + 0.05 * hop / 0.05 * k * 0.4);
     const arms = (K.pre === 'wide' ? 0.55 : 0) + load * 2; if (arms) armsOut(K, arms);
   }
+  // What a player may do now ('' = a recorded reaction: arms in the air, or an angry one). The taker and the keeper, and every ending, have their own
+  const FEEL = {
+    S: { goal: [''], saved: ['hips', 'hips', '', 'head'], miss: ['sky', 'sky', 'head', ''], post: ['head', 'head', 'head', 'hips'] },
+    K: { goal: ['hips', 'slump', 'slump', ''], saved: ['fist', 'fist', '', 'clap'], miss: ['clap', 'fist', 'calm'], post: ['fist', 'calm', 'clap'] },
+  };
   // ---- how he feels about it: the reaction starts from his own feet, blending smoothly ----
-  function reacts(P, mood) {
-    P.root.updateMatrixWorld(true); const h = posOf(P.bones.Hips), yaw = P.root.rotation.y, now = clock.elapsedTime, F = 0.35;
+  function reacts(P, mood, why = B.fly?.r.result) {
+    P.root.updateMatrixWorld(true); const h = P.life?.seen ? P.life.hp.clone() : posOf(P.bones.Hips), yaw = P.root.rotation.y, now = clock.elapsedTime, F = 0.35; P.slip = null;
     const fest = mood === 'happy' && P === S && FESTS[P.look?.e];   // his own celebration (Golazo Premium)
     if (fest) {
-      const c = M.fest(fest), at0 = V(0, 0, 0); P.fix = { h, oldOff: h.clone().sub(P.root.position), newOff: turned(P, at0, yaw), t0: now, F, y0: P.root.position.y }; P.dive = null; act(P, c, { fade: F });
+      const c = M.fest(fest), at0 = V(0, 0, 0); P.fix = { h, oldOff: h.clone().sub(P.root.position), newOff: turned(P, at0, yaw), t0: now, F, y0: P.root.position.y }; P.dive = null; act(P, c, { fade: F }); if (P.life) { P.fix.oldOff.copy(P.fix.newOff); P.fix.y0 = 0; }
       P.runTo = { t0: now, y0: yaw, da: fest === 'archer' ? -.2 : (rnd() < 0.5 ? -1 : 1) * (wallAt ? 1.15 : .5), v: 0 }; return;
     }
-    const run = mood === 'happy' && P === S && rnd() < 0.62 ? pickOne(['plane', 'point', 'fists']) : null, head = mood === 'sad' && rnd() < 0.45;
+    const run = mood === 'happy' && P === S && rnd() < 0.62 ? pickOne(['plane', 'point', 'fists']) : null, pose = SMOOTH && !run ? pickOne(FEEL[P === S ? 'S' : 'K'][why] || ['']) : '', head = SMOOTH ? !!pose : mood === 'sad' && rnd() < 0.45;
     const name = run ? M.run(run) : head ? 'idle' : mood === 'happy' ? pickOne(['celebrate', 'celebrate_m']) : pickOne(['frustrated', 'frustrated_m']), from = run ? 0 : head ? 0.2 : mood === 'happy' ? 1.25 : 1.05;
     const at0 = run ? V(0, 0, 0) : M.at(name, from, ['Hips'])[0]; at0.y = 0;
     P.fix = { h, oldOff: h.clone().sub(P.root.position), newOff: turned(P, at0, yaw), t0: now, F, y0: P.root.position.y }; P.dive = null;
-    act(P, name, { fade: F, from, loop: !!run || head, ts: run ? 1.35 : 1 }); if (head) P.over = { t0: now };
+    act(P, name, { fade: F, from, loop: !!run || head, ts: run ? 1.35 : 1 }); if (head) P.over = { t0: now, kind: pose || 'head', k: 0.85 + rnd() * 0.3 }; if (P.life) { P.fix.oldOff.copy(P.fix.newOff); P.fix.y0 = 0; }
     if (run) P.runTo = { t0: now, y0: yaw, da: (rnd() < 0.5 ? -1 : 1) * (wallAt ? 1.15 : 0.55 + rnd() * 0.35), v: M.RUN_V * 1.35 };
   }
   function stepReact(P, now, dt) {
@@ -383,10 +416,41 @@ export async function start(host, opts) {
       if (!P.runTo || s < 1) P.root.position.set(x.h.x - off.x, x.y0 * (1 - s), x.h.z - off.z); else P.root.position.y = 0;
     }
     if (P.runTo) { const r = P.runTo, k = ss(0.1, 0.9, now - r.t0); P.root.rotation.y = r.y0 + r.da * k; const v = r.v * ss(0, 0.5, now - r.t0) * dt; P.root.position.x += Math.sin(P.root.rotation.y) * v; P.root.position.z += Math.cos(P.root.rotation.y) * v; if (P.fix) { P.fix.h.x += Math.sin(P.root.rotation.y) * v; P.fix.h.z += Math.cos(P.root.rotation.y) * v; } }
+    if (P.slip) { const x = P.slip, u = 1 - ss(0, 1, (now - x.t0) / x.dur); P.root.position.copy(x.to).addScaledVector(x.off, u); if (P.fix) P.slip = null; }
+    if (P.over && P.over.kind !== 'head' && P.life) return stepPose(P, now);
     if (P.over) {   // hands on his head
       const w = ss(0.1, 0.55, now - P.over.t0), yaw = P.root.rotation.y; P.root.updateMatrixWorld(true); const sd = v1.copy(XV).applyAxisAngle(UP, yaw), fw = v2.copy(ZV).applyAxisAngle(UP, yaw); bendW(P, 'Head', sd, 0.35 * w); const c = posOf(P.bones.Head, v3);
       for (let k = 1; k > -2; k -= 2) { v4.copy(c).addScaledVector(sd, k * 0.1).addScaledVector(fw, 0.03); v4.y += 0.13; v5.copy(sd).multiplyScalar(k).addScaledVector(fw, 0.5); v5.y += 0.25; hand(P, k > 0 ? 'Left' : 'Right', v4, w, v5); }
     }
+  }
+  function stepPose(P, now) {   // standing: hands on the hips, a fist, clapping, a look at the sky… (v1: to his left, v2: forwards)
+    const o = P.over, t = now - o.t0, w = ss(0.08, 0.5, t) * (o.kind === 'fist' || o.kind === 'clap' ? 1 - ss(2, 2.7, t) : 1), yaw = P.root.rotation.y, sd = v1.copy(XV).applyAxisAngle(UP, yaw), fw = v2.copy(ZV).applyAxisAngle(UP, yaw); P.root.updateMatrixWorld(true); breathe(P, now, w * 1.2);
+    if (o.kind === 'slump') { bendW(P, 'Spine', sd, 0.2 * w); bendW(P, 'Neck', sd, 0.3 * w); bendW(P, 'Head', sd, 0.3 * w); bendW(P, 'Head', UP, Math.sin(t * 3.1) * 0.22 * w * Math.exp(-t * 0.5)); return; }
+    if (o.kind === 'calm') return;
+    if (o.kind === 'hips') {
+      bendW(P, 'Neck', sd, 0.24 * w); bendW(P, 'Head', UP, Math.sin(t * 2.9) * 0.2 * w * Math.exp(-t * 0.55)); posOf(P.bones.Hips, v3);
+      for (let k = 1; k > -2; k -= 2) { v4.copy(v3).addScaledVector(sd, k * 0.2).addScaledVector(fw, 0.03); v4.y += 0.1; v5.copy(sd).multiplyScalar(k).addScaledVector(fw, -0.35); hand(P, k > 0 ? 'Left' : 'Right', v4, w, v5); } return;
+    }
+    if (o.kind === 'sky') {
+      bendW(P, 'Spine1', sd, -0.14 * w); bendW(P, 'Neck', sd, -0.25 * w); bendW(P, 'Head', sd, -0.3 * w); posOf(P.bones.Hips, v3);
+      for (let k = 1; k > -2; k -= 2) { v4.copy(v3).addScaledVector(sd, k * 0.42).addScaledVector(fw, 0.12); v4.y += 0.12 + 0.05 * Math.sin(t * 2); v5.copy(sd).multiplyScalar(k * 0.4).addScaledVector(fw, -1); hand(P, k > 0 ? 'Left' : 'Right', v4, w, v5); } return;
+    }
+    posOf(P.bones.Spine2, v3);
+    if (o.kind === 'clap') { const gap = 0.035 + 0.13 * Math.abs(Math.sin(t * 8 * o.k)); for (let k = 1; k > -2; k -= 2) { v4.copy(v3).addScaledVector(sd, k * gap).addScaledVector(fw, 0.34); v4.y -= 0.13; v5.copy(sd).multiplyScalar(k * 0.5).addScaledVector(UP, -1).addScaledVector(fw, -0.4); hand(P, k > 0 ? 'Left' : 'Right', v4, w, v5); } return; }
+    const beat = Math.max(0, Math.sin(t * 9 * o.k)) * Math.exp(-t * 0.5); crouch(P, 0.06 * w * (1 - beat)); posOf(P.bones.Spine2, v3);   // the fist
+    v4.copy(v3).addScaledVector(sd, -0.24).addScaledVector(fw, 0.26); v4.y += 0.02 + 0.26 * beat; v5.copy(sd).multiplyScalar(-0.6).addScaledVector(UP, -1); hand(P, 'Right', v4, w, v5); v4.copy(v3).addScaledVector(sd, 0.3).addScaledVector(fw, 0.2); v4.y -= 0.16 - 0.08 * beat; v5.copy(sd).addScaledVector(UP, -0.6); hand(P, 'Left', v4, w * 0.8, v5); bendW(P, 'Head', sd, -0.1 * w);
+  }
+  // ---- alive: what makes the two of them look like people (life3d.js) ----
+  const eyes = V(0, 1, 0);
+  function stepLife(now, dt) {
+    const f = B.fly, wait = !f && !G.tk; S.calm = (S.calm || 0) + ((wait ? 1 : 0) - (S.calm || 0)) * (1 - Math.exp(-dt * 5)); K.calm = (K.calm || 0) + ((!f && !K.dive?.from ? 0.6 : 0) - (K.calm || 0)) * (1 - Math.exp(-dt * 5)); breathe(S, now, S.calm); breathe(K, now, K.calm);
+    const d = K.dive, L = K.life.feet; L[0].use = L[1].use = true; L[0].far = L[1].far = 0.24;
+    if (d?.from && !K.fix) { if (d.act) { const t = d.act.time, up = d.c - 0.1; if (t < up) { L[d.sd > 0 ? 0 : 1].far = 0.85; L[d.sd > 0 ? 1 : 0].far = 0.4; } else if (t < d.c + 0.8) L[0].use = L[1].use = false; } else if (d.foot) L[d.foot === 'Left' ? 0 : 1].use = false; }   // he pushes off from the grass, then he flies
+    S.life.tidy = !G.tk || !!S.fix; K.life.tidy = !d?.from || !!K.fix; for (const F of S.life.feet) F.far = S.life.tidy ? 0.24 : 0.42; flow(S, dt); flow(K, dt); plant(S, dt); plant(K, dt);
+  }
+  function stepEyes(now, dt) {   // the taker looks at the ball and now and then at the goal; the keeper never lets the ball out of his sight
+    const f = B.fly, over = f?.after ? now - f.after.t0 : 0, goal = !f && !G.tk && (now * 0.29 + S.life.beat) % 1 > 0.68; eyes.set(G.kind === 'gk' ? 0 : -0.6, 1.1, 0.2);
+    gaze(S, dt, S.fix || S.over || over > 0.35 ? null : goal ? eyes : ball.position, 0.9); gaze(K, dt, K.over || K.fix || over > 1.2 || f?.after?.P?.hold ? null : ball.position, 0.85);
   }
   function stepWall(now) {
     for (const w of WALL) {
@@ -435,7 +499,7 @@ export async function start(host, opts) {
     const tHit = r.result === 'wall' ? dur : F.whenZ(ZC); return { from, T, F, dur, r, power, style, w, tHit, C: F.pos(tHit), after: null, t0: null };
   }
   function launch(f) {   // the ball leaves his foot
-    const now = f.t0 = clock.elapsedTime, r = f.r, T = f.T, dur = f.dur; B.fly = f; B.w.copy(f.w);
+    const now = f.t0 = SMOOTH && Math.abs(clock.elapsedTime - G.tk) < 0.06 ? G.tk : clock.elapsedTime, r = f.r, T = f.T, dur = f.dur; B.fly = f; B.w.copy(f.w);
     const corner = Math.abs(T.x) > GOAL_W / 2 - 1.1 && T.y > GOAL_H - 0.9, at = r.result === 'saved' ? f.tHit : dur;
     if ((r.result === 'goal' && corner) || r.result === 'post' || (r.result === 'saved' && (Math.abs(T.x) > 1.4 || (f.rg || rnd)() < 0.35))) G.slow = { from: now + at - 0.16, to: now + at + 0.24 };
     // Golo stands on the bar: if the ball is coming at his feet, he jumps over it
@@ -497,6 +561,7 @@ export async function start(host, opts) {
     stad.setScreen(word.toUpperCase(), opts.scoreText?.(G) ?? `${G.goals} / ${G.kicks}`);
     if (G.kind !== 'gk') {
       later(r.result === 'goal' ? 0.3 : 0.45, () => reacts(S, r.result === 'goal' ? 'happy' : 'sad'));
+      if (SMOOTH) later(0.8, () => { if (!K.dive?.from && !K.fix) reacts(K, r.result === 'goal' ? 'sad' : 'happy'); });
       // then the camera swings round to the taker's face: over his head (or over the wall), never through anyone
       const fest = r.result === 'goal' && FESTS[S.look?.e];   // his own celebration: the camera is there in time
       later(fest ? 0.6 : r.result === 'goal' ? 1.25 : 0.7, () => camMove(faceCam(-1), fest ? 1.05 : r.result === 'goal' ? 1.2 : 1.35, wallAt ? 2.2 : 0.5, hipsNow));
@@ -526,7 +591,7 @@ export async function start(host, opts) {
     const f = makeShot({ result: r.out || null, bx: r.x, by: r.y, kx: null }, { style, power, curl, dur: r.ms / 1000 }); let end = null;
     const answer = () => {
       if (end.over) { f.waitFor = false; opts.onOver?.(); return; } const res = end.res, dv = end.dive, now = clock.elapsedTime; f.r = { ...f.r, result: res }; f.waitFor = false;
-      if (dv) { const left = f.t0 + f.tHit - now; if (left < 0.26 && left > 0) G.slow = { from: now, to: now + left, k: 0.6 }; later(Math.max(0, Math.min(f.tHit * 0.8, Math.max(0.03, dv.rt / 1000)) - (now - f.t0)), () => keeperDive(f, spotIn(dv.x, dv.y), null)); }   // (a late dive gets a little slow motion. A save: his hands find the ball by themselves, see stepDive)
+      if (dv) { const left = f.t0 + f.tHit - now; if (left < 0.26 && left > 0) G.slow = { from: now, to: now + left, k: 0.6 }; later(Math.max(0, Math.min(f.tHit * 0.8, Math.max(0.17, dv.rt / 1000)) - (now - f.t0)), () => keeperDive(f, spotIn(dv.x, dv.y), null)); }   // (a late dive gets a little slow motion. A save: his hands find the ball by themselves, see stepDive)
       G.kicks++; if (res === 'goal') G.goals++; G.res.push(res === 'goal'); G.pending = { result: res, done: end.last }; opts.onDecided?.(end);
     };
     r.final.then(d => { end = d; if (f.t0 != null && !G.dead) answer(); });
@@ -546,10 +611,10 @@ export async function start(host, opts) {
       const r = { result: s.decided ? s.result : null, bx: s.x, by: s.y, kx: null }, style = s.style || rivalStyle(s.ms);
       const f = makeShot(r, { style, power: s.pw ?? 0.8, curl: s.cu ?? (rnd() - 0.5) * 0.4, dur: s.ms / 1000 }), ready = () => opts.onState?.({ kind: 'gk', kicks: G.kicks, goals: G.goals, res: G.res, ready: true, diving: true, planned: !!G.plan });
       const strike = () => {
-        sfx.kick?.(0.8); stad.flash(0.4); G.kickAt = clock.elapsedTime; launch(f);
+        sfx.kick?.(0.8); stad.flash(0.4); launch(f); G.kickAt = f.t0;
         if (!s.decided) B.fly.waitFor = true;
         else { G.kicks = s.n ?? G.kicks + 1; G.res.push(true); G.pending = { ...s }; opts.onDecided?.(s); }
-        if (G.plan && !G.dived) { const pl = G.plan; G.plan = null; later(0.06, () => { if (G.shot === s && !G.dived) commitDive(pl.x, pl.y, 0); }); }   // you chose before the kick: he goes now that it is struck
+        if (G.plan && !G.dived) { const pl = G.plan; G.plan = null; later(SMOOTH ? 0.17 : 0.06, () => { if (G.shot === s && !G.dived) commitDive(pl.x, pl.y, 0); }); }   // you chose before the kick: he goes now that it is struck
       };
       if (mode === 'live') { strikeAt(s.at, style, 0.5, strike); later(0.3, ready); } else later(1.6, () => { const hit = runUp(style); ready(); later(hit, strike); });
     }
@@ -675,13 +740,14 @@ export async function start(host, opts) {
       }
     }
   }
+  function due(now) {   // what was planned for this moment
+    let ready = false; for (let i = 0; i < timers.length; i++) if (now >= timers[i].t) ready = true; if (!ready) return;
+    const list = timers.filter(x => now >= x.t); timers = timers.filter(x => now < x.t); for (const x of list) if (!G.dead) x.fn();
+  }
   function step(dt) {
-    undo(S); undo(K); S.mixer.update(dt); K.mixer.update(dt); for (const w of WALL) if (w.root.visible) { undo(w); w.mixer.update(dt); }
-    stad.update(dt, camera);
-    const now = clock.elapsedTime;
-    let ready = false; for (let i = 0; i < timers.length; i++) if (now >= timers[i].t) ready = true;
-    if (ready) { const due = timers.filter(x => now >= x.t); { timers = timers.filter(x => now < x.t); for (const x of due) if (!G.dead) x.fn(); } }
-    stepWait(now, dt); stepDive(now, dt); stepReact(S, now, dt); stepReact(K, now, dt); if (SMOOTH) stepAside(now, dt); reachDive(now); stepWall(now);
+    const now = clock.elapsedTime; if (SMOOTH) { begin(S); begin(K); due(now); S.mixer.update(S.fresh ? 0 : dt); K.mixer.update(K.fresh ? 0 : dt); S.fresh = K.fresh = false; keepMove(S); keepMove(K); } else { undo(S); undo(K); S.mixer.update(dt); K.mixer.update(dt); } for (const w of WALL) if (w.root.visible) { undo(w); w.mixer.update(dt); }
+    stad.update(dt, camera); if (!SMOOTH) due(now);
+    stepWait(now, dt); stepDive(now, dt); stepReact(S, now, dt); stepReact(K, now, dt); if (SMOOTH) { stepAside(now, dt); stepLife(now, dt); } reachDive(now); stepWall(now);
     const f = B.fly;
     stepMark(now);
     if (f && !f.after) {
@@ -695,7 +761,7 @@ export async function start(host, opts) {
       if (a.P) ballPhysics(a.P, dt);
       if (now - a.t0 >= a.dur && !a.done) { a.done = true; afterTurn(); }
     }
-    stepTrail(!!B.fly && !B.fly.after, dt);
+    stepTrail(!!B.fly && !B.fly.after, dt); if (SMOOTH) { stepEyes(now, dt); seeHim(dt); }
     if (B.w.lengthSq() > 1e-3 && !(f?.after && f.after.type === 'freeze')) { const a = B.w.length(); ball.quaternion.premultiply(spinQ.setFromAxisAngle(spinA.copy(B.w).divideScalar(a), a * dt)); }
     {   // Golo: bounces when happy, droops when not, sways while he waits
       const t = now - GL.t0, b = GL.root.children.length ? GL.poses[GL.cur] : null;

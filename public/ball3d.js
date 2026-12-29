@@ -90,6 +90,13 @@ function inTheWay(B, x, y, z, sx, sy, mx, my) {
   } return false;
 }
 
+export function squeeze(B, p, out) {   // the ball is at p: how far must he move so that it does not touch him in this very picture?
+  out.set(0, 0, 0); const q = B.q; for (let i = 0; i < B.n; i++) {
+    const j = i * 7; a.set(q[j], q[j + 1], q[j + 2]); b.set(q[j + 3], q[j + 4], q[j + 5]).sub(a); const k = Math.max(0, Math.min(1, t.subVectors(p, a).dot(b) / Math.max(1e-6, b.lengthSq()))); n.copy(a).addScaledVector(b, k).sub(p).add(out);
+    const d = n.length(), r = q[j + 6] + R + 0.01; if (d < r && d > 1e-4) { n.z *= 0.2; out.addScaledVector(n.normalize(), r - d); }
+  } return out;
+}
+
 // ---------- the ball after it has arrived: P = { p, v, w, in: a goal, keep: it may not go into the goal, body, net, t } ----------
 const FRONT = -7, SEAT = 1.25;   // the front wall of the stand behind the goal, and how high it is
 export function tick(P, on) {   // 1/60 of a second. on(what, how hard): 'post', 'net', 'body', 'board'
