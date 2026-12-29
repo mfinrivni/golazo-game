@@ -155,7 +155,7 @@ module.exports = function ({ bot, db, save, profile, ROOM, ANS, tgLang, username
   // ---------- question of the day: one a day in every group, four buttons, one try each ----------
   // The same question for everyone, no repeats until the whole list is used. It pauses after 3 days without a single answer and wakes up with the next game.
   const QH = Number(process.env.GROUP_Q_HOUR_UTC ?? 13), QC = [30, 10], QED = new Map();   // 13 UTC = 18:00 in Tashkent
-  const QORD = (() => { let s = 77; const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32; return TRIVIA.map((q, i) => [r(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]); })();
+  const QORD = (() => { let s = 77; const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32; return TRIVIA.map((q, i) => [r(), i]).filter(x => TRIVIA[x[1]].d !== 3).sort((a, b) => a[0] - b[0]).map(x => x[1]); })();   // not the hard ones (d: 3)
   const qFor = d => { const n = Math.round(Date.parse(d) / 864e5), i = QORD[n % QORD.length], sh = [0, 1, 2, 3].map(k => [(n * 7919 + k * 104729 + i * 31) % 1009, k]).sort((a, b) => a[0] - b[0]).map(x => x[1]); return { i, sh }; };
   const qOpts = (q, l) => q['o_' + l] || q.o;
   function qText(G, l, closed) {

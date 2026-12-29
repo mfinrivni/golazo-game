@@ -304,11 +304,7 @@ app.post('/api/trivia/start', (req, res) => {
     return res.json(r.done ? { locked: true, last: { ...r, next: undefined } } : back(r.next));
   }
   if (me.games >= TRIVIA_GAMES) return res.json({ locked: true, games: TRIVIA_GAMES, last: me.fin || null });
-  let pool = me.seen.length ? TRIVIA.map((q, i) => i).filter(i => !me.seen.includes(i)) : [...FIRST_Q];
-  if (pool.length < TRIVIA_LEN) { me.seen = []; pool = TRIVIA.map((q, i) => i); }
-  pool.sort(() => Math.random() - 0.5); if (!me.seen.length) pool.sort((a, b) => (b === FIRST_Q[0]) - (a === FIRST_Q[0])); me.games++;
-  const kinds = {}, qs = pool.filter(i => { const k = TRIVIA[i].k; return !k || (kinds[k] = (kinds[k] || 0) + 1) <= 2; }).slice(0, TRIVIA_LEN);   // at most two of the same type in a game
-  for (const i of pool) { if (qs.length >= TRIVIA_LEN) break; if (!qs.includes(i)) qs.push(i); }
+  const qs = me.seen.length ? LEV.trivia(me.seen) : [FIRST_Q[0], ...LEV.mix(FIRST_Q.slice(1), Math.random)].slice(0, TRIVIA_LEN); me.games++;   // from easy to hard: levels.js
   const s = me.cur = { qs, i: 0, right: 0, streak: 0, best: 0, coins: 0, fifty: true, skip: true, res: [], lang: profile(u.id).lang || 'en' };
   save(); res.json({ ...triviaQ(s), left: TRIVIA_GAMES - me.games });
 });
@@ -1006,7 +1002,14 @@ const WORDLE_POOL = PLAYERS.filter(p => p.cap >= 80).map(p => {
 }).filter(Boolean);
 const dayNo = d => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5);
 const WORDLE_START = dayNo('2026-12-17');
+// From db.wdFrom on: only players that nearly everybody knows. The days before keep the old list, so a game that is being played and the past days don't change.
+const WORDLE_TOP = ('MESSI RONALDO MBAPPE HAALAND NEUER MODRIC SALAH KANE RAMOS RODRI DEMBELE COURTOIS ALISSON MUSIALA WIRTZ PEDRI SAKA PALMER RICE VALVERDE KIMMICH VITINHA SALIBA DIAS HAKIMI LAUTARO OBLAK MAIGNAN MARTINEZ BERNARDO ALVAREZ ISAK FODEN RUDIGER '
+  + 'BARELLA RAPHINHA GYOKERES GVARDIOL OSIMHEN MENDES DIAZ KOUNDE WILLIAMS LEAO CARVAJAL EDERSON RODRYGO MILITAO OLMO THURAM THEO PULISIC BENZEMA KANTE NEYMAR SUAREZ GAVI CUBARSI OLISE DOUE NEVES CAICEDO DAVIES CASEMIRO DYBALA GUNDOGAN SANE HAVERTZ MULLER WALKER RASHFORD GREALISH '
+  + 'MORATA CANCELO SIMONS DEPAY LUKAKU NUNEZ SZCZESNY MARMOUSH MANE GULER MAHREZ XHAKA CAVANI NAVAS ALEXIS JAMES ARAUJO GNABRY SESKO PELE MARADONA ZIDANE CRUYFF MALDINI HENRY INIESTA XAVI KAKA BUFFON CASILLAS CAFU PIRLO KROOS DJEPAROV BECKHAM GERRARD LAMPARD ROONEY TERRY RIBERY '
+  + 'KLOSE LAHM TOTTI RAUL PUYOL VILLA TORRES ALONSO BUSQUETS PIQUE SILVA FABREGAS ROBBEN SNEIJDER FIGO RIVALDO ALVES MARCELO AGUERO TEVEZ CECH DROGBA TOURE BALE GIGGS HAZARD KOMPANY HUMMELS BALLACK KAHN YASHIN').split(' ').map(w => WORDLE_POOL.find(x => x.w === w)).filter(Boolean);
+db.wdFrom ||= new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 function wordleOf(d) {   // walks through the whole pool before any player comes back
+  if (d >= db.wdFrom) { const n = WORDLE_TOP.length, k = dayNo(d) - WORDLE_START; let step = 61; while (n % step === 0) step++; return { ...WORDLE_TOP[(k * step + 40) % n], no: k + 1 }; }
   const n = WORDLE_POOL.length, gcd = (a, b) => (b ? gcd(b, a % b) : a);
   let step = 97; while (gcd(step, n) !== 1) step++;
   const k = dayNo(d) - WORDLE_START;
@@ -1023,7 +1026,7 @@ const wordleHome = uid => { const m = db.wordle?.[today()]?.[uid]; return { done
 function wordleView(uid) {
   const d = today(), x = wordleOf(d), me = wordleMe(uid, d), p = profile(uid);
   const v = { no: x.no, len: x.w.length, tries: WORDLE_TRIES, guesses: me.g.map(w => ({ w, r: wordleScore(w, x.w) })), done: me.done, won: me.won, earned: me.earned || 0, streak: p.wst?.last === d || p.wst?.last === yesterday() ? p.wst.n : 0 };
-  if (me.g.length >= 3 || me.done) v.hint = { nat: x.p.nat, pos: x.p.pos };
+  if (me.g.length >= 2 || me.done) v.hint = { nat: x.p.nat, pos: x.p.pos };
   if (me.done) v.card = { pid: x.p.id, name: x.p.name, short: x.p.short, pos: x.p.pos, nat: x.p.nat, cap: x.p.cap, rating: x.p.cap, rar: rarityOf(x.p.cap), legend: !!x.p.legend }, v.answer = x.w;
   return v;
 }
@@ -2191,10 +2194,11 @@ app.post('/api/grid/hint', (req, res) => {
 
 // ---------- Career path: guess the player from his clubs. One game a day with three players; a game that was left goes on where it stopped ----------
 const CAREERS = JSON.parse(fs.readFileSync(path.join(__dirname, 'careers.json'), 'utf8'));
+const LEV = require('./levels')({ CAREERS, TRIVIA, CAR_LEN: 3 });   // how hard the career path and trivia are
 const ANS = require('./answers')({ PROMPTS, LISTS: require('./lists.json'), GPOOL, CAREERS, MORE: require('./whoami.json').map(x => x.n), norm });   // checks typed answers
 const CAR_LEN = 3, HINT_COST = { nat: 15, pos: 10, letter: 20, choices: 30 };
 const NAMES = require('./names')({ PLAYERS, CAREERS, LIST: require('./whoami.json'), grid: GPOOL.names(false) }), CAR_NAMES = NAMES.c;
-const carPoints = (s, p) => Math.max(10, 100 - (s.revealed - 2) * 10 - Object.keys(s.hints).reduce((a, k) => a + HINT_COST[k], 0) - s.wrong * 15);
+const carPoints = (s, p) => Math.max(10, 100 - (s.revealed - (s.st || 2)) * 10 - Object.keys(s.hints).reduce((a, k) => a + HINT_COST[k], 0) - s.wrong * 15);
 function carChoices(s, p) {
   if (!s.choices) {
     const others = CAREERS.filter(c => c.id !== p.id).sort((a, b) => Math.abs(a.level - p.level) - Math.abs(b.level - p.level) || Math.random() - 0.5).slice(0, 8).sort(() => Math.random() - 0.5).slice(0, 3);
@@ -2208,7 +2212,7 @@ const carView = s => {
     hint: { nat: h.nat ? p.nat : null, pos: h.pos ? p.pos : null, letter: h.letter ? p.names[0][0] : null, choices: h.choices ? carChoices(s, p) : null }, cost: HINT_COST, can: { nat: !!p.nat, pos: !!p.pos } };
 };
 function carNext(u, s, pts, p) {
-  s.total += pts; s.results.push(pts > 0); (s.names ||= []).push({ name: p.names[0], ok: pts > 0, pts }); s.idx++; s.revealed = 2; s.wrong = 0; s.hints = {}; s.choices = null;
+  s.total += pts; s.results.push(pts > 0); (s.names ||= []).push({ name: p.names[0], ok: pts > 0, pts }); s.idx++; LEV.open(s); s.wrong = 0; s.hints = {}; s.choices = null;
   const reveal = { answer: p.names[0], nat: p.nat || null, pos: p.pos || null, clubs: p.clubs };
   if (s.idx >= s.list.length) { const coins = Math.round(s.total / 20); wallet(u.id).coins += coins; const pl = plays(u.id); delete pl.cg; if (pl.car) pl.cf = { total: s.total, coins, names: s.names }; addDaily(u.id, u.first_name, 'career', s.total); INV.played(u.id, true); save(); return { done: true, left: pl.car ? 0 : 1, total: s.total, coins, results: s.results, ...reveal }; }
   save(); return { done: false, results: s.results, ...reveal, next: carView(s) };
@@ -2222,9 +2226,7 @@ app.post('/api/career/start', (req, res) => {
   if (on) return res.json({ ...carView(on), results: on.results, done: on.names || [], left: 0, names });
   if (pl.car >= CAR_PER_DAY) return res.json({ locked: true, last: pl.cf || null });
   pl.car++; db.seenCar ||= {}; const seen = (db.seenCar[u.id] ||= []);
-  let pool = CAREERS.filter(c => !seen.includes(c.id)); if (pool.length < CAR_LEN) { seen.length = 0; pool = CAREERS.slice(); }
-  const list = pool.sort(() => Math.random() - 0.5).slice(0, CAR_LEN).sort((a, b) => a.level - b.level).map(c => c.id); seen.push(...list);
-  const s = pl.cg = { at: Date.now(), list, idx: 0, revealed: 2, wrong: 0, total: 0, results: [], hints: {} }; save();
+  const list = LEV.career(seen, today()), s = pl.cg = LEV.open({ at: Date.now(), list, idx: 0, wrong: 0, total: 0, results: [], hints: {} }); save();   // which players: levels.js
   res.json({ ...carView(s), left: 0, names });
 });
 app.post('/api/career/reveal', (req, res) => { const { s, p } = carState(req, res); if (!s) return; if (s.revealed < p.clubs.length) s.revealed++; save(); res.json(carView(s)); });
@@ -2567,7 +2569,7 @@ INV = require('./invites')({ app, auth, db, save, profile, wallet, tell, today, 
   send: (uid, text, o) => NOTIFY.one(() => bot.api.sendMessage(uid, text, o), true).catch(() => {}),
   owner: m => { const i = m.indexOf('_'), c = m.slice(i + 1); return { rm: () => ROOM.ROOMS[c.toUpperCase()]?.host, imp: () => IMP[c.toUpperCase()]?.host, clan: () => db.clans[c.toUpperCase()]?.owner, league: () => db.leagues[c.toUpperCase()]?.owner, fl: () => FAN.leagueOwner(c), battle: () => db.challenges[c]?.from }[m.slice(0, i)]?.(); },   // an invite that doesn't say who sent it
   score: (uid, g) => { const d = today(); return (g === 'daily' && Object.keys(db.scores[d]?.[uid]?.answered || {}).length < 7) || (g === 'grid' && !gridDay(d).users[uid]?.done) ? null : shareInput(uid, g)?.d || null; } });   // today's finished game
-require('./past')({ app, auth, save, db, store, PREM, profile, today, FIRST: '2026-12-17', BOT: BOT_USERNAME, D: { PROMPTS, qOf, match, rateOf, ANS, matchPts, WHO, CAREERS, CAR_LEN, HINT_COST, carPoints, carView, TRIVIA, TRIVIA_LEN, TRIVIA_MS, triviaQ,
+require('./past')({ app, auth, save, db, store, PREM, profile, today, FIRST: '2026-12-17', BOT: BOT_USERNAME, D: { LEV, PROMPTS, qOf, match, rateOf, ANS, matchPts, WHO, CAREERS, CAR_LEN, HINT_COST, carPoints, carView, TRIVIA, TRIVIA_LEN, TRIVIA_MS, triviaQ,
   wordleOf, wordleScore, WORDLE_TRIES, deaccent, rarityOf, makeGrid, gridFits, gridAnswers, gridHint, GRID_GUESSES, GRID_HINTS, GPOOL, CLUB_NAMES, gridNo: d => dayNo(d) - WORDLE_START + 1 } });
 // The first message after /start: a picture and what the game has, in the player's Telegram language
 const WTXT = {

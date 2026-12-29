@@ -1,13 +1,13 @@
 {
- "dir": "app",
+ "dir": "app/b",
  "src": {
-  "public/index.html": "0df8e4e6dfa499f94c6a018254b0d695e2822d47",
+  "public/index.html": "c6785638b37e1147fd769edcdc95935efeb60783",
   "public/art.js": "d8fd67f8c7e8ec08236ee59a9eb0ab16952b701f",
-  "public/card.js": "f09423e86a9728a9574931193f3b5fa2ac52f88c",
+  "public/card.js": "eea93ec88dc8bc1bd66d90f8eff1db92e170b03d",
   "tools/shell.js": "34770b0a9b7c4cafd0b418e5f0eca98192b63f50",
   "players.json": "42f422c314f50d00e7630219a97361e04d921d8b",
   "gridplayers.json": "b1b80504f4c07ad6bd18553c142d90d62bcfaaf7",
-  "careers.json": "8147736e842230a8faa5d3395cc7da768ca2fc5c",
+  "careers.json": "618f72e034ab5e146ef7a24be3900cc74f570ed0",
   "whoami.json": "71b551f1356c786ff1fd4b8778a60c904423a471",
   "names.js": "3a0f94944da04ca439247a4e1c427b908adadd6a",
   "gridpool.js": "e5ca4a1169a162b4a3077ea1e98cdc3bdb1181db"

@@ -3,7 +3,7 @@
 // (it sends the same question to /api/past/… with the day). Nothing here counts: no coins, no table, no streak, no missions, and the answers of these games change nobody's numbers.
 // db.past[uid] = { '2026-12-20': { match, who, career, trivia, wordle, grid } }
 module.exports = function ({ app, auth, save, db, store, PREM, profile, today, FIRST, BOT, D }) {
-  const { PROMPTS, qOf, match, rateOf, ANS, matchPts, WHO, CAREERS, CAR_LEN, HINT_COST, carPoints, carView, TRIVIA, TRIVIA_LEN, TRIVIA_MS, triviaQ, wordleOf, wordleScore, WORDLE_TRIES,
+  const { LEV, PROMPTS, qOf, match, rateOf, ANS, matchPts, WHO, CAREERS, CAR_LEN, HINT_COST, carPoints, carView, TRIVIA, TRIVIA_LEN, TRIVIA_MS, triviaQ, wordleOf, wordleScore, WORDLE_TRIES,
     makeGrid, gridFits, gridAnswers, gridHint, GRID_GUESSES, GRID_HINTS, GPOOL, CLUB_NAMES } = D;
   const KEEP = 30, S = String, iso = ms => new Date(ms).toISOString().slice(0, 10), sum = a => a.reduce((x, y) => x + y, 0);
   db.past ||= {};
@@ -76,10 +76,10 @@ module.exports = function ({ app, auth, save, db, store, PREM, profile, today, F
   });
 
   // ---------- Career path: three players for each day ----------
-  const newCar = d => { const r = seeded('career' + d); return { list: mix(CAREERS, r).slice(0, CAR_LEN).sort((a, b) => a.level - b.level).map(c => c.id), idx: 0, revealed: 2, wrong: 0, total: 0, results: [], hints: {}, names: [] }; };
+  const newCar = d => { const r = seeded('career' + d); return LEV.open({ list: LEV.career([], d, r, false), idx: 0, wrong: 0, total: 0, results: [], hints: {}, names: [] }); };
   const carAt = (req, res) => { const a = at(req, res, 'career', newCar); if (!a.me) return {}; const p = CAREERS.find(c => c.id === a.me.list[a.me.idx]); if (!p) { res.status(400).json({ error: 'no game' }); return {}; } return { s: a.me, p }; };
   function carNext(s, pts, p) {
-    s.total += pts; s.results.push(pts > 0); s.names.push({ name: p.names[0], ok: pts > 0, pts }); s.idx++; s.revealed = 2; s.wrong = 0; s.hints = {}; s.choices = null; save();
+    s.total += pts; s.results.push(pts > 0); s.names.push({ name: p.names[0], ok: pts > 0, pts }); s.idx++; LEV.open(s); s.wrong = 0; s.hints = {}; s.choices = null; save();
     const show = { answer: p.names[0], nat: p.nat || null, pos: p.pos || null, clubs: p.clubs, results: s.results };
     return s.idx >= s.list.length ? { done: true, left: 0, total: s.total, coins: 0, ...show } : { done: false, ...show, next: carView(s) };
   }
@@ -101,8 +101,7 @@ module.exports = function ({ app, auth, save, db, store, PREM, profile, today, F
 
   // ---------- Trivia: seven questions for each day ----------
   function newTrivia(d) {
-    const kinds = {}, all = mix(TRIVIA.map((_, i) => i), seeded('trivia' + d)), qs = all.filter(i => { const k = TRIVIA[i].k; return !k || (kinds[k] = (kinds[k] || 0) + 1) <= 2; }).slice(0, TRIVIA_LEN);
-    return { qs, i: 0, right: 0, streak: 0, best: 0, fifty: true, skip: true, res: [] };
+    return { qs: LEV.trivia([], seeded('trivia' + d)), i: 0, right: 0, streak: 0, best: 0, fifty: true, skip: true, res: [] };
   }
   const trivAt = (req, res) => { const a = at(req, res, 'trivia', newTrivia); if (!a.me) return {}; if (a.me.i >= a.me.qs.length || !a.me.at) { res.status(400).json({ error: 'nogame' }); return {}; } return a; };
   const trivFin = s => ({ right: s.right, res: s.res, best: s.best, stars: s.right >= 7 ? 3 : s.right >= 5 ? 2 : s.right >= 3 ? 1 : 0, left: 0 });
@@ -124,7 +123,7 @@ module.exports = function ({ app, auth, save, db, store, PREM, profile, today, F
   const newWordle = () => ({ g: [], done: false, won: false });
   function wordleView(d, me) {
     const x = wordleOf(d), v = { no: x.no, len: x.w.length, tries: WORDLE_TRIES, guesses: me.g.map(w => ({ w, r: wordleScore(w, x.w) })), done: me.done, won: me.won, earned: 0, streak: 0 }, c = x.p;
-    if (me.g.length >= 3 || me.done) v.hint = { nat: c.nat, pos: c.pos };
+    if (me.g.length >= 2 || me.done) v.hint = { nat: c.nat, pos: c.pos };
     if (me.done) v.card = { pid: c.id, name: c.name, short: c.short, pos: c.pos, nat: c.nat, cap: c.cap, rating: c.cap, rar: D.rarityOf(c.cap), legend: !!c.legend }, v.answer = x.w; return v;
   }
   app.post('/api/past/wordle', (req, res) => { const { d, me } = at(req, res, 'wordle', newWordle); if (!me) return; save(); res.json(wordleView(d, me)); });
