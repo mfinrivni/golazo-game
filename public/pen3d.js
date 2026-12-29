@@ -5,6 +5,7 @@ import { loadPlayers, makePlayer, releasePlayers, randomLook, cleanLook, rigOf, 
 import { makeMoves, undo, hand, foot, stretch, crouch, bendW, posOf, flight, ss, bump } from './moves3d.js';
 import { buildStadium } from './stadium3d.js';
 import { buildGolo, mergeGolo } from './golo3d.js';
+import { solve, place, shotRandom, tick, frame, parry, makeNet, bodyOf, readBody, makeWay } from './ball3d.js';
 
 let MOVES = null;   // the moves, made once
 const GOAL_W = 7.32, GOAL_H = 2.44, SPOT_Z = 11, BALL_R = 0.11;
@@ -70,7 +71,7 @@ function ballTexture() {
 // mode: 'pen' (penalties), 'fk' (free kicks with a wall), 'gk' (you keep goal), 'duel' (turns given by opts.nextKind),
 // 'live' (as 'duel', but both players are here now: see liveKick), 'replay' (goals played back by themselves from opts.script).
 export async function start(host, opts) {
-  const mode = opts.mode || 'pen', SMOOTH = mode === 'duel' || mode === 'live';   // SMOOTH: lighter players, everything prepared before the first picture, quality by itself (the penalty duel first, the other games follow)
+  const mode = opts.mode || 'pen', SMOOTH = mode === 'duel' || mode === 'live';   // SMOOTH: lighter players, everything prepared before the first picture, quality by itself, the real ball of ball3d.js (the penalty duel first, the other games follow)
   const { api, t, color = 0x2f7de1, sfx = {}, haptic = () => {}, onEnd } = opts, onProgress = SMOOTH ? k => opts.onProgress?.(k * 0.8) : opts.onProgress;
   const best = SMOOTH ? savedLevel() : 0, Q = { v: best ?? guessLevel(), best: best ?? 0, n: 0, ms: new Float32Array(45), skip: 30, fails: [], first: null, locked: false, all: 0, late: 0, pic: 0 };
   const canvas = document.createElement('canvas'); canvas.className = 'p3cv'; host.prepend(canvas);
@@ -89,7 +90,7 @@ export async function start(host, opts) {
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -4, near: 1, far: 70 }); sun.shadow.mapSize.set(LEVELS[Q.v].sh, LEVELS[Q.v].sh); sun.shadow.bias = -0.0005; scene.add(sun);
   const title = opts.title || t('p3');
   const stad = buildStadium(scene, { level: 8, team: opts.stadiumColor || color, goals: ['S'], cheapFar: true, pixelRatio: renderer.getPixelRatio(), sectors: SMOOTH ? 16 : 0, screenText: title.toUpperCase(), screenSmall: '' });
-  const net = buildGoal(scene);
+  const net = buildGoal(scene), web = SMOOTH ? makeNet(net.material) : null; if (web) { net.removeFromParent(); net.geometry.dispose(); scene.add(web.mesh); }
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 16), new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.45 })); ball.castShadow = true; scene.add(ball);
   // a soft white trail behind the flying ball, so the shot is easy to follow on a small screen
   // (its points are 1/60 of a second apart, so it is equally long on a fast and on a slow phone)
@@ -248,7 +249,7 @@ export async function start(host, opts) {
     wallAt = placeWall(G.spot, kind === 'fk' || (kind === 'auto' && G.item.wall));
     K.root.position.set(kind === 'fk' ? -Math.sign(G.spot.x) * 0.45 : 0, 0, 0.25); K.dive = null; K.root.rotation.y = 0; G.moved = false; G.go = null;
     act(S, 'idle', { loop: true }); act(K, 'gk_idle', { loop: true }); for (const P of [S, K, ...WALL]) P.mixer.update(0);   // in their poses at once, not one picture later
-    ball.position.copy(G.spot); ball.rotation.set(rnd() * 6, rnd() * 6, 0); B.w = V(0, 0, 0); ball.visible = true; B.fly = null; clearTrail(); pushNet(net, 0, 0, 0);
+    ball.position.copy(G.spot); ball.rotation.set(rnd() * 6, rnd() * 6, 0); B.w = V(0, 0, 0); ball.visible = true; B.fly = null; clearTrail(); if (web) web.rest(); else pushNet(net, 0, 0, 0);
     openCam(kind); G.slow = null;
     G.busy = kind === 'gk' || kind === 'auto';
     opts.onState?.({ kind, kicks: G.kicks, goals: G.goals, res: G.res, ready: !G.busy });
@@ -264,8 +265,8 @@ export async function start(host, opts) {
   const CONTACT = { dive_l: 0.95, dive_r: 0.88, block_l: 0.85, block_r: 0.78, catch_high: 0.76, catch_mid: 0.38, catch_low: 0.76, miss: 0.8 };
   const recent = [], LOWEST = ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'Hips', 'Head'];
   // Which save fits a ball at this place? Several do: take one that was not used just now. dx: metres from the keeper, y: height.
-  function pickSave(dx, y) {
-    const a = Math.abs(dx), sd = dx >= 0 ? 1 : -1, m = (n, own) => (own === sd ? n : n + '_m'), dive = () => pickOne([m('dive_l', 1), m('dive_r', -1)]), block = () => pickOne([m('block_l', 1), m('block_r', -1)]), any = n => (rnd() < 0.5 ? n : n + '_m');
+  function pickSave(dx, y, rnd = Math.random) {
+    const pickOne = l => l[Math.floor(rnd() * l.length)], a = Math.abs(dx), sd = dx >= 0 ? 1 : -1, m = (n, own) => (own === sd ? n : n + '_m'), dive = () => pickOne([m('dive_l', 1), m('dive_r', -1)]), block = () => pickOne([m('block_l', 1), m('block_r', -1)]), any = n => (rnd() < 0.5 ? n : n + '_m');
     const top = sd > 0 ? 'Right' : 'Left', low = sd > 0 ? 'Left' : 'Right', L = [], add = (id, clip, hands, x = {}) => L.push({ id, clip, hands, ...x });
     const tip = () => { const mi = dx > 0; add('tip', mi ? 'miss_m' : 'miss', [mi ? 'Left' : 'Right'], { out: 'tip' }); };
     if (a < 0.6) {
@@ -286,7 +287,7 @@ export async function start(host, opts) {
   const spotIn = (x, y) => V(goalX(x), THREE.MathUtils.clamp(goalY(y), 0.12, 2.5), ZC);
   // f: the shot, D: where he goes, tk: when the ball is struck (null: it is on its way already)
   function keeperDive(f, D, tk) {
-    const now = clock.elapsedTime, hitAt = (tk ?? f.t0 ?? now) + f.tHit, sv = pickSave(D.x - K.root.position.x, D.y), dv = K.dive = { ...sv, f, D: D.clone(), hitAt, act: null, from: null, done: false };
+    const now = clock.elapsedTime, hitAt = (tk ?? f.t0 ?? now) + f.tHit, sv = f.rs ? pickSave(D.x - (K.home ?? 0), D.y, f.rs) : pickSave(D.x - K.root.position.x, D.y), dv = K.dive = { ...sv, f, D: D.clone(), hitAt, act: null, from: null, done: false };
     if (sv.clip) { const [l, r, hip] = M.at(sv.clip, sv.c, ['LeftHand', 'RightHand', 'Hips']); dv.hand = (sv.hands.length === 2 ? l.add(r).multiplyScalar(0.5) : sv.hands[0] === 'Left' ? l : r); dv.hip = hip; }
     // he pushes off so that his hands and the ball get there together; a late decision starts further into the move
     const lead = Math.min(sv.clip ? sv.c / 1.2 : 0.3, f.tHit + 0.13), wait = Math.max(0, hitAt - now - lead);
@@ -319,6 +320,15 @@ export async function start(host, opts) {
     if (flying && t > d.c - 0.4) { K.root.updateMatrixWorld(true); const lo = lowOf(K, LOWEST) - K.root.position.y; if (y + lo < -0.01) y = -0.01 - lo; }   // never into the grass
     K.root.position.set(d.from.x + (toX - d.from.x) * k - over, y, d.from.z + (toZ - d.from.z) * k);
     if (!d.act.isRunning() && !d.done && G.kind !== 'pen0') { d.done = true; if (B.fly?.after && B.fly.r.result !== 'pending' && !d.hold) reacts(K, B.fly.r.result === 'goal' ? 'sad' : 'happy'); }
+  }
+  // Beaten: the ball passes him and never flies through him. In the short moment it goes by, his body gives way as far as it must: to one side, or up when he is in the air
+  const him = bodyOf();
+  function stepAside(now, dt) {
+    const f = B.fly; if (!f?.by || K.fix) return; const fate = fateOf(f), hit = f.t0 + f.tHit; if (!fate || fate === 'saved' || now < hit - 0.22 || now > hit + 0.5) { f.way = 0; return; }
+    K.root.updateMatrixWorld(true); readBody(him, K); const { x, y, z } = f.by, sx = (f.C.x - f.T.x) / f.C.z, sy = (f.C.y - f.T.y) / f.C.z;
+    if (!f.dir) { const r = makeWay(him, x, y, z, sx, sy, 1, 0); if (!r) return; const l = makeWay(him, x, y, z, sx, sy, -1, 0), u = K.dive?.act ? makeWay(him, x, y, z, sx, sy, 0, 1) : 9; f.dir = u <= l && u <= r ? [0, 1] : l < r ? [-1, 0] : [1, 0]; }
+    const want = now < hit + 0.09 ? Math.min(0.6, makeWay(him, x, y, z, sx, sy, f.dir[0], f.dir[1])) : 0; f.way = (f.way || 0) + (want - (f.way || 0)) * (1 - Math.exp(-dt * (want ? 26 : 7)));
+    K.root.position.x += f.dir[0] * f.way; K.root.position.y += f.dir[1] * f.way;
   }
   const lat = V(0, 0, 0), HT = V(0, 0, 0), HS = V(0, 0, 0), DN = V(0, 0, 0);
   function armsOut(P, w) { bendW(P, 'LeftArm', ZV, w); bendW(P, 'RightArm', ZV, -w); }
@@ -397,7 +407,16 @@ export async function start(host, opts) {
     return power < 0.7 ? 'placed' : pickOne(['normal', 'placed', 'normal', 'power']);
   }
   function rivalStyle(ms = 700, fk = false) { return fk ? pickOne(['curl', 'curl', 'normal', 'knuckle', 'power']) : ms < 610 ? pickOne(['power', 'power', 'normal', 'outside']) : ms > 760 ? pickOne(['placed', 'placed', 'curl', 'normal']) : pickOne(['normal', 'placed', 'curl', 'power', 'outside']); }
+  // The real shot. Everything here comes from the shot itself (place, time, curve), so both phones of a duel see the same flight and the same rebound.
+  // curl: how far the finger's path bent to the right (+) or to the left (−): the ball bends the same way
+  function realShot(r, { style = 'normal', power = 0.75, curl = 0, dur } = {}) {
+    dur ??= style === 'chip' ? 0.98 : THREE.MathUtils.clamp(0.78 - power * 0.36, 0.38, 0.72); const chance = k => shotRandom(r.bx, r.by, dur, k), q = chance(0), from = G.spot.clone(), T = place(r.bx, r.by, r.result, q), right = perpOf(dirOf(from));
+    const skim = T.y < 0.3 && r.result !== 'post' && /placed|normal/.test(style) && q() < 0.6, bend = Math.abs(curl) < 0.1 ? (q() - 0.5) * 0.14 : THREE.MathUtils.clamp(curl, -1, 1);
+    const back = skim ? -24 : { chip: 42, power: -14, placed: 14, curl: 12, outside: 12 }[style] ?? 10 + q() * 8, w = right.multiplyScalar(back).addScaledVector(UP, bend * 88);   // radians a second: backwards lifts it, sideways bends it
+    const F = solve(from, T, dur, w, { skim }), tHit = F.whenZ(ZC); return { from, T, F, dur, r, power, style, w, tHit, C: F.pos(tHit), by: F.pos(F.whenZ(0.4)), after: null, t0: null, rs: chance(1), rl: chance(2), rg: chance(3) };
+  }
   function makeShot(r, { style = 'normal', power = 0.75, curl = 0, dur } = {}) {
+    if (SMOOTH) return realShot(r, { style, power, curl, dur });
     const from = G.spot.clone(), d = dirOf(from), pp = perpOf(d), dist = from.length(), far = dist > 15, ft = G.run.left ? -1 : 1;
     let T = V(goalX(r.bx), Math.max(BALL_R, goalY(Math.min(1, r.by))), 0);   // a low shot skims the grass, it never stops short
     if (r.result === 'post') {   // it meets the front of the post or the bar, then comes back out
@@ -418,7 +437,7 @@ export async function start(host, opts) {
   function launch(f) {   // the ball leaves his foot
     const now = f.t0 = clock.elapsedTime, r = f.r, T = f.T, dur = f.dur; B.fly = f; B.w.copy(f.w);
     const corner = Math.abs(T.x) > GOAL_W / 2 - 1.1 && T.y > GOAL_H - 0.9, at = r.result === 'saved' ? f.tHit : dur;
-    if ((r.result === 'goal' && corner) || r.result === 'post' || (r.result === 'saved' && (Math.abs(T.x) > 1.4 || rnd() < 0.35))) G.slow = { from: now + at - 0.16, to: now + at + 0.24 };
+    if ((r.result === 'goal' && corner) || r.result === 'post' || (r.result === 'saved' && (Math.abs(T.x) > 1.4 || (f.rg || rnd)() < 0.35))) G.slow = { from: now + at - 0.16, to: now + at + 0.24 };
     // Golo stands on the bar: if the ball is coming at his feet, he jumps over it
     if (Math.abs(T.x - GL.root.position.x) < 0.9 && T.y > GOAL_H - 0.45) GL.dodge = now + dur - 0.25;
     if (wallAt) { const t = Math.max(0.04, dur * 9.15 / f.from.length() - 0.36); WALL.forEach(w => { if (w.root.visible) w.jump = now + t + rnd() * 0.09; }); }
@@ -429,6 +448,16 @@ export async function start(host, opts) {
     if (r.kx != null && r.result !== 'wall') keeperDive(f, r.result === 'saved' ? f.C : spotIn(r.kx, r.ky), G.tk);
     later(hit, () => { launch(f); onHit?.(f); }); return f;
   }
+  function realLanding(f, sv, over) {   // the ball as it arrives: its true speed and spin, then what it meets
+    const res = f.r.result, at = res === 'saved' ? f.tHit : f.dur, p = f.F.pos(at);
+    const P = { p, q: p.clone(), v: f.F.vel(at), w: f.F.spin(at), acc: Math.min(over, 0.1), t: 0, free: 0.12, in: res === 'goal', net: web, body: bodyOf(), hold: false };
+    if (res === 'post') { P.p.addScaledVector(P.v, 0.001); frame(P.p, P.v, P.w); }
+    if (res === 'saved') {
+      if (sv?.hold) { P.hold = true; P.t0 = clock.elapsedTime; } else parry(P, sv?.out === 'tip' || P.p.y > GOAL_H - 0.35 ? 'tip' : sv?.out || 'hands', Math.sign(P.p.x - (K.home ?? 0)) || 1, f.rl);
+    }
+    return P;
+  }
+  const heard = (what, v) => { if (what === 'post') sfx.post?.(); if (what === 'net') sfx.net?.(); };
   function landShot(over = 0) {   // over: seconds since it really arrived (pictures are 1/60 of a second or more apart)
     const f = B.fly, r = f.r;
     opts.onSkippable?.(true);
@@ -438,8 +467,9 @@ export async function start(host, opts) {
       stad.setScreen(word.toUpperCase(), opts.scoreText?.(G) ?? ''); return;
     }
     const sv = K.dive, v0 = f.F.vel(clock.elapsedTime - f.t0), sx = Math.sign(ball.position.x - (sv?.from?.x || 0)) || 1;   // the ball's speed as it arrives
-    const P = { p: ball.position.clone(), q: ball.position.clone(), v: v0.clone(), acc: Math.min(over, 0.1), net: false, hold: false };
-    if (r.result === 'goal') { P.net = true; if (G.kind !== 'gk') camMove(goalCam(f.T), 0.75, 0.3); else camShake = 0.35; }
+    const P = SMOOTH ? realLanding(f, sv, over) : { p: ball.position.clone(), q: ball.position.clone(), v: v0.clone(), acc: Math.min(over, 0.1), net: false, hold: false };
+    if (r.result === 'goal') { P.net ??= true; if (!SMOOTH) P.net = true; if (G.kind !== 'gk') camMove(goalCam(f.T), 0.75, 0.3); else camShake = 0.35; }
+    else if (SMOOTH) f.held = P.hold;
     else if (r.result === 'saved') {
       const out = sv?.out; f.held = !!sv?.hold;
       if (sv?.hold) { P.hold = true; P.t0 = clock.elapsedTime; }   // he holds on to it
@@ -462,7 +492,7 @@ export async function start(host, opts) {
       : { goal: t('goal2'), saved: t('saved2'), post: f.T.y > GOAL_H - 0.05 ? t('p3_bar') : t('p3_post'), miss: overBar ? t('p3_over') : t('p3_miss'), wall: t('p3_wall') }[r.result] || r.result;
     opts.onResult?.(r.result, word, good); opts.onState?.({ kind: G.kind, kicks: G.kicks, goals: G.goals, res: G.res, ready: false });
     later(0.15, () => { goloPose(good ? 'golazo' : r.result === 'post' ? 'nooo' : 'sad'); GL.back = clock.elapsedTime + 2.6; });
-    if (r.result === 'goal') { later(0.22, () => sfx.net?.()); if (good) { sfx.goal?.(); stad.cheer(1); } else { sfx.nogoal?.('goal'); stad.groan(0.7); } haptic(good ? 'success' : 'error'); }
+    if (r.result === 'goal') { if (!SMOOTH) later(0.22, () => sfx.net?.()); if (good) { sfx.goal?.(); stad.cheer(1); } else { sfx.nogoal?.('goal'); stad.groan(0.7); } haptic(good ? 'success' : 'error'); }
     else { if (r.result === 'saved') sfx.save?.(); else if (r.result === 'post') sfx.post?.(); if (good) { sfx.goal?.(); stad.cheer(0.8); } else { sfx.nogoal?.(r.result); stad.groan(1); } haptic(good ? 'success' : 'error'); }
     stad.setScreen(word.toUpperCase(), opts.scoreText?.(G) ?? `${G.goals} / ${G.kicks}`);
     if (G.kind !== 'gk') {
@@ -495,7 +525,7 @@ export async function start(host, opts) {
       if (!end) { G.hold = true; later(0.01, strike); return; }
       if (end.over) { opts.onOver?.(); return; }
       const res = end.res, dv = end.dive; f.r = { ...f.r, result: res }; launch(f); sfx.kick?.(power); haptic('heavy'); stad.flash(0.5);
-      if (dv) later(Math.min(f.tHit * 0.8, Math.max(0.03, dv.rt / 1000)), () => keeperDive(f, res === 'saved' ? f.C : spotIn(dv.x, dv.y), null));
+      if (dv) later(Math.min(f.tHit * 0.8, Math.max(0.03, dv.rt / 1000)), () => keeperDive(f, spotIn(dv.x, dv.y), null));   // (a save: his hands find the ball by themselves, see stepDive)
       G.kicks++; if (res === 'goal') G.goals++; G.res.push(res === 'goal'); G.pending = { result: res, done: end.last }; opts.onDecided?.(end);
     };
     later(end ? 0.4 : 1.2, () => { const hit = runUp(style); later(hit - 0.02, strike); });
@@ -576,7 +606,8 @@ export async function start(host, opts) {
     if (dy > -rc.height * 0.08 || len < 40) { opts.onHint?.(); return; }
     const g = toGoal(e.clientX, e.clientY); if (!g) return;
     const speed = (len / rc.height) / (dt / 1000), power = THREE.MathUtils.clamp(0.45 + speed * 0.11, 0, 1);   // a normal flick lands in the good zone
-    const mid = s.pts[Math.floor(s.pts.length / 2)] || s.pts[0], chord = (mid[0] - (s.pts[0][0] + (e.clientX - rc.left)) / 2) / rc.width;
+    const mid = s.pts[Math.floor(s.pts.length / 2)] || s.pts[0]; let chord = (mid[0] - (s.pts[0][0] + (e.clientX - rc.left)) / 2) / rc.width;
+    if (SMOOTH) { let far = 0; const [x0, y0] = s.pts[0]; for (const [x, y] of s.pts) { const o = ((x - x0) * -dy + (y - y0) * dx) / len; if (Math.abs(o) > Math.abs(far)) far = o; } chord = far / rc.width; }   // the widest point of the finger's curve, away from the straight line
     opts.onPower?.(power);
     shoot(g.x, g.y, power, THREE.MathUtils.clamp(chord * 4, -1, 1));
   });
@@ -607,6 +638,10 @@ export async function start(host, opts) {
   // 60 pictures a second; between two steps the ball is drawn on the line from one to the other.
   function ballPhysics(P, dt) {
     if (P.hold) { const k = ss(0.02, 0.3, clock.elapsedTime - P.t0); ball.position.lerp(heldAt(v3), k < 1 ? 1 - (1 - Math.min(1, 0.12 + k)) ** (dt / TICK) : 1); B.w.multiplyScalar(0.7 ** (dt / TICK)); hug(); return; }
+    if (SMOOTH) {
+      if (P.p.distanceToSquared(K.root.position) < 9) readBody(P.body, K); else P.body.n = 0;
+      P.acc += dt; while (P.acc >= TICK) { P.q.copy(P.p); tick(P, heard); web.step(TICK); P.acc -= TICK; } ball.position.lerpVectors(P.q, P.p, P.acc / TICK); B.w.copy(P.w); return;
+    }
     P.acc += dt; while (P.acc >= TICK) { P.q.copy(P.p); ballTick(P); P.acc -= TICK; }
     ball.position.lerpVectors(P.q, P.p, P.acc / TICK);
     if (P.p.y < BALL_R + 0.02) B.w.lerp(v1.crossVectors(UP, P.v).divideScalar(BALL_R), 1 - Math.exp(-dt * 12)); else if (P.hit) B.w.multiplyScalar(Math.exp(-dt * 4));   // on the grass it rolls the way it goes
@@ -643,14 +678,14 @@ export async function start(host, opts) {
     const now = clock.elapsedTime;
     let ready = false; for (let i = 0; i < timers.length; i++) if (now >= timers[i].t) ready = true;
     if (ready) { const due = timers.filter(x => now >= x.t); { timers = timers.filter(x => now < x.t); for (const x of due) if (!G.dead) x.fn(); } }
-    stepWait(now, dt); stepDive(now, dt); stepReact(S, now, dt); stepReact(K, now, dt); reachDive(now); stepWall(now);
+    stepWait(now, dt); stepDive(now, dt); stepReact(S, now, dt); stepReact(K, now, dt); if (SMOOTH) stepAside(now, dt); reachDive(now); stepWall(now);
     const f = B.fly;
     stepMark(now);
     if (f && !f.after) {
       let tt = now - f.t0;
       if (f.waitFor && tt >= f.tHit && !settleKeeperShot()) { f.t0 += tt - f.tHit; tt = f.tHit; }   // the answer is still on its way: the moment stands still at his hands
       const end = f.waitFor ? f.tHit : f.r.result === 'saved' ? f.tHit : f.r.result === 'pending' ? f.tHit * 0.93 : f.dur;
-      f.F.pos(Math.min(end, tt), ball.position); if (tt >= end && !f.waitFor) landShot(tt - end);
+      f.F.pos(Math.min(end, tt), ball.position); if (f.F.spin) f.F.spin(Math.min(end, tt), B.w); if (tt >= end && !f.waitFor) landShot(tt - end);
     } else if (f?.after) {
       const a = f.after;
       if (a.P) ballPhysics(a.P, dt);
@@ -720,6 +755,7 @@ export async function start(host, opts) {
       if (FESTS[l.e]) jobs.push(() => M.fest(FESTS[l.e]));
     }
     for (const n of ['celebrate', 'frustrated', ...Object.keys(CONTACT)]) jobs.push(() => M.clip(n + '_m')); for (const r of ['plane', 'point', 'fists']) jobs.push(() => M.run(r));
+    jobs.push(() => { const f = makeShot({ bx: 0.2, by: 0.95, result: null }, { style: 'normal', curl: 0.4 }), P = realLanding({ ...f, r: { result: 'saved' } }, null, 0); for (let i = 0; i < 30; i++) tick(P, () => {}); });   // the ball's sums once, so the first real kick is not the first time
     let t0 = performance.now(); const rest = async k => { if (performance.now() - t0 < 10) return; say(k); await breath(); t0 = performance.now(); };
     for (let i = 0; i < jobs.length; i++) { jobs[i](); await rest(i / jobs.length * 0.6); }
     const was = [], pics = new Set(), add = v => { if (v?.isTexture) pics.add(v); };
@@ -745,6 +781,6 @@ export async function start(host, opts) {
       renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); sfx.ambience?.(false);
     },
     shoot, dive, skip,
-    debug: { Q, setLevel, watch, calmLevel, clock, scene, camera, renderer, S, K, ball, G, B, M, stad, WALL, kick(r, power = 0.75, curl = 0, style = null) { if (G.busy) return; G.busy = true; playShot(r, { style: style || styleOf(r.bx, r.by, power, curl), power, curl }); G.kicks++; G.res.push(r.result === 'goal'); G.pending = { ...r, kicks: G.kicks }; }, frame(dt = 1 / 30, n = 1) { cancelAnimationFrame(raf); for (let i = 0; i < n; i++) { const d = dt * timeScale(); clock.elapsedTime += d; step(d); } draw(); }, resume() { last = performance.now(); raf = requestAnimationFrame(loop); } },
+    debug: { shootAs: async k => { G.busy = true; liveKick(await kickFn(k.x, k.y), k.style, k.pw, k.cu); }, Q, setLevel, watch, calmLevel, clock, scene, camera, renderer, S, K, ball, G, B, M, stad, WALL, kick(r, power = 0.75, curl = 0, style = null) { if (G.busy) return; G.busy = true; playShot(r, { style: style || styleOf(r.bx, r.by, power, curl), power, curl }); G.kicks++; G.res.push(r.result === 'goal'); G.pending = { ...r, kicks: G.kicks }; }, frame(dt = 1 / 30, n = 1) { cancelAnimationFrame(raf); for (let i = 0; i < n; i++) { const d = dt * timeScale(); clock.elapsedTime += d; step(d); } draw(); }, resume() { last = performance.now(); raf = requestAnimationFrame(loop); } },
   };
 }
