@@ -1,6 +1,6 @@
 // Who am I? Three players a day, the same for everyone. Six clues for each, from hard to easy: the earlier you know him, the more points.
 // Players and facts: whoami.json (n name, y born, p position, c country, a an early club, b another club, h an honour). Fix a wrong fact there and restart.
-module.exports = function ({ app, auth, save, db, profile, wallet, who, today, track, addDaily, touchStreak, ANS, NAMES, BOT, LIST }) {
+module.exports = function ({ app, auth, save, db, profile, wallet, who, today, track, addDaily, touchStreak, ended, ANS, NAMES, BOT, LIST }) {
   const PTS = [100, 80, 60, 40, 20, 10], PER_DAY = 3, S = String;
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[øØ]/g, 'o').replace(/ı/g, 'i');
   const FIRST = { 'Son Heung-min': 'Son', 'Kim Min-jae': 'Kim', 'Park Ji-sung': 'Park', 'Ronaldo Nazário': 'Ronaldo', 'Luis Suárez': 'Suarez', 'Roberto Carlos': 'Roberto', 'Vinícius Júnior': 'Vinicius' };
@@ -27,7 +27,7 @@ module.exports = function ({ app, auth, save, db, profile, wallet, who, today, t
   }
   function finish(u, p, m, pts) {
     m.r.push(pts); m.i++; m.k = 1; if (pts) track(u.id, 'who_right');
-    if (m.i >= PER_DAY) { const t = total(m); m.c = Math.round(t / 10); wallet(u.id).coins += m.c; addDaily(u.id, u.first_name, 'who', t); touchStreak(u.id); }
+    if (m.i >= PER_DAY) { const t = total(m); m.c = Math.round(t / 10); wallet(u.id).coins += m.c; addDaily(u.id, u.first_name, 'who', t); touchStreak(u.id); ended(u.id, { total: t }); }
   }
   const at = (req, res) => { const u = auth(req, res); if (!u) return {}; const p = profile(u.id), m = mine(p); if (m.i >= PER_DAY) { res.json(view(u.id)); return {}; } if (Number(req.body.i) !== m.i) { res.json(view(u.id)); return {}; } return { u, p, m, x: setOf(today())[m.i] }; };   // i: which player the screen shows, so a double tap can't skip one
   app.post('/api/who', (req, res) => { const u = auth(req, res); if (!u) return; const v = view(u.id); save(); res.json(req.body.n ? v : { ...v, names }); });   // n: the page has the names already

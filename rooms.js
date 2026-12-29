@@ -2,7 +2,7 @@
 // Also "Auction" (auc, 2–6 players): its rules are in auction.js. "Live penalty duel" (pen, 2 players): penlive.js.
 // Three ways in: a private room by invite, a random opponent (open rooms), or the computer. Telegram groups (groupgame.js) use the same rules.
 // Rooms live in memory, like Imposter: a server restart closes them. Only coins and the daily reward count are saved.
-module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS, PEND, prem = () => false }) {
+module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS, PEND, prem = () => false, played = () => {} }) {
   const crypto = require('crypto');
   const ROOMS = {}, REWARDED_PER_DAY = 5, PEN_FREE = 5, rnd = n => crypto.randomInt(n);
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -27,6 +27,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
   function pay(r, coinsOf) {   // up to 5 rewarded games a day for each game
     r.coins = {};
     for (const p of r.players) {
+      if (!p.cpu && !p.left) played(p.id);
       const c = p.cpu ? 0 : Math.round(coinsOf(p) / (r.cpu ? 2 : 1)); if (!c) continue;   // half the coins against the computer
       const pr = profile(p.id), d = (pr.roomDay = pr.roomDay?.date === today() ? pr.roomDay : { date: today() });
       if ((d[r.g] || 0) >= REWARDED_PER_DAY) continue;
@@ -149,11 +150,11 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
 
   // ---------- what one player sees ----------
   const cat = c => ({ t: c.t, v: c.v, name: c.t === 'club' ? CLUB_NAMES[c.v] : c.v });
-  const link = r => `https://t.me/${bot}?start=rm_${r.code}`;
+  const link = (r, uid) => `https://t.me/${bot}?start=rm_${r.code}-${uid}`;   // who sent it: a new friend counts for him
   function view(r, uid) {
     { const p = P(r, uid); if (p) p.got = r.v; }
     const l = profile(uid).lang || 'en', d = n => country(n, l), on = r.state !== 'lobby', nm = p => (p?.cpu && !p.left ? (p.no && l === 'ru' ? 'Комп' : CPU[l] || CPU.en) + (p.no ? ' ' + p.no : '') : p?.name);
-    const v = { g: r.g, code: r.code, link: link(r), v: r.v, now: Date.now(), state: r.state, host: r.host === uid, me: uid, min: G[r.g].min, max: G[r.g].max, turn: on ? r.turn : null, deadline: r.deadline, open: !!r.open, rnd: !!r.rnd, cpu: !!r.cpu,
+    const v = { g: r.g, code: r.code, link: link(r, uid), v: r.v, now: Date.now(), state: r.state, host: r.host === uid, me: uid, min: G[r.g].min, max: G[r.g].max, turn: on ? r.turn : null, deadline: r.deadline, open: !!r.open, rnd: !!r.rnd, cpu: !!r.cpu,
       players: r.players.map(p => ({ id: p.id, name: nm(p), cpu: p.cpu, ph: p.ph, k: p.k, pm: p.pm, host: p.id === r.host, me: p.id === uid, lives: p.lives, n: p.n, place: p.place, left: p.left || undefined })), last: on ? r.last : null };
     if (on && r.g === 'los') {
       Object.assign(v, { lives: LIVES, qn: r.qn, q: r.q['q_' + l] || r.q.q, total: r.q.answers.length, used: r.used.map(x => ({ n: d(x.n), id: x.id })), order: r.order.filter(id => P(r, id)) });

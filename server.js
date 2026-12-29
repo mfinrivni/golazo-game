@@ -46,7 +46,7 @@ const seedOf = id => { id = String(id); let k = SEEDS.get(id); if (!k) { k = cry
 let PREM = null;   // Golazo Premium (premium.js), set when the bot is ready
 const who = id => ({ ph: pic(id), k: seedOf(id), ...(PREM?.on(id) ? { pm: 1 } : {}) });   // pm: his name is gold
 // ---------- The last result of each game, kept for its share picture (p.lastRes; p.last is the streak's last day) ----------
-function lastResult(uid, kind, data) { const p = profile(uid); (p.lastRes ||= {})[kind] = { ...data, d: today() }; }
+function lastResult(uid, kind, data) { const p = profile(uid); (p.lastRes ||= {})[kind] = { ...data, d: today() }; if (kind !== 'cup') INV?.ended(uid, kind, data); }   // (a cup is played without you)
 const clubSide = t => ({ name: t.name || 'Club', color: t.color ?? null, crest: t.crest || null });
 const hashStr = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const profile = id => (db.profile[id] ||= { streak: 0, last: '', lastClaim: '', lang: 'en', invites: 0, since: new Date().toISOString().slice(0, 10) });
@@ -61,24 +61,15 @@ const CALENDAR = [{ coins: 100 }, { coins: 200 }, { gems: 5 }, { coins: 400 }, {
 const PACK_COINS = { starter: 400, club: 1500 };   // if you have no club yet, a pack day pays its price in coins
 const calDay = p => (p.cal && p.cal.last === yesterday() ? p.cal.day : 0);   // the day you can claim today
 const calView = p => { const claimed = p.cal?.last === today(); return { list: CALENDAR, claimed, day: claimed ? (p.cal.day + 6) % 7 : calDay(p) }; };
-const INV_COINS = 100, INV_STEPS = [{ n: 3, rar: 'elite' }, { n: 10, rar: 'legend' }];   // friends who played 3 days → a card of your choice (see the invite page)
+let INV = null;   // friends who come by a link, and challenges (invites.js), set when the bot is ready
 function touchStreak(id) {
-  const p = profile(id); if (p.last === today()) return;
+  INV?.played(id); const p = profile(id); if (p.last === today()) return;
   const miss = missedDays(p);
   if (p.last === yesterday()) p.streak += 1;
   else if (p.streak > 0 && miss <= (p.freeze || 0)) { p.freeze -= miss; p.streak += 1; p.saved = { day: today(), n: miss, streak: p.streak }; }   // freezes used up
   else p.streak = 1;
   p.last = today(); p.days = (p.days || 0) + 1;
   const st = (p.stats ||= {}); st.streak = Math.max(st.streak || 0, p.streak);
-  if (p.refWait && p.days >= 3) {   // the friend who invited them gets their reward now (stops fake accounts farming coins)
-    delete p.refWait; const rp = db.profile[p.ref];
-    if (rp) {
-      rp.invites = (rp.invites || 0) + 1; track(p.ref, 'invite'); wallet(p.ref).coins += INV_COINS; const gift = INV_STEPS.find(s => s.n === rp.invites);
-      const msg = { en: `🎉 ${p.name || 'Your friend'} has played 3 days. +${INV_COINS} coins for inviting them!`, ru: `🎉 ${p.name || 'Твой друг'} сыграл 3 дня. +${INV_COINS} монет за приглашение!`, uz: `🎉 ${p.name || 'Do‘stingiz'} 3 kun o‘ynadi. Taklif uchun +${INV_COINS} tanga!` };
-      if (gift) { msg.en += `\n\n🃏 ${gift.n} friends! Open the game and choose your free ${gift.rar === 'legend' ? 'Legend' : 'Elite'} card.`; msg.ru += `\n\n🃏 Уже ${gift.n} друзей! Открой игру и выбери бесплатную карточку ${gift.rar === 'legend' ? 'Legend' : 'Elite'}.`; msg.uz += `\n\n🃏 ${gift.n} ta do‘st! O‘yinni oching va bepul ${gift.rar === 'legend' ? 'Legend' : 'Elite'} kartani tanlang.`; }
-      tell(p.ref, 'fr', msg[rp.lang] || msg.en);
-    }
-  }
 }
 
 // ---------- Answer matching (typo tolerant) ----------
@@ -263,7 +254,7 @@ app.post('/api/answer', (req, res) => {
   if (ans) { track(u.id, 'goal'); if (r.label === 'Top corner') track(u.id, 'top'); }
   if (Object.keys(me.answered).length >= 7) track(u.id, 'daily_done');
   if (r.points > 0) addDaily(u.id, u.first_name, 'match', r.points); else me.m = matchPts(me);
-  touchStreak(u.id);
+  touchStreak(u.id); if (Object.keys(me.answered).length >= 7) INV.ended(u.id, 'daily', { total: matchPts(me) });
   wallet(u.id).coins += Math.round(r.points / 2);
   save();
   res.json({ ...r, total: matchPts(me), day: me.total });
@@ -297,7 +288,7 @@ function triviaQ(s, again) {   // again: the same question once more, with the t
 function triviaAdvance(u, s, extra) {
   s.i++; const w = wallet(u.id), out = { ...extra, right: s.right, res: s.res, coins: w.coins };
   if (s.i < s.qs.length) { save(); return { ...out, next: triviaQ(s) }; }
-  const bonus = s.right === s.qs.length ? 25 : 0; w.coins += bonus; s.coins += bonus; const me = triviaDay(u.id); delete me.cur; addDaily(u.id, u.first_name, 'trivia', s.coins); touchStreak(u.id);
+  const bonus = s.right === s.qs.length ? 25 : 0; w.coins += bonus; s.coins += bonus; const me = triviaDay(u.id); delete me.cur; addDaily(u.id, u.first_name, 'trivia', s.coins); touchStreak(u.id); INV.played(u.id, true);
   const fin = { right: s.right, res: s.res, total: s.coins, bonus, best: s.best, stars: s.right >= 7 ? 3 : s.right >= 5 ? 2 : s.right >= 3 ? 1 : 0 }; if (me.games) me.fin = fin; save();
   return { ...out, ...fin, coins: w.coins, done: true, left: TRIVIA_GAMES - me.games };   // left: 1 after a game that was going on at midnight
 }
@@ -541,6 +532,7 @@ const rarityOf = cap => (cap >= 90 ? 'legend' : cap >= 85 ? 'elite' : cap >= 78 
 const BY_RARITY = { common: [], rare: [], elite: [], legend: [] };
 for (const p of PLAYERS) BY_RARITY[rarityOf(p.cap)].push(p);
 const PACKS = {   // odds are per card and are shown to players before they buy
+  gift: { cards: 1, cost: {}, gift: true, odds: { common: 78, rare: 19, elite: 2.7, legend: 0.3 } },   // for a friend's first game: p.fp of them wait
   welcome: { cards: 3, cost: {}, once: true, odds: { common: 70, rare: 30 } },
   starter: { cards: 1, cost: { coins: 400 }, odds: { common: 78, rare: 19, elite: 2.7, legend: 0.3 } },
   club:    { cards: 3, cost: { coins: 1500 }, odds: { common: 62, rare: 30, elite: 7, legend: 1 } },
@@ -580,9 +572,9 @@ function giveCard(uid, t, p) {
   t.cards[id] = c;
   return { card: c, isNew: true };
 }
-// ---------- Inviting friends: +100 coins for each one who plays 3 days, an Elite card for 3 of them, a Legend for 10 ----------
+// ---------- The invite page: +100 coins for each friend who plays 3 days, an Elite card and 3 days of Premium for 3 of them, a Legend and a month for 10 (invites.js) ----------
 { const old = {}; store.scan('profile', (id, p) => { if (p.ref && !db.profile[p.ref]?.invd?.includes(String(id))) (old[p.ref] ||= []).push(String(id)); }); for (const [r, l] of Object.entries(old)) { const p = db.profile[r]; if (p) p.invd = [...new Set([...(p.invd || []), ...l])].slice(0, 60); } if (Object.keys(old).length) save(); }   // friends invited before this page existed
-const invHome = uid => { const p = db.profile[uid] || {}, n = p.invites || 0; return { n, ready: INV_STEPS.filter(s => n >= s.n && !p.invGot?.[s.n]).length }; };
+const invHome = uid => { const p = db.profile[uid] || {}, n = p.invites || 0; return { n, ready: INV.STEPS.filter(s => n >= s.n && !p.invGot?.[s.n]).length, packs: p.fp || undefined }; };
 function invOptions(uid, step) {   // three cards to choose from; they stay the same until one is taken
   const p = profile(uid), t = db.teams[uid], own = new Set(Object.values(t?.cards || {}).map(c => c.pid)), o = (p.invOpt ||= {});
   let ids = (o[step.n] || []).filter(id => PLAYERS.some(x => x.id === id) && !own.has(id));
@@ -590,14 +582,14 @@ function invOptions(uid, step) {   // three cards to choose from; they stay the 
   return ids.map(id => PLAYERS.find(x => x.id === id)).map(x => ({ pid: x.id, name: x.name, short: x.short, pos: x.pos, nat: x.nat, cap: x.cap, rating: x.cap, rar: rarityOf(x.cap), legend: x.legend }));
 }
 function invView(uid) {
-  const p = profile(uid), n = p.invites || 0;
-  return { n, coins: INV_COINS, days: 3, hasTeam: !!db.teams[uid], link: `https://t.me/${BOT_USERNAME}?start=ref_${uid}`,
-    steps: INV_STEPS.map(s => ({ n: s.n, rar: s.rar, got: !!p.invGot?.[s.n], ready: n >= s.n && !p.invGot?.[s.n], cards: n >= s.n && !p.invGot?.[s.n] && db.teams[uid] ? invOptions(uid, s) : null })),
-    friends: (p.invd || []).slice(-30).reverse().map(id => ({ id, p: db.profile[id] })).filter(x => x.p).map(x => ({ name: x.p.name || 'Player', ...who(x.id), days: Math.min(3, x.p.days || 0), ok: !x.p.refWait })) };
+  INV.premium(uid); const p = profile(uid), n = p.invites || 0;
+  return { n, packs: p.fp || 0, coins: INV.COINS, days: INV.DAYS, hasTeam: !!db.teams[uid], link: `https://t.me/${BOT_USERNAME}?start=ref_${uid}`,
+    steps: INV.STEPS.map(s => ({ n: s.n, rar: s.rar, pm: s.pm, got: !!p.invGot?.[s.n], ready: n >= s.n && !p.invGot?.[s.n], cards: n >= s.n && !p.invGot?.[s.n] && db.teams[uid] ? invOptions(uid, s) : null })),
+    friends: (p.invd || []).slice(-30).reverse().map(id => ({ id, p: db.profile[id] })).filter(x => x.p).map(x => ({ name: x.p.name || 'Player', ...who(x.id), days: INV.days(x.p), ok: !x.p.refWait })) };
 }
-app.post('/api/invite', (req, res) => { const u = auth(req, res); if (!u) return; const v = invView(u.id); save(); res.json(v); });
+app.post('/api/invite', (req, res) => { const u = auth(req, res); if (!u) return; const v = invView(u.id); v.pop = INV.take(u.id); save(); res.json(v); });
 app.post('/api/invite/take', (req, res) => {
-  const u = auth(req, res); if (!u) return; const p = profile(u.id), t = db.teams[u.id], s = INV_STEPS.find(x => x.n === Number(req.body.n));
+  const u = auth(req, res); if (!u) return; const p = profile(u.id), t = db.teams[u.id], s = INV.STEPS.find(x => x.n === Number(req.body.n));
   if (!s || (p.invites || 0) < s.n || p.invGot?.[s.n]) return res.status(400).json({ error: 'step' });
   if (!t) return res.json({ error: 'team' }); if (reservesOf(t).length >= MAX_RESERVES) return res.json({ error: 'full' });
   const x = invOptions(u.id, s).find(c => c.pid === req.body.pid), pl = x && PLAYERS.find(q => q.id === x.pid); if (!pl) return res.status(400).json({ error: 'card' });
@@ -605,8 +597,8 @@ app.post('/api/invite/take', (req, res) => {
   res.json({ ok: true, card: g.card, view: invView(u.id) });
 });
 const packList = uid => Object.entries(PACKS)
-  .filter(([id, p]) => !p.once || !profile(uid).welcome)
-  .map(([id, p]) => ({ id, cards: p.cards, cost: p.cost, odds: p.odds }));
+  .filter(([id, p]) => (p.gift ? profile(uid).fp > 0 : !p.once || !profile(uid).welcome))
+  .map(([id, p]) => ({ id, cards: p.cards, cost: p.cost, odds: p.odds, n: p.gift ? profile(uid).fp : undefined }));
 app.post('/api/packs', (req, res) => {
   const u = userFrom(req.body.initData);
   if (!u) return res.status(401).json({ error: 'auth' });
@@ -638,12 +630,12 @@ app.post('/api/packs/open', (req, res) => {
   if (!t) return res.status(400).json({ error: 'team' });
   const pk = Object.hasOwn(PACKS, String(req.body.pack)) && PACKS[req.body.pack], p = profile(u.id), w = wallet(u.id);
   if (!pk) return res.status(400).json({ error: 'pack' });
-  if (pk.once && p.welcome) return res.status(409).json({ error: 'opened' });
+  if (pk.once && p.welcome) return res.status(409).json({ error: 'opened' }); if (pk.gift && !p.fp) return res.status(409).json({ error: 'opened' });
   if ((pk.cost.coins || 0) > w.coins) return res.status(402).json({ error: 'coins' });
   if ((pk.cost.gems || 0) > w.gems) return res.status(402).json({ error: 'gems' });
   w.coins -= pk.cost.coins || 0; w.gems -= pk.cost.gems || 0;
-  if (pk.once) p.welcome = true;
-  if (!pk.once) track(u.id, 'pack');
+  if (pk.once) p.welcome = true; if (pk.gift && !--p.fp) delete p.fp;
+  if (!pk.once && !pk.gift) track(u.id, 'pack');
   const got = rollPack(u.id, t, pk, req.body.pack);
   save();
   res.json({ got, coins: w.coins, gems: w.gems, team: t });
@@ -848,7 +840,7 @@ function settleLastWeek() {
 }
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => { let c; do { c = Array.from({ length: 6 }, () => CODE_ABC[crypto.randomInt(CODE_ABC.length)]).join(''); } while (db.leagues[c]); return c; };
-const leagueLink = code => `https://t.me/${BOT_USERNAME}?start=league_${code}`;
+const leagueLink = (code, uid) => INV.signed(`https://t.me/${BOT_USERNAME}?start=league_${code}`, uid);
 function leagueRows(lg, uid, tot) {
   const rows = lg.members.map(m => ({ name: nameOf(m), ...who(m), points: tot[m] || 0, me: String(m) === String(uid) })).sort((a, b) => b.points - a.points), P = placed(rows, r => r.points);
   return rows.map((r, i) => ({ ...r, rank: P[i] }));
@@ -978,7 +970,7 @@ app.post('/api/leagues/create', (req, res) => {
   const code = newCode();
   db.leagues[code] = { code, name, owner: u.id, members: [u.id], created: Date.now() };
   (p.leagues ||= []).push(code); track(u.id, 'league'); save();
-  res.json({ code, link: leagueLink(code) });
+  res.json({ code, link: leagueLink(code, u.id) });
 });
 app.post('/api/leagues/join', (req, res) => {
   const u = userFrom(req.body.initData);
@@ -1002,7 +994,7 @@ app.post('/api/leagues/table', (req, res) => {
   const lg = db.leagues[req.body.code];
   if (!lg?.members || !lg.members.map(String).includes(String(u.id))) return res.status(404).json({ error: 'code' });
   const st = weekStart();
-  res.json({ code: lg.code, name: lg.name, link: leagueLink(lg.code), ends: st.getTime() + 7 * 864e5, rows: leagueRows(lg, u.id, weekTotals(st)) });
+  res.json({ code: lg.code, name: lg.name, link: leagueLink(lg.code, u.id), ends: st.getTime() + 7 * 864e5, rows: leagueRows(lg, u.id, weekTotals(st)) });
 });
 
 // ---------- Footballer Wordle: one secret surname a day, 6 tries, checked on the server ----------
@@ -1055,6 +1047,7 @@ app.post('/api/wordle/guess', (req, res) => {
       me.earned = WORDLE_COINS[me.g.length - 1]; wallet(u.id).coins += me.earned; track(u.id, 'wordle'); addDaily(u.id, u.first_name, 'wordle', me.earned);
       p.wst = { n: (p.wst?.last === yesterday() ? p.wst.n : 0) + 1, last: d };
     }
+    INV.ended(u.id, 'wordle', { won: me.won, rows: me.g });
     for (const k of Object.keys(db.wordle)) if (dayNo(k) < dayNo(d) - 1) delete db.wordle[k];   // only today's is ever shown
   }
   save();
@@ -1174,7 +1167,7 @@ app.post('/api/home', (req, res) => {
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
     coins: w.coins, gems: w.gems, invites: p.invites || 0, games: gamesLeft(u.id), spinReady: p.lastSpin !== d,
     check: checklist(u.id), friends: (p.friends || []).length, freq: (p.freq || []).length, album: (() => { const a = albumOf(u.id); return { n: albumCount(a), of: ALBUM_IDS.length, packets: a.packets, free: a.free !== d, swaps: (p.swapIn || []).length }; })(), duelTurn: typeof duelTurns === 'function' ? duelTurns(u.id) : 0, freeze: p.freeze || 0, freezeMax: FREEZE_MAX, freezeGems: FREEZE_GEMS, saved: p.saved?.day === d ? p.saved : null, back, name: p.name || '', look: PREM.look(u.id), pm: PREM.on(u.id) || undefined,
-    admin: isAdmin(u), remind: !p.noRemind, wordle: wordleHome(u.id), who: WHO.home(u.id), car: carHome(u.id), triv: triviaHome(u.id), inv: invHome(u.id), stadium: stadiumHome(t), grid: gridHome(u.id), cup: cupHome(u.id), squad: squadBoosts(t), missionsReady: (() => { const m = p.mis?.date === d ? p.mis : null; return missionsToday().filter(x => m && !m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal).length; })(),
+    admin: isAdmin(u), pop: INV.take(u.id), wait: INV.waits(u.id), remind: !p.noRemind, wordle: wordleHome(u.id), who: WHO.home(u.id), car: carHome(u.id), triv: triviaHome(u.id), inv: invHome(u.id), stadium: stadiumHome(t), grid: gridHome(u.id), cup: cupHome(u.id), squad: squadBoosts(t), missionsReady: (() => { const m = p.mis?.date === d ? p.mis : null; return missionsToday().filter(x => m && !m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal).length; })(),
     team: t ? { name: t.name, color: t.color || 0, kit: t.kit || null, crest: t.crest || null, formation: t.formation || '4-3-3', ratings: t.slots.slice(0, 11).map(id => t.cards[id].rating),
       rating: teamRating(t), base: baseRating(t), chem: chemistry(t) } : null,
     top: topToday(3),
@@ -1311,7 +1304,7 @@ function soloStart(type, perDay) {
   return (req, res) => {
     const u = auth(req, res); if (!u) return;
     const p = plays(u.id), prem = PREM.on(u.id); if ((p[type] || 0) >= perDay && !prem) return res.json({ locked: true });
-    p[type] = (p[type] || 0) + 1; const rating = ratingOf(u.id) ?? 45;
+    p[type] = (p[type] || 0) + 1; const rating = ratingOf(u.id) ?? (INV.inGame(u.id, type.slice(0, type === 'pen3d' ? 3 : 2)) ? 70 : 45);
     GS[u.id] = { type, kicks: 0, goals: 0, rating, extra: p[type] > perDay }; save();   // extra: a game above the daily three (Premium). It is for fun: no coins
     res.json({ rating, left: Math.max(0, perDay - p[type]), more: prem || undefined, sigma: sigmaFor(rating, 55), styles: STYLE_SIG });
   };
@@ -1763,7 +1756,7 @@ app.post('/api/keepy/score', (req, res) => {
   const newBest = score > (p.keepyBest || 0); if (newBest) p.keepyBest = score;
   if (score > (kb.best[u.id] || 0)) kb.best[u.id] = score;
   if (score >= 20) track(u.id, 'keepy20');
-  if (score > 0) lastResult(u.id, 'keepy', { score, best: p.keepyBest || score, newBest });
+  if (score > 0) lastResult(u.id, 'keepy', { score, best: p.keepyBest || score, newBest }); else INV.ended(u.id, 'keepy', { score });
   save();
   res.json({ score, coins, capLeft: KEEPY_DAY_CAP - p.keepyDay.coins, newBest, best: p.keepyBest, week: kb.best[u.id] || 0, wallet: w.coins, ...keepyTop(u.id) });
 });
@@ -1775,11 +1768,11 @@ function gkGame(kind, counter) {   // /api/<kind>/start, /shot, /dive: you are t
   const key = uid => kind + ':' + uid;
   app.post(`/api/${kind}/start`, (req, res) => {
     const u = auth(req, res); if (!u) return;
-    const t = db.teams[u.id]; if (!t) return res.json({ error: 'noteam' });
+    const t = db.teams[u.id]; if (!t && !INV.inGame(u.id, 'gk')) return res.json({ error: 'noteam' });   // challenged by a friend: he can play before he has a club
     const pl = plays(u.id); pl[counter] ||= 0;
     const prem = PREM.on(u.id); if (pl[counter] >= GK_PER_DAY && !prem) return res.json({ locked: true });
     pl[counter]++;
-    const gk = t.cards[t.slots[0]], r = gk?.rating || 50;
+    const gk = t?.cards[t.slots[0]], r = gk?.rating || (t ? 50 : 70);
     GS[key(u.id)] = { n: 0, saves: 0, r, shot: null, used: [], extra: pl[counter] > GK_PER_DAY }; save();
     res.json({ left: Math.max(0, GK_PER_DAY - pl[counter]), more: prem || undefined, keeper: { name: gk?.short || gk?.name || 'Keeper', rating: r }, shots: GK_SHOTS });
   });
@@ -2057,7 +2050,7 @@ app.post('/api/draft/play', (req, res) => {
 
 // ---------- Clans: one clan each; clans race on a weekly table of their members' daily-match points ----------
 const CLAN_MAX = 30, CLAN_PRIZES = [15, 10, 5];   // gems for every member of the top 3 clans each week
-const clanLink = code => `https://t.me/${BOT_USERNAME}?start=clan_${code}`;
+const clanLink = (code, uid) => INV.signed(`https://t.me/${BOT_USERNAME}?start=clan_${code}`, uid);
 db.clans ||= {}; db.clanPaid ||= {};
 const clanCode = () => { let c; do { c = Array.from({ length: 6 }, () => CODE_ABC[crypto.randomInt(CODE_ABC.length)]).join(''); } while (db.clans[c] || db.leagues[c]); return c; };
 function clanScores(st) {
@@ -2096,7 +2089,7 @@ app.post('/api/clans', (req, res) => {
   settleClans();
   const st = weekStart(), tot = weekTotals(st), table = clanScores(st), p = profile(u.id), c = db.clans[p.clan];
   if (p.clan && !c) delete p.clan;
-  const mine = c ? { code: c.code, name: c.name, color: c.color, owner: c.owner === String(u.id), link: clanLink(c.code), max: CLAN_MAX, rank: table.find(x => x.code === c.code)?.rank || 0,
+  const mine = c ? { code: c.code, name: c.name, color: c.color, owner: c.owner === String(u.id), link: clanLink(c.code, u.id), max: CLAN_MAX, rank: table.find(x => x.code === c.code)?.rank || 0,
     points: table.find(x => x.code === c.code)?.points || 0,
     wall: clanWall(c), members: c.members.map(m => ({ name: nameOf(m), ...who(m), points: tot[m] || 0, me: m === String(u.id), owner: m === c.owner })).sort((a, b) => b.points - a.points) } : null;
   res.json({ mine, table: table.slice(0, 20).map(x => ({ ...x, mine: x.code === c?.code })), open: c ? [] : table.filter(x => x.members < CLAN_MAX).slice(0, 8), prizes: CLAN_PRIZES, ends: st.getTime() + 7 * 864e5, total: table.length });
@@ -2176,7 +2169,7 @@ app.post('/api/grid/guess', (req, res) => {
   if (ok) { me.cells[i] = p.id; day.picks[i][p.id] = (day.picks[i][p.id] || 0) + 1; coins = GRID_COINS; track(u.id, 'grid_right'); }
   if (me.cells.every(Boolean)) { me.done = true; coins += GRID_BONUS; }
   else if (me.left <= 0) me.done = true;
-  me.earned += coins; wallet(u.id).coins += coins; addDaily(u.id, u.first_name, 'grid', coins); save();
+  me.earned += coins; wallet(u.id).coins += coins; addDaily(u.id, u.first_name, 'grid', coins); if (me.done) INV.ended(u.id, 'grid', me); save();
   res.json({ ok, got: coins, miss: ok ? null : { row: !fitR, col: !fitC }, ...gridView(u.id), wallet: wallet(u.id).coins });
 });
 app.post('/api/grid/hint', (req, res) => {
@@ -2217,7 +2210,7 @@ const carView = s => {
 function carNext(u, s, pts, p) {
   s.total += pts; s.results.push(pts > 0); (s.names ||= []).push({ name: p.names[0], ok: pts > 0, pts }); s.idx++; s.revealed = 2; s.wrong = 0; s.hints = {}; s.choices = null;
   const reveal = { answer: p.names[0], nat: p.nat || null, pos: p.pos || null, clubs: p.clubs };
-  if (s.idx >= s.list.length) { const coins = Math.round(s.total / 20); wallet(u.id).coins += coins; const pl = plays(u.id); delete pl.cg; if (pl.car) pl.cf = { total: s.total, coins, names: s.names }; addDaily(u.id, u.first_name, 'career', s.total); save(); return { done: true, left: pl.car ? 0 : 1, total: s.total, coins, results: s.results, ...reveal }; }
+  if (s.idx >= s.list.length) { const coins = Math.round(s.total / 20); wallet(u.id).coins += coins; const pl = plays(u.id); delete pl.cg; if (pl.car) pl.cf = { total: s.total, coins, names: s.names }; addDaily(u.id, u.first_name, 'career', s.total); INV.played(u.id, true); save(); return { done: true, left: pl.car ? 0 : 1, total: s.total, coins, results: s.results, ...reveal }; }
   save(); return { done: false, results: s.results, ...reveal, next: carView(s) };
 }
 const carGame = pl => (pl.cg && pl.cg.list.every(id => CAREERS.some(c => c.id === id)) ? pl.cg : null);
@@ -2250,7 +2243,7 @@ app.post('/api/career/guess', (req, res) => {
 });
 app.post('/api/career/skip', (req, res) => { const { u, s, p } = carState(req, res); if (!s) return; res.json({ correct: false, skipped: true, earned: 0, ...carNext(u, s, 0, p) }); });
 
-const WHO = require('./whoami')({ app, auth, save, db, profile, wallet, who, today, track, addDaily, touchStreak, ANS, NAMES: CAR_NAMES, BOT: BOT_USERNAME, LIST: require('./whoami.json') });
+const WHO = require('./whoami')({ app, auth, save, db, profile, wallet, who, today, track, addDaily, touchStreak, ended: (uid, d) => INV.ended(uid, 'who', d), ANS, NAMES: CAR_NAMES, BOT: BOT_USERNAME, LIST: require('./whoami.json') });
 // The names a player can choose from while typing (career path, Who am I, the grid, tic-tac-toe): the same for everybody, so the phone keeps them.
 // base: part of the build (public/app/names.json) · more: the clubs' newest players, from football-data
 FILES.list('/names/base.json', () => 1, () => NAMES, 'public, max-age=86400');
@@ -2411,7 +2404,7 @@ function impPay(id, asImposter) {   // coins for a win, a few times a day; the s
 }
 const impRude = s => ROOM.engine.clean(s) !== s;
 const impCode = () => { let c; do { c = Array.from({ length: 4 }, () => CODE_ABC[crypto.randomInt(CODE_ABC.length)]).join(''); } while (IMP[c]); return c; };
-const impLink = code => `https://t.me/${BOT_USERNAME}?start=imp_${code}`;
+const impLink = (code, uid) => INV.signed(`https://t.me/${BOT_USERNAME}?start=imp_${code}`, uid);
 const { wake: impWake, news: impNews } = require('./wait'), impBump = r => { r.v++; r.at = Date.now(); impWake(r); };
 function impClear(r) { clearTimeout(r.timer); r.timer = null; }
 function impSchedule(r, ms, fn) { impClear(r); r.deadline = Date.now() + ms; r.timer = setTimeout(() => { r.timer = null; fn(); }, ms); }
@@ -2440,6 +2433,7 @@ function impEnd(r, winner, why) {
     if (!won) continue;
     const c = impPay(p.id, winner === 'imposter'); if (c) r.coins[p.id] = c;
   }
+  if (winner) for (const p of r.players) INV.played(p.id, true);
   save(); impBump(r);
 }
 const impRoom = (req, res) => {
@@ -2452,7 +2446,7 @@ const impRoom = (req, res) => {
 function impView(r, uid) {
   const imp = String(uid) === String(r.imposter), playing = r.state !== 'lobby'; { const p = r.players.find(x => String(x.id) === String(uid)); if (p) p.got = r.v; }
   return {
-    code: r.code, link: impLink(r.code), v: r.v, now: Date.now(), state: r.state, host: String(r.host) === String(uid),
+    code: r.code, link: impLink(r.code, uid), v: r.v, now: Date.now(), state: r.state, host: String(r.host) === String(uid),
     players: r.players.map(p => ({ id: String(p.id), name: p.name, pm: p.pm, host: String(p.id) === String(r.host), me: String(p.id) === String(uid), voted: r.state === 'vote' ? !!r.votes[p.id] : undefined })),
     min: IMP_MIN, max: IMP_MAX, rounds: IMP_ROUNDS, round: r.round, turn: playing && r.state === 'clues' ? String(r.order[r.turn]) : null, deadline: r.deadline,
     role: !playing ? null : imp ? { imposter: true, kind: r.secret.kind } : { imposter: false, kind: r.secret.kind, secret: r.secret.text },
@@ -2549,7 +2543,7 @@ setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [c, r] o
 
 // ---------- Last one standing and Football tic-tac-toe ----------
 const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS,
-  prem: id => PREM.on(id), PEND: { ratingOf, keeperOf, shotXY, aimOk, track, albumGift: id => albumGift(id), lastResult, seedOf, areFriends,
+  prem: id => PREM.on(id), played: id => INV.played(id, true), PEND: { ratingOf, keeperOf, shotXY, aimOk, track, albumGift: id => albumGift(id), lastResult, seedOf, areFriends,
     lookOf: id => { const t = db.teams[id], p = db.profile[id]; return { id: String(id), name: p?.name || 'Player', ...who(id), color: t?.color ?? 2, look: PREM.look(id), ...designOf(t) }; },
     call: (from, to, r) => penTell(to, { en: `⚽ ${from.first_name || 'A friend'} is waiting for you in a live penalty duel! Play now: one shoots, the other saves.`, ru: `⚽ ${from.first_name || 'Друг'} ждёт тебя на дуэль пенальти вживую! Играйте прямо сейчас: один бьёт, другой отбивает.`, uz: `⚽ ${from.first_name || 'Do‘stingiz'} sizni jonli penalti duelida kutyapti! Hozir o‘ynang: biri zarba beradi, ikkinchisi qaytaradi.` }, r),
     nudge: (to, from, r) => penTell(to, { en: `⚽ ${from.first_name || 'Your friend'} is in the room. Come back and play your penalty duel!`, ru: `⚽ ${from.first_name || 'Друг'} уже в комнате. Возвращайся на дуэль пенальти!`, uz: `⚽ ${from.first_name || 'Do‘stingiz'} xonada. Qaytib keling, penalti dueli boshlansin!` }, r) } });
@@ -2558,7 +2552,7 @@ function penTell(uid, m, r) {
   const p = db.profile[uid]; if (!p?.chat || p.noRemind || p.banned || p.off?.fr) return 'off';
   const c = (p.penCalls = p.penCalls?.d === today() ? p.penCalls : { d: today(), n: 0 }); if (c.n >= 6) return 'many'; c.n++; save();
   const h = (new Date().getUTCHours() + 5) % 24;
-  bot.api.sendMessage(p.chat, m[p.lang] || m.en, { disable_notification: h >= 23 || h < 8, reply_markup: { inline_keyboard: [[{ text: { en: '⚽ Play now', ru: '⚽ Играть', uz: '⚽ O‘ynash' }[p.lang] || '⚽ Play now', web_app: { url: `${WEBAPP_URL}?room=${r.code}` } }]] } }).catch(() => {});
+  bot.api.sendMessage(uid, m[p.lang] || m.en, { disable_notification: h >= 23 || h < 8, reply_markup: { inline_keyboard: [[{ text: { en: '⚽ Play now', ru: '⚽ Играть', uz: '⚽ O‘ynash' }[p.lang] || '⚽ Play now', web_app: { url: `${WEBAPP_URL}?room=${r.code}` } }]] } }).catch(() => {});
   return 'sent';
 }
 
@@ -2569,6 +2563,10 @@ Object.assign(app.listen(PORT, () => { console.log(`Game running at http://local
 // ---------- Bot ----------
 const bot = new Bot(BOT_TOKEN);
 PREM = require('./premium')({ app, bot, db, store, auth, profile, wallet, sayTo, keepNow: () => keepNow(), onPaid: (p, n) => ADS.paid(p, n), DEV: DEV_MODE === 'true' });
+INV = require('./invites')({ app, auth, db, save, profile, wallet, tell, today, who, track, WEBAPP_URL, PREM, secret: BOT_TOKEN, count: k => STATS.count(k),
+  send: (uid, text, o) => NOTIFY.one(() => bot.api.sendMessage(uid, text, o), true).catch(() => {}),
+  owner: m => { const i = m.indexOf('_'), c = m.slice(i + 1); return { rm: () => ROOM.ROOMS[c.toUpperCase()]?.host, imp: () => IMP[c.toUpperCase()]?.host, clan: () => db.clans[c.toUpperCase()]?.owner, league: () => db.leagues[c.toUpperCase()]?.owner, fl: () => FAN.leagueOwner(c), battle: () => db.challenges[c]?.from }[m.slice(0, i)]?.(); },   // an invite that doesn't say who sent it
+  score: (uid, g) => { const d = today(); return (g === 'daily' && Object.keys(db.scores[d]?.[uid]?.answered || {}).length < 7) || (g === 'grid' && !gridDay(d).users[uid]?.done) ? null : shareInput(uid, g)?.d || null; } });   // today's finished game
 require('./past')({ app, auth, save, db, store, PREM, profile, today, FIRST: '2026-12-17', BOT: BOT_USERNAME, D: { PROMPTS, qOf, match, rateOf, ANS, matchPts, WHO, CAREERS, CAR_LEN, HINT_COST, carPoints, carView, TRIVIA, TRIVIA_LEN, TRIVIA_MS, triviaQ,
   wordleOf, wordleScore, WORDLE_TRIES, deaccent, rarityOf, makeGrid, gridFits, gridAnswers, gridHint, GRID_GUESSES, GRID_HINTS, GPOOL, CLUB_NAMES, gridNo: d => dayNo(d) - WORDLE_START + 1 } });
 // The first message after /start: a picture and what the game has, in the player's Telegram language
@@ -2592,24 +2590,21 @@ async function sendWelcome(ctx, p, first) {
 }
 const GROUP = require('./groupgame')({ bot, db, save, profile, ROOM, ANS, tgLang, username: BOT_USERNAME, today, TRIVIA: require('./trivia.json'), wallet, count: (k, n) => STATS.count(k, n), IMPO: { secret: impSecret, gives: impGives, pay: impPay, guess: (s, t) => !!match({ answers: [s.names], people: s.kind === 'player' }, t) } });   // games inside Telegram groups; must stay above every other bot handler
 bot.command('start', ctx => {
-  const uid = ctx.from.id, isNew = !db.profile[uid] || !!db.profile[uid].grp, p = profile(uid), m = String(ctx.match || '');   // grp: known only from a game in a group so far
+  const uid = ctx.from.id, isNew = !db.profile[uid] || !!db.profile[uid].grp, p = profile(uid); let m = String(ctx.match || '');   // grp: known only from a game in a group so far
   delete p.grp;
   p.name = String(ctx.from.first_name || p.name || 'Player').slice(0, 32); p.chat = true; MOVED?.came(p);
   if (isNew) p.lang = tgLang(ctx.from.language_code);
   if (/^ad_/i.test(m)) ADS.start(m, p, isNew);   // from an advert in a channel
-  const real = /^(?:pl_(\d{1,9})|vs_(\d{1,9})_(\d{1,9}))_(\w{1,20})$/.exec(m);   // the link under a shared picture of one or two real players
-  if (m.startsWith('ref_') || real) {
-    const rid = real ? real[4] : m.slice(4);
-    if (rid !== String(uid) && db.profile[rid]) {
-      if (isNew) { p.ref = rid; p.refWait = true; wallet(uid).coins += 25; const L = (db.profile[rid].invd ||= []); if (L.length < 60) L.push(String(uid)); }   // the inviter is rewarded once this friend has played on 3 days (see touchStreak)
-      if (!areFriends(uid, rid) && makeFriends(uid, rid)) {
-        ctx.reply(say(p.lang, 'friends_now', { n: db.profile[rid].name || say(p.lang, 'friend') })).catch(() => {});
-        tell(rid, 'fr', sayTo(rid, 'friend_link', { n: p.name }));
-      }
-    }
+  const real = /^(?:pl_(\d{1,9})|vs_(\d{1,9})_(\d{1,9}))_(\w{1,20})$/.exec(m), beat = m.startsWith('bm_') ? m.slice(3) : '', [m2, from] = INV.split(m);   // real: the link under a shared picture of one or two real players
+  const rid = real ? real[4] : m.startsWith('ref_') ? m.slice(4) : beat ? beat.split('-')[3] || '' : from, came = isNew && INV.brought(uid, rid);   // whose link it is. Every link counts as an invite; he is rewarded when this friend has played (invites.js)
+  if ((real || beat || m.startsWith('ref_') || came) && rid !== String(uid) && db.profile[rid] && !areFriends(uid, rid) && makeFriends(uid, rid)) {
+    if (real || m.startsWith('ref_')) ctx.reply(say(p.lang, 'friends_now', { n: db.profile[rid].name || say(p.lang, 'friend') })).catch(() => {});
+    tell(rid, 'fr', sayTo(rid, 'friend_link', { n: p.name }));
   }
+  m = m2;
   save();
   if (real) { return ctx.reply(say(p.lang, real[1] ? 'pl_open' : 'vs_open'), { reply_markup: new InlineKeyboard().webApp(say(p.lang, real[1] ? 'b_pl' : 'b_vs'), `${WEBAPP_URL}?${real[1] ? `pl=${real[1]}` : `vs=${real[2]}-${real[3]}`}`) }); }
+  if (beat) { const i = INV.open(uid, beat); if (i) return ctx.reply(i.text, { reply_markup: new InlineKeyboard().webApp(i.btn, WEBAPP_URL + i.q) }); }
   if (m.startsWith('imp_')) return ctx.reply(say(p.lang, 'imp'), { reply_markup: new InlineKeyboard().webApp(say(p.lang, 'b_room'), `${WEBAPP_URL}?imp=${m.slice(4)}`) });
   if (m.startsWith('rm_')) { const i = ROOM.invite(m.slice(3), p.lang); return ctx.reply(i.text, { reply_markup: new InlineKeyboard().webApp(i.btn, WEBAPP_URL + i.q) }); }
   if (m.startsWith('clan_')) {
@@ -2951,13 +2946,14 @@ app.post('/api/share', async (req, res) => {
   const kind = String(req.body.kind || ''); if (!share.KINDS.includes(kind)) return res.status(400).json({ error: 'kind' });
   const real = kind === 'player' || kind === 'versus', ids = real ? [req.body.id, req.body.id2, req.body.car ? 1 : 0].map(x => Math.floor(+x) || 0) : null;
   const was = req.body.key && SEEN.get(u.id), I = was && was.key === req.body.key && was.I.kind === kind ? was.I : shareInput(u.id, kind, false, ids, req.body.cid); if (!I) return res.json({ error: 'nothing' });
-  const link = `https://t.me/${BOT_USERNAME}?start=` + (kind === 'player' ? `pl_${ids[0]}_${u.id}` : kind === 'versus' ? `vs_${ids[0]}_${ids[1]}_${u.id}` : `ref_${u.id}`), text = share.caption(I), storyText = text.split('\n')[0].slice(0, 190);
+  const beat = INV.share(u.id, kind, I);   // a result to beat: the link opens the same game for the friend
+  const link = `https://t.me/${BOT_USERNAME}?start=` + (kind === 'player' ? `pl_${ids[0]}_${u.id}` : kind === 'versus' ? `vs_${ids[0]}_${ids[1]}_${u.id}` : beat || `ref_${u.id}`), text = share.caption(I), storyText = text.split('\n')[0].slice(0, 190);
   const p = profile(u.id); if (p.shareDay?.d !== today()) p.shareDay = { d: today(), n: 0 };
   if (!share.ok() || p.shareDay.n >= SHARE_PER_DAY) return res.json({ fallback: true, text, link });
   if (req.body.see) { const key = share.keyOf(I); SEEN.delete(u.id); SEEN.set(u.id, { key, I }); if (SEEN.size > 2000) SEEN.delete(SEEN.keys().next().value); share.wake(); return res.json({ I, key, text, link }); }   // the phone draws this for the player to look at, and asks for the one to send right after
   let key; try { key = await share.make(I); } catch (e) { console.warn('Share picture failed:', e.message); return res.json({ fallback: true, text, link }); }
   p.shareDay.n++; save();
-  const S = share.L[I.lang] || share.L.en, msg = await preparedShare(u.id, key, I, text, link, kind === 'player' ? S.plook : kind === 'versus' ? S.vlook : null);
+  const S = share.L[I.lang] || share.L.en, msg = await preparedShare(u.id, key, I, text, link, kind === 'player' ? S.plook : kind === 'versus' ? S.vlook : beat ? say(I.lang, 'bt_share') : null);
   res.json({ img: `/s/${key}.jpg`, pre: `/s/${key}-p.jpg`, story: `/s/${key}-s.jpg`, msg, text, storyText, link, file: `golazo-${kind}.jpg` });
 });
 // The pictures themselves: public (Telegram and friends' phones fetch them), named by a hash nobody can guess, kept a week

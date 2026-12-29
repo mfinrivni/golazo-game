@@ -37,9 +37,10 @@ module.exports = function ({ app, db, save, userFrom, profile, today, daysBetwee
     return [`📊 Golazo, last 7 days${r.since > new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10) ? ` (counting since ${r.since})` : ''}`, '',
       ...r.days.filter(d => d.d >= r.since).map(d => `${d.d.slice(5)}: ${d.a} opened, ${d.n} new`), '', `New players: ${r.new7} (from groups ${r.src.group}, from friends ${r.src.friend}, from adverts ${r.src.ad})`, `Came back the next day: ${pc(r.d1)}`, `Came back after a week: ${pc(r.d7)}`, '', ...(AD => (AD.length ? [...AD, ''] : []))(ADS.lines()),
       '🎮 Games (players a day, added up)', ...(used.length ? used.map((g, i) => `${i + 1}. ${g.name}: ${g.week}`) : ['Nothing yet']), ...(none.length ? ['', `😴 Nobody played: ${none.map(g => g.name).join(', ')}`] : []), '',
-      ...(prem()?.all ? [`👑 Premium now: ${prem().paid} paid, ${prem().tr} on the free days`] : []), ...(msgLine() ? [msgLine()] : []), ...(liveN() ? [`🔴 Live boards opened: ${liveN()}`] : []), `👥 Groups: ${r.groups.on} (${r.groups.added} new), ${r.groups.games} games, ${r.groups.answers} question answers`].join('\n');
+      ...(prem()?.all ? [`👑 Premium now: ${prem().paid} paid, ${prem().tr} on the free days`] : []), ...(msgLine() ? [msgLine()] : []), ...(btLine() ? [btLine()] : []), ...(liveN() ? [`🔴 Live boards opened: ${liveN()}`] : []), `👥 Groups: ${r.groups.on} (${r.groups.added} new), ${r.groups.games} games, ${r.groups.answers} question answers`].join('\n');
   }
   function liveN() { return dates(7).reduce((n, d) => n + (db.stat[d]?.c?.live || 0), 0); }
+  function btLine() { const W = dates(7), s = k => W.reduce((n, d) => n + (db.stat[d]?.c?.[k] || 0), 0), o = s('bto'); return o ? `🥊 “Beat me” challenges: ${o} opened, ${s('btp')} played` : null; }
   function msgLine() { const W = dates(7), s = k => W.reduce((n, d) => n + (db.stat[d]?.c?.[k] || 0), 0), n = s('msent'), o = s('mopen'); return n ? `📨 Daily messages: ${n} sent, ${o} came within 3 hours (${Math.round(o / n * 100)}%)` : null; }
   const command = bot => bot.command('stats', ctx => (isAdminId(ctx.from.id) ? ctx.reply(text().slice(0, 4000)) : undefined));
   return { command, opened, played, count, report, text };

@@ -804,7 +804,7 @@ module.exports = function fantasy(ctx) {
     const a = auth(req, res); if (!a) return;
     const row = leagueRow(String(req.body.code || '').toUpperCase(), a.id); if (!row) return res.status(404).json({ error: 'league' });
     row.rows = row.rows.map((x, i) => ({ rank: i + 1, t: x.t, m: x.m, tot: x.tot, me: String(x.id) === String(a.id), ...who(x.id) }));
-    row.link = `https://t.me/${BOT_USERNAME}?start=fl_${row.code}`;
+    row.link = `https://t.me/${BOT_USERNAME}?start=fl_${row.code}-${a.id}`;
     res.json(row);
   });
   const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -891,5 +891,5 @@ module.exports = function fantasy(ctx) {
     const done = Object.values(F.matches).filter(m => ['FINISHED', 'AWARDED'].includes(m.s) && (+m.h === +p.c || +m.a === +p.c));
     return { pr: p.pr ?? null, tp: p.tp || 0, pos: p.pos, sum: sum.mp ? sum : null, rounds: rounds.reverse(), of: done.length, miss: done.filter(m => !F.ms[m.id]?.stats?.length).length };
   }
-  return { assists, cardOf, joinLeague: (uid, code) => joinLeague(uid, code), TXT, tick, view, kitOf, hl, dailyLine, soon, EXTRA };
+  return { assists, cardOf, joinLeague: (uid, code) => joinLeague(uid, code), leagueOwner: code => F.leagues[String(code).toUpperCase()]?.owner, TXT, tick, view, kitOf, hl, dailyLine, soon, EXTRA };
 };
