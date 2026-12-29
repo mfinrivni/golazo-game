@@ -96,6 +96,9 @@ function shadeGeo(names) {
   const g = new THREE.BufferGeometry(); for (const k of N) g.setAttribute(k, new THREE.BufferAttribute(out[k], src[0].attributes[k].itemSize)); g.setIndex(ix); A.shade.set(key, g); return g;
 }
 
+// one more picture from the same place (the grass), with the same way out when the file host does not answer
+export async function picture(name) { const get = own => new THREE.ImageLoader().loadAsync((own ? '' : host()) + DIR + name + VER + (own ? '&own=1' : '')), own = ownFirst() || !host(); try { return await get(own); } catch (e) { if (own) throw e; return get(true); } }
+
 // Lets the screen draw between two heavy steps, so the page never stands still for a second
 export const breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); if (document.hidden) c.port2.postMessage(0); else requestAnimationFrame(() => c.port2.postMessage(0)); });
 export async function warmPlayers(renderer) { if (A) for (const t of Object.values(A.tex)) { renderer.initTexture(t); await breath(); } }   // pictures go to the graphics chip one at a time

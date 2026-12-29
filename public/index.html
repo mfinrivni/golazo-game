@@ -7087,7 +7087,7 @@ async function plClock(times = 1) { for (let i = 0; i < times; i++) { const a = 
 async function penLive(r) {
   p3Stop(); const v = r.pen, me = { code: r.code, g: v.gid, first: v.first, me: r.me, ids: r.players.map(p => p.id), base: v.past.length, n: v.past.length, ks: [...v.past], opp: v.opp, name: v.opp.cpu ? r.players.find(p => !p.me).name : v.opp.name, cpu: !!r.cpu, fin: false };
   PL = me; P3 = { mode: 'live', opp: v.opp.cpu ? null : v.opp }; p3Open(); plHud();
-  const myK = clubKit(H?.team), opK = awayKit(me.opp, myK.a), keepK = P => gkKit(P, myK.a, opK.a), oppCast = keep => { const look = lookOf(me.opp); return { look, kit: p3Wear(look.u === myLook().u ? null : look, keep ? keepK('o' + me.opp.id) : opK), name: me.name, num: keep ? 1 : look.n || 10 }; };
+  const myK = clubKit(H?.team), opK = awayKit(me.opp, myK.a), keepK = P => gkKit(P, myK.a, opK.a), oppCast = keep => { const look = me.cpu ? { ...P3M.randomLook('cpu' + me.code + me.g), n: numOf(me.code + me.g) } : lookOf(me.opp); return { look, kit: p3Wear(look.u === myLook().u ? null : look, keep ? keepK('o' + me.opp.id) : opK), name: me.name, num: keep ? 1 : look.n || 10 }; };
   const hint = (k, o = {}) => { $('p3hint').textContent = rf(k, { n: me.name, ...o }); };
   plClock(4);
   try {

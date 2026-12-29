@@ -47,13 +47,29 @@ const mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).ge
 export const glowTexture = () => canvasTex(128, 128, g => { const gr = g.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, 'rgba(255,251,230,1)'); gr.addColorStop(0.18, 'rgba(255,247,215,.55)'); gr.addColorStop(1, 'rgba(255,247,215,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
 
 // ---------- pitch ----------
-function buildPitch(group, team) {
-  const grass = canvasTex(256, 512, (g, w, h) => {
+// Real grass (opts.turf: a picture of blades, 1.4 m wide): mown in stripes that look light or dark depending on where you stand, a little worn on the spot and in the goal mouth.
+// The white lines are paint on the same blades.
+function turfMat(turf, paint) {
+  const m = new THREE.MeshStandardMaterial({ map: turf, roughness: paint ? 0.85 : 0.96, ...(paint ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) });
+  m.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = (modelMatrix * vec4(position, 1.)).xyz;');
+    s.fragmentShader = 'varying vec3 vW;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+      { vec2 g = vW.xz; vec3 a = texture2D(map, g / 1.4).rgb, b = texture2D(map, g / 11.3 + .37).rgb; float l = dot(a, vec3(.3, .6, .1)) / .145, big = dot(b, vec3(.3, .6, .1)) / .145, away = distance(cameraPosition, vW);
+        ${paint ? 'diffuseColor.rgb = vec3(.86, .88, .84) * mix(.62 + .38 * clamp(l, 0., 1.5), 1., smoothstep(6., 22., away));' : `
+        float band = sin(g.y * 3.14159 / 5.5) + (l - 1.) * .1, s = smoothstep(-.05, .05, band) * 2. - 1.; vec3 v = normalize(cameraPosition - vW);
+        vec3 c = a * (.8 + .2 * big) * (1. + s * .2 * clamp(v.z * 1.5, -1., 1.));
+        float w = exp(-dot(g - vec2(0., 11.), g - vec2(0., 11.)) * 1.6) * .5 + exp(-pow(g.x / 2.6, 2.) - pow((g.y - .5) / .8, 2.)) * .55; w *= smoothstep(.55, 1.5, 2.1 - l * .75 + (big - 1.) * 1.5);
+        c = mix(c, vec3(.24, .185, .085) * (.55 + .45 * l), clamp(w, 0., .7)); diffuseColor.rgb = c;`} }`);
+  };
+  m.customProgramCacheKey = () => (paint ? 'gz-paint' : 'gz-turf'); return m;
+}
+function buildPitch(group, team, turf) {
+  const grass = turf ? null : canvasTex(256, 512, (g, w, h) => {
     g.fillStyle = '#2f8f4c'; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#287f43'; g.fillRect(0, h / 2, w, h / 2);
     const r = seeded(3); for (let i = 0; i < 7000; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${(r() * 0.06).toFixed(3)})`; g.fillRect(r() * w, r() * h, 2, 2); }
   }, [80 / 8, 119 / 10.5]);
-  grass.anisotropy = 8;
-  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(80, 119), new THREE.MeshStandardMaterial({ map: grass, roughness: 0.95 }));
+  if (grass) grass.anisotropy = 8;
+  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(80, 119), turf ? turfMat(turf) : new THREE.MeshStandardMaterial({ map: grass, roughness: 0.95 }));
   pitch.rotation.x = -Math.PI / 2; pitch.position.set(0, 0, (IN_N + IN_S) / 2); pitch.receiveShadow = true; group.add(pitch);
   const outer = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ color: 0x141b1f, roughness: 1 }));
   outer.rotation.x = -Math.PI / 2; outer.position.set(0, -0.02, CENTER.z); group.add(outer);
@@ -73,7 +89,7 @@ function buildPitch(group, team) {
     if (dir > 0) arc(0, z(11), 9.15, -Math.PI / 2 - a, -Math.PI / 2 + a); else arc(0, z(11), 9.15, Math.PI / 2 - a, Math.PI / 2 + a);
     for (const s of [-1, 1]) { const st = dir > 0 ? (s > 0 ? Math.PI : -Math.PI / 2) : (s > 0 ? Math.PI / 2 : 0); arc(s * hw, z0, 1, st, st + Math.PI / 2); }
   }
-  const lines = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ color: 0xf4f6f2, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  const lines = new THREE.Mesh(mergeGeometries(parts), turf ? turfMat(turf, true) : new THREE.MeshStandardMaterial({ color: 0xf4f6f2, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   lines.position.y = 0.004; lines.receiveShadow = true; group.add(lines);
   // corner flags
   const poleM = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.5 }), flagM = new THREE.MeshStandardMaterial({ color: team, roughness: 0.8, side: THREE.DoubleSide });
@@ -200,7 +216,7 @@ export function buildStadium(scene, opts = {}) {
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
     group.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.4, sizeAttenuation: false, transparent: true, opacity: 0.65, fog: false })));
   }
-  if (opts.pitch !== false) buildPitch(group, team);
+  if (opts.pitch !== false) buildPitch(group, team, opts.turf);
   for (const g of opts.goals || []) staticGoal(group, g === 'N' ? 0 : PITCH.L, g === 'N' ? -1 : 1);
 
   // profile of one stand, measured outwards (t) and up (y) from the front wall
@@ -219,7 +235,7 @@ export function buildStadium(scene, opts = {}) {
   const bins = {}; const bin = k => (bins[k] ||= { pos: [], uv: [], col: [] });
   const C = new THREE.Color();
   function ribbon(k, s, a, b, color, uvLen = 1, vSpan = 1) {   // a, b = [t, y]: a strip running the length of the segment
-    const n = s.line ? 1 : 14, L = segLen(s, (a[0] + b[0]) / 2), B = bin(k); C.set(color || '#ffffff');
+    const n = s.line ? 1 : 14, L = segLen(s, (a[0] + b[0]) / 2), B = bin(k); C.set(color || '#ffffff'); if (k === 'ribbon') { const one = uvLen / ribbonTex.userData.reps; uvLen = ribbonTex.userData.reps * L / Math.max(1, Math.round(L / one)); }   // whole names on every part of the stand: no name is cut where two parts meet
     for (let i = 0; i < n; i++) {
       const u0 = i / n, u1 = (i + 1) / n, A0 = at(s, u0, a[0]), A1 = at(s, u1, a[0]), B0 = at(s, u0, b[0]), B1 = at(s, u1, b[0]);
       const q = [[A0, a[1], u0, 0], [B0, b[1], u0, vSpan], [B1, b[1], u1, vSpan], [A0, a[1], u0, 0], [B1, b[1], u1, vSpan], [A1, a[1], u1, 0]];
@@ -241,7 +257,7 @@ export function buildStadium(scene, opts = {}) {
       g.fillStyle = '#05070a'; g.fillRect(0, 0, w, h); g.font = font; g.textBaseline = 'middle'; const cols = [team === '#ffffff' ? '#ffd23f' : team, '#f4f7f2'];
       let x = gap / 2, i = 0; for (let r = 0; r < reps; r++) for (const it of items) { g.fillStyle = it === '★' ? '#ffd23f' : cols[i++ % 2]; g.fillText(it, x, h / 2 + 2); x += m.measureText(it).width + gap; }
     });
-    tx.wrapS = THREE.RepeatWrapping; tx.userData.len = tx.image.width / 64 * (U0y - gapY); return tx;
+    tx.wrapS = THREE.RepeatWrapping; tx.userData.len = tx.image.width / 64 * (U0y - gapY); tx.userData.reps = reps; return tx;
   })();
   const concrete = '#596168', riser = '#3c444b', dark = '#262c31', ribbonLen = ribbonTex.userData.len;
   for (const s of SEGS) {

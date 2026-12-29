@@ -1,7 +1,7 @@
 // Golazo · the 3D football games: penalty, free kick, goalkeeper, duel turns and goal replays. Loaded only when needed.
 // The players are put together in player3d.js: every one has his own look, kit, name and number.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { loadPlayers, makePlayer, releasePlayers, randomLook, cleanLook, rigOf, warmPlayers, breath, FESTS } from './player3d.js';
+import { loadPlayers, makePlayer, releasePlayers, picture, randomLook, cleanLook, rigOf, warmPlayers, breath, FESTS } from './player3d.js';
 import { makeMoves, undo, hand, foot, stretch, crouch, bendW, posOf, flight, ss, bump } from './moves3d.js';
 import { buildStadium } from './stadium3d.js';
 import { buildGolo, mergeGolo } from './golo3d.js';
@@ -80,17 +80,29 @@ export async function start(host, opts) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { canvas.remove(); throw new Error('webgl'); }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LEVELS[Q.v].px)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = SMOOTH ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;   // (neutral: shirts and skin keep their true colours)
   window.GZFPS?.(renderer, { pen: 'Penalty', fk: 'Free kick', gk: 'Goalkeeper', duel: 'Duel', live: 'Live duel', replay: 'Replay' }[mode] || mode);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
   const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), XV = V(1, 0, 0), ZV = V(0, 0, 1);
   const v1 = V(0, 0, 0), v2 = V(0, 0, 0), v3 = V(0, 0, 0), v4 = V(0, 0, 0), v5 = V(0, 0, 0), v6 = V(0, 0, 0);   // helpers for the code that runs in every picture (it makes no new objects)
-  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1e4d2b, 1.1));
+  scene.add(new THREE.HemisphereLight(0xdde8ff, SMOOTH ? 0x55704a : 0x1e4d2b, SMOOTH ? 1.7 : 1.1));   // the soft light: the sky and the light that comes back from the grass
   const sun = new THREE.DirectionalLight(0xfff6e0, 2.6); sun.position.set(-8, 18, 16); sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -4, near: 1, far: 70 }); sun.shadow.mapSize.set(LEVELS[Q.v].sh, LEVELS[Q.v].sh); sun.shadow.bias = -0.0005; scene.add(sun);
-  const title = opts.title || t('p3');
-  const stad = buildStadium(scene, { level: 8, team: opts.stadiumColor || color, goals: ['S'], cheapFar: true, pixelRatio: renderer.getPixelRatio(), sectors: SMOOTH ? 16 : 0, screenText: title.toUpperCase(), screenSmall: '' });
+  // The strong light: the floodlights on one side of the ground. Its shadow picture covers just the part of the pitch where something happens, so shadows are sharp:
+  // from the goal to the taker, and later the man who celebrates.
+  const LIGHT = V(-10, 16, 3.5).normalize(), sunX = V(0, 0, 0), sunY = V(0, 0, 0), SHADE = { x: 0, z: 6.4, w: 6.6, d: 10.4, now: '' };
+  if (SMOOTH) { sun.color.set(0xfff3dd); sun.intensity = 2.5; sun.shadow.normalBias = 0.015; sunX.crossVectors(UP, LIGHT).normalize(); sunY.crossVectors(LIGHT, sunX).normalize(); scene.add(sun.target); }
+  function lightAt(x, z, w, d) {   // the middle and the half size of that part, in metres
+    const c = sun.shadow.camera, key = `${w} ${d}`; if (SHADE.now !== key) {   // how large it is, seen from the light
+      SHADE.now = key; let X = 0, Y0 = 9, Y1 = -9; for (const sx of [-w, w]) for (const sz of [-d, d]) for (const y of [0, 2.7]) { v1.set(sx, y, sz); X = Math.max(X, Math.abs(v1.dot(sunX))); Y0 = Math.min(Y0, v1.dot(sunY)); Y1 = Math.max(Y1, v1.dot(sunY)); }
+      Object.assign(c, { left: -X, right: X, top: Y1, bottom: Y0, near: 5, far: 60 }); c.updateProjectionMatrix();
+    }
+    const px = (c.right - c.left) / sun.shadow.mapSize.x, py = (c.top - c.bottom) / sun.shadow.mapSize.y; v1.set(x, 0, z); const a = v1.dot(sunX), b = v1.dot(sunY); v1.addScaledVector(sunX, Math.round(a / px) * px - a).addScaledVector(sunY, Math.round(b / py) * py - b);   // in whole points of the shadow picture: its edges do not shimmer
+    sun.target.position.copy(v1); sun.position.copy(v1).addScaledVector(LIGHT, 30); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+  }
+  const title = opts.title || t('p3'), turf = SMOOTH ? new THREE.Texture() : null; if (turf) { turf.wrapS = turf.wrapT = THREE.RepeatWrapping; turf.anisotropy = 8; turf.colorSpace = THREE.SRGBColorSpace; }
+  const stad = buildStadium(scene, { level: 8, team: opts.stadiumColor || color, goals: ['S'], cheapFar: true, pixelRatio: renderer.getPixelRatio(), sectors: SMOOTH ? 16 : 0, turf, screenText: title.toUpperCase(), screenSmall: '' });
   const net = buildGoal(scene), web = SMOOTH ? makeNet(net.material) : null; if (web) { net.removeFromParent(); net.geometry.dispose(); scene.add(web.mesh); }
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 16), new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.45 })); ball.castShadow = true; scene.add(ball);
   // a soft white trail behind the flying ball, so the shot is easy to follow on a small screen
@@ -113,7 +125,7 @@ export async function start(host, opts) {
     const pos = trailGeo.attributes.position, col = trailGeo.attributes.color;
     for (let i = 0; i < TN; i++) {
       const pnt = trailPts[Math.min(i, TR.n - 1)], nxt = trailPts[Math.min(i + 1, TR.n - 1)];
-      v1.subVectors(pnt, nxt); if (v1.lengthSq() < 1e-8) v1.set(0, 0, 1);
+      v1.subVectors(pnt, nxt); if (v1.lengthSq() < 1e-8) v1.copy(i ? v3 : ZV); v3.copy(v1);
       v2.subVectors(camera.position, pnt); const side = v1.cross(v2).normalize(), w = BALL_R * 0.9 * (1 - i / TN), a = i < TR.n ? 0.5 * (1 - i / TN) : 0;
       pos.setXYZ(i * 2, pnt.x + side.x * w, pnt.y + side.y * w, pnt.z + side.z * w); pos.setXYZ(i * 2 + 1, pnt.x - side.x * w, pnt.y - side.y * w, pnt.z - side.z * w);
       col.setXYZW(i * 2, 1, 1, 1, a); col.setXYZW(i * 2 + 1, 1, 1, 1, a);
@@ -121,7 +133,8 @@ export async function start(host, opts) {
     pos.needsUpdate = true; col.needsUpdate = true;
   }
 
-  await loadPlayers(onProgress); await breath(); await warmPlayers(renderer);
+  const blades = turf && picture('grass.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#4b7d31'; x.fillRect(0, 0, 4, 4); return c; });
+  await loadPlayers(onProgress); if (turf) { turf.image = await blades; turf.needsUpdate = true; } await breath(); await warmPlayers(renderer);
   // opts.cast(kind, G) says who is on the pitch this turn: { shooter, keeper, wall: { kit, seed } }, each { look, kit, name, num }
   const seed = opts.seed ?? 1, castOf = (kind, G) => opts.cast?.(kind, G) || {};
   const first = castOf(mode === 'gk' ? 'gk' : mode === 'fk' ? 'fk' : 'pen', { n: 0, item: opts.script?.[0], first: true });
@@ -814,7 +827,23 @@ export async function start(host, opts) {
     const dt = Math.max(0, Math.min(SMOOTH ? 0.1 : 0.05, ms / 1000)) * timeScale(); last = now; if (ms < 200) SMOOTH ? watch(ms) : tune(ms);
     clock.elapsedTime += dt; step(dt); draw();
   };
-  function draw() { if (SMOOTH && Q.pic++ % LEVELS[Q.v].every === 0) renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); }
+  // soft dark spots where feet, bodies and the ball are near the grass: they tie everything to the ground, also between two shadow pictures of a slow phone
+  const SPOTS = 7, dark = SMOOTH ? (() => {
+    const tx = canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 1, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.62)'); r.addColorStop(0.45, 'rgba(0,0,0,.3)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+    const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, toneMapped: false }), SPOTS); m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m;
+  })() : null, spotM = new THREE.Matrix4();
+  function spot(i, p, size, high) {   // p: what is above the grass, high: from this height on nothing is seen
+    const k = Math.max(0, 1 - Math.max(0, p.y) / high), s = size * (0.55 + 0.45 * k) * (k > 0.02 ? Math.min(1, k * 2.2) : 0); spotM.makeScale(s, 1, s); spotM.setPosition(p.x, 0.008 + i * 0.0004, p.z); dark.setMatrixAt(i, spotM);
+  }
+  function stepSpots() {
+    let i = 0; for (let n = 0; n < 2; n++) { const P = n ? K : S; if (!P.root.visible) { v1.set(0, 9, 0); spot(i++, v1, 0, 1); spot(i++, v1, 0, 1); spot(i++, v1, 0, 1); continue; }
+      for (let k = 0; k < 2; k++) { posOf(P.bones[k ? 'LeftFoot' : 'RightFoot'], v1); posOf(P.bones[k ? 'LeftToeBase' : 'RightToeBase'], v2); v1.lerp(v2, 0.45); v1.y -= 0.06; spot(i++, v1, 0.42, 0.45); } posOf(P.bones.Hips, v1); v1.y -= 0.12; spot(i++, v1, 1.15, 1.25); }
+    v1.copy(ball.position); v1.y -= BALL_R; spot(i, v1, 0.5, 1.1); dark.instanceMatrix.needsUpdate = true;
+  }
+  function stepLight(dt) {   // the light follows the man who celebrates once the camera has turned to him
+    const m = camMv, him = m?.around && clock.elapsedTime - m.t0 > m.dur * 0.3; if (him) { posOf(S.bones.Hips, v2); lightAt(v2.x, v2.z, 3.2, 3.2); } else lightAt(SHADE.x, SHADE.z, SHADE.w, SHADE.d);
+  }
+  function draw() { if (SMOOTH) { stepSpots(); stepLight(); } if (SMOOTH && Q.pic++ % LEVELS[Q.v].every === 0) renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); }
   // nothing is worked out or drawn while the game cannot be seen
   const tgApp = globalThis.Telegram?.WebApp, phone = /ios|android/.test(tgApp?.platform || ''); let away = false;
   const pause = () => { if (document.hidden || away) { cancelAnimationFrame(raf); raf = 0; } else if (!raf && !G.dead) { last = performance.now(); raf = requestAnimationFrame(loop); } };
