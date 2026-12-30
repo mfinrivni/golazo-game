@@ -2,7 +2,7 @@
 // Also "Auction" (auc, 2–6 players): its rules are in auction.js. "Live penalty duel" (pen, 2 players): penlive.js.
 // Three ways in: a private room by invite, a random opponent (open rooms), or the computer. Telegram groups (groupgame.js) use the same rules.
 // Rooms live in memory, like Imposter: a server restart closes them. Only coins and the daily reward count are saved.
-module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS, PEND, prem = () => false, played = () => {} }) {
+module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS, PEND, prem = () => false, played = () => {}, count = () => {} }) {
   const crypto = require('crypto');
   const ROOMS = {}, REWARDED_PER_DAY = 5, PEN_FREE = 5, rnd = n => crypto.randomInt(n);
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -202,7 +202,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     return ROOMS[code] = { g, code, host: S(u.id), players: [seat(u)], state: 'lobby', v: 1, at: Date.now(), deadline: 0 };
   }
   const player = (req, res) => { const u = auth(req, res); if (!u) return {}; const g = req.body.g; if (!Object.hasOwn(G, g)) { res.status(400).json({ error: 'game' }); return {}; } return { u, g }; };
-  app.post('/api/room/create', (req, res) => { const { u, g } = player(req, res); if (!u) return; if (g === 'pen' && !prem(u.id) && (dayOf(u.id).ps || 0) >= PEN_FREE) return res.json({ error: 'limit' }); res.json(view(make(u, g), S(u.id))); });
+  app.post('/api/room/create', (req, res) => { const { u, g } = player(req, res); if (!u) return; if (g === 'pen' && !prem(u.id) && (dayOf(u.id).ps || 0) >= PEN_FREE) return res.json({ error: 'limit' }); if (req.body.m) count('wgo'); res.json(view(make(u, g), S(u.id))); });   // m: from the message about the game of the week
 
   // a random opponent: join someone who is searching now, or start searching. Tic-tac-toe starts at once; Last one standing waits a few seconds for up to 4 players
   const OPEN_MAX = { los: 4, ttt: 2, auc: 4, pen: 2 }, seenAt = p => (p.held ? Date.now() : p.seen), fresh = (r, ms = 9000) => r.players.every(p => p.cpu || Date.now() - seenAt(p) < ms);   // held: his phone is waiting for news right now

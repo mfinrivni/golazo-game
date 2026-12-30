@@ -1,4 +1,5 @@
-// What the bot sends to players, kept short: at most ONE message a day.
+// What the bot sends to players, kept short: usually ONE message a day, more only when there is a reason (line-ups, a deadline, the Saturday game).
+// (Saturdays at 21:00 there is an invitation to a game with friends, weekgame.js. The daily message waits for it, unless a deadline or a match can't: then there are two.)
 // Everything that can wait (cup and battle results, friend requests, duels, prizes, Fantasy) is collected with news() and goes out in
 // one daily message, sent at the hour the player usually plays, together with the streak reminder, today's match of the club the player follows and the next Fantasy deadline.
 // On Mondays it comes with a picture of last week. Only live scores and line-ups (myteam.js) are sent on their own, to players who turned them on.
@@ -8,19 +9,19 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
   const KINDS = ['rem', 'res', 'fr', 'fan', 'week'], KEEP = 8;
   const T = {
     en: { daily: '⚽ Today’s 7 football questions are waiting. Can you find the rare answers?', streak: '🔥 Day {m} of your streak is waiting! Play today to keep your {n}-day streak going.', head: '⚽ Golazo today', weekh: '📸 Your week in Golazo: {p} points!', club: '🏟 {h} vs {a} is today at {t} ({c}).', btn: '▶ Play today', set: '⚙️ Settings',
-      off: '🔕 All messages are off. Send /remind to turn them back on.', on: '🔔 Messages are on. You’ll get at most one a day. Choose what it includes in /settings.',
-      title: '⚙️ <b>Settings</b>\n\nI send you <b>at most one message a day</b>, at the time you usually play. Tap to choose what it includes.', live: '\n\nThe line-ups with the live board come on their own, just before the match.', alloff: '⚙️ <b>Settings</b>\n\n🔕 All messages are off.',
-      rem: 'Play reminder and streak', res: 'Results: cup, battles, prizes', fr: 'Friends: requests, duels, swaps', fan: 'Fantasy: deadlines and points', week: 'Weekly picture (Mondays)', n: 'My club: match today', f: 'My club: final score', l: 'My club: line-ups and live board', pick: '⭐ Follow a club', none: '🔕 Turn everything off', all: '🔔 Turn messages on', saved: 'Saved',
+      off: '🔕 All messages are off. Send /remind to turn them back on.', on: '🔔 Messages are on. You’ll usually get one a day. Choose what it includes in /settings.',
+      title: '⚙️ <b>Settings</b>\n\nI usually send you <b>one message a day</b>, at the time you play. On Saturdays at 21:00 there is also a game with friends. Tap to choose what it includes.', live: '\n\nThe line-ups with the live board come on their own, just before the match.', alloff: '⚙️ <b>Settings</b>\n\n🔕 All messages are off.',
+      rem: 'Play reminder and streak', res: 'Results: cup, battles, prizes', fr: 'Friends: requests, duels, games', fan: 'Fantasy: deadlines and points', week: 'Weekly picture (Mondays)', n: 'My club: match today', f: 'My club: final score', l: 'My club: line-ups and live board', pick: '⭐ Follow a club', none: '🔕 Turn everything off', all: '🔔 Turn messages on', saved: 'Saved',
       c: ['Open the game', 'Messages and language', 'Help and payments', 'Play in a Telegram group'] },
     ru: { daily: '⚽ 7 футбольных вопросов дня ждут тебя. Найдёшь редкие ответы?', streak: '🔥 День {m} твоей серии ждёт! Сыграй сегодня, чтобы серия из {n} дн. не прервалась.', head: '⚽ Golazo сегодня', weekh: '📸 Твоя неделя в Golazo: {p} очк.!', club: '🏟 {h} – {a} сегодня в {t} ({c}).', btn: '▶ Играть', set: '⚙️ Настройки',
-      off: '🔕 Все сообщения выключены. Чтобы включить, отправь /remind.', on: '🔔 Сообщения включены: не больше одного в день. Что в нём будет, выбирай в /settings.',
-      title: '⚙️ <b>Настройки</b>\n\nЯ присылаю <b>не больше одного сообщения в день</b>, в то время, когда ты обычно играешь. Нажми, чтобы выбрать, что в нём будет.', live: '\n\nСоставы с кнопкой «Матч онлайн» приходят отдельно, прямо перед матчем.', alloff: '⚙️ <b>Настройки</b>\n\n🔕 Все сообщения выключены.',
-      rem: 'Напоминание и серия', res: 'Итоги: кубок, битвы, призы', fr: 'Друзья: заявки, дуэли, обмены', fan: 'Fantasy: дедлайны и очки', week: 'Картинка недели (по понедельникам)', n: 'Мой клуб: матч сегодня', f: 'Мой клуб: итог матча', l: 'Мой клуб: составы и матч онлайн', pick: '⭐ Следить за клубом', none: '🔕 Выключить всё', all: '🔔 Включить сообщения', saved: 'Сохранено',
+      off: '🔕 Все сообщения выключены. Чтобы включить, отправь /remind.', on: '🔔 Сообщения включены: обычно одно в день. Что в нём будет, выбирай в /settings.',
+      title: '⚙️ <b>Настройки</b>\n\nОбычно я присылаю <b>одно сообщение в день</b>, в то время, когда ты играешь. По субботам в 21:00 ещё и игра с друзьями. Нажми, чтобы выбрать, что в нём будет.', live: '\n\nСоставы с кнопкой «Матч онлайн» приходят отдельно, прямо перед матчем.', alloff: '⚙️ <b>Настройки</b>\n\n🔕 Все сообщения выключены.',
+      rem: 'Напоминание и серия', res: 'Итоги: кубок, битвы, призы', fr: 'Друзья: заявки, дуэли, игры', fan: 'Fantasy: дедлайны и очки', week: 'Картинка недели (по понедельникам)', n: 'Мой клуб: матч сегодня', f: 'Мой клуб: итог матча', l: 'Мой клуб: составы и матч онлайн', pick: '⭐ Следить за клубом', none: '🔕 Выключить всё', all: '🔔 Включить сообщения', saved: 'Сохранено',
       c: ['Открыть игру', 'Сообщения и язык', 'Помощь и оплата', 'Играть в группе Telegram'] },
     uz: { daily: '⚽ Bugungi 7 ta futbol savoli sizni kutmoqda. Noyob javoblarni topa olasizmi?', streak: '🔥 Seriyangizning {m}-kuni kutmoqda! {n} kunlik seriya uzilmasligi uchun bugun o‘ynang.', head: '⚽ Golazo bugun', weekh: '📸 Golazo’dagi haftangiz: {p} ochko!', club: '🏟 {h} – {a} bugun soat {t} da ({c}).', btn: '▶ O‘ynash', set: '⚙️ Sozlamalar',
-      off: '🔕 Barcha xabarlar o‘chirildi. Yoqish uchun /remind yuboring.', on: '🔔 Xabarlar yoqildi: kuniga ko‘pi bilan bitta. Unda nima bo‘lishini /settings’da tanlang.',
-      title: '⚙️ <b>Sozlamalar</b>\n\nMen <b>kuniga ko‘pi bilan bitta xabar</b> yuboraman, odatda o‘ynaydigan vaqtingizda. Unda nima bo‘lishini tanlash uchun bosing.', live: '\n\nTarkiblar va jonli tablo o‘yindan oldin alohida keladi.', alloff: '⚙️ <b>Sozlamalar</b>\n\n🔕 Barcha xabarlar o‘chirilgan.',
-      rem: 'Eslatma va seriya', res: 'Natijalar: kubok, janglar, sovrinlar', fr: 'Do‘stlar: so‘rov, duel, almashuv', fan: 'Fantasy: muddat va ochkolar', week: 'Hafta rasmi (dushanba)', n: 'Klubim: bugungi o‘yin', f: 'Klubim: yakuniy hisob', l: 'Klubim: tarkiblar va jonli tablo', pick: '⭐ Klubni kuzatish', none: '🔕 Hammasini o‘chirish', all: '🔔 Xabarlarni yoqish', saved: 'Saqlandi',
+      off: '🔕 Barcha xabarlar o‘chirildi. Yoqish uchun /remind yuboring.', on: '🔔 Xabarlar yoqildi: odatda kuniga bitta. Unda nima bo‘lishini /settings’da tanlang.',
+      title: '⚙️ <b>Sozlamalar</b>\n\nOdatda <b>kuniga bitta xabar</b> yuboraman, siz o‘ynaydigan vaqtda. Shanba kuni soat 21:00 da do‘stlar bilan o‘yin ham bo‘ladi. Unda nima bo‘lishini tanlash uchun bosing.', live: '\n\nTarkiblar va jonli tablo o‘yindan oldin alohida keladi.', alloff: '⚙️ <b>Sozlamalar</b>\n\n🔕 Barcha xabarlar o‘chirilgan.',
+      rem: 'Eslatma va seriya', res: 'Natijalar: kubok, janglar, sovrinlar', fr: 'Do‘stlar: so‘rov, duel, o‘yinlar', fan: 'Fantasy: muddat va ochkolar', week: 'Hafta rasmi (dushanba)', n: 'Klubim: bugungi o‘yin', f: 'Klubim: yakuniy hisob', l: 'Klubim: tarkiblar va jonli tablo', pick: '⭐ Klubni kuzatish', none: '🔕 Hammasini o‘chirish', all: '🔔 Xabarlarni yoqish', saved: 'Saqlandi',
       c: ['O‘yinni ochish', 'Xabarlar va til', 'Yordam va to‘lov', 'Telegram guruhida o‘ynash'] },
   };
   const L = l => T[l] || T.en, fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => (k in o ? o[k] ?? '' : m));
@@ -33,7 +34,10 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
     p.news = list.slice(-KEEP); save(); return true;
   }
   // the message for one player, or null when there is nothing to say
-  function compose(uid, p) {
+  // mode: 'day' = without the Saturday game, 'game' = nothing but the game, else everything together
+  const gameOf = p => { const cut = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10); return !p.off?.fr && (p.seen || p.last || '') >= cut && !EXTRA.gift?.(p) && EXTRA.game?.(p) || null; };
+  function compose(uid, p, mode) {
+    if (mode === 'game') { const g = gameOf(p); return g && { text: g.t, kb: new InlineKeyboard().webApp(g.b, g.u), game: g }; }
     const l = L(p.lang), off = p.off || {}, d = today(), monday = new Date().getUTCDay() === 1;
     const items = (p.news || []).filter(x => !off[x.k] && valid(uid, x)), played = p.last === d || !!db.scores[d]?.[uid], cutoff = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10), active = (p.seen || p.last || '') >= cutoff, st = streakNow(p);
     const lines = items.map(x => x.t); let club = null, fan = null;
@@ -43,12 +47,13 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
     if (club) lines.push(fill(l.club, club)); if (fan) lines.push(fan.t);
     const week = monday && !off.week && active ? weekInput(uid, true) : null, rem = !played && active && !off.rem;
     const gift = EXTRA.gift?.(p) || null;   // a holiday gift (holiday.js): it comes first, the usual reminder is left out unless a streak is at stake
-    if (!lines.length && !rem && !week && !gift) return null;
-    const top = rem ? (st >= 2 ? fill(l.streak, { n: st, m: st + 1 }) : gift ? null : l.daily) : week || gift ? null : l.head;
-    const text = [gift, week && fill(l.weekh, { p: week.d.total }), top, ...lines].filter(Boolean).join('\n\n');
-    const kb = new InlineKeyboard().webApp(l.btn, WEBAPP_URL), seen = new Set();
+    const game = mode === 'day' ? null : gameOf(p);   // with a button that opens a room
+    if (!lines.length && !rem && !week && !gift && !game) return null;
+    const top = rem ? (st >= 2 ? fill(l.streak, { n: st, m: st + 1 }) : gift || game ? null : l.daily) : week || gift || game ? null : l.head;
+    const text = [gift, game?.t, week && fill(l.weekh, { p: week.d.total }), top, ...lines].filter(Boolean).join('\n\n');
+    const kb = new InlineKeyboard(), seen = new Set(); if (game) kb.webApp(game.b, game.u).row(); kb.webApp(l.btn, WEBAPP_URL);
     for (const x of [...items, ...(pred?.res || pred?.rem ? [pred] : []), ...(fan?.u ? [{ b: fan.b, u: fan.u }] : [])]) if (x.b && x.u && !seen.has(x.u) && seen.size < 3) { seen.add(x.u); kb.row().webApp(x.b, x.u); }
-    return { text, kb, week, gift };
+    return { text, kb, week, gift, game };
   }
   let pics = 0;
   async function send(uid, m) {
@@ -106,18 +111,20 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
     return h;
   }
 
+  const eveningOf = p => { const tz = tzOf(p); return Array.from({ length: 24 }, (_, i) => i).find(i => localHour(i, tz) === DAYEND) ?? 16; };   // 21:00 on the player's clock, as a UTC hour
+
   // ---------- the daily message ----------
   // p.dg = the day of the last message, noted the moment it leaves, so a restart neither repeats nor loses one.
   let sending = false, picsDay = '';
-  async function sendTo(ids, byClock) {
+  async function sendTo(ids, byClock, evening) {   // evening: the Saturday game at 21:00
     const d = today(), t0 = Date.now(); let sent = 0, failed = 0; if (picsDay !== d) { picsDay = d; pics = 0; }
     await bulk(ids, async (id, i) => {
       if (i % 50 === 0) await wait(1);   // players' requests go first
-      const p = db.profile[id]; if (!p || !p.chat || p.noRemind || p.banned || p.dg === d || today() !== d) return;
+      const p = db.profile[id]; if (!p || !p.chat || p.noRemind || p.banned || (evening ? p.wg : p.dg) === d || today() !== d) return;
       if (byClock && !okHour(new Date().getUTCHours(), tzOf(p))) return;   // it got late: not at night
-      let m = null; try { m = compose(id, p); } catch (e) { console.error('Daily message:', e.message); }
-      if (!m) { if (p.news?.length) { delete p.news; save(); } return; }
-      try { await one(() => { const q = db.profile[id]; if (q) { q.dg = d; q.dga = Date.now(); save(); } if (m.gift) EXTRA.given?.(id); return send(id, m); }); sent++; EXTRA.count?.('msent'); const q = db.profile[id]; if (q?.news) delete q.news; EXTRA.sent?.(id, q); }
+      let m = null; try { m = compose(id, p, evening ? (p.dg === d ? 'game' : '') : byClock ? 'day' : ''); } catch (e) { console.error('Daily message:', e.message); }
+      if (!m) { if (p.news?.length && !evening) { delete p.news; save(); } return; }
+      try { await one(() => { const q = db.profile[id]; if (q) { q.dg = d; if (m.game) q.wg = d; q.dga = Date.now(); save(); } if (m.gift) EXTRA.given?.(id); return send(id, m); }); sent++; EXTRA.count?.('msent'); if (m.game) EXTRA.count?.('wgm'); const q = db.profile[id]; if (evening && !m.week && m.text === m.game?.t) return; if (q?.news) delete q.news; EXTRA.sent?.(id, q); }
       catch (e) { const q = db.profile[id]; if (q) delete q.dga; if (e.error_code === 403) { if (q) { q.chat = false; delete q.news; } } else { failed++; if (failed < 6) console.error('Daily message:', e.description || e.message); } }
       save();
     });
@@ -131,20 +138,22 @@ module.exports = function ({ bot, db, store, save, profile, InlineKeyboard, WEBA
   // The day's plan: UTC hour → players, made once a day (and after a restart), read page by page so nobody waits
   let PLAN = null;
   async function makePlan() {
-    const d = today(), hours = Array.from({ length: 24 }, () => []), S = await Promise.all((EXTRA.soon || []).map(async f => { try { return await f(); } catch (e) { console.error('Daily plan:', e.message); return () => null; } })); let n = 0;
+    const d = today(), hours = Array.from({ length: 24 }, () => []), evening = Array.from({ length: 24 }, () => []), day0 = Date.parse(d + 'T00:00:00Z'), S = await Promise.all((EXTRA.soon || []).map(async f => { try { return await f(); } catch (e) { console.error('Daily plan:', e.message); return () => null; } })); let n = 0;
     if (db.reminded !== d) await store.scanSlow('profile', (id, p) => {
-      if (!p.chat || p.noRemind || p.banned || p.dg === d) return; let soon = null;
+      if (!p.chat || p.noRemind || p.banned) return; const gh = p.wg !== d && gameOf(p) ? eveningOf(p) : null; if (gh != null) { evening[gh].push(id); n++; } if (p.dg === d) return; let soon = null;
       for (const f of S) try { const x = f(id, p); if (x && (!soon || x < soon)) soon = x; } catch {}
-      hours[slotOf(p, soon)].push(id); n++;
+      const h = slotOf(p, soon); if (gh != null && !(soon > Date.now() && soon < day0 + (gh + 1.5) * H1 && h < gh)) return;   // nothing that can't wait: one message, in the evening
+      hours[h].push(id); if (gh == null) n++;
     });
-    PLAN = { d, hours }; if (n) console.log(`Daily messages planned for ${n} players: ${hours.map((l, h) => l.length && `${String(h).padStart(2, '0')}h ${l.length}`).filter(Boolean).join(', ')} (UTC)`);
+    const list = H => H.map((l, h) => l.length && `${String(h).padStart(2, '0')}h ${l.length}`).filter(Boolean).join(', ');
+    PLAN = { d, hours, evening }; if (n) console.log(`Daily messages planned for ${n} players: ${list(hours) || '-'} (UTC)${list(evening) ? `, Saturday game: ${list(evening)}` : ''}`);
     return PLAN;
   }
   async function clock() {
     if (sending) return 0; sending = true; let n = 0;
     try {
       if (PLAN?.d !== today()) await makePlan();
-      for (let h = 0; h <= new Date().getUTCHours() && PLAN.d === today(); h++) if (PLAN.hours[h].length) n += await sendTo(PLAN.hours[h].splice(0), true);   // earlier hours too: what was missed while the server was off
+      for (let h = 0; h <= new Date().getUTCHours() && PLAN.d === today(); h++) { if (PLAN.hours[h].length) n += await sendTo(PLAN.hours[h].splice(0), true); if (PLAN.evening[h].length) n += await sendTo(PLAN.evening[h].splice(0), true, true); }   // earlier hours too: what was missed while the server was off
     } finally { sending = false; } return n;
   }
   setInterval(() => clock().catch(e => console.error('Daily messages:', e.message)), 60e3).unref?.();

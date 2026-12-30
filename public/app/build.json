@@ -1,7 +1,7 @@
 {
- "dir": "app",
+ "dir": "app/b",
  "src": {
-  "public/index.html": "1bf975bf57d3ae20f8d017eabe9ef81065bf0350",
+  "public/index.html": "76a68abfcbf93435c351e931ba3962a04320f9cd",
   "public/art.js": "d8fd67f8c7e8ec08236ee59a9eb0ab16952b701f",
   "public/card.js": "eea93ec88dc8bc1bd66d90f8eff1db92e170b03d",
   "tools/shell.js": "34770b0a9b7c4cafd0b418e5f0eca98192b63f50",

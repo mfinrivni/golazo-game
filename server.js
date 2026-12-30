@@ -2463,7 +2463,7 @@ function impView(r, uid) {
 app.post('/api/imp/create', (req, res) => {
   const u = userFrom(req.body.initData);
   if (!u) return res.status(401).json({ error: 'auth' });
-  const code = impCode();
+  const code = impCode(); if (req.body.m) STATS.count('wgo');   // m: from the message about the game of the week
   IMP[code] = { code, host: u.id, players: [{ id: u.id, name: String(u.first_name || 'Player').slice(0, 20), ...who(u.id) }], state: 'lobby', v: 1, at: Date.now() };
   res.json(impView(IMP[code], u.id));
 });
@@ -2546,7 +2546,7 @@ app.post('/api/imp/leave', (req, res) => {
 setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [c, r] of Object.entries(IMP)) if (r.at < cut) { impClear(r); delete IMP[c]; } }, 60 * 1000);
 
 // ---------- Last one standing and Football tic-tac-toe ----------
-const ROOM = require('./rooms')({ app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS,
+const ROOM = require('./rooms')({ count: k => STATS.count(k), app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS,
   prem: id => PREM.on(id), played: id => INV.played(id, true), PEND: { ratingOf, keeperOf, shotXY, aimOk, track, albumGift: id => albumGift(id), lastResult, seedOf, areFriends,
     lookOf: id => { const t = db.teams[id], p = db.profile[id]; return { id: String(id), name: p?.name || 'Player', ...who(id), color: t?.color ?? 2, look: PREM.look(id), ...designOf(t) }; },
     call: (from, to, r) => penTell(to, { en: `⚽ ${from.first_name || 'A friend'} is waiting for you in a live penalty duel! Play now: one shoots, the other saves.`, ru: `⚽ ${from.first_name || 'Друг'} ждёт тебя на дуэль пенальти вживую! Играйте прямо сейчас: один бьёт, другой отбивает.`, uz: `⚽ ${from.first_name || 'Do‘stingiz'} sizni jonli penalti duelida kutyapti! Hozir o‘ynang: biri zarba beradi, ikkinchisi qaytaradi.` }, r),
@@ -2648,7 +2648,7 @@ NOTIFY = require('./notify')({ bot, db, store, save, profile, InlineKeyboard, WE
 WATCH = require('./watch')({ bot, app, db, store, save, ADMIN, isAdminId: id => isAdminId(id), extra: () => [
   ...FILES.state(),
   ...(process.env.FOOTBALL_DATA_KEY && db.pred?.fetched ? [{ key: 'foot', bad: Date.now() - db.pred.fetched > 3 * 3600e3, text: 'No new football results for more than 3 hours. football-data.org may be down, or the key stopped working.', fine: 'Football results arrive again.', line: `Football results: ${Math.round((Date.now() - db.pred.fetched) / 60e3)} min ago` }] : [])] });
-NOTIFY.EXTRA.gift = p => HOL.line(p); NOTIFY.EXTRA.given = id => HOL.give(id);
+NOTIFY.EXTRA.game = require('./weekgame')({ today, WEBAPP_URL }).line; NOTIFY.EXTRA.gift = p => HOL.line(p); NOTIFY.EXTRA.given = id => HOL.give(id);
 NOTIFY.EXTRA.done = r => { if (r.failed > 20 && r.failed > r.of * .05) WATCH.alert('daily', `Daily messages: ${r.failed} of ${r.of} could not be sent.`); };
 STATS.command(bot); ADS.command(bot, isAdminId);
 bot.command('whoami', ctx => ctx.reply(`Your Telegram ID: ${ctx.from.id}\nAdmin ID this server loaded: ${!ADMIN ? '(none, ADMIN_ID is empty)' : isAdminId(ctx.from.id) ? ADMIN : 'set, ends in …' + ADMIN.slice(-2)}\nYou are admin here: ${isAdminId(ctx.from.id) ? 'YES ✅' : 'NO ❌'}\nServer started: ${STARTED}`));
