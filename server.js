@@ -43,7 +43,7 @@ const yesterday = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 const pic = id => db.profile[id]?.photo || null;   // Telegram profile photo address, if the player has one
 const SEEDS = new Map();   // a short code for each player, so the app can draw them a face without seeing their Telegram id
 const seedOf = id => { id = String(id); let k = SEEDS.get(id); if (!k) { k = crypto.createHash('sha1').update('face:' + id).digest('hex').slice(0, 10); if (SEEDS.size > 50000) SEEDS.clear(); SEEDS.set(id, k); } return k; };
-let HOL = null;   // holiday gifts (holiday.js)
+let HOL = null, NY = null;   // holiday gifts (holiday.js), the New Year post and pack (newyear.js)
 let PREM = null;   // Golazo Premium (premium.js), set when the bot is ready
 const who = id => ({ ph: pic(id), k: seedOf(id), ...(PREM?.on(id) ? { pm: 1 } : {}) });   // pm: his name is gold
 // ---------- The last result of each game, kept for its share picture (p.lastRes; p.last is the streak's last day) ----------
@@ -530,6 +530,7 @@ const BY_RARITY = { common: [], rare: [], elite: [], legend: [] };
 for (const p of PLAYERS) BY_RARITY[rarityOf(p.cap)].push(p);
 const PACKS = {   // odds are per card and are shown to players before they buy
   gift: { cards: 1, cost: {}, gift: true, odds: { common: 78, rare: 19, elite: 2.7, legend: 0.3 } },   // for a friend's first game: p.fp of them wait
+  newyear: { cards: 1, cost: {}, ny: true, caps: [85, 86], full: true, odds: { elite: 100 } },   // 1–7 January 2027 (newyear.js). caps: only players with this highest rating · full: the card has it from the start
   welcome: { cards: 3, cost: {}, once: true, odds: { common: 70, rare: 30 } },
   starter: { cards: 1, cost: { coins: 400 }, odds: { common: 78, rare: 19, elite: 2.7, legend: 0.3 } },
   club:    { cards: 3, cost: { coins: 1500 }, odds: { common: 62, rare: 30, elite: 7, legend: 1 } },
@@ -594,7 +595,7 @@ app.post('/api/invite/take', (req, res) => {
   res.json({ ok: true, card: g.card, view: invView(u.id) });
 });
 const packList = uid => Object.entries(PACKS)
-  .filter(([id, p]) => (p.gift ? profile(uid).fp > 0 : !p.once || !profile(uid).welcome))
+  .filter(([id, p]) => (p.ny ? NY.ready(uid) : p.gift ? profile(uid).fp > 0 : !p.once || !profile(uid).welcome))
   .map(([id, p]) => ({ id, cards: p.cards, cost: p.cost, odds: p.odds, n: p.gift ? profile(uid).fp : undefined }));
 app.post('/api/packs', (req, res) => {
   const u = userFrom(req.body.initData);
@@ -613,10 +614,11 @@ function rollPack(uid, t, pk, packId) {
     const want = rollRarity(pk.odds), k = ORDER.indexOf(want);
     const tryOrder = [want, ...ORDER.slice(k + 1), ...ORDER.slice(0, k).reverse()];
     let pl = null, rar = want;
-    for (const r of tryOrder) { const pool = BY_RARITY[r].filter(x => !taken.has(x.id)); if (pool.length) { pl = pool[crypto.randomInt(pool.length)]; rar = r; break; } }
+    for (const c of pk.caps ? [pk.caps, null] : [null]) for (const r of pl ? [] : tryOrder) { const pool = BY_RARITY[r].filter(x => !taken.has(x.id) && (!c || (x.cap >= c[0] && x.cap <= c[1]))); if (pool.length) { pl = pool[crypto.randomInt(pool.length)]; rar = r; break; } }
     if (!pl) { const c = SELL[want] * 2; wallet(uid).coins += c; got.push({ card: null, rar: want, allOwned: true, coins: c }); continue; }
     taken.add(pl.id); t.got.push(pl.id);
-    got.push({ ...giveCard(uid, t, pl), rar }); if (rar === 'legend') track(uid, 'legend');
+    const g = giveCard(uid, t, pl); if (pk.full && g.isNew) g.card.rating = g.card.cap;
+    got.push({ ...g, rar }); if (rar === 'legend') track(uid, 'legend');
   }
   db.packLog ||= []; db.packLog.push({ uid, pack: packId, got: got.map(g => g.card?.pid || null), at: Date.now() });
   if (db.packLog.length > 5000) db.packLog.splice(0, db.packLog.length - 5000);
@@ -627,12 +629,13 @@ app.post('/api/packs/open', (req, res) => {
   if (!t) return res.status(400).json({ error: 'team' });
   const pk = Object.hasOwn(PACKS, String(req.body.pack)) && PACKS[req.body.pack], p = profile(u.id), w = wallet(u.id);
   if (!pk) return res.status(400).json({ error: 'pack' });
+  if (pk.ny && !NY.ready(u.id)) return res.status(409).json({ error: 'opened' }); if (pk.ny && reservesOf(t).length >= MAX_RESERVES) return res.json({ error: 'full' });
   if (pk.once && p.welcome) return res.status(409).json({ error: 'opened' }); if (pk.gift && !p.fp) return res.status(409).json({ error: 'opened' });
   if ((pk.cost.coins || 0) > w.coins) return res.status(402).json({ error: 'coins' });
   if ((pk.cost.gems || 0) > w.gems) return res.status(402).json({ error: 'gems' });
   w.coins -= pk.cost.coins || 0; w.gems -= pk.cost.gems || 0;
-  if (pk.once) p.welcome = true; if (pk.gift && !--p.fp) delete p.fp;
-  if (!pk.once && !pk.gift) track(u.id, 'pack');
+  if (pk.ny) NY.opened(u.id); if (pk.once) p.welcome = true; if (pk.gift && !--p.fp) delete p.fp;
+  if (!pk.once && !pk.gift && !pk.ny) track(u.id, 'pack');
   const got = rollPack(u.id, t, pk, req.body.pack);
   save();
   res.json({ got, coins: w.coins, gems: w.gems, team: t });
@@ -1166,13 +1169,13 @@ app.post('/api/home', (req, res) => {
     w.coins += coins; w.gems += gems; back = { away, coins, gems };
   }
   if (p.seen !== d) { STATS.opened(p); p.seen = d; save(); }
-  HOL.give(u.id);
+  HOL.give(u.id); NY.home(u.id);
   res.json({ cdn: FILES.CDN.on || undefined,
     uid: u.id, bot: BOT_USERNAME, looking: ROOM.looking(u.id), live: LIVE?.summary(p.fav?.t) || undefined, lang: p.lang, streak: streakNow(p), claimed: p.cal?.last === d, cal: calView(p),
     played: Object.keys(day[u.id]?.answered || {}).length, fav: p.fav?.t || null, myTotal: matchPts(day[u.id]), dayScore: day[u.id]?.total || 0, dayParts: dailyParts(day[u.id]),
     coins: w.coins, gems: w.gems, invites: p.invites || 0, games: gamesLeft(u.id), spinReady: p.lastSpin !== d,
     check: checklist(u.id), friends: (p.friends || []).length, freq: (p.freq || []).length, album: (() => { const a = albumOf(u.id); return { n: albumCount(a), of: ALBUM_IDS.length, packets: a.packets, free: a.free !== d, swaps: (p.swapIn || []).length }; })(), duelTurn: typeof duelTurns === 'function' ? duelTurns(u.id) : 0, freeze: p.freeze || 0, freezeMax: FREEZE_MAX, freezeGems: FREEZE_GEMS, saved: p.saved?.day === d ? p.saved : null, back, name: p.name || '', look: PREM.look(u.id), pm: PREM.on(u.id) || undefined,
-    admin: isAdmin(u), pop: INV.take(u.id), wait: INV.waits(u.id), remind: !p.noRemind, wordle: wordleHome(u.id), who: WHO.home(u.id), car: carHome(u.id), triv: triviaHome(u.id), inv: invHome(u.id), stadium: stadiumHome(t), grid: gridHome(u.id), cup: cupHome(u.id), squad: squadBoosts(t), missionsReady: (() => { const m = p.mis?.date === d ? p.mis : null; return missionsToday().filter(x => m && !m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal).length; })(),
+    admin: isAdmin(u), pop: INV.take(u.id), ny: NY.state(u.id), wait: INV.waits(u.id), remind: !p.noRemind, wordle: wordleHome(u.id), who: WHO.home(u.id), car: carHome(u.id), triv: triviaHome(u.id), inv: invHome(u.id), stadium: stadiumHome(t), grid: gridHome(u.id), cup: cupHome(u.id), squad: squadBoosts(t), missionsReady: (() => { const m = p.mis?.date === d ? p.mis : null; return missionsToday().filter(x => m && !m.claimed.includes(x.id) && (m.prog[x.ev] || 0) >= x.goal).length; })(),
     team: t ? { name: t.name, color: t.color || 0, kit: t.kit || null, crest: t.crest || null, formation: t.formation || '4-3-3', ratings: t.slots.slice(0, 11).map(id => t.cards[id].rating),
       rating: teamRating(t), base: baseRating(t), chem: chemistry(t) } : null,
     top: topToday(3),
@@ -2649,6 +2652,7 @@ WATCH = require('./watch')({ bot, app, db, store, save, ADMIN, isAdminId: id => 
   ...FILES.state(),
   ...(process.env.FOOTBALL_DATA_KEY && db.pred?.fetched ? [{ key: 'foot', bad: Date.now() - db.pred.fetched > 3 * 3600e3, text: 'No new football results for more than 3 hours. football-data.org may be down, or the key stopped working.', fine: 'Football results arrive again.', line: `Football results: ${Math.round((Date.now() - db.pred.fetched) / 60e3)} min ago` }] : [])] });
 NOTIFY.EXTRA.game = require('./weekgame')({ today, WEBAPP_URL }).line; NOTIFY.EXTRA.gift = p => HOL.line(p); NOTIFY.EXTRA.given = id => HOL.give(id);
+NY = require('./newyear')({ bot, db, store, save, NOTIFY, HOL, InlineKeyboard, WEBAPP_URL, isAdminId, count: k => STATS.count(k) });
 NOTIFY.EXTRA.done = r => { if (r.failed > 20 && r.failed > r.of * .05) WATCH.alert('daily', `Daily messages: ${r.failed} of ${r.of} could not be sent.`); };
 STATS.command(bot); ADS.command(bot, isAdminId);
 bot.command('whoami', ctx => ctx.reply(`Your Telegram ID: ${ctx.from.id}\nAdmin ID this server loaded: ${!ADMIN ? '(none, ADMIN_ID is empty)' : isAdminId(ctx.from.id) ? ADMIN : 'set, ends in …' + ADMIN.slice(-2)}\nYou are admin here: ${isAdminId(ctx.from.id) ? 'YES ✅' : 'NO ❌'}\nServer started: ${STARTED}`));

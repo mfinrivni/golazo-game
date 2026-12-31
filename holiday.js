@@ -10,10 +10,10 @@ const T = {
 };
 module.exports = function ({ db, save, today, PREM, count = () => {} }) {
   const now = () => { const d = today(); return GIFTS.find(g => d >= g.from && d <= g.to); };
-  const waiting = p => { const g = now(); return g && p && !p.banned && p.hol !== g.id && !(p.since >= today()) ? g : null; };
-  function give(uid) {   // → true when he got it now
-    const p = db.profile[uid], g = waiting(p); if (!g) return false;
-    p.hol = g.id; PREM.gift(uid, g.days); p.pop = [...(p.pop || []), { k: 'hol', d: g.days }].slice(-4); count('hol'); save(); return true;
+  const waiting = (p, all) => { const g = now(); return g && p && !p.banned && p.hol !== g.id && (all || !(p.since >= today())) ? g : null; };
+  function give(uid, told) {   // → true when he got it now. told: another message says it (newyear.js), so no window in the game, and new players of the same day get it too
+    const p = db.profile[uid], g = waiting(p, told); if (!g) return false;
+    p.hol = g.id; PREM.gift(uid, g.days); if (!told) p.pop = [...(p.pop || []), { k: 'hol', d: g.days }].slice(-4); count('hol'); save(); return true;
   }
   const line = p => { const g = waiting(p); return g ? (T[p.lang] || T.en).replace('{n}', g.days) : null; };   // for the message of the day
   return { give, line };
