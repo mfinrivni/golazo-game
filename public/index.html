@@ -419,7 +419,7 @@ button.tac.on{background:var(--card);border-color:var(--card);color:var(--ink)}b
 .gclub{font-style:normal;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 .9rem "Barlow Condensed",sans-serif;border:2px solid rgba(0,0,0,.35);box-shadow:0 2px 6px rgba(0,0,0,.35)}
 button.gcell{aspect-ratio:1;margin:0;padding:4px;width:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;background:rgba(6,23,13,.6);border:2px dashed rgba(244,247,242,.25);color:var(--chalk)}
 button.gcell span{font:800 1.8rem/1 "Barlow Condensed",sans-serif;color:var(--card)}
-button.gcell small{font-size:11px;color:var(--dim);font-weight:700}
+button.gcell small{font-size:11px;color:var(--dim);font-weight:700}button.gcell small.few{color:var(--card)}
 button.gcell.ok{background:linear-gradient(160deg,var(--ok),#22a865);border:2px solid var(--ok);color:var(--ink);opacity:1}
 button.gcell.ok b{font:800 .95rem/1.05 "Barlow Condensed",sans-serif;text-align:center;overflow-wrap:anywhere}
 button.gcell.ok b.lg{font-size:.78rem}
@@ -3796,7 +3796,7 @@ async function openLeagues(view) {
   if (CUR !== 'leagues' || LG.view !== v0) return; end();
   if (v0 === 'clans' || v0 === 'friends') return show('leagues');
   if (LG.view === 'global') {
-    const meRow = r.me.rank > 30 ? rowHtml({ rank: r.me.rank, name: H?.team?.name || t('you'), points: r.me.points, me: true }, r.prizes) : '';
+    const meRow = r.you ? rowHtml(r.you, r.prizes) : '';
     $('lbody').innerHTML = `<div class="lcard hero2"><div><small>${esc(t('yourweek'))}</small><b>${r.me.points}</b></div><div><small>${esc(t('rank'))}</small><b>${r.me.rank || '—'}</b></div><div><small>${esc(t('players2'))}</small><b>${r.players}</b></div></div>
       <div class="prizebar"><b>${esc(t('prizetitle'))}</b><div>${r.prizes.map((g, i) => `<span class="pz${i + 1}">${ART.medal(i)}<i>${ic('gem', 16)}${g}</i></span>`).join('')}</div></div>
       <div class="ltable">${r.global.length ? r.global.map(x => rowHtml(x, r.prizes)).join('') + (meRow ? `<div class="gap">⋯</div>${meRow}` : '') : `<p class="fine">${esc(t('noweek'))}</p>`}</div>`;
@@ -4210,14 +4210,14 @@ const tttMark = (d, id) => (id === d.first ? 'x' : 'o');
 function tttBoard(d, tap) {
   let h = `<span class="gcorner">${ART.ttt()}</span>${d.cols.map(gridCat).join('')}`;
   d.rows.forEach((r, ri) => { h += gridCat(r); for (let c = 0; c < 3; c++) { const i = ri * 3 + c, x = d.cells[i];
-    if (x) { const m = tttMark(d, x.id); h += `<button class="gcell m${m}${d.line?.includes(i) ? ' win' : ''}${d.last?.why === 'ok' && d.last.cell === i ? ' pop' : ''}" disabled><i>${m.toUpperCase()}</i><b${x.name.length > 8 ? ' class="nml"' : ''}>${esc(x.name)}</b></button>`; }
-    else h += `<button class="gcell${d.last?.why === 'wrong' && d.last.cell === i ? ' shake' : ''}" data-tcell="${i}"${tap ? '' : ' disabled style="opacity:.75"'}><span>${tap ? '+' : ''}</span><small>${d.n[i]} ${esc(t('gr_ans'))}</small></button>`; } });
+    if (x) { const m = tttMark(d, x.id); h += `<button class="gcell m${m}${d.line?.includes(i) ? ' win' : ''}${d.last?.why === 'ok' && d.last.cell === i ? ' pop' : ''}" disabled><i>${m.toUpperCase()}</i><b${x.name.length > 8 ? ' class="nml"' : ''}>${esc(ownName(x.name))}</b></button>`; }
+    else h += `<button class="gcell${d.last?.why === 'wrong' && d.last.cell === i ? ' shake' : ''}" data-tcell="${i}"${tap ? '' : ' disabled style="opacity:.75"'}><span>${tap ? '+' : ''}</span><small${d.n[i] < 3 ? ' class="few"' : ''}>${d.n[i]} ${esc(ansWord(d.n[i]))}</small></button>`; } });
   return `<div id="tttgrid">${h}</div>`;
 }
 const tttVs = d => { const [a, b] = [d.first, d.players.find(p => p.id !== d.first)?.id].map(id => d.players.find(p => p.id === id)); return `<div class="tttvs">${[a, b].map((p, i) => p ? `<div class="tttp ${i ? 'o' : 'x'}${d.turn === p.id ? ' on' : ''}">${avatar(p)}<b>${pname(p)}</b><i>${i ? 'O' : 'X'}</i></div>` : '<div></div>').join('<span>–</span>')}</div>`; };
 function tttRender(head, leave) {
   const d = RM.d, L = d.last, mine = d.turn === d.me;
-  const say = !L ? '' : L.why === 'time' ? rf('ttt_time', { n: rmName(L.id) }) : rf(L.why === 'ok' ? 'ttt_ok' : 'ttt_wrong', { n: rmName(L.id), p: L.name });
+  const say = !L ? '' : L.why === 'time' ? rf('ttt_time', { n: rmName(L.id) }) : rf(L.why === 'ok' ? 'ttt_ok' : 'ttt_wrong', { n: rmName(L.id), p: ownName(L.name) });
   $('roombody').innerHTML = `${head}${tttVs(d)}<div class="losbar" id="rmbar"><i></i></div><p class="rmsay" role="status">${esc(say)}</p>${tttBoard(d, mine)}<p class="waitturn"${mine ? ' style="color:var(--card);font-weight:700"' : ''}>${esc(mine ? t('ttt_your') : rf('ttt_wait', { n: rmName(d.turn) }))}</p>${leave}`;
 }
 function tttPick(i) {
@@ -7285,7 +7285,12 @@ $('tostats').onclick = openClubStats;
 const GD = { v: null, names: null, cell: -1 };
 const CYR2 = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'c', ш: 'sh', щ: 'sh', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'u', я: 'a', ў: 'o', қ: 'k', ғ: 'g', ҳ: 'h' };
 const cyr2lat = x => [...String(x).toLowerCase()].map(c => CYR2[c] ?? c).join('');   // names typed in Cyrillic can be searched too
-const CLUBCOL = { RMA: ['#f4f7f2', '#10261a'], BAR: ['#a50044', '#fff'], ATM: ['#cb3524', '#fff'], MUN: ['#da291c', '#fff'], LIV: ['#c8102e', '#fff'], ARS: ['#ef0107', '#fff'], CHE: ['#034694', '#fff'], MCI: ['#6cabdd', '#06170d'], TOT: ['#132257', '#fff'], JUV: ['#111', '#fff'], MIL: ['#fb090b', '#111'], INT: ['#0068a8', '#fff'], BAY: ['#dc052d', '#fff'], BVB: ['#fde100', '#111'], PSG: ['#004170', '#fff'] };
+const CLUBCOL = { RMA: ['#f4f7f2', '#10261a'], BAR: ['#a50044', '#fff'], ATM: ['#cb3524', '#fff'], MUN: ['#da291c', '#fff'], LIV: ['#c8102e', '#fff'], ARS: ['#ef0107', '#fff'], CHE: ['#034694', '#fff'], MCI: ['#6cabdd', '#06170d'], TOT: ['#132257', '#fff'], JUV: ['#111', '#fff'], MIL: ['#fb090b', '#111'], INT: ['#0068a8', '#fff'], BAY: ['#dc052d', '#fff'], BVB: ['#fde100', '#111'], PSG: ['#004170', '#fff'],
+  ROM: ['#8e1f2f', '#f0bc42'], NAP: ['#12a0d7', '#fff'], LAZ: ['#87d8f7', '#15366f'], FIO: ['#482e92', '#fff'], NEW: ['#241f20', '#fff'], AVL: ['#670e36', '#95bfe5'], EVE: ['#003399', '#fff'], WHU: ['#7a263a', '#1bb1e7'], SEV: ['#fff', '#d81920'], VAL: ['#fff', '#ee7203'], LEV: ['#e32221', '#111'],
+  OM: ['#2faee0', '#fff'], LYO: ['#fff', '#1a4b9c'], ASM: ['#e63031', '#fff'], RCL: ['#ffe100', '#d3111d'], AJA: ['#fff', '#d2122e'], PSV: ['#ed1c24', '#fff'], BEN: ['#e20613', '#fff'], FCP: ['#00428c', '#fff'], GAL: ['#a90432', '#fdb912'], FEN: ['#163962', '#ffed00'] };
+// our own players are written the Uzbek way for those who play in Uzbek
+const UZNM = { Khusanov: 'Husanov', Abdukodir: 'Abduqodir', Fayzullaev: 'Fayzullayev', Djeparov: 'Jeparov', Shatskikh: 'Shatskix', Urunov: 'O‘runov', Nasrullaev: 'Nasrullayev', Sergeev: 'Sergeyev', Sayfiev: 'Sayfiyev' }, ownName = s => (LANG === 'uz' ? String(s).replace(/Khusanov|Abdukodir|Fayzullaev|Djeparov|Shatskikh|Urunov|Nasrullaev|Sergeev|Sayfiev/g, w => UZNM[w]) : s);
+const ansWord = n => (LANG === 'ru' ? (n % 10 === 1 && n % 100 !== 11 ? 'ответ' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'ответа' : 'ответов') : LANG === 'en' && n === 1 ? 'answer' : t('gr_ans'));
 function gridCat(c) {
   if (c.t === 'club') { const [bg, fg] = CLUBCOL[c.v] || ['#2f7de1', '#fff']; return `<span class="gcat"><i class="gclub" style="background:${bg};color:${fg}">${esc(c.v)}</i><small>${esc(c.name)}</small></span>`; }
   return `<span class="gcat"><svg viewBox="0 0 30 20" width="34" height="23" preserveAspectRatio="none">${FLAGS[c.v] || ''}</svg><small>${esc(natName(c.v))}</small></span>`;
@@ -7299,10 +7304,10 @@ function renderGrid(flash = -1, bad = -1) {
   $('gleft').innerHTML = v.done ? '' : `${esc(t('gr_left').replace('{n}', v.left))}${v.hints != null ? ` <span class="ghn">${ic('hint', 15)} ${v.hints}</span>` : ''}`;
   let h = `<span class="gcorner">${ART.grid()}</span>${v.cols.map(gridCat).join('')}`;
   v.rows.forEach((r, ri) => { h += gridCat(r); for (let ci = 0; ci < 3; ci++) { const i = ri * 3 + ci, c = v.cells[i];
-    h += c.pid ? `<button class="gcell ok${flash === i ? ' pop' : ''}" disabled><b${(c.short || c.name).length > 9 ? ' class="lg"' : ''}>${esc(c.short || c.name)}</b><small>${c.pct == null ? '✓' : c.pct + '%'}</small></button>`
-      : v.done ? `<button class="gcell miss" disabled><small>${esc(t('gr_eg'))}</small><em>${esc((c.examples || []).join(', '))}</em></button>`
+    h += c.pid ? `<button class="gcell ok${flash === i ? ' pop' : ''}" disabled><b${(c.short || c.name).length > 9 ? ' class="lg"' : ''}>${esc(ownName(c.short || c.name))}</b><small>${c.pct == null ? '✓' : c.pct + '%'}</small></button>`
+      : v.done ? `<button class="gcell miss" disabled><small>${esc(t('gr_eg'))}</small><em>${esc(ownName((c.examples || []).join(', ')))}</em></button>`
       : c.hint ? `<button class="gcell hinted${bad === i ? ' shake' : ''}" data-cell="${i}"><b class="gh">${esc(c.hint.ini)}</b><small><svg viewBox="0 0 30 20" width="18" height="12" preserveAspectRatio="none">${FLAGS[c.hint.nat] || ''}</svg> ${esc(c.hint.pos)}</small></button>`
-      : `<button class="gcell${bad === i ? ' shake' : ''}" data-cell="${i}"><span>+</span><small>${c.n} ${esc(t('gr_ans'))}</small></button>`; } });
+      : `<button class="gcell${bad === i ? ' shake' : ''}" data-cell="${i}"><span>+</span><small${c.n < 3 ? ' class="few"' : ''}>${c.n} ${esc(ansWord(c.n))}</small></button>`; } });
   $('ggrid').innerHTML = h;
   const got = v.cells.filter(c => c.pid).length;
   if (PAST) return void ($('gend').innerHTML = v.done ? `<h3>${esc(t('gr_done').replace('{n}', got))}</h3>${pastBtn()}` : '');
@@ -7343,7 +7348,7 @@ function gridSug() {
   const toks = q.split(' ').filter(Boolean);
   const list = GD.names.map(p => [gridScore(p, q, toks), p]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 8);
   const typo = list.length && list[0][0] === 1;
-  $('gsug').innerHTML = list.length ? (typo ? `<p class="fine">${esc(t('gr_typo'))}</p>` : '') + list.map(([, p]) => `<button class="gs" data-pid="${esc(p.id)}"><svg viewBox="0 0 30 20" width="24" height="16" preserveAspectRatio="none">${FLAGS[p.nat] || ''}</svg>${esc(p.name)}</button>`).join('') : `<p class="fine">${esc(t('gr_nobody'))}</p>`;
+  $('gsug').innerHTML = list.length ? (typo ? `<p class="fine">${esc(t('gr_typo'))}</p>` : '') + list.map(([, p]) => `<button class="gs" data-pid="${esc(p.id)}"><svg viewBox="0 0 30 20" width="24" height="16" preserveAspectRatio="none">${FLAGS[p.nat] || ''}</svg>${esc(ownName(p.name))}</button>`).join('') : `<p class="fine">${esc(t('gr_nobody'))}</p>`;
 }
 $('gq').addEventListener('input', gridSug);
 $('gsheet').addEventListener('click', async e => {
@@ -7364,7 +7369,7 @@ $('gsheet').addEventListener('click', async e => {
   else {
     beep(false); tg?.HapticFeedback?.notificationOccurred?.('error'); renderGrid(-1, i);
     // say what was wrong, so the next guess is better
-    const nm = who?.name || '', m = r.miss || {}, bad = m.row && m.col ? null : m.row ? cell.r : m.col ? cell.c : null;
+    const nm = ownName(who?.name || ''), m = r.miss || {}, bad = m.row && m.col ? null : m.row ? cell.r : m.col ? cell.c : null;
     const why = !bad ? t('gr_neither').replace('{p}', nm) : t(bad.t === 'club' ? 'gr_noclub' : 'gr_nonat').replace('{p}', nm).replace('{c}', catName(bad));
     toast(r.done ? why : `${why} · ${t('gr_leftn').replace('{n}', r.left)}`);
   }

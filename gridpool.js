@@ -1,5 +1,5 @@
 // The players of Football Grid and Football tic-tac-toe: the game's own players (players.json + clubs.json), more past and present
-// players of the 15 grid clubs (gridplayers.json), and the clubs' current squads, read from football-data.org every 3 days.
+// well-known players of the 36 grid clubs (gridplayers.json: id, name, country, position, clubs, short name, how known he is), and the current squads of the 15 biggest, read from football-data.org every 3 days.
 // So a new signing works by himself a few days after he joins; clubs a player was seen at are remembered.
 module.exports = function ({ PLAYERS, db, save }) {
   const CLUBS = require('./clubs.json'), EXTRA = require('./gridplayers.json');
@@ -27,7 +27,7 @@ module.exports = function ({ PLAYERS, db, save }) {
   function build() {
     list = []; by = new Map();
     for (const p of PLAYERS) add({ id: p.id, name: p.name, short: p.short, nat: p.nat, pos: p.pos, cap: p.cap, legend: p.legend, clubs: new Set((CLUBS[p.id] || '').split(' ').filter(Boolean)) });
-    for (const [id, name, nat, pos, clubs, short] of EXTRA) add({ id, name, short, nat, pos, cap: 72, clubs: new Set(clubs.split(' ')) });
+    for (const [id, name, nat, pos, clubs, short, cap] of EXTRA) add({ id, name, short, nat, pos, cap: cap || 72, clubs: new Set(clubs.split(' ')) });
     base = list.length; ver++;
     for (const [name, nat, pos, clubs] of Object.values(S.p)) {
       const cs = clubs.split(' '), p = same(name, nat, cs[0]);

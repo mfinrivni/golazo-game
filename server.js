@@ -957,9 +957,10 @@ app.post('/api/leagues', (req, res) => {
   const mine = (p.leagues || []).map(c => db.leagues[c]).filter(Boolean).map(lg => {
     const rows = leagueRows(lg, u.id, tot); return { code: lg.code, name: lg.name, members: lg.members.length, rank: rows.find(r => r.me)?.rank || 0, leader: rows[0]?.name || '' };
   });
-  const { list: global, rank } = weekOrder(st);
-  res.json({ ends: st.getTime() + 7 * 864e5, mine, me: { points: tot[u.id] || 0, rank: rank.get(String(u.id)) || 0 },
-    global: global.slice(0, 30).map(([id, pts]) => ({ rank: rank.get(id), name: nameOf(id), ...who(id), points: pts, me: String(id) === String(u.id) })), prizes: WEEK_PRIZES, players: global.length });
+  const { list: global, rank } = weekOrder(st), row = ([id, pts]) => ({ rank: rank.get(id), name: nameOf(id), ...who(id), points: pts, me: String(id) === String(u.id) }), top = global.slice(0, 30).map(row);
+  const own = top.some(x => x.me) ? null : global.find(([id]) => String(id) === String(u.id));   // below the first 30 (or 31st with the same points): his own row comes under the table
+  res.json({ you: own ? row(own) : undefined, ends: st.getTime() + 7 * 864e5, mine, me: { points: tot[u.id] || 0, rank: rank.get(String(u.id)) || 0 },
+    global: top, prizes: WEEK_PRIZES, players: global.length });
 });
 app.post('/api/leagues/create', (req, res) => {
   const u = userFrom(req.body.initData);
@@ -2123,8 +2124,7 @@ const ymd = d => d.toISOString().slice(0, 10);
 // ---------- Football Grid: 3×3. Each square is a row and a column (a club or a country); name a player who fits both ----------
 // Players and their clubs: gridpool.js (clubs.json, gridplayers.json and the clubs' current squads). Fix a wrong entry in those files and restart.
 const GPOOL = require('./gridpool')({ PLAYERS, db, save });
-const CLUB_NAMES = { RMA: 'Real Madrid', BAR: 'Barcelona', ATM: 'Atlético Madrid', MUN: 'Man United', LIV: 'Liverpool', ARS: 'Arsenal', CHE: 'Chelsea', MCI: 'Man City', TOT: 'Tottenham', JUV: 'Juventus', MIL: 'AC Milan', INT: 'Inter', BAY: 'Bayern', BVB: 'Dortmund', PSG: 'PSG' };
-const GRID_NATS = ['ENG', 'ESP', 'FRA', 'BRA', 'GER', 'ITA', 'NED', 'ARG', 'POR'];
+const { CLUB_NAMES } = require('./gridboard'), GBOARD = require('./gridboard')({ answers: GPOOL.answers, version: GPOOL.version });   // the clubs, the countries and the boards
 const GRID_GUESSES = 15, GRID_HINTS = 3, GRID_COINS = 15, GRID_BONUS = 50;   // 9 squares, 15 guesses (6 spare) and 3 free hints a day
 const gridFits = GPOOL.fits, gridAnswers = GPOOL.answers, allNames = () => [...GPOOL.names(false), ...GPOOL.names(true)];
 function gridOf(d) {
@@ -2133,15 +2133,8 @@ function gridOf(d) {
   return (db.gridDef[d] = makeGrid(d));
 }
 function makeGrid(d) {   // the same day always gives the same squares
-  let seed = [...('grid' + d)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
-  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32, pick = (arr, n) => arr.map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
-  const clubs = Object.keys(CLUB_NAMES);
-  for (let k = 0; k < 3000; k++) {
-    const rows = pick(clubs, 3).map(v => ({ t: 'club', v })), nNat = 1 + Math.floor(rnd() * 2);
-    const cols = [...pick(GRID_NATS, nNat).map(v => ({ t: 'nat', v })), ...pick(clubs.filter(c => !rows.some(r => r.v === c)), 3 - nNat).map(v => ({ t: 'club', v }))].sort(() => rnd() - 0.5);
-    if (rows.every(r => cols.every(c => gridAnswers(r, c).length >= 5))) return { rows, cols };
-  }
-  return { rows: [{ t: 'club', v: 'RMA' }, { t: 'club', v: 'BAR' }, { t: 'club', v: 'JUV' }], cols: [{ t: 'nat', v: 'FRA' }, { t: 'nat', v: 'BRA' }, { t: 'club', v: 'MIL' }] };
+  let x = [...('grid' + d)].reduce((a, ch) => Math.imul(a ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  return GBOARD.daily(() => { x = (x + 0x6D2B79F5) >>> 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; });
 }
 const gridDay = d => { db.grid ||= {}; for (const k of Object.keys(db.grid)) if (k < ymd(new Date(Date.now() - 864e5))) delete db.grid[k]; return (db.grid[d] ||= { users: {}, picks: Array.from({ length: 9 }, () => ({})) }); };
 const gridHome = uid => { const m = db.grid?.[today()]?.users[uid]; return { done: !!m?.done, got: m ? m.cells.filter(Boolean).length : 0 }; };
@@ -2549,7 +2542,7 @@ app.post('/api/imp/leave', (req, res) => {
 setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [c, r] of Object.entries(IMP)) if (r.at < cut) { impClear(r); delete IMP[c]; } }, 60 * 1000);
 
 // ---------- Last one standing and Football tic-tac-toe ----------
-const ROOM = require('./rooms')({ count: k => STATS.count(k), app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS,
+const ROOM = require('./rooms')({ count: k => STATS.count(k), app, auth, save, wallet, profile, who, bot: BOT_USERNAME, GPOOL, GBOARD, ANS, PROMPTS, CLUB_NAMES, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS,
   prem: id => PREM.on(id), played: id => INV.played(id, true), PEND: { ratingOf, keeperOf, shotXY, aimOk, track, albumGift: id => albumGift(id), lastResult, seedOf, areFriends,
     lookOf: id => { const t = db.teams[id], p = db.profile[id]; return { id: String(id), name: p?.name || 'Player', ...who(id), color: t?.color ?? 2, look: PREM.look(id), ...designOf(t) }; },
     call: (from, to, r) => penTell(to, { en: `⚽ ${from.first_name || 'A friend'} is waiting for you in a live penalty duel! Play now: one shoots, the other saves.`, ru: `⚽ ${from.first_name || 'Друг'} ждёт тебя на дуэль пенальти вживую! Играйте прямо сейчас: один бьёт, другой отбивает.`, uz: `⚽ ${from.first_name || 'Do‘stingiz'} sizni jonli penalti duelida kutyapti! Hozir o‘ynang: biri zarba beradi, ikkinchisi qaytaradi.` }, r),

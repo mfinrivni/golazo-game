@@ -24,11 +24,13 @@ const LEVELS = [
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
   color *= toneMappingExposure; float x = min(color.r, min(color.g, color.b)); color -= x < .024 ? x - 20.8 * x * x : .012; float peak = max(color.r, max(color.g, color.b)); if (peak < .76) return color;
   float d = .24, top = 1. - d * d / (peak + d - .76), g = 1. - 1. / (.15 * (peak - top) + 1.); return mix(color * top / peak, vec3(top), g); }`);
-// what this phone managed last time (kept for a few days: perhaps it was only hot or low on battery)
-const savedLevel = key => { try { const [v, day] = (localStorage.getItem(key) || '').split(':').map(Number); return LEVELS[v] && day > Date.now() / 864e5 - 4 ? v : null; } catch { return null; } };
-const saveLevel = (key, v) => { try { localStorage.setItem(key, `${v}:${Math.floor(Date.now() / 864e5)}`); } catch {} };
+const APPLE = /iPhone|iPad|Mac/.test(navigator.userAgent), sharp = L => Math.min(devicePixelRatio || 1, APPLE ? Math.max(1.5, L.px) : L.px);   // iPhones have small sharp screens and strong chips: never a coarse picture there
+// What this phone managed last time: 'level:day:bad'. It is only where the game starts, not a limit: one slow moment (a hot phone, a download, low battery) must not
+// keep the picture poor. bad: the levels above were too slow in this many games one after another; from 2 on they are not tried again for 2 days.
+const savedLevel = key => { try { const [v, day, bad] = (localStorage.getItem(key) || '').split(':').map(Number), age = Date.now() / 864e5 - day; return LEVELS[v] && age < 4 ? { v, bad: age < 2 ? bad || 0 : 0 } : null; } catch { return null; } };
+const saveLevel = (key, v, bad) => { try { localStorage.setItem(key, `${v}:${Math.floor(Date.now() / 864e5)}:${bad}`); } catch {} };
 function guessLevel() {   // from what the phone says about itself (iPhones say little and are quick enough)
-  const ram = navigator.deviceMemory || 8, cores = /iPhone|iPad|Mac/.test(navigator.userAgent) ? 8 : navigator.hardwareConcurrency || 8;
+  const ram = navigator.deviceMemory || 8, cores = APPLE ? 8 : navigator.hardwareConcurrency || 8;
   return ram <= 2 ? 2 : ram <= 4 || cores <= 4 ? 1 : 0;
 }
 
@@ -63,12 +65,12 @@ function ballTexture() {
 export async function start(host, opts) {
   const mode = opts.mode || 'pen';
   const { api, t, color = 0x2f7de1, sfx = {}, haptic = () => {}, onEnd } = opts, onProgress = k => opts.onProgress?.(k * 0.8);
-  const LKEY = mode === 'fk' || mode === 'replay' ? 'golazo.qw' : 'golazo.q', best = savedLevel(LKEY), Q = { v: best ?? guessLevel(), best: best ?? 0, n: 0, ms: new Float32Array(45), skip: 30, fails: [], first: null, locked: false, all: 0, late: 0, pic: 0 };
+  const LKEY = 'golazo.q3' + ({ fk: 'w', replay: 'w', duel: 'd', live: 'd' }[mode] || 'p'), was = savedLevel(LKEY), Q = { v: was?.v ?? guessLevel(), best: was?.bad >= 2 ? was.v : 0, n: 0, ms: new Float32Array(45), skip: 30, fails: LEVELS.map(() => 0), first: null, locked: false, all: 0, late: 0, pic: 0 };
   const canvas = document.createElement('canvas'); canvas.className = 'p3cv'; host.prepend(canvas);
   Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block' });   // fit the screen on high-res (Retina) phones too
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { canvas.remove(); throw new Error('webgl'); }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LEVELS[Q.v].px)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(sharp(LEVELS[Q.v])); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1.05;   // (neutral: shirts and skin keep their true colours)
   window.GZFPS?.(renderer, { pen: 'Penalty', fk: 'Free kick', gk: 'Goalkeeper', duel: 'Duel', live: 'Live duel', replay: 'Replay' }[mode] || mode);
   const scene = new THREE.Scene();
@@ -776,9 +778,9 @@ export async function start(host, opts) {
   }
   const spinQ = new THREE.Quaternion(), spinA = V(0, 0, 0);
   let raf = 0, last = performance.now(), tickAt = last, beat = 16.7;
-  // Whole quality levels. Too slow for 45 pictures in a row → one level down at once. Back up only between two kicks, and never to a level that was too slow.
+  // Whole quality levels. Too slow for 45 pictures in a row → one level down at once. Back up only between two kicks; a level that was too slow gets one more chance in the same game.
   function setLevel(v) {
-    const L = LEVELS[Q.v = v], px = Math.min(devicePixelRatio || 1, L.px); if (renderer.getPixelRatio() !== px) { renderer.setPixelRatio(px); resize(); }
+    const L = LEVELS[Q.v = v], px = sharp(L); if (renderer.getPixelRatio() !== px) { renderer.setPixelRatio(px); resize(); }
     if (sun.shadow.mapSize.x !== L.sh) { sun.shadow.mapSize.set(L.sh, L.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; Q.pic = 0; }
     stad.crowdSize(L.fans); S.lod.body = S.lod.hair = L.s; K.lod.body = K.lod.hair = L.k; renderer.gzq = LEVELS.length - v; Q.n = Q.all = Q.late = 0; Q.skip = 30;
   }
@@ -787,10 +789,10 @@ export async function start(host, opts) {
     Q.ms[Q.n++] = ms; if (Q.n < Q.ms.length) return; Q.n = 0; Q.ms.sort(); const mid = Q.ms[22]; if (mid < 21 || Q.locked) return;
     const low = Q.v === LEVELS.length - 1; Q.first ??= { v: Q.v, mid };
     if ((low || Q.v - Q.first.v >= 2) && mid > Q.first.mid * 0.9) { const v = Q.first.v; if (v !== Q.v) setLevel(v); Q.locked = true; return; }   // nothing helps: the phone itself holds the speed down (battery saving), so keep the better picture
-    if (!low) { Q.fails.push(Q.v); setLevel(Q.v + 1); }
+    if (!low) { Q.fails[Q.v]++; setLevel(Q.v + 1); }
   }
   function calmLevel() {
-    if (Q.locked) return; if (Q.v > Q.best && !Q.fails.includes(Q.v - 1) && Q.all > 150 && Q.late < Q.all * 0.03) { Q.up = true; setLevel(Q.v - 1); } Q.all = Q.late = 0;
+    if (Q.locked) return; if (Q.v > Q.best && Q.fails[Q.v - 1] < 2 && Q.all > (Q.fails[Q.v - 1] ? 240 : 150) && Q.late < Q.all * 0.03) { Q.up = true; setLevel(Q.v - 1); } Q.all = Q.late = 0;
   }
   function timeScale() {
     const f = B.fly, now = clock.elapsedTime;
@@ -859,7 +861,7 @@ export async function start(host, opts) {
   return {
     stop() {   // everything goes back: the loop, the listeners and all the memory of the graphics chip
       if (G.dead) return; G.dead = true; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', pause); tgApp?.offEvent?.('deactivated', goAway); tgApp?.offEvent?.('activated', comeBack);
-      if (!Q.locked && (Q.fails.length || Q.up)) saveLevel(LKEY, Q.v);
+      if (!Q.locked && (Q.fails.some(Boolean) || Q.up)) saveLevel(LKEY, Q.v, Q.v && Q.fails[Q.v - 1] ? (was?.bad || 0) + 1 : 0);
       stad.dispose(); [S, K, ...WALL].forEach(p => p.dispose()); releasePlayers();
       scene.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m) { for (const x of Object.values(m)) if (x?.isTexture) x.dispose(); m.dispose(); } }); sun.shadow.map?.dispose(); scene.clear();
       renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); sfx.ambience?.(false);

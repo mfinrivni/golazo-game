@@ -2,7 +2,7 @@
 // Also "Auction" (auc, 2–6 players): its rules are in auction.js. "Live penalty duel" (pen, 2 players): penlive.js.
 // Three ways in: a private room by invite, a random opponent (open rooms), or the computer. Telegram groups (groupgame.js) use the same rules.
 // Rooms live in memory, like Imposter: a server restart closes them. Only coins and the daily reward count are saved.
-module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, ANS, PROMPTS, CLUB_NAMES, GRID_NATS, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS, PEND, prem = () => false, played = () => {}, count = () => {} }) {
+module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, GBOARD, ANS, PROMPTS, CLUB_NAMES, gridFits, gridAnswers, norm, BLOCK, CODE_ABC, today, PLAYERS, PEND, prem = () => false, played = () => {}, count = () => {} }) {
   const crypto = require('crypto');
   const ROOMS = {}, REWARDED_PER_DAY = 5, PEN_FREE = 5, rnd = n => crypto.randomInt(n);
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -89,17 +89,7 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
 
   // ---------- Football tic-tac-toe ----------
   const WIN = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-  function board() {   // every square has at least 5 possible players
-    const clubs = Object.keys(CLUB_NAMES);
-    for (let k = 0; k < 5000; k++) {
-      const c = shuffle(clubs), rows = c.slice(0, 3).map(v => ({ t: 'club', v })), nn = 1 + rnd(2);
-      const cols = shuffle([...shuffle(GRID_NATS).slice(0, nn).map(v => ({ t: 'nat', v })), ...c.slice(3, 6 - nn).map(v => ({ t: 'club', v }))]);
-      const n = rows.flatMap(a => cols.map(b => gridAnswers(a, b).length));
-      if (n.every(x => x >= 5)) return { rows, cols, n };
-    }
-    const rows = ['RMA', 'BAR', 'JUV'].map(v => ({ t: 'club', v })), cols = [{ t: 'nat', v: 'FRA' }, { t: 'nat', v: 'BRA' }, { t: 'club', v: 'MIL' }];
-    return { rows, cols, n: rows.flatMap(a => cols.map(b => gridAnswers(a, b).length)) };
-  }
+  const board = () => { const b = GBOARD.game(); return { ...b, n: b.rows.flatMap(r => b.cols.map(c => gridAnswers(r, c).length)) }; };   // gridboard.js
   function tttStart(r) {
     r.b = board(); r.cells = Array(9).fill(null); r.idle = {};
     r.first = r.first && P(r, r.first) ? r.players.find(p => p.id !== r.first).id : r.players[rnd(2)].id;   // rematch: the other one starts
@@ -144,7 +134,8 @@ module.exports = function ({ app, auth, save, wallet, profile, who, bot, GPOOL, 
     const free = r.cells.flatMap((c, i) => (c ? [] : [i])), two = id => WIN.map(l => [l.filter(i => r.cells[i]?.id === id).length, l.filter(i => !r.cells[i])]).filter(([n, e]) => n === 2 && e.length === 1).map(([, e]) => e[0]);
     const win = two('cpu'), block = two(r.host), i = win.length && rnd(10) < 9 ? one(win) : block.length && rnd(10) < 7 ? one(block) : !r.cells[4] && rnd(2) ? 4 : one(free);
     const row = r.b.rows[Math.floor(i / 3)], col = r.b.cols[i % 3];
-    const pick = rnd(100) < 76 ? one(gridAnswers(row, col)) : one(gridAnswers(row, row).filter(p => !gridFits(p, col))) || one(gridAnswers(row, col));
+    const top = l => one(l.sort((a, b) => b.cap - a.cap).slice(0, 8));   // he names players people know
+    const pick = rnd(100) < 76 ? top(gridAnswers(row, col)) : top(gridAnswers(row, row).filter(p => !gridFits(p, col))) || top(gridAnswers(row, col));
     if (move(r, 'cpu', i, pick.id)) { r.turn = other(r); tttTurn(r); }
   }
 
